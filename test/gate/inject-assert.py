@@ -61,10 +61,19 @@ def driver():
         "test/gate/inject-assert.py sends the lines and reads these prints., f 60")
     box("obj", 20, 120, "u_inject %d" % INPORT)
     box("obj", 300, 120, "u_inject")
+    # Pd quits half a second after the last line arrives, so a busy Mac never closes the window
+    # before lsof has seen the bind and send.sh has sent: a fixed 7 s did, beside the whole suite.
+    # 30 s is the backstop, for a sender that never sends.
     lb = box("obj", 600, 120, "loadbang")
-    dl = box("obj", 600, 170, "del 7000")
+    dl = box("obj", 600, 170, "del 30000")
     q = box("msg", 600, 220, "\\; pd quit")
-    C += ["#X connect %d 0 %d 0;" % (lb, dl), "#X connect %d 0 %d 0;" % (dl, q)]
+    ra = box("obj", 760, 120, "r disp")
+    rt = box("obj", 760, 150, "route after-refused")
+    tb = box("obj", 760, 180, "t b")
+    da = box("obj", 760, 210, "del 500")
+    C += ["#X connect %d 0 %d 0;" % (lb, dl), "#X connect %d 0 %d 0;" % (dl, q),
+          "#X connect %d 0 %d 0;" % (ra, rt), "#X connect %d 0 %d 0;" % (rt, tb),
+          "#X connect %d 0 %d 0;" % (tb, da), "#X connect %d 0 %d 0;" % (da, q)]
     for i, bus in enumerate(ALLOWED + REFUSED):
         r = box("obj", 20 + 160 * (i % 6), 320 + 120 * (i // 6), "r %s" % bus)
         p = box("obj", 20 + 160 * (i % 6), 360 + 120 * (i // 6), "print got-%s" % bus)

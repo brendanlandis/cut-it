@@ -235,8 +235,10 @@ def main():
     # A section's line is its pattern, and a mute or solo: the kit's sound is the song's, put song kit.
     core = lambda l: l[:VOL] + [0] * 32 + l[PITCH + 16:FXLESS]
     cores = lambda k: [core(l) for l in puts(k)]
-    kitputs = lambda k: [[int(float(v)) for v in e[1][3:]] for e in W(k)
-                         if e[0] == "STATE" and e[1][:3] == ["put", "song", "kit"]]
+    # The song's kit line: its sound, numbers, and last the name of the kit it plays.
+    kitlines = lambda k: [e[1][3:] for e in W(k)
+                          if e[0] == "STATE" and e[1][:3] == ["put", "song", "kit"]]
+    kitputs = lambda k: [[int(float(v)) for v in l[:-1]] for l in kitlines(k)]
     KITCHAR, KITSIZE, KITTYPE, KITROLLED = 32 + 16 * 8, 32 + 16 * 9, 32 + 16 * 9 + 2, 32 + 16 * 9 + 3
     raw = lambda k: [e[1] for e in W(k)
                      if e[0] == "DISP" and e[1] and e[1][0].startswith("pad-")]
@@ -550,6 +552,9 @@ def main():
     got = [(l[1], l[17]) for l in kitputs("SOUND")]
     A.check("... and are saved with the song's kit, each as it came", got == [(-6, 0), (-6, 7)],
             "track 2's volume and pitch in the puts: %s" % got)
+    got = [l[-1] for l in kitlines("SOUND")]
+    A.check("... and the kit line ends with the name of the kit it plays, drums", got == ["drums", "drums"],
+            "the last atom of each put: %s" % got)
     got = [l[RAND] for l in puts("RAND")] + [l[RAND] for l in puts("RA-STOP")]
     A.check("track 1's randomness, 100 and then 0 again, is saved", got == [100, 0],
             "track 1's randomness in the puts: %s" % got)
@@ -765,7 +770,8 @@ def main():
     with open(draft, encoding="utf-8") as fh:
         whole = fh.read().splitlines()
     lines = [l for l in whole if l.split()[:1] == [KEY]]
-    kit = next(([int(float(v)) for v in l.split()[1:]] for l in whole if l.split()[:1] == ["kit"]), None)
+    kitline = next((l.split()[1:] for l in whole if l.split()[:1] == ["kit"]), None)
+    kit = kitline and [int(float(v)) for v in kitline[:-1]]
     vol = list(seed[VOL:VOL + 16])
     pitch = list(seed[PITCH:PITCH + 16])
     vol[1], pitch[1] = -6, 7
@@ -774,14 +780,14 @@ def main():
     # since VTYPE, and track 1's random pitch on since ROLL
     A.check("⛔ the pattern reaches the song's draft as section 1's ONE drums line, its pattern, the "
             "tracks' last steps and the time signature as they ended, track 1 muted and soloed, and the "
-            "song's kit beside it, with its effects as seeded, track 4 fold, the reverb gigaverb and "
-            "track 1's random pitch on",
+            "song's kit beside it, with its effects as seeded, track 4 fold, the reverb gigaverb, "
+            "track 1's random pitch on, and the kit it plays, drums",
             disk is not None and len(lines) == 1 and disk[:CELLS] == final[:CELLS]
             and disk[LINE:FLAGGED] == one + one and kit is not None
             and kit[KITCHAR:KITCHAR + 16] == [1, 1, 1, 3] + [1] * 12 and kit[KITTYPE] == 1
-            and kit[KITROLLED] == 1,
+            and kit[KITROLLED] == 1 and kitline[-1] == "drums",
             "on disk: %s, kit %s" % (disk if disk is None else "%d values" % len(disk),
-                                     kit if kit is None else "%d values" % len(kit)))
+                                     kit if kit is None else "%d values, then %s" % (len(kit), kitline[-1])))
 
     print("\n--- rush, knob 4, through the running patch ---")
     rush = lambda k: knob_rows(k, "rush")

@@ -230,6 +230,7 @@ function R.new(bank)
   end
   for _, f in ipairs(R.VERB) do st.verb[f[1]] = f[4] end
   st.verb_type = 0
+  st.kit = R.DEFAULT_KIT
   -- nothing muted or soloed, and the page told so: g_grid starts with every pad sounding
   st.mute, st.solo = {}, {}
   for t = 1, R.TRACKS do st.mute[t], st.solo[t] = 0, 0 end
@@ -1230,10 +1231,12 @@ local function tell(st, out, sel, pad, v)
   out[#out + 1] = { "note", sel, pad and { pad, v } or { v } }
 end
 
--- Every effect's value c_kit has not been told: each track's in R.FX's order, track 1 first, the
--- note and the feel as one delay-time, then the reverb's, its type last, as verb-type.
+-- The kit c_kit plays, and every effect's value it has not been told: each track's in R.FX's
+-- order, track 1 first, the note and the feel as one delay-time, then the reverb's, its type last,
+-- as verb-type.
 function R.tell_fx(st)
   local out = {}
+  tell(st, out, "kit", nil, st.kit)
   for t = 1, R.TRACKS do
     for _, f in ipairs(R.FX) do
       local sel, v = fx_said(st, t, f[1])
@@ -1284,6 +1287,18 @@ function R.set_verb_type(st, v)
   st.verb_type = n
   local out = { R.save(st) }
   tell(st, out, "verb-type", nil, n)
+  return out
+end
+
+-- The kit the drums play, from the drums voice's kit menu on the phone: a folder of the state
+-- directory's kits/, the song's, as its sound is (R.kit_line). Saved, and told to c_kit, which reads
+-- its sixteen pads and plays each from its next hit. The same kit again does nothing.
+function R.set_kit(st, v)
+  local name = R.kit_name(v)
+  if name == st.kit then return {} end
+  st.kit = name
+  local out = { R.save(st) }
+  tell(st, out, "kit", nil, name)
   return out
 end
 
@@ -1363,8 +1378,18 @@ end
 -- holds, as they were heard, while the new section's loops go on underneath, as a pattern edit
 -- under a held repeat changes nothing heard until it is let go.
 -- The kit's sound, what a song's sections share (Brendan, 2026-11-06): each track's volume and pitch, its
--- effects in R.FX's order, the reverb's size and damping and its type, and each track's random pitch.
-R.KIT = 2 * R.TRACKS + #R.FX * R.TRACKS + #R.VERB + 1 + R.TRACKS
+-- effects in R.FX's order, the reverb's size and damping and its type, and each track's random pitch,
+-- R.KIT_SOUND numbers; then the kit it plays, a folder of the state directory's kits/ (2026-11-29),
+-- R.KIT atoms in all. A song's line from before the kits has no name, and plays R.DEFAULT_KIT.
+R.KIT_SOUND = 2 * R.TRACKS + #R.FX * R.TRACKS + #R.VERB + 1 + R.TRACKS
+R.KIT = R.KIT_SOUND + 1
+R.DEFAULT_KIT = "drums"
+-- A kit's name as a line holds it: a symbol, or a number where a file read one back, as 808.
+function R.kit_name(v)
+  if type(v) == "number" then return string.format("%g", v) end
+  if type(v) == "string" and v ~= "" then return v end
+  return R.DEFAULT_KIT
+end
 function R.kit_line(st)
   local a, k = {}, 0
   for _, which in ipairs({ "vol", "pitch" }) do
@@ -1376,6 +1401,7 @@ function R.kit_line(st)
   for _, f in ipairs(R.VERB) do k = k + 1; a[k] = st.verb[f[1]] end
   k = k + 1; a[k] = st.verb_type
   for t = 1, R.TRACKS do k = k + 1; a[k] = st.rolled[t] end
+  k = k + 1; a[k] = st.kit
   return a
 end
 
@@ -1391,6 +1417,7 @@ local function take_kit(st, v)
   for _, f in ipairs(R.VERB) do st.verb[f[1]] = whole(next_atom(), f[2], f[3]) end
   st.verb_type = whole(next_atom(), 0, #R.VERB_TYPES - 1)
   for t = 1, R.TRACKS do st.rolled[t] = whole(next_atom(), 0, 1) end
+  st.kit = R.kit_name(next_atom())
   local out = {}
   for _, which in ipairs({ "vol", "pitch" }) do
     for t = 1, R.TRACKS do tell(st, out, which, R.pad(st, t), st[which][t]) end
@@ -1400,20 +1427,26 @@ local function take_kit(st, v)
   return out
 end
 
--- restore kit <the line>, as a song loads: this song's kit. None: it has none yet, and the first section
--- it starts gives it one.
+-- restore kit <the line>, as a song loads: this song's kit, its name read as R.kit_name reads it. None:
+-- it has none yet, and the first section it starts gives it one, playing R.DEFAULT_KIT.
 function R.restore_kit(st, values)
-  if #values ~= R.KIT then
+  if #values ~= R.KIT and #values ~= R.KIT_SOUND then
     st.kit_on, st.kit_base, st.kit_wanted = false, nil, true
-    return {}
+    st.kit = R.DEFAULT_KIT
+    local out = {}
+    tell(st, out, "kit", nil, st.kit)
+    return out
   end
   st.kit_on, st.kit_wanted = true, false
-  st.kit_base = values
-  return take_kit(st, values)
+  local base = {}
+  for i = 1, R.KIT_SOUND do base[i] = values[i] end
+  base[R.KIT] = R.kit_name(values[R.KIT])
+  st.kit_base = base
+  return take_kit(st, base)
 end
 
 -- A section starting, the kit's first of u_song's tweaks line: 0 resets its knobs, to what it was last saved as,
--- and 1 keeps them.
+-- the kit it plays among them, and 1 keeps them.
 function R.restore_tweaks(st, keep)
   if num(keep) == 1 or not st.kit_on or not st.kit_base then return {} end
   local now = R.kit_line(st)
@@ -1530,7 +1563,8 @@ end
 -- through u_net; and the arrangement screen's num and den (-1 or 1), drunk (0 to 100), set-swing
 -- (50 to 75) and set-last (1 to 32), through u_net too; and the drum screen's effects, drive,
 -- tone, dist, char, delay-note, delay-feel, feedback, delay and send <track> <value>, and size and
--- damping <value> and verb-type <0-2>; and its mute, solo and rnd-pitch <track> <0 or 1>. A press,
+-- damping <value> and verb-type <0-2>; and its mute, solo and rnd-pitch <track> <0 or 1>; and the
+-- drums voice's kit <name>, and rescan, from tools/kits.py once the kits are copied over. A press,
 -- a knob or a setting with no number in it does nothing.
 R.presses = {
   step = function(st, a) return pressed(a) and R.press_step(st, a[1]) or {} end,
@@ -1573,6 +1607,8 @@ R.presses = {
   mute = function(st, a) return R.set_mute(st, a[1], a[2]) end,
   solo = function(st, a) return R.set_solo(st, a[1], a[2]) end,
   ["rnd-pitch"] = function(st, a) return R.set_rolled(st, a[1], a[2]) end,
+  kit = function(st, a) return a[1] ~= nil and R.set_kit(st, a[1]) or {} end,
+  rescan = function() return { { "note", "rescan", {} } } end,
 }
 
 -- What c_steps.pd itself sends: the clock's step, with the tempo bus's BPM, which a step decided

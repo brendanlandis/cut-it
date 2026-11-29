@@ -1,7 +1,7 @@
 <!-- schema: module -->
 # The sequencer
 
-**Files:** `Cut It/c_steps.pd`, `Cut It/c_steps.lua`, `Cut It/c_steps-lua.pd_lua`, `Cut It/c_kit.pd`, `Cut It/c_voice.pd`, `Cut It/e_drive.pd`, `Cut It/e_delay.pd`, `Cut It/e_delays.pd`, `Cut It/e_verb.pd`, `Cut It/e_plate.pd`, `Cut It/e_gigaverb.pd`, `Cut It/e_freeverb.pd`, `Cut It/e_tail.pd`, `Cut It/e_tape.pd`, `Cut It/e_rec.pd`, `Cut It/e_rush.pd`, `tools/samples.sh` · **Gate:** `test/gate/sequencer-assert.sh`, `test/gate/kit-assert.sh` · **Checklist:** `test/checklists/sequencer.md`
+**Files:** `Cut It/c_steps.pd`, `Cut It/c_steps.lua`, `Cut It/c_steps-lua.pd_lua`, `Cut It/c_kit.pd`, `Cut It/c_voice.pd`, `Cut It/e_drive.pd`, `Cut It/e_delay.pd`, `Cut It/e_delays.pd`, `Cut It/e_verb.pd`, `Cut It/e_plate.pd`, `Cut It/e_gigaverb.pd`, `Cut It/e_freeverb.pd`, `Cut It/e_tail.pd`, `Cut It/e_tape.pd`, `Cut It/e_rec.pd`, `Cut It/e_rush.pd`, `tools/kits.py` · **Gate:** `test/gate/sequencer-assert.sh`, `test/gate/kit-assert.sh` · **Checklist:** `test/checklists/sequencer.md`
 
 ## What it is
 
@@ -28,8 +28,10 @@ bar a queued section waits for. `u_root` holds one instance, `c_steps 1 drums` �
 the part `drums`.
 
 **The drums are played in Pd, by `c_kit`**, since 2026-11-04 (Brendan): sixteen samples, one a pad,
-loaded beside the patch and played from memory, where they were the SP-404's pads before, with
-each track's distortion and delay and the reverb they share (2026-11-05). *The kit*, below.
+from the kit the song plays, and played from memory, where they were the SP-404's pads before, with
+each track's distortion and delay and the reverb they share (2026-11-05). *The kit*, below. Kits are
+Brendan's, as many as he likes, each a folder of pads, and one sent over WiFi to the Organelle by
+one command (2026-11-29); choosing another never stops the sound (*Kits*, below).
 
 ## Facts
 
@@ -39,8 +41,8 @@ each track's distortion and delay and the reverb they share (2026-11-05). *The k
 |---|---|---|
 | Creation arg 1 | Its bank, 1–10, 1 for A, **vestigial**: from when the SP-404 played the drums, which left the rig on 2026-11-04. Track *n* is pad (bank − 1) × 16 + *n*, and `c_kit` plays pads 1–16 only. It stays because dropping it would move arg 2 and the state key named for it | unknown |
 | Creation arg 2 | The part its pattern is stored as in a section: `drums` | unknown |
-| Inlet | `step <n> <vel>`, `vel <level> <vel>`, `pad <n> <vel>`, `rep <n> <vel>`, and `fast 1 <vel>` and `recall 1 <vel>`, the 500 BPM repeat and the saved tempo, from `u_map`'s `drum-page` destination, presses and releases (velocity 0), a `step`'s *n* the layout table's step cell, 1 to 32 (*The rows of steps*, below); `last` and `track-last <0-1>`, knobs 2 and 3, and `swing <0-1>` if a map row names it, from its `drums` destination, whose map rows name each: knobs 2 and 4 on every page, knob 3 on page 2 alone (Brendan, 2026-11-04); `sync`, `snap` and `select <n>`, the phone's drum screen, and `vol`, `pitch`, `randomness` and `set-track-last <track> <value>`, its pads dragged, and its effects, `drive`, `tone`, `dist`, `char <1-4>`, `delay-note <1-5>`, `delay-feel <1-3>`, `feedback`, `delay` and `send <track> <value>` and `size` and `damping <value>` and `verb-type <0-2>` (*The effects*, below), and `mute` and `solo <track> <0 or 1>`, the M and S under its pads, and `rnd-pitch <track> <0 or 1>`, its rnd pitch button, and `num` and `den <-1 or 1>`, `drunk <0-100>`, `set-swing <50-75>` and `set-last <1-32>`, its arrangement screen, from `u_net`'s first outlet. Anything else is `fail c_steps bad-selector` | unknown |
-| Outlet 1 | `pad <1..160> <velocity>`, and a track's `vol <pad> <dB>` and `pitch <pad> <semitones>`, every track's at a restore and one when the phone changes it, and its effects, `drive`, `tone`, `dist`, `char <pad> <1-4>`, `delay-time <pad> <steps>`, `feedback`, `delay` and `send <pad> <0-100>`, and the reverb's `size` and `damping <0-100>` and `verb-type <0-2>`: every one at load, then each as the phone changes it and whichever a restore changes, a held repeat's `tape <span> <units>` and `tape-off`, and rush's `rush <span> <hz>`, `rush-rate <hz>`, `rush-off` and `tape-run <1 or 0>`, to `c_kit` | unknown |
+| Inlet | `step <n> <vel>`, `vel <level> <vel>`, `pad <n> <vel>`, `rep <n> <vel>`, and `fast 1 <vel>` and `recall 1 <vel>`, the 500 BPM repeat and the saved tempo, from `u_map`'s `drum-page` destination, presses and releases (velocity 0), a `step`'s *n* the layout table's step cell, 1 to 32 (*The rows of steps*, below); `last` and `track-last <0-1>`, knobs 2 and 3, and `swing <0-1>` if a map row names it, from its `drums` destination, whose map rows name each: knobs 2 and 4 on every page, knob 3 on page 2 alone (Brendan, 2026-11-04); `sync`, `snap` and `select <n>`, the phone's drum screen, and `vol`, `pitch`, `randomness` and `set-track-last <track> <value>`, its pads dragged, and its effects, `drive`, `tone`, `dist`, `char <1-4>`, `delay-note <1-5>`, `delay-feel <1-3>`, `feedback`, `delay` and `send <track> <value>` and `size` and `damping <value>` and `verb-type <0-2>` (*The effects*, below), and `mute` and `solo <track> <0 or 1>`, the M and S under its pads, and `rnd-pitch <track> <0 or 1>`, its rnd pitch button, and `num` and `den <-1 or 1>`, `drunk <0-100>`, `set-swing <50-75>` and `set-last <1-32>`, its arrangement screen, and `kit <name>`, the setup page's kit, and `rescan`, from `u_net`'s first outlet. Anything else is `fail c_steps bad-selector` | unknown |
+| Outlet 1 | `pad <1..160> <velocity>`, and a track's `vol <pad> <dB>` and `pitch <pad> <semitones>`, every track's at a restore and one when the phone changes it, and its effects, `drive`, `tone`, `dist`, `char <pad> <1-4>`, `delay-time <pad> <steps>`, `feedback`, `delay` and `send <pad> <0-100>`, and the reverb's `size` and `damping <0-100>` and `verb-type <0-2>`, and `kit <name>`: every one at load, then each as the phone changes it and whichever a restore changes, a held repeat's `tape <span> <units>` and `tape-off`, and rush's `rush <span> <hz>`, `rush-rate <hz>`, `rush-off` and `tape-run <1 or 0>`, to `c_kit` | unknown |
 | Outlet 2 | The drum page's state, to `g_grid`'s third inlet: `steps <32 levels>` for the selected track, each step's velocity level, 0 for off, `play <step>` (0 while stopped), `vel <level>`, `track <pad>`, `last <step>` for the selected track, `bar <N> <row>`, the time signature as the page shows it, a blue step every *N* and *row* steps to a row, and `rep <pad>`, the repeat pad held, 0 for none, `fast` and `recall <1 or 0>`, the 500 BPM repeat and the saved tempo's pad held, and `quiet <16 flags>`, track 1 first, 1 for each track that won't play, muted or left out of a solo, sent when that changes | unknown |
 | Outlet 3 | The phone's state, to `u_net`'s second inlet: 148 numbers, `R.phone`, after the first 88 the selected track's effects, its character last, and the reverb's, then each track's mute and each track's solo, then the reverb's type, then each track's random pitch, sent by the Pd face only when they change, for the drum and arrangement screens ([phone.md](../device/phone.md)) | unknown |
 | Outlet 4 | `bar`, to `u_song`'s third inlet, on the step the global loop wraps after: a bar is the pattern's loop (Brendan, 2026-11-05), the time signature no part of it ([songs.md](songs.md)); and `recall tempo`, the saved tempo asked for | unknown |
@@ -101,14 +103,19 @@ each track's distortion and delay and the reverb they share (2026-11-05). *The k
 
 | | Is | Evidence |
 |---|---|---|
-| `c_kit` | Takes `pad <1..16> <velocity>` from `c_steps`' outlet 1, a pad past 16 ignored, and `vol <pad> <dB>` and `pitch <pad> <semitones>`, a track's volume and pitch, and its effects, and holds sixteen `c_voice`, one a pad, each with its `e_drive` inside it, sixteen `e_delay` inside one `e_delays`, whose own `switch~` is off while all sixteen are, so at rest they are skipped once a block rather than sixteen times (0.2–0.3% of the core; idle went from 15.3–16.0% to 15.3–15.6%, 2026-11-05), and one `e_verb`, summed out its `outlet~`, which `u_root` sends to the left output, alone there, where the OLED meters it ([audio.md](audio.md)) | unknown |
-| A sample | `samples/drums/NN.wav` in the patch's own folder, NN its pad, `01` to `16`: mono 16-bit WAV at 44.1 kHz, as `tools/samples.sh` writes it. Read by `c_voice` at load into a table of its own | unknown |
+| `c_kit` | Takes `pad <1..16> <velocity>` from `c_steps`' outlet 1, a pad past 16 ignored, and `vol <pad> <dB>` and `pitch <pad> <semitones>`, a track's volume and pitch, its effects, `kit <name>`, the kit to play, and `rescan`, and holds sixteen `c_voice`, one a pad, each with its `e_drive` inside it, sixteen `e_delay` inside one `e_delays`, whose own `switch~` is off while all sixteen are, so at rest they are skipped once a block rather than sixteen times (0.2–0.3% of the core; idle went from 15.3–16.0% to 15.3–15.6%, 2026-11-05), and one `e_verb`, summed out its `outlet~`, which `u_root` sends to the left output, alone there, where the OLED meters it ([audio.md](audio.md)) | unknown |
+| A kit | A folder, `<state>/kits/<name>/`, beside the songs: `/sdcard/cut-it-state/kits` on the device, `/tmp/kits` for the Mac's `main-dev.pd`, the folder `u_root`'s third argument names and gives `c_kit` as its own | verified |
+| A sample | `NN.wav` in its kit's folder, NN its pad, `01` to `16`: mono 16-bit WAV at 44.1 kHz, at most 6 s, as `tools/kits.py` writes it | verified |
+| `kit <name>` | Each pad's sample read from that kit, 30 ms apart, into the one of its `c_voice`'s two buffers not playing, by ELSE's `[else/sfload -t]` in a thread of its own; each pad takes its new sample at its next hit, so what rings goes on and the sound never stops. A pad the kit has no sample for goes silent at its next hit. A kit asked for while a pad is still loading is read once that load is done: the last asked for wins | verified |
+| `rescan` | The kit playing named again: every pad read again, and the list of kits found again, so a kit just sent plays at once | verified |
+| The kits | After each `kit` and `rescan`, out `c_kit`'s third outlet: `kits <playing> <names…>`, the one playing, then every folder in `<state>/kits/` in order, which `u_net` sends the phone as `/cutit/kits`, at once and on every heartbeat | verified |
 | A hit | Plays its pad's sample from the start. The level dips to 0 in 2 ms and the read restarts, so a hit cuts the one before, as a one-shot pad on the 404 did, without a click | unknown |
 | Velocity | 30 dB of range, even in dB: 127 is 0 dB, 95 (level 6) about −7.6, 16 (level 1) about −26. 0 plays nothing | unknown |
 | A track's volume | −30 to +6 dB, added in that pad's `c_voice` to the velocity's own: at 0 dB the velocity's level is as it was, and +6 at 127 is twice the sample's amplitude. Taken at the next hit | unknown |
 | A track's pitch | −12 to +12 semitones, as the sample's playback rate, 2^(*st*/12): an octave up plays it twice as fast and half as long, an octave down half as fast and twice as long. Worked out when it arrives, and taken at the next hit | unknown |
-| A pad with no sample | Silent, and no error: `c_voice` checks the file is there before reading it | unknown |
-| The count | 2 s after load, on `err`: `info c_kit samples-16` with all sixteen, `warn c_kit samples-<n>` with some, `info c_kit no-samples` with none | unknown |
+| A pad with no sample | Silent, and no error: `c_voice` checks the file is there before reading it | verified |
+| The count | 2 s after each `kit`, on `err`: `info c_kit samples-<n>`, the pads it found, however few; with none, `warn c_kit kit-missing` while other kits are there, `info c_kit no-samples` when there are none at all | verified |
+| Its memory | Two buffers a pad, 264600 samples each, 6 s at 44.1 kHz, made at load and never resized: 32 in all, about 68 MB at the 8 bytes a sample Pd takes on the device, 34 MB on a 32-bit build | unknown |
 | What it costs | About 0.65% of the Organelle's core for each voice while it sounds; `switch~` keeps a silent voice's DSP off (the Organelle's Reference page). With the effects in it, 0.74–0.78% while a voice sounds with none of its own on, and 0.6% more for the kit at rest (*The effects*, below) | verified |
 | A track's distortion | `e_drive`, inside its `c_voice`: the sound scaled to its sample's peak, which `c_voice` tells it once the sample is read, so a drive means the same on every pad, times a gain of g = 10^(drive/50) into `[clip~ lo hi] [-~ 0.25] [cos~] [*~ k] [clip~ lo2 hi2]`, a sine of it, the peak going in at an eighth of a cycle at drive 0 and g times that; then a makeup of 1/√g, but never below −8 dB, 0.4, times the peak again and the character's trim; `hip~ 15` against the DC a lopsided clip leaves; a one-pole low-pass at 300 Hz (tone 0) to 18 kHz (100), even in octaves; and mixed with the dry sound by `dist`, its mix: the voice sums the dry with mix × (driven − dry). At mix 100 a sine at drive 100 is a square at 0.36 of its peak, as loud as at drive 50; at mix 0 the dry passes untouched | verified |
 | Its characters | Brendan's (2026-11-05), the same chain's numbers, lo hi k lo2 hi2 and a trim: **soft**, −0.25 0.25 1 −1 1 and 0.9, a sine-shaped soft clip; **hard**, −0.25 0.25 3 −0.6 1 and 1, a hard knee, lopsided; **fold**, unclipped, 1 −1 1 and 1.1, the sine folding back past a quarter cycle; **crush**, −0.25 0.25 1.5 −1 1 and 0.8, its gain 0.175 × 10^(drive/100), a range of ten, its makeup down to −6 dB, then rounded to 6 bits, 32 steps either side of 0, and held at 22 kHz × 2^(−0.03 × drive), 22 kHz at drive 0 to 2.8 kHz at 100. Choosing one is numbers, and costs nothing: the crush's rounding and hold are a subpatch, `pd crush`, with a `switch~` of its own, on only for crush | verified |
@@ -124,7 +131,7 @@ each track's distortion and delay and the reverb they share (2026-11-05). *The k
 |---|---|---|
 | Key | `<part>`, `drums`: a part of the section playing, put with the section policy, which `u_song` keeps ([songs.md](songs.md)) | unknown |
 | Line | The key, 512 velocities, track 1's 32 steps first, then the sixteen tracks' own last steps, 0 for one that follows the global one, their randomness, 32 zeros where a line once held the tracks' volumes and pitches, the time signature's two numbers, the drunkenness, the swing and the global last step: 582 atoms. Once any track is muted or soloed, 130 numbers follow where a line once held the effects and the reverb's size and damping, each at its starting point, then the sixteen mutes and the sixteen solos, 1 or 0: 744 (Brendan, 2026-11-05: saved per section, with the pattern). It has no other shape. Knob 3's last step is the selected track's own, in the line; knobs 2 and 4 are the global last step and the swing | verified |
-| The kit's sound | Not in the line: it is the song's, `put song kit`, 195 numbers, each track's volume and pitch, then its eight effects and its distortion's character, `R.FX`'s order, sixteen of each, the reverb's size, damping and type, and each track's random pitch. Put beside a put of the line when it has changed since it last went, and restored as `restore kit` when the song loads or reverts ([voices.md](voices.md), *Instruments and patches*) | verified |
+| The kit's sound | Not in the line: it is the song's, `put song kit`, 196 atoms, each track's volume and pitch, then its eight effects and its distortion's character, `R.FX`'s order, sixteen of each, the reverb's size, damping and type, each track's random pitch, and last the name of the kit it plays, a song saved before kits holding the 195 numbers alone and playing `drums`. Put beside a put of the line when it has changed since it last went, and restored as `restore kit` when the song loads or reverts ([voices.md](voices.md), *Instruments and patches*) | verified |
 | Written | `put section` at load; after a press or the phone, **held up to 100 ms**: the first change sets a clock, later ones only mark it held, and the clock puts the pattern as it then stands. `bar`, and `sync` from `u_song` before it saves, reverts, copies or starts a section, put it at once. A put carries 581 numbers, and every change sending one, a drag on the phone 30 to 60 a second, cost 4 to 6 ms each on the Organelle and crackled the audio, which runs with a 6 ms buffer (2026-11-05): held, a drag costs 2 ms a change, the put ten times a second. `u_song` writes the song's draft within 2 s | verified |
 | Restored | When its section starts, the first at ~3.5 s. Nothing is put back: the store holds the line already, and one in an older shape stays as it is until the section is next changed (*One part of a section*, below) | verified |
 | An older line's sound | A line saved before the kit's sound was the song's holds the tracks' volumes and pitches where the zeros are now and, as far as it goes, the effects after the last step, the characters after the solos, the reverb's type and the random pitches: 712, 760, 761 and 777 atoms. A song with a kit ignores all of it. A song with none takes the sound of the first section it starts as its kit, `put seed kit`, which is no change to it, and whatever that line doesn't reach comes back at its starting point: no effect, soft, the plate, no random pitch | verified |
@@ -193,12 +200,37 @@ so the 404 is no longer the rig's audio front end. The same day it left the rig 
 ([rig.md](../rig.md)).
 
 **One `c_voice` a pad, as an abstraction**, since a copied subpatch is not allowed (C-13). It
-reads its sample once, at load, from `samples/drums/` in the patch's own folder, found with
-`pdcontrol`, so `main-dev.pd` on the Mac and `main.pd` on the device find them the same way and
-no creation argument changes. **The samples are not in git**, since this repo is public:
-`samples/drums/` is Brendan's, in any format and named by pad, and `tools/samples.sh` converts it
-into the patch's folder, which `tools/deploy.sh` runs and copies with the patch. The gates copy
-the patch without them.
+reads the sample `c_kit` names, from the kit playing (*Kits*, below).
+
+### Kits
+
+**A kit is a folder in `samples/`**, Brendan's, as many as he makes (2026-11-29): its name is the
+folder's, made one lowercase symbol of 16 characters at most (`808 Classic` plays as `808_classic`),
+and its files are its pads, each name starting with the pad's two digits, in any format ffmpeg
+reads (`samples/README.md`). **They are not in git**, since this repo is public. `tools/kits.py`
+converts them, a kit again only when one of its files changed, and sends them over WiFi to the
+state folder beside the songs, not the patch's, so a deploy's `--clean` never takes them and a
+gate's scratch state holds none of the Mac's: one command, which `tools/deploy.sh` also runs. A
+kit arrives in a hidden folder and is moved into place, and last the running patch is told
+`rescan`, so the phone's list and the kit playing follow with no reload.
+
+**The kit is the song's**: the last of its sound's line, `put song kit` (*The kit's sound*,
+above), so a section's reset takes it back with the volumes and the effects. A song saved before kits, and a new one, play `drums`. A name of digits alone comes back
+from the song's file as a number, which `c_steps` writes again as `%g`: `808` survives, `0808`
+would come back `808`, so `tools/kits.py` refuses a name that changes.
+
+**Switching never stops the sound.** A table resized while DSP runs makes Pd rebuild its whole
+graph, a gap in the audio, so each `c_voice` makes two buffers of the longest sample a pad takes,
+6 s, and never resizes them: the new sample is read into the one not playing, in `sfload`'s own
+thread, and the voice changes over at the pad's next hit, the sample ringing until then going on.
+A pad loads one sample at a time, and a kit chosen while it loads is read after it, the last
+chosen winning, so a quick run through the list ends on the right kit. `c_kit` starts the sixteen
+30 ms apart, so their copies into the tables, which Pd makes on its main thread, don't all land in
+one block.
+
+**One drum voice, one kit**: each voice whose behavior is `drums` would choose its own, the same or
+another, but there is one drum voice today (u_voices' room) and one `c_kit`. Several are
+`cut-it/kit-voices`.
 
 ### `c_`, because it makes control data and there will be more than one
 
@@ -755,6 +787,9 @@ nothing muted.
 
 ## Open
 
+- ⬜ **Kits have not been switched on the device** (`cut-it/drum-machine`): whether
+  `[else/sfload -t]` reads silently from `/sdcard/PdExtraLibs` and loads in time there, the
+  buffers' 68 MB against the device's 495 MB, and a kit chosen on the phone mid-pattern.
 - ⬜ **The kit has not played on the rig**, nor have Brendan's samples: their levels against each
   other, the velocity curve's 30 dB, or the CPU with the pattern running. See `cut-it/drum-machine`.
 - ⬜ **The mic and the drums share `outL`**, so one mixer channel's EQ and compressor. See

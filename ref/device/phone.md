@@ -91,6 +91,7 @@ Organelle -> phone
 /cutit/voices    <page> <kind> <row> <24 atoms>     u_voices' page and voices, the same
 /cutit/perform   <113 atoms>                        u_perform's controls in play, the same
 /cutit/sound     <R.phone's atoms>                  u_sound's sounds, the same
+/cutit/kits      <playing> <name> ...               c_kit's kits, the same
 /cutit/here      <step> <melody step>               the chord loop's place and the melody's, -1 stopped, each step of 40 ms or more
 /cutit/once      <seq>                              the answer to a press (A press, once)
 /cutit/ack       result                             the answer to a line check's verdict
@@ -109,6 +110,7 @@ leaves.
 | Address | Carries | Evidence |
 |---|---|---|
 | `/cutit/drums` | `c_steps`' `R.phone`: playing, the global last step, the selected track, pending (0, 1 sync, 2 snap), the sixteen last steps, then 1 for each track with its own, then the time signature's two numbers, the drunkenness and the swing, then the sixteen volumes, pitches and randomnesses, then the selected track's effects, drive, tone, mix, note, feel, feedback, level, send and character, and the reverb's size and damping, then each track's mute and each track's solo, then the reverb's type, 0 to 2, then each track's random pitch, 1 or 0: 148 numbers. Sent by `c_steps` when it changes, through `u_root`'s cord into `u_net`'s second inlet. | unknown |
+| `/cutit/kits` | `c_kit`'s kits: the one playing, then every kit on the Organelle, in order, each one string, which the drums voice's setup page lists and its rail's instrument names. Sent by `c_kit` after each kit it is told and each `rescan`, through `u_root`'s cord into `u_net`'s third inlet ([sequencer.md](../module/sequencer.md), *Kits*) | verified |
 | `/cutit/melody` | `c_melody.lua`'s `R.phone`: the chords' controls, the slot sounding, whether each part is on, the key and mode, the grid's length and the pattern's last step, each of the eight slots' name, spelling, numeral and start, the two voices, then the melody's controls, modal or functional and bass only. | unknown |
 
 ⚠️ **The command travels as ARGUMENTS of `/cutit`, not as address components.** `[oscparse]`
@@ -174,6 +176,8 @@ send `den`: the bottom number changes nothing, so the app has no control for it 
 | `rnd-pitch` | The selected track's random pitch, `rnd-pitch <track> <0 or 1>`, from **rnd pitch** beside sync and snap, lit while it's on and asking for the opposite of what it shows: a hit its randomness rolls takes a pitch of its own (Brendan, 2026-11-05) ([sequencer.md](../module/sequencer.md)) | verified | — |
 | `set-swing` | The swing, `set-swing <50-75>`, as it stands. The swing is the phone's alone since knob 4 became rush (Brendan, 2026-11-05); `swing <0-1>`, a knob position that passes a latch, stays for a map row that wants it | unknown | — |
 | `set-last` | The global last step, `set-last <1-32>`, the same way beside knob 2's `last`, clipped to the time signature's reach ([sequencer.md](../module/sequencer.md)) | unknown | — |
+| `kit` | The kit the drums play, `kit <name>`, from the drums voice's setup page: the song's, saved, and every pad changes over at its next hit (Brendan, 2026-11-29) ([sequencer.md](../module/sequencer.md), *Kits*) | verified | — |
+| `rescan` | Look at the kits again, sent by `tools/kits.py` once it has sent them, not by the app: the list and the kit playing read again | verified | — |
 
 What `sections` carries, each one `u_song`'s own (`R.phone_cmds` in `u_song.lua`); what each does
 is in [songs.md](../module/songs.md). A name is one OSC string, spaces and all.

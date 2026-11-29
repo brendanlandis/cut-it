@@ -9,10 +9,14 @@ Voices are the section's: each section has its own, and a new section starts wit
 
 | Behavior | Plays on | There can be |
 |---|---|---|
-| drums | The kit | One, for now |
+| drums | A kit | One, for now |
 | harmony | FM, strings, sine, saw or square | As many as there are rows |
 | melody | FM, strings, sine, saw or square | As many as there are rows |
 | keys | FM, strings, sine, saw or square | As many as there are rows |
+
+The drums play a **kit**, sixteen samples, one a pad, chosen on the drums voice's setup page and kept with the song; a
+new song plays `drums`. Choosing another changes each pad at its next hit, with no gap. Kits are folders of samples on the
+Mac, sent to the Organelle over WiFi with `./tools/kits.py` (`samples/README.md`); the phone's list follows at once.
 
 A section with no drums voice plays no drums. Removing its drums voice, or giving it another behavior, clears the section's
 drum pattern, so a drums voice added back starts from an empty one; discard changes brings the pattern back until you save.
@@ -53,7 +57,7 @@ A sine, saw or square voice's patch can hold **distortion** (drive and its type)
 
 ## The setup page
 
-- **Phone:** name, behavior, instrument and patch along the top, and every parameter as a knob.
+- **Phone:** name, behavior, instrument (on the drums, the kit) and patch along the top, and every parameter as a knob.
 - **Launchpad:** the first eight parameters as columns to tap; below, the instrument's song patches; on the bottom row, eight
   notes to hear it with.
 

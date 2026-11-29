@@ -70,14 +70,6 @@ if [ ! -d "$PATCH" ]; then
     exit 1
 fi
 
-# --- Drum samples ----------------------------------------------------------
-# samples/drums becomes "Cut It/samples/drums", which the copy below takes with the patch
-# (tools/samples.sh). Without ffmpeg the device keeps the samples it has.
-SAMPLES=0
-if ./tools/samples.sh; then SAMPLES=1; else
-    echo "warning: drum samples not converted; the device keeps the ones it has" >&2
-fi
-
 # --- Syntax check ----------------------------------------------------------
 # Pd exits 0 even when objects fail to create, so the check is the output:
 # silence means every object instantiated (ref/workflow.md). -nomidi because
@@ -134,10 +126,6 @@ for p in $ALL_PATCHES; do
         echo "deploying '$p' -> $HOST:$d/"
     fi
     ssh "$HOST" "mkdir -p '$d'"
-    # The samples go first, so a pad removed on the Mac goes silent on the device too.
-    if [ "$p" = "Cut It" ] && [ "$SAMPLES" = "1" ]; then
-        ssh "$HOST" "rm -rf '$d/$p/samples'"
-    fi
     scp -rq "$p" "$HOST:$d/"
 done
 IFS=$_oifs
@@ -150,6 +138,14 @@ ssh "$HOST" "sync"
 
 echo "deployed:"
 ssh "$HOST" "ls -la '$DEST/$PATCH'"
+
+# --- Drum kits -------------------------------------------------------------
+# The kits in samples/ go beside the songs, not with the patch, so the load below finds every
+# one (tools/kits.py, which also runs alone). Without ffmpeg the device keeps the kits it has.
+echo
+if ! ./tools/kits.py; then
+    echo "warning: kits not sent; the device keeps the ones it has" >&2
+fi
 
 # --- Reloading -------------------------------------------------------------
 # Refreshes the patch list and resets mother's patch directory, which the load

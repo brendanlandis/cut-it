@@ -14,6 +14,7 @@ matters because the Organelle launches Pd with `-nogui` and there is no console 
 |---|---|
 | **Getting data back off the device** | `fetch-state.sh` `fetch-errors.sh` |
 | **Driving and rescuing hardware** | `lp-live.sh` `dsp.sh` + `dsp-toggle.pd` |
+| **Sending the drum kits** in `samples/` to the Organelle over WiFi, and to the Mac ([samples/README.md](../samples/README.md)) | `kits.py` |
 | **A checklist's Send lines**, onto the instrument's buses | `send.sh` ([the checklists' README](../test/checklists/README.md), *Send lines*) |
 | **Measuring the device** | `display-cpu.sh` `display-diag.pd` |
 | **Probes still worth running** | `lp-monitor.pd` `lp-step0.pd` `alert-buffer-probe.pd` |

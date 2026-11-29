@@ -48,7 +48,7 @@
 #X connect 16 2 23 0;
 #X connect 23 0 29 0;
 #X connect 29 2 23 1;
-#X obj 1850 1680 c_kit;
+#X obj 1850 1680 c_kit \$3;
 #X connect 29 0 37 0;
 #X obj 1460 1240 m_nanokey \$5;
 #X obj 1620 1360 c_synth;
@@ -209,3 +209,4 @@
 #X connect 56 3 45 1;
 #X connect 56 4 21 2;
 #X connect 56 2 21 2;
+#X connect 37 2 23 2;

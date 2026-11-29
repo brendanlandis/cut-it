@@ -1,6 +1,6 @@
-#N canvas 20 20 10200 5200 12;
+#N canvas 20 20 10600 5200 12;
 #X text 20 20 u_net -- the phone link \, and the only file that talks to the phone: the Cut It app shows the Launchpad's page and controls it (ref/device/phone.md). Outbound it sends the heartbeat \, c_steps' state \, c_synth's choice and velocity switch \, the tempo \, u_song's lists \, c_melody's state \, u_voices' voices \, u_perform's controls and u_sound's sounds \; inbound it takes a closed vocabulary of eleven commands. It writes err \, and nothing else may learn a phone exists., f 58;
-#X text 700 20 creation arg 1: the phone's host \, the fallback when phone-ip.sh finds none. arg 2: its OSC receive port \, 8001 for the Cut It app \, never 4001-4003 (mother's). arg 3: this end's inbound UDP port \, 9001 on the device and different on the Mac. inlet 1: a bang from u_map that flips test mode. inlet 2: c_steps' state \, 148 numbers. inlet 3: c_synth's choice and velocity switch \, c_melody's state \, here <step> and notes \, and u_voices' \, u_perform's and u_sound's states. inlet 4: u_tempo's BPM. inlet 5: u_song's lists \, lists <atoms>. outlet 1: c_steps \, the drum screen's sync \, snap and select <n> and its pads' vol \, pitch \, randomness and set-track-last <track> <value> \, and its mute \, solo and rnd-pitch <track> <0 or 1> \, and the arrangement screen's num and den <-1 or 1> \, drunk <0-100> \, set-swing and set-last. outlet 2: c_synth \, synth <choice> and velocity <on or off>. outlet 3: u_tempo \, tempo <bpm>. outlet 4: u_song \, the sections' select \, new \, saveas \, up \, down \, length \, delete \, name and tweaks \, and songs <command> .... outlet 5: c_melody \, whatever follows melody. outlet 6: u_voices \, whatever follows voices. outlet 7: u_perform \, whatever follows perform. outlet 8: u_sound \, whatever follows sound., f 58;
+#X text 700 20 creation arg 1: the phone's host \, the fallback when phone-ip.sh finds none. arg 2: its OSC receive port \, 8001 for the Cut It app \, never 4001-4003 (mother's). arg 3: this end's inbound UDP port \, 9001 on the device and different on the Mac. inlet 1: a bang from u_map that flips test mode. inlet 2: c_steps' state \, 148 numbers. inlet 3: c_synth's choice and velocity switch \, c_melody's state \, here <step> and notes \, u_voices' \, u_perform's and u_sound's states \, and c_kit's kits <playing> <names>. inlet 4: u_tempo's BPM. inlet 5: u_song's lists \, lists <atoms>. outlet 1: c_steps \, the drum screen's sync \, snap and select <n> and its pads' vol \, pitch \, randomness and set-track-last <track> <value> \, and its mute \, solo and rnd-pitch <track> <0 or 1> \, and the arrangement screen's num and den <-1 or 1> \, drunk <0-100> \, set-swing and set-last. outlet 2: c_synth \, synth <choice> and velocity <on or off>. outlet 3: u_tempo \, tempo <bpm>. outlet 4: u_song \, the sections' select \, new \, saveas \, up \, down \, length \, delete \, name and tweaks \, and songs <command> .... outlet 5: c_melody \, whatever follows melody. outlet 6: u_voices \, whatever follows voices. outlet 7: u_perform \, whatever follows perform. outlet 8: u_sound \, whatever follows sound., f 58;
 #X text 1400 20 State \, never events: every message carries the whole value \, so a dropped datagram is corrected by the next., f 58;
 #X text 20 260 Fire and forget: no handshake and no retry \, so the instrument plays the same with no phone. Only the connection retries \, below., f 58;
 #X obj 560 660 list append;
@@ -203,7 +203,6 @@
 #X connect 88 0 89 0;
 #X connect 89 0 90 0;
 #X connect 90 0 91 0;
-
 #X connect 93 0 94 0;
 #X connect 94 0 95 0;
 #X connect 95 0 96 0;
@@ -274,7 +273,7 @@
 #X obj 4400 3900 outlet;
 #X text 4000 4000 synth: whatever follows it goes to c_synth through outlet 2 \, synth in front \, as drums goes to c_steps \, and c_synth refuses a synth it does not know as bad-synth. The phone lights the chosen one from /cutit/synth \, as a drum pad is lit by the state., f 40;
 #X obj 4800 4300 inlet;
-#X obj 4800 4360 route synth velocity melody here notes voices perform sound;
+#X obj 4800 4360 route synth velocity melody here notes voices perform sound kits;
 #X obj 4800 4420 t b a;
 #X obj 4800 4480 list append;
 #X obj 4800 4540 oscformat cutit synth;
@@ -436,3 +435,15 @@
 #X connect 228 0 92 0;
 #X connect 228 1 229 0;
 #X connect 229 0 230 0;
+#X obj 10200 4420 t b a;
+#X obj 10200 4480 list append;
+#X obj 10200 4540 oscformat cutit kits;
+#X obj 10200 4600 s \$0-osc;
+#X obj 10400 4450 r \$0-hb-velocity;
+#X text 10200 4680 kits: the kit playing and every kit there is \, from c_kit \, again on the heartbeat \, for the drums voice's kit menu., f 30;
+#X connect 154 8 232 0;
+#X connect 232 1 233 1;
+#X connect 232 0 233 0;
+#X connect 233 0 234 0;
+#X connect 234 0 235 0;
+#X connect 236 0 233 0;

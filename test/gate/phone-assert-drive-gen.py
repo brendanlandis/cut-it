@@ -323,7 +323,8 @@ SEQ = [
     # A press sent once, and sent again as the app does until it hears: answered twice, through once.
     (63750, "cmdonce", [("cmd", ("cutit", "once 7 perform ctl 2 melody smooth 0.25"))]),
     (63900, "cmdonce2", [("cmd", ("cutit", "once 7 perform ctl 2 melody smooth 0.25"))]),
-    (64100, "voicestate", [("sy", "voices drums voice 1"), ("sy", "perform 1")]),
+    (64100, "voicestate", [("sy", "voices drums voice 1"), ("sy", "perform 1"),
+                           ("sy", "kits drums 808x drums")]),
     (65600, "done",     []),
 ]
 

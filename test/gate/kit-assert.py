@@ -186,8 +186,9 @@ def main():
     print("\n--- 2. c_kit reports the samples it found ---")
     order, by = A.windows(cap, "KIT", len(G._seq("x")))
     errs = [v for w in by.values() for k, v in w if k == "ERR" and v[1:2] == ["c_kit"]]
-    A.check("exactly one report, warn c_kit samples-5 (pads 1, 5, 7, 9 and 10 of 16)",
-            errs == [["warn", "c_kit", "samples-%d" % len(G.SAMPLES)]] and len(G.SAMPLES) == 5,
+    A.check("exactly one report, info c_kit samples-5 (pads 1, 5, 7, 9 and 10 of 16): a kit "
+            "may fill only some pads",
+            errs == [["info", "c_kit", "samples-%d" % len(G.SAMPLES)]] and len(G.SAMPLES) == 5,
             "c_kit's err lines: %s. Five samples is a count no other run gives, so "
             "a stale or a hard-coded count shows" % errs)
 

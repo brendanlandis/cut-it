@@ -231,9 +231,9 @@ def audio(g):
     S.require("Cut It/u_root.pd", "Cut It/c_kit.pd",
               "Cut It/cut-it-drum-page.txt")
     # Its u_root holds u_net, so its OSC goes to a sink here, not to the phone. The
-    # generator writes pad 1's sample into the copy's samples/drums, as kit's does.
+    # generator writes pad 1's sample into the state's kits/drums, as kit's does.
     s, cap = _harness_gate(
-        g, 45, lambda s: s.state, lambda s: s.path("out.wav"), lambda s: s.patch,
+        g, 45, lambda s: s.state, lambda s: s.path("out.wav"),
         prep=lambda s: s.net_off(),
         why=["      Without it nothing instantiates u_root, nothing records, and",
              "      the gate would report a silent audio path rather than a",
@@ -244,11 +244,11 @@ def audio(g):
 
 def kit(g):
     # A harness holding c_kit alone, with five samples the generator writes into
-    # the copy's samples/drums: lib_scratch leaves the Mac's own out, so the run
-    # hears these and nothing else.
+    # the scratch state's kits/drums: a state directory holds no kit of the Mac's,
+    # so the run hears these and nothing else.
     S.require("Cut It/c_kit.pd", "Cut It/c_voice.pd", "Cut It/u_root.pd")
     s, cap = _harness_gate(
-        g, 72, lambda s: s.patch, lambda s: s.path("out.wav"),
+        g, 72, lambda s: s.state, lambda s: s.path("out.wav"),
         why=["      Without it nothing instantiates c_kit, nothing records, and",
              "      the gate would report a silent kit rather than a broken test."])
     return g.analyze("test/gate/kit-assert.py", s.path("out.wav"), *g.args, stdin=cap)
@@ -487,11 +487,12 @@ def sequencer(g):
     root = os.path.join(s.patch, "u_root.pd")
     with open(root) as fh:
         text = fh.read()
-    if text.count(" c_kit;") != 1:
+    box = " c_kit \\$3;"
+    if text.count(box) != 1:
         S.fail("FAIL: u_root.pd holds %d c_kit boxes, wanted 1 to swap for t_kit."
-               % text.count(" c_kit;"))
+               % text.count(box))
     with open(root, "w") as fh:
-        fh.write(text.replace(" c_kit;", " t_kit;"))
+        fh.write(text.replace(box, " t_kit;"))
     S.drive(GEN % "sequencer-assert", s.path("drive.pd"))
     print("   running (DSP is on, the steps are cut from a phasor~) ...")
     cap = g.pd(s, 55, main_dev(s), s.path("drive.pd"))

@@ -111,9 +111,10 @@ folder still existing at a venue, and `test/gate/debug-assert.sh` runs `cmp` on 
 **What each one does is on its module page**, not here. `mac-stubs/` stands in for device-only
 externals during the local syntax check and is never deployed.
 
-**The drum samples are not in git**, since this repo is public: `samples/drums/` holds Brendan's, one a
-pad, and `tools/samples.sh` converts them into `Cut It/samples/drums/`, which `tools/deploy.sh` runs and
-copies with the patch ([ref/module/sequencer.md](ref/module/sequencer.md), *The kit*).
+**The drum kits are not in git**, since this repo is public: each folder in `samples/` is one of
+Brendan's, a file a pad, and `tools/kits.py` converts them and sends them over WiFi to the state folder
+beside the songs, which `tools/deploy.sh` runs too ([ref/module/sequencer.md](ref/module/sequencer.md),
+*Kits*).
 
 **Nor are the DX7 voice library's banks**, which are Yamaha's: `Cut It/dx7/` holds the 32 files
 `cut-it-dx7.txt` lists, and `tools/deploy.sh` copies them with the patch

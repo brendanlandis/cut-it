@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generates the driver, the harness and a drum sample for the audio gate.
 
-    audio-assert-drive-gen.py OUT-DRIVE.pd OUT-HARNESS.pd STATEDIR WAVPATH PATCHDIR
+    audio-assert-drive-gen.py OUT-DRIVE.pd OUT-HARNESS.pd STATEDIR WAVPATH
 
 The harness instantiates u_root alone, not main-dev.pd: catch~ must be unique
 and u_mother-stub already holds catch~ outL and outR. u_root loads clean on its
@@ -13,8 +13,8 @@ and only the frequencies tell which input reached it. The tip is the mic's
 (item 11).
 
 Then the drums, with the input silent: the drum page's bottom-left pad, pad 1, plays a
-sample the generator writes into the scratch copy's samples/drums/, where c_kit
-reads it. What it proves is the output's, not the input's: c_kit's outlet~ goes
+sample the generator writes into the state directory's kits/drums/, the kit a new
+song plays, where c_kit reads it. What it proves is the output's, not the input's: c_kit's outlet~ goes
 to the left output, alone, with nothing on the input at all. The disp tap is
 there to show nothing reports a level: the info bar is the meter.
 
@@ -56,8 +56,8 @@ RATE = 44100
 DRUM_PAD = "pad-11"
 
 
-def write_sample(patchdir):
-    d = os.path.join(patchdir, "samples", "drums")
+def write_sample(statedir):
+    d = os.path.join(statedir, "kits", "drums")
     os.makedirs(d, exist_ok=True)
     n = int(DRUM_S * RATE)
     frames = b"".join(struct.pack("<h", int(32767 * AMP * math.sin(2 * math.pi * DRUM_HZ * i / RATE)))
@@ -159,9 +159,9 @@ def write_harness(path, statedir):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 6:
+    if len(sys.argv) < 5:
         sys.exit("usage: audio-assert-drive-gen.py OUT-DRIVE.pd OUT-HARNESS.pd "
-                 "STATEDIR WAVPATH PATCHDIR  (run it through test/gate/audio-assert.sh)")
+                 "STATEDIR WAVPATH  (run it through test/gate/audio-assert.sh)")
     seq = _seq(sys.argv[4])
     w, b, c = D.build(sys.argv[1], seq, tag="AUDIO", taps=["disp"],
                       quit_ms=REC_MS + 12000, blurb=BLURB, notes=NOTES)
@@ -169,5 +169,5 @@ if __name__ == "__main__":
     hb, hc = write_harness(sys.argv[2], sys.argv[3])
     print("%s  u_root + 2 osc~ + writesf~  %d boxes  %d connects"
           % (sys.argv[2], hb, hc))
-    write_sample(sys.argv[5])
-    print("pad 1's sample in %s" % sys.argv[5])
+    write_sample(sys.argv[3])
+    print("pad 1's sample in %s" % sys.argv[3])

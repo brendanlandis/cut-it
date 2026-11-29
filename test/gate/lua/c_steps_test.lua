@@ -135,11 +135,11 @@ local function kit(vol, pitch)
 end
 
 -- Every effect c_kit is told when it has been told none, at load or by a sequencer that never
--- loaded: each track's drive, tone, dist, delay-time, feedback, delay, send and char, track 1 first,
+-- loaded: the kit, "drums" unless given (verb.kit), then each track's drive, tone, dist, delay-time, feedback, delay, send and char, track 1 first,
 -- then the reverb's size and damping, at their starting points unless given (fx, verb), then
 -- its type, verb-type, 0 unless given (verb.type).
 local function fx_all(fx, verb)
-  local out = {}
+  local out = { { "note", "kit", { (verb or {}).kit or R.DEFAULT_KIT } } }
   for t = 1, 16 do
     for _, f in ipairs(FX) do
       if f[1] == "note" then
@@ -1339,7 +1339,7 @@ equal("rnd-pitch on is a save, the section's line as it was, 581 numbers, and te
         for k = 1, 8 do z[k] = 95 end
         return z
       end)(), nil, { randomness = { [1] = 50 }, last = 4 }) } })
-equal("⛔ ... the kit's line holds it, in its last sixteen", R.kit_line(st)[R.KIT - 16 + 1], 1)
+equal("⛔ ... the kit's line holds it, in its last sixteen", R.kit_line(st)[R.KIT_SOUND - 16 + 1], 1)
 equal("the same again does nothing", R.presses["rnd-pitch"](st, { 1, 1 }), {})
 equal("a message with no number does nothing", R.presses["rnd-pitch"](st, { 1 }), {})
 st.rand = dice(0, 0.1, 0.99, 1 / 25 * 19.5, 0.123)
@@ -1402,7 +1402,7 @@ equal("⛔ a line of 776 numbers restores each track's random pitch, in the phon
         return { #saved, p[132 + 3], p[132 + 16], p[132 + 1] }
       end)(), { 776, 1, 1, 0 })
 equal("⛔ ... which the kit's line holds from then, and the section's, written again, doesn't: 581",
-      { R.kit_line(st)[R.KIT - 16 + 3], R.kit_line(st)[R.KIT - 16 + 16], #R.save(st)[3] },
+      { R.kit_line(st)[R.KIT_SOUND - 16 + 3], R.kit_line(st)[R.KIT_SOUND - 16 + 16], #R.save(st)[3] },
       { 1, 1, 581 })
 equal("⛔ a line of 760, older, loads every track's off",
       (function()
@@ -1599,7 +1599,7 @@ equal("a value out of its range is clipped, and a symbol is its range's bottom",
       { st.fx.drive[1], st.fx.note[1], st.fx.feel[2] }, { 100, 1, 3 })
 st = R.new(1)
 equal("⛔ a sequencer that never loaded tells c_kit every effect at its first restore",
-      #R.internal.restore(st, fxl), 4 + 32 + 131)
+      #R.internal.restore(st, fxl), 4 + 32 + 1 + 131)
 
 print("\n--- mute and solo ---")
 -- Each track's mute and solo from the drum screen (Brendan, 2026-11-05): with any track soloed
@@ -1859,7 +1859,8 @@ end
 print("\n--- the kit's sound is the song's ---")
 do
   local st = R.new(1)
-  equal("a song with no kit yet says so", R.restore_kit(st, {}), {})
+  equal("a song with no kit yet says so, and plays the kit drums",
+        R.restore_kit(st, {}), { { "note", "kit", { "drums" } } })
   R.restore(st, line(zeros(CELLS), nil, { vol = { [3] = -6 }, fx = { dist = { [2] = 60 } },
                                           type = 2 }))
   equal("⛔ the first section gives it one, the sound its line held, and is then written as its "
@@ -1883,6 +1884,38 @@ do
   equal("⛔ saved, that is what it snaps back to", st.vol[3], 1)
   R.restore_kit(st, kept)
   equal("⛔ a song's kit restored", st.vol[3], -6)
+  equal("⛔ the kit it plays is the line's last, drums", R.kit_line(st)[R.KIT], "drums")
+  local set = R.presses.kit(st, { "808x" })
+  equal("⛔ choosing a kit saves the section and tells c_kit its name",
+        { #set, set[1][1], set[2] }, { 2, "save", { "note", "kit", { "808x" } } })
+  equal("... which the kit's line holds", R.kit_line(st)[R.KIT], "808x")
+  equal("the same kit again does nothing", R.presses.kit(st, { "808x" }), {})
+  equal("a message with no name does nothing", R.presses.kit(st, {}), {})
+  equal("⛔ snap back takes the kit back too, and tells c_kit",
+        { (function()
+          for _, e in ipairs(R.restore_tweaks(st, 0)) do
+            if e[2] == "kit" then return e[3][1] end
+          end
+        end)(), st.kit }, { "drums", "drums" })
+  R.presses.kit(st, { 808 })
+  equal("⛔ a kit named with digits alone comes as a number, and is the name 808", st.kit, "808")
+  equal("an empty name, or none, is drums", { R.kit_name(""), R.kit_name(nil) },
+        { "drums", "drums" })
+  equal("rescan is passed on to c_kit, which looks again", R.presses.rescan(st, {}),
+        { { "note", "rescan", {} } })
+  local older = {}
+  for i = 1, R.KIT_SOUND do older[i] = kept[i] end
+  st = R.new(1)
+  equal("⛔ a song saved before kits, its line one shorter, plays drums",
+        (function()
+          R.presses.kit(st, { "808x" })
+          R.restore_kit(st, older)
+          return { st.kit_on, st.kit, st.vol[3] }
+        end)(), { true, "drums", -6 })
+  kept[R.KIT] = "808x"
+  local told = R.restore_kit(st, kept)
+  equal("⛔ a song with a kit plays it, and tells c_kit only what changed: the kit",
+        { st.kit, told }, { "808x", { { "note", "kit", { "808x" } } } })
 end
 
 print("\n--- the Pd face ---")

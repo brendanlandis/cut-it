@@ -2,7 +2,7 @@
 
 Page 2's drum page on the Launchpad, the sequencer playing the drum samples from the Organelle, and the pattern surviving a reload. `sequencer-assert` proves the notes, the frames and the file; what is left is what only the rig can show — whether the page reads, and how the drums sound.
 
-55 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md). Why each thing behaves as it does: [sequencer](../../ref/module/sequencer.md).
+56 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md). Why each thing behaves as it does: [sequencer](../../ref/module/sequencer.md).
 
 - [ ] **1. The drum page**
   - **Need:** A fresh load of the patch with no saved pattern — the selection resets at every load and a saved step would be lit.
@@ -12,7 +12,7 @@ Page 2's drum page on the Launchpad, the sequencer playing the drum samples from
   - **Note:** Level 6 is the bottom row's second velocity button; track 1 is the bottom-left drum pad. Both reset at every load ([sequencer](../../ref/module/sequencer.md)).
 
 - [ ] **2. A drum pad plays and selects**
-  - **Need:** Drum samples in `samples/drums/`, deployed with the patch (`tools/samples.sh`).
+  - **Need:** The kit `drums` in `samples/drums/`, sent with `./tools/kits.py`, and the song playing it.
   - **Do:** Press the top-left drum pad.
   - **Pass if:** Pad 13's sample plays at once through mixer channel 1, at full volume however hard it is pressed. That pad turns red and the bottom-left one goes back to pink. The OLED draws no row for it.
 
@@ -98,7 +98,7 @@ Page 2's drum page on the Launchpad, the sequencer playing the drum samples from
   - **Pass if:** Everything stops at once and the grid flashes red. When it clears the green pad is gone and the steps are still lit.
 
 - [ ] **22. A one-shot pad on every step**
-  - **Need:** A sample on pad 13, `samples/drums/13…`, deployed with the patch.
+  - **Need:** A sample on pad 13 of the kit playing, `samples/drums/13…`, sent with `./tools/kits.py`.
   - **Send:** `start bang`
   - **Do:** Select pad 13. Light all sixteen of its steps. Listen for a bar or two then turn knob 1 up and listen again.
   - **Pass if:** Every step is heard as a fresh hit, with no click where one cuts the last short. A step that falls silent is the failure.
@@ -291,3 +291,9 @@ Page 2's drum page on the Launchpad, the sequencer playing the drum samples from
   - **Do:** Turn knob 4 a little, staying one side of about half past nine. Then all the way left, slowly, listening at the bottom. Then slowly all the way right. Press the pad under the fourth repeat pad. Turn knob 4 a little, then knob 1 a little. Then turn knob 4 through 120 again and hold the third repeat pad on the way up.
   - **Pass if:** At first the screen reads rush 120 with the knob's own rate in brackets and nothing changes. Through 120 it has the tempo, down to rush 10 bpm at the bottom, a step every second and a half. Going up the steps race, faster at an even rate; near 1000 the row turns to Hz, about 4 Hz, the pattern looping at the speed it had, with no jump in what you hear; the loop climbs raw, harsh and folding back, to about 8 kHz, thins to a sine by 16 kHz, and is silent at the top of the knob. Coming slowly back down past 1000 the steps take over from the loop with no skip: the pattern goes on from the step it was on, and what was ringing carries over the first hits. The pad stops the loop at once, the tempo is the saved BPM and step 1 plays, and both knobs read rush 120 and bpm 120 with their own in brackets and change nothing until turned through it. Under the repeat pad the loop is its three steps, about 22 Hz at the handoff, and reaches the same top. No name has gone into italics from knob 4.
   - **Note:** Whichever knob moved last wins: knob 1 through its hold takes the tempo back, on the record, and holds knob 4 there. The even rate, both handoffs, how the pattern reads as it climbs and the three frequencies, `R.RUSH_RAW`, `R.RUSH_PURE` and `R.RUSH_HZ`, are his to judge ([sequencer](../../ref/module/sequencer.md), *Rush*).
+
+- [ ] **56. Another kit, mid-pattern**
+  - **Need:** Two kits sent with `./tools/kits.py`, `drums` and one more, the second missing a pad the pattern plays. Playing a pattern on several pads, at about 120 BPM, with a long sample ringing on one of them.
+  - **Do:** On the phone, tap the right-hand button on the drums row, then the kit dropdown, and choose the other kit. Listen through a few bars. Choose `drums` again. Then choose the other kit and, quickly, `drums` and the other once more.
+  - **Pass if:** The dropdown lists both kits and the rail's button names the one playing. Each pad changes to the new kit's sound at its next hit, with no gap, click or stumble in the pattern, the long sample ringing out first; the pad that kit lacks goes silent and comes back with `drums`. After the quick run the kit playing is the last chosen, every pad of it. The OLED draws no warning.
+  - **Note:** The song keeps the kit, and a section's reset takes it back like the kit's other sounds ([sequencer](../../ref/module/sequencer.md), *Kits*). That the right files load and the last chosen wins is `kit-assert`'s and the scratch tests'; that nothing is heard to stop is only the rig's.

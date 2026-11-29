@@ -310,6 +310,32 @@ local function full(st, m, r)
   return count >= R.ROOM[m]
 end
 
+-- A name no other voice but row r's has: the instrument's, then sine_2, the first number from 2 free.
+local function new_name(st, base, r)
+  local has = {}
+  for x = 1, R.ROWS do
+    if x ~= r and st.voices[x] then has[st.voices[x].name] = true end
+  end
+  if not has[base] then return base end
+  local n = 2
+  while has[base .. "_" .. n] do n = n + 1 end
+  return base .. "_" .. n
+end
+
+-- A voice's name as new_name gave it, never one typed: the instrument's, alone or with a number.
+local function default_name(name, instrument)
+  if name == instrument then return true end
+  local head, n = name:sub(1, #instrument + 1), name:sub(#instrument + 2)
+  return head == instrument .. "_" and n:match("^%d+$") ~= nil
+end
+
+-- A voice's instrument changed: a name it was given for the old one goes with it, so the right column, which
+-- shows the name, never names an instrument it isn't on (Brendan, 2026-11-29). A name typed stays.
+local function follow_name(st, r, was)
+  local v = st.voices[r]
+  if default_name(v.name, was) then v.name = new_name(st, v.instrument, r) end
+end
+
 function R.rename(st, a)
   local r = row_of(a)
   local v = r and st.voices[r]
@@ -333,7 +359,11 @@ function R.set_behavior(st, a)
   local was = v.behavior
   v.behavior = m
   v.engine = free_engine(st, m, r)
-  if not FOR[m][v.instrument] then v.instrument = first_free(st, m, r) end
+  if not FOR[m][v.instrument] then
+    local before = v.instrument
+    v.instrument = first_free(st, m, r)
+    follow_name(st, r, before)
+  end
   local out = lost_drums(was, changed(st, {}))
   if st.row == r then show(st, out) end
   return out
@@ -347,26 +377,17 @@ function R.set_instrument(st, a)
   if not v then return {} end
   if not FOR[v.behavior][m] then return { R.fail("bad-instrument") } end
   if v.instrument == m then return {} end
+  local before = v.instrument
   v.instrument = m
+  follow_name(st, r, before)
   local out = changed(st, {})
   if st.row == r then show(st, out) end
   return out
 end
 
--- A name no other voice has: the behavior's, then melody_2, the first number from 2 free.
-local function new_name(st, base)
-  local has = {}
-  for r = 1, R.ROWS do
-    if st.voices[r] then has[st.voices[r].name] = true end
-  end
-  if not has[base] then return base end
-  local n = 2
-  while has[base .. "_" .. n] do n = n + 1 end
-  return base .. "_" .. n
-end
-
 -- add <row> <behavior> <instrument>: a voice on an unused row, as the phone chose it, named for what
--- it does, and its setup page. The phone has already asked, if another voice has the instrument.
+-- it plays on (Brendan, 2026-11-29: the left column shows the behavior, the right the name), and its
+-- setup page. The phone has already asked, if another voice has the instrument.
 function R.add(st, a)
   local r = row_of(a)
   local m, i = renamed(a[2]), a[3]
@@ -374,7 +395,7 @@ function R.add(st, a)
   if not FOR[m] then return { R.fail("bad-behavior") } end
   if not FOR[m][i] then return { R.fail("bad-instrument") } end
   if full(st, m, r) then return { report("warn", "too-many-" .. m) } end
-  st.voices[r] = { name = new_name(st, m), behavior = m, instrument = i, engine = free_engine(st, m, r) }
+  st.voices[r] = { name = new_name(st, i, r), behavior = m, instrument = i, engine = free_engine(st, m, r) }
   return go(st, "setup", r, changed(st, {}))
 end
 

@@ -290,7 +290,7 @@ struct RailRow: View {
         let face = Text(title(v, adding))
             .font(.system(size: v == nil && side == .right ? 22 : 12, weight: lit ? .semibold : .regular))
             .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
-            .frame(width: 58).frame(maxHeight: .infinity)
+            .padding(.horizontal, 3).frame(width: 58).frame(maxHeight: .infinity)
             .foregroundStyle(lit ? Theme.ink : (v == nil ? Theme.text.opacity(adding ? 1 : 0.8) : Theme.voice(row)))
             .background(fill(v, lit, adding), in: .rect(cornerRadius: 5))
             .contentShape(.rect)
@@ -355,9 +355,8 @@ struct RailRow: View {
 
     private func title(_ v: Cut.Voice?, _ adding: Bool) -> String {
         guard let v else { return side == .right ? "+" : (adding ? "new" : "") }
-        if side == .left { return v.shown }
-        // The sequencer's instrument is the kit, so the column names the one playing.
-        return v.behavior == "sequencer" && !cut.kit.isEmpty ? cut.kit : v.instrument
+        // The left column says what the voice does, the right its name (Brendan, 2026-11-29).
+        return side == .left ? v.behavior : v.shown
     }
 
     private func fill(_ v: Cut.Voice?, _ lit: Bool, _ adding: Bool) -> Color {

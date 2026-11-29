@@ -130,10 +130,23 @@ print("\n--- a voice added ---")
 st = seeded()
 R.right(st, 5)
 out = R.add(st, { 5, "melody", "saw" })
-equal("⛔ add: the voice as the phone chose it, named for what it does, the first number free; the section holds "
-      .. "it, and its setup page shows", { st.voices[5], #of(out, "save"), page(out), st.kind, st.row },
-      { { name = "melody_2", behavior = "melody", instrument = "saw", engine = 2 }, 1, "sound", "setup", 5 })
+equal("⛔ add: the voice as the phone chose it, named for what it plays on; the section holds it, and its setup "
+      .. "page shows", { st.voices[5], #of(out, "save"), page(out), st.kind, st.row },
+      { { name = "saw", behavior = "melody", instrument = "saw", engine = 2 }, 1, "sound", "setup", 5 })
 equal("a row that has a voice takes none", R.add(st, { 5, "keys", "sine" }), {})
+R.add(st, { 7, "keys", "saw" })
+equal("⛔ ... a second on the same instrument takes the first number free", st.voices[7].name, "saw_2")
+R.set_instrument(st, { 7, "square" })
+equal("⛔ a name it was given goes with a new instrument, so the right column names what it's on",
+      st.voices[7].name, "square")
+R.set_behavior(st, { 5, "harmony" })
+R.set_instrument(st, { 5, "sine" })
+equal("... and one the behavior moved it off of, with the first number free", st.voices[5].name, "sine")
+R.rename(st, { 7, "bass" })
+R.set_instrument(st, { 7, "fm" })
+equal("⛔ a name typed stays", st.voices[7].name, "bass")
+R.remove(st, { 7 })
+R.set_behavior(st, { 5, "melody" })
 equal("⛔ a behavior with no room warns, and adds nothing", { R.add(st, { 6, "sequencer", "kit" }), st.voices[6] },
       { { { "err", "warn", { "u_voices", "too-many-sequencer" } } } })
 equal("an instrument the behavior can't play on fails", R.add(st, { 6, "keys", "kit" }),

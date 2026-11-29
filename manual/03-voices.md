@@ -5,7 +5,7 @@
 Press an unused row's right button, or its + on the phone. The phone asks what the voice does, its **behavior**, and what
 it plays on, its **instrument**, in two columns: draw a cord from one to the other, as in Pd, or tap one of each, then
 **add voice**. Nothing is made until then, and what's dim can't be chosen. The voice's setup page opens, where it can
-be named.
+be named: until then it's named for its instrument, and keeps up with it when the instrument changes.
 Voices are the section's: each section has its own, and a new section starts with a copy of the one it was made from.
 
 | Behavior | Plays on | There can be |

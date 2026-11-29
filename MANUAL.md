@@ -28,7 +28,7 @@ A section has up to eight voices, one a row, each with its own color on the Laun
 
 - The button on the **right** is the voice's setup: what instrument it plays, its name, and its sound.
 - The button across from it on the **left** is what the voice does: a drum page, chords, a melody, or the nanoKEY.
-- The phone has the same two columns down its sides, headed behaviors and instruments. Pressing either device's button moves both.
+- The phone has the same two columns down its sides: the left says what each voice does, the right its name. Pressing either device's button moves both.
 - A dark row has no voice yet. Its right button starts one.
 - Pressing the lit button again goes back to the performance page.
 
@@ -111,7 +111,7 @@ starts. It joins the setlist and loads, at the next bar while playing.
 Press an unused row's right button, or its + on the phone. The phone asks what the voice does, its **behavior**, and what
 it plays on, its **instrument**, in two columns: draw a cord from one to the other, as in Pd, or tap one of each, then
 **add voice**. Nothing is made until then, and what's dim can't be chosen. The voice's setup page opens, where it can
-be named.
+be named: until then it's named for its instrument, and keeps up with it when the instrument changes.
 Voices are the section's: each section has its own, and a new section starts with a copy of the one it was made from.
 
 | Behavior | Plays on | There can be |

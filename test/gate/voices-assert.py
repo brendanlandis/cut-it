@@ -75,8 +75,8 @@ def run_asserts(cap, state):
 
     print("\n--- from the phone ---")
     v = puts("BEHAVIOR", "put", "section", "voices")
-    A.check("⛔ a voice added, through u_net: row 5 as the phone chose it, named for what it does, and its setup page",
-            v[:1] == [["put", "section", "voices"] + SEED + NONE + ["keys", "keys", "sine", "0"] + NONE * 3]
+    A.check("⛔ a voice added, through u_net: row 5 as the phone chose it, named for what it plays on, and its setup page",
+            v[:1] == [["put", "section", "voices"] + SEED + NONE + ["sine", "keys", "sine", "0"] + NONE * 3]
             and pages("BEHAVIOR")[:1] == [["sound"]], "%s, %s" % (v[:1], pages("BEHAVIOR")))
     A.check("⛔ a voice's behavior and name, through u_net: row 5 a harmony voice, second_chords, on the "
             "second engine",

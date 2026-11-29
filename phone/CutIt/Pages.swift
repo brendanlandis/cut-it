@@ -401,9 +401,7 @@ struct VoiceScreen: View {
     private var behaviors: [String] {
         guard let v = voice else { return [] }
         return Lists.behaviors.filter { b in
-            guard b != v.behavior else { return true }
-            let room = Lists.room[b].map { most in cut.voices.filter { $0?.behavior == b }.count < most } ?? true
-            return room && Lists.plays[b]?.contains(v.instrument) == true
+            b == v.behavior || (cut.hasRoom(b, besides: cut.pageRow) && Cut.plays(b, v.instrument))
         }
     }
 
@@ -415,10 +413,7 @@ struct VoiceScreen: View {
 
     /// Hardware is one voice's: a second voice on it asks first.
     private func choose(_ m: String) {
-        let taken = cut.voices.enumerated().contains { i, v in
-            i + 1 != cut.pageRow && v?.instrument == m
-        }
-        if taken && Lists.hardware.contains(m) {
+        if cut.asks(m, besides: cut.pageRow) {
             sure = m
         } else {
             cut.press("voices", "instrument", cut.pageRow, m)
@@ -617,16 +612,10 @@ struct AddVoiceView: View {
         .onChange(of: cut.pageRow) { _, _ in pickedBehavior = nil; pickedInstrument = nil; sure = false; cord = nil }
     }
 
-    // MARK: the rules
+    // MARK: the rules (Cut's, what a voice can be)
 
-    private func hasRoom(_ b: String) -> Bool {
-        guard let most = Lists.room[b] else { return true }
-        return cut.voices.filter { $0?.behavior == b }.count < most
-    }
-
-    private func plays(_ b: String, _ m: String) -> Bool { Lists.plays[b]?.contains(m) ?? false }
-
-    private func taken(_ i: String) -> Bool { cut.voices.contains { $0?.instrument == i } }
+    private func hasRoom(_ b: String) -> Bool { cut.hasRoom(b) }
+    private func plays(_ b: String, _ m: String) -> Bool { Cut.plays(b, m) }
 
     /// The one tapped, while it has room; else the first that has.
     private var behavior: String {
@@ -639,7 +628,7 @@ struct AddVoiceView: View {
     /// The one chosen, while the behavior plays on it; else the first no other voice has.
     private var instrument: String {
         if let p = pickedInstrument, playsOn.contains(p) { return p }
-        return playsOn.first { !taken($0) } ?? playsOn.first ?? "sine"
+        return playsOn.first { !cut.taken($0) } ?? playsOn.first ?? "sine"
     }
 
     /// Whether a box can be chosen now, and while a cord is drawn, whether it can take the cord.
@@ -676,7 +665,7 @@ struct AddVoiceView: View {
 
     /// Hardware is one voice's: a second voice on it asks first, as the setup page's instrument does.
     private func add() {
-        if Lists.hardware.contains(instrument) && taken(instrument) && !sure {
+        if cut.asks(instrument) && !sure {
             sure = true
             return
         }

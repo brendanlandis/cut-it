@@ -490,3 +490,27 @@ final class Cut {
         checkAt = min(checkAt + 1, lineCheck.steps.count - 1)
     }
 }
+
+// MARK: - what a voice can be
+
+/// u_voices.lua's rules for a voice's behavior and instrument, from what Lists.swift mirrors, for the voice's screen
+/// and a voice not made yet alike; the Lua checks what it's sent again. The voice on `row` doesn't count against
+/// itself, so a voice can stay what it is.
+extension Cut {
+    /// Whether a behavior has room for another voice.
+    func hasRoom(_ b: String, besides row: Int = 0) -> Bool {
+        guard let most = Lists.room[b] else { return true }
+        return voices.enumerated().filter { i, v in i + 1 != row && v?.behavior == b }.count < most
+    }
+
+    /// Whether a behavior plays on an instrument.
+    static func plays(_ b: String, _ m: String) -> Bool { Lists.plays[b]?.contains(m) ?? false }
+
+    /// Whether another voice is on an instrument.
+    func taken(_ m: String, besides row: Int = 0) -> Bool {
+        voices.enumerated().contains { i, v in i + 1 != row && v?.instrument == m }
+    }
+
+    /// Hardware is one voice's: a second voice on it asks first.
+    func asks(_ m: String, besides row: Int = 0) -> Bool { Lists.hardware.contains(m) && taken(m, besides: row) }
+}

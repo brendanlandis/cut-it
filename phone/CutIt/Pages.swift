@@ -480,16 +480,15 @@ struct PatchTab: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            HStack(alignment: .bottom, spacing: 8) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("name").font(.system(size: 12)).foregroundStyle(Theme.label)
-                    TextField("", text: $name)
-                        .textInputAutocapitalization(.never).autocorrectionDisabled()
-                        .focused($typing).submitLabel(.done)
-                        .padding(.horizontal, 8).frame(width: 150, height: 32)
-                        .background(Theme.field, in: .rect(cornerRadius: 5))
-                        .onSubmit { cut.press("patches", "name", cut.pageRow, name) }
-                }
+            // The label left of its field (Brendan, 2026-11-29), on the name's baseline: a prefix and its value.
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("name").font(.system(size: 12)).foregroundStyle(Theme.label)
+                TextField("", text: $name)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .focused($typing).submitLabel(.done)
+                    .padding(.horizontal, 8).frame(width: 150, height: 32)
+                    .background(Theme.field, in: .rect(cornerRadius: 5))
+                    .onSubmit { cut.press("patches", "name", cut.pageRow, name) }
                 Spacer(minLength: 0)
             }
             ScrollView {

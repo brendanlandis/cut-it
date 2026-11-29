@@ -154,13 +154,25 @@ final class Cut {
     // The keys.
     var velocityOn = true
 
-    // An instrument's parameters, and the saved patches: the song's, the factory's, the one the patch came from.
+    // The patch on show's instrument parameters, and the presets in the library it can take (u_sound.lua): patch
+    // presets of its behavior on its instrument, its instrument's, its behavior's, and the one of each it came from,
+    // nil for none.
     var params: [Param] = []
-    var songPatches: [String] = []
-    /// The song's on the patch's instrument saved from another behavior: their sound alone comes in, as a copy.
+    var songPatches: [Preset] = []
+    /// The patch presets on its instrument saved from another behavior: their sound alone comes in.
     var otherPatches: [Other] = []
-    var songPatch = "-"
-    var factory: [String] = []
+    var songPatch: String?
+    var insts: [Preset] = []
+    var inst: String?
+    var bhvrs: [Preset] = []
+    var bhvr: String?
+
+    /// A preset, and the main it's a sub-preset of, nil for a main: each main comes before its subs.
+    struct Preset: Identifiable, Equatable {
+        var id: String { name }
+        var name: String, parent: String?
+        var shown: String { name.replacingOccurrences(of: "_", with: " ") }
+    }
 
     struct Other: Identifiable, Equatable {
         var id: String { name }
@@ -469,18 +481,29 @@ final class Cut {
         Row(id: i + 1, name: name, words: words, unsaved: words.split(separator: " ").contains("unsaved"))
     }
 
-    /// The saved patch the patch on show came from, the song's, other behaviors' on its instrument, the factory's, and
-    /// its instrument's parameters.
+    /// The patch preset the patch on show came from and those it can take, other behaviors' on its instrument, its
+    /// instrument preset and those, its behavior preset and those, and its instrument's parameters (u_sound's
+    /// R.phone).
     private func sound(_ a: [OSCValue]) {
         var at = 0
         func next() -> OSCValue { defer { at += 1 }; return at < a.count ? a[at] : .number(0) }
-        songPatch = next().text
-        songPatches = (0..<max(0, next().number)).map { _ in next().text }
+        func name() -> String? { let t = next().text; return t == "-" ? nil : t }
+        func presets() -> [Preset] {
+            (0..<max(0, next().number)).map { _ in
+                let n = next().text
+                return Preset(name: n, parent: name())
+            }
+        }
+        songPatch = name()
+        songPatches = presets()
         otherPatches = (0..<max(0, next().number)).map { _ in
             let name = next().text
             return Other(name: name, behavior: next().text)
         }
-        factory = (0..<max(0, next().number)).map { _ in next().text }
+        inst = name()
+        insts = presets()
+        bhvr = name()
+        bhvrs = presets()
         let n = next().number
         params = (0..<max(0, n)).map { _ in
             let name = next().text

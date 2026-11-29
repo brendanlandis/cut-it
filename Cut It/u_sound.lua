@@ -777,9 +777,9 @@ function R.save(st, as_new, under)
 end
 
 -- The same for an instrument preset, the row's sound (a kit's, its kit line as c_steps told it, which it snaps
--- back to), or a behavior preset, its knobs or the sequencer's values. A new one is named after the preset's
--- main, or else the row, the next free name.
-local function save_preset(st, kind, as_new, under)
+-- back to), or a behavior preset, its knobs or the sequencer's values. A new one is named own, or else after the
+-- preset's main, or else the row, the next free name.
+local function save_preset(st, kind, as_new, under, own)
   local r, row = st.at_row, row_on_show(st)
   local key = row and key_of(row, kind)
   if not key then return {} end
@@ -787,7 +787,7 @@ local function save_preset(st, kind, as_new, under)
   local cur = row[f] and g.by[row[f]] and row[f]
   local name, parent = cur, cur and g.by[cur].parent
   if as_new or not cur then
-    name, parent = new_in(g, cur, cur and (g.by[cur].parent or cur) or st.names[r] or key, as_new and under)
+    name, parent = new_in(g, cur, own or cur and (g.by[cur].parent or cur) or st.names[r] or key, as_new and under)
   end
   local was = g.by[name] or {}
   local p, out = { parent = parent }, {}
@@ -807,12 +807,14 @@ local function save_preset(st, kind, as_new, under)
   return saved_lib(st, out)
 end
 
--- The row on show's instrument or behavior preset renamed from the phone, to a name its group doesn't have.
+-- The row on show's instrument or behavior preset renamed from the phone, to a name its group doesn't have; with
+-- none, its sound or knobs saved as a new one of that name.
 local function name_preset(st, kind, words)
   local row = row_on_show(st)
   local key = row and key_of(row, kind)
   local name, from = H.name(words), row and row[FIELD[kind]]
-  if not (key and name and from and group(st, kind, key).by[from]) then return {} end
+  if not (key and name) then return {} end
+  if not (from and group(st, kind, key).by[from]) then return save_preset(st, kind, true, false, name) end
   rename_preset(st, kind, key, from, unique_in(group(st, kind, key), name, from))
   return saved_lib(st, {})
 end

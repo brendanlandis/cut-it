@@ -136,7 +136,7 @@ struct LaunchpadMap: View {
         case "sound":
             return [
                 Part(color: tint, name: "columns", does: "the first eight parameters; tap a height to set one"),
-                Part(color: Self.white, name: "second row", does: "the song patches it can take; tap to choose"),
+                Part(color: Self.white, name: "second row", does: "the patch presets it can take; tap to choose"),
                 Part(color: Self.blue, name: "bottom row", does: "eight notes, C to C; hold to hear it"),
             ]
         default:

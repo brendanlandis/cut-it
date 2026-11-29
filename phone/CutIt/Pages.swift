@@ -309,11 +309,12 @@ struct PatchScreen: View {
                 tabButton(.patch)
                 tabButton(.instrument)
             }
-            // Each tab's header: its name and saves, and the i beside the name (Brendan, 2026-11-29).
-            if tab == .patch {
-                PatchHeader(map: $map)
-            } else {
+            // Each tab's header: its name and saves, and the i beside the name (Brendan, 2026-11-29). The keys page
+            // holds nothing to save.
+            if tab == .behavior && patch?.behavior == "keys" {
                 HStack(spacing: 8) { InfoButton(on: $map); Spacer(minLength: 0) }.frame(height: 32)
+            } else {
+                PresetHeader(tab: tab, map: $map)
             }
             if map {
                 LaunchpadMap(page: mapPage, tint: cut.color(cut.pageRow))
@@ -485,17 +486,48 @@ struct PatchScreen: View {
     }
 }
 
-/// The patch tab's header. A saved patch is a patch's behavior on its instrument, the sound and the playing knobs
-/// together (Brendan, 2026-11-29): the patch's name, the saved patches in a dropdown at its end, the i beside it, and
-/// the saves and the removal on the right, the removal's colors inverted.
-struct PatchHeader: View {
+/// Each tab's header (Brendan, 2026-11-29): the name of the preset it's on, the presets it can take in a dropdown at
+/// the field's end, the i beside it, and the saves and the trash on the right, the trash's colors inverted. The patch
+/// tab's name is the patch's, and its presets the instrument's and the behavior's together, with the playing knobs
+/// (u_sound.lua). Every preset is in the library, for every song, and can have sub-presets one level down, each its
+/// own copy: the dropdown lists each main, then its subs.
+struct PresetHeader: View {
+    let tab: PatchScreen.Tab
     @Binding var map: Bool
     @Environment(Cut.self) private var cut
     @State private var name = ""
-    @State private var removing = false
+    @State private var trashing = false
     @FocusState private var typing: Bool
 
     private var patch: Cut.Patch? { cut.pagePatch }
+
+    /// The preset on show.
+    private var current: String? {
+        switch tab {
+        case .patch: return cut.songPatch
+        case .instrument: return cut.inst
+        case .behavior: return cut.bhvr
+        }
+    }
+
+    private var presets: [Cut.Preset] {
+        switch tab {
+        case .patch: return cut.songPatches
+        case .instrument: return cut.insts
+        case .behavior: return cut.bhvrs
+        }
+    }
+
+    /// What the field shows: the patch's name, or the preset's.
+    private var shown: String {
+        tab == .patch ? (patch?.shown ?? "") : (current?.replacingOccurrences(of: "_", with: " ") ?? "")
+    }
+
+    /// The main of the preset on show, which a save as new can go under.
+    private var main: String? {
+        guard let c = current else { return nil }
+        return presets.first { $0.name == c }?.parent ?? c
+    }
 
     var body: some View {
         HStack(spacing: 8) {
@@ -504,47 +536,116 @@ struct PatchHeader: View {
                 .focused($typing).submitLabel(.done)
                 .padding(.leading, 8).padding(.trailing, 32).frame(width: 180, height: 32)
                 .background(Theme.field, in: .rect(cornerRadius: 5))
-                .overlay(alignment: .trailing) { saved }
-                .onSubmit { cut.press("patches", "name", cut.pageRow, name) }
+                .overlay(alignment: .trailing) { dropdown }
+                .onSubmit(rename)
             InfoButton(on: $map)
             Spacer(minLength: 0)
-            IconPad(label: "save to patch", size: 32, action: { cut.press("sound", "save") }) { Disk(size: 17) }
-            IconPad(label: "save as new", size: 32, action: { cut.press("sound", "saveas") }) { Disk(plus: true, size: 17) }
-            IconPad(label: "remove patch", size: 32, inverted: true, action: { removing = true }) {
+            IconPad(label: "save", size: 32, action: save) { Disk(size: 17) }
+            saveAsNew
+            IconPad(label: "delete", size: 32, inverted: true, action: { trashing = true }) {
                 Image(systemName: "trash").font(.system(size: 15, weight: .semibold))
             }
+            .disabled(tab != .patch && current == nil).opacity(tab != .patch && current == nil ? 0.4 : 1)
         }
-        // Asked first (Brendan, 2026-11-29), as a song's delete is.
-        .confirmationDialog("remove \(patch?.shown ?? "")?", isPresented: $removing, titleVisibility: .visible) {
-            Button("remove", role: .destructive) { cut.press("patches", "remove", cut.pageRow) }
-        }
-        .onAppear { name = patch?.shown ?? "" }
-        .onChange(of: cut.pageRow) { _, _ in name = patch?.shown ?? "" }
-        // Another section's patch on the same row, or the name as the Organelle took it.
-        .onChange(of: patch?.name) { _, _ in if !typing { name = patch?.shown ?? "" } }
+        .confirmationDialog(tab == .patch ? shown : "delete \(shown)?", isPresented: $trashing,
+                            titleVisibility: .visible) { trashChoices }
+        .onAppear { name = shown }
+        .onChange(of: cut.pageRow) { _, _ in name = shown }
+        // Another section's patch on the same row, another preset chosen, or the name as the Organelle took it.
+        .onChange(of: shown) { _, _ in if !typing { name = shown } }
     }
 
-    /// The saved patches the patch can play, from the field's end: the song's of its behavior, the one it came from
-    /// checked; the song's on its instrument from another behavior, that behavior under each, whose sound alone comes
-    /// in, as a copy; then the factory's, copied in.
-    private var saved: some View {
+    // MARK: what it sends
+
+    private func rename() {
+        switch tab {
+        case .patch: cut.press("patches", "name", cut.pageRow, name)
+        case .instrument: cut.press("sound", "inst-name", name)
+        case .behavior: cut.press("sound", "bhvr-name", name)
+        }
+    }
+
+    private func choose(_ p: String) {
+        switch tab {
+        case .patch: cut.press("sound", "patch", p)
+        case .instrument: cut.press("sound", "inst", p)
+        case .behavior: cut.press("sound", "bhvr", p)
+        }
+    }
+
+    private func save() {
+        switch tab {
+        case .patch: cut.press("sound", "save")
+        case .instrument: cut.press("sound", "inst-save")
+        case .behavior: cut.press("sound", "bhvr-save")
+        }
+    }
+
+    /// 1 under the main on show, 0 a main of its own.
+    private func saveAs(under: Bool) {
+        Tick.down()
+        let u = under ? 1 : 0
+        switch tab {
+        case .patch: cut.press("sound", "saveas", u)
+        case .instrument: cut.press("sound", "inst-saveas", u)
+        case .behavior: cut.press("sound", "bhvr-saveas", u)
+        }
+    }
+
+    // MARK: the controls
+
+    /// Under the main on show or on its own, asked each time (Brendan, 2026-11-29); with none on show, on its own.
+    @ViewBuilder private var saveAsNew: some View {
+        if let main {
+            Menu {
+                Button("under \(main.replacingOccurrences(of: "_", with: " "))") { saveAs(under: true) }
+                Button("on its own") { saveAs(under: false) }
+            } label: {
+                Disk(plus: true, size: 17).iconPad(size: 32)
+            }
+            .menuOrder(.fixed).accessibilityLabel("save as new")
+        } else {
+            IconPad(label: "save as new", size: 32, action: { saveAs(under: false) }) { Disk(plus: true, size: 17) }
+        }
+    }
+
+    /// The patch tab's asks which (Brendan, 2026-11-29): the patch off its row, or its preset out of the library.
+    /// The others' delete the preset; its subs become mains, named after it.
+    @ViewBuilder private var trashChoices: some View {
+        switch tab {
+        case .patch:
+            Button("remove from row", role: .destructive) { cut.press("patches", "remove", cut.pageRow) }
+            if current != nil {
+                Button("delete from library", role: .destructive) { cut.press("sound", "patch-delete") }
+            }
+        case .instrument:
+            Button("delete", role: .destructive) { cut.press("sound", "inst-delete") }
+        case .behavior:
+            Button("delete", role: .destructive) { cut.press("sound", "bhvr-delete") }
+        }
+    }
+
+    /// The presets, from the field's end, the one on show checked, each main's subs set in under it; on the patch
+    /// tab, then the patch presets on its instrument from another behavior, that behavior under each, whose sound
+    /// alone comes in.
+    private var dropdown: some View {
         Menu {
             Section {
-                ForEach(cut.songPatches, id: \.self) { p in
-                    Button { cut.press("sound", "patch", p) } label: {
-                        if p == cut.songPatch { Label(p, systemImage: "checkmark") } else { Text(p) }
-                    }
-                }
-                ForEach(cut.otherPatches) { o in
-                    Button { cut.press("sound", "patch", o.name) } label: {
-                        Text(o.name)
-                        Text(o.behavior)
+                ForEach(presets) { p in
+                    Button { choose(p.name) } label: {
+                        let t = (p.parent == nil ? "" : "\u{2003}") + p.shown
+                        if p.name == current { Label(t, systemImage: "checkmark") } else { Text(t) }
                     }
                 }
             }
-            if !cut.factory.isEmpty {
-                Section("factory") {
-                    ForEach(cut.factory, id: \.self) { f in Button(f) { cut.press("sound", "copy", f) } }
+            if tab == .patch {
+                Section {
+                    ForEach(cut.otherPatches) { o in
+                        Button { choose(o.name) } label: {
+                            Text(o.name)
+                            Text(o.behavior)
+                        }
+                    }
                 }
             }
         } label: {

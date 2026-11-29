@@ -524,6 +524,10 @@ equal("⛔ a main deleted: its subs become mains named after it, and what played
       { dl.presets.instrument.saw.order, dl.presets.instrument.saw.by["pad-pad-2"].parent, dl.rows[2].inst,
         dl.rows[1].inst, dl.patches.lead.inst },
       { { "pluck", "brass", "pad-pad-2", "pad-fat_pad" }, nil, nil, "pad-fat_pad", "pad-fat_pad" })
+R.phone_cmds["inst-name"](dl, { "warm" })
+equal("⛔ named with none on show, its sound is saved as a new main of that name",
+      { dl.rows[2].inst, dl.presets.instrument.saw.order[5], dl.presets.instrument.saw.by.warm.parent },
+      { "warm", "warm", nil })
 dl.at_row = 1
 R.save(dl, true, true)
 R.internal.names(dl, names({ [1] = "lead-2" }))

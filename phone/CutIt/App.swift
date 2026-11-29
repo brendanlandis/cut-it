@@ -418,14 +418,20 @@ struct IconPad<Face: View>: View {
 
     var body: some View {
         Button(action: { Tick.down(); action() }) {
-            face()
-                .frame(width: size, height: size)
-                .foregroundStyle(inverted ? Theme.button : Theme.ink)
-                .background(inverted ? Theme.back : Theme.button, in: .rect(cornerRadius: 6))
-                .overlay { if inverted { RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.button, lineWidth: 1.5) } }
-                .contentShape(.rect)
+            face().iconPad(size: size, inverted: inverted)
         }
         .buttonStyle(.plain).accessibilityLabel(label)
+    }
+}
+
+extension View {
+    /// An IconPad's face, for a menu's label as well as its button.
+    func iconPad(size: CGFloat, inverted: Bool = false) -> some View {
+        frame(width: size, height: size)
+            .foregroundStyle(inverted ? Theme.button : Theme.ink)
+            .background(inverted ? Theme.back : Theme.button, in: .rect(cornerRadius: 6))
+            .overlay { if inverted { RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.button, lineWidth: 1.5) } }
+            .contentShape(.rect)
     }
 }
 

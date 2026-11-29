@@ -136,7 +136,7 @@ another voice has asks first, since it can only play one part.
 ### Moving a voice
 
 Hold a voice's button in either column on the phone, then drag it up or down: the rows between close up, as sections do in
-their list. Its sound, its place, what it has in play and whether its knobs reset in this section all go with it.
+their list. Its sound, its color, its place, what it has in play and whether its knobs reset in this section all go with it.
 
 ### Patches
 

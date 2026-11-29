@@ -1884,6 +1884,11 @@ do
   R.internal["kit-save"](st)
   R.restore_tweaks(st, 0)
   equal("⛔ saved, that is what it snaps back to", st.vol[3], 1)
+  st.vol[3], st.active = 7, false
+  R.internal["kit-save"](st)
+  R.restore_tweaks(st, 0)
+  equal("⛔ ... but only the kit of the drum voice on show: another's keeps what it was saved as", st.vol[3], 1)
+  st.active = true
   R.restore_kit(st, kept)
   equal("⛔ a song's kit restored", st.vol[3], -6)
   equal("⛔ the kit it plays is the line's last, drums", R.kit_line(st)[R.KIT], "drums")

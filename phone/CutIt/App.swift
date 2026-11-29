@@ -64,12 +64,13 @@ enum Theme {
     /// A grid's lines between steps.
     static let line = field
 
-    /// A voice's color, by its row: eight neons.
+    /// The voices' colors: eight neons.
     static let voices: [Color] = [
         hex(0xFF2BD6), hex(0x00F0FF), hex(0xFF9500), hex(0x39FF14),
         hex(0x8F6BFF), hex(0xFFF200), hex(0xFF3355), hex(0x4DA6FF),
     ]
-    static func voice(_ row: Int) -> Color { (1...8).contains(row) ? voices[row - 1] : text }
+    /// One of the eight voice colors, 1 to 8; a row's is `cut.color(row)`, its voice's own.
+    static func voice(_ c: Int) -> Color { (1...8).contains(c) ? voices[c - 1] : text }
 
     private static func hex(_ v: UInt32) -> Color {
         Color(.sRGB, red: Double(v >> 16 & 0xFF) / 255, green: Double(v >> 8 & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
@@ -86,6 +87,11 @@ extension ClosedRange where Bound == Int {
 
     /// v held to the range.
     func clamp(_ v: Int) -> Int { Swift.max(lowerBound, Swift.min(upperBound, v)) }
+}
+
+extension Cut {
+    /// A row's color: its voice's own, kept through a move (Brendan, 2026-11-29).
+    func color(_ row: Int) -> Color { Theme.voice(hue(row)) }
 }
 
 /// A list of choices the patch takes as a place in a list of its own, which Lists.swift copies: the first goes out
@@ -291,7 +297,7 @@ struct RailRow: View {
             .font(.system(size: v == nil && side == .right ? 22 : 12, weight: lit ? .semibold : .regular))
             .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
             .padding(.horizontal, 3).frame(width: 58).frame(maxHeight: .infinity)
-            .foregroundStyle(lit ? Theme.ink : (v == nil ? Theme.text.opacity(adding ? 1 : 0.8) : Theme.voice(row)))
+            .foregroundStyle(lit ? Theme.ink : (v == nil ? Theme.text.opacity(adding ? 1 : 0.8) : cut.color(row)))
             .background(fill(v, lit, adding), in: .rect(cornerRadius: 5))
             .contentShape(.rect)
             .scaleEffect(lifted ? 1.06 : 1)
@@ -362,7 +368,7 @@ struct RailRow: View {
     private func fill(_ v: Cut.Voice?, _ lit: Bool, _ adding: Bool) -> Color {
         // An empty row stands off the background (Brendan, 2026-11-28).
         guard v != nil || adding else { return Theme.field }
-        return lit ? Theme.voice(row) : Theme.voice(row).opacity(0.14)
+        return lit ? cut.color(row) : cut.color(row).opacity(0.14)
     }
 }
 

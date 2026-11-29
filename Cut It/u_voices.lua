@@ -7,7 +7,7 @@
 -- The state is a plain table and every rule a function of it. Every rule returns what leaves, in
 -- order, as {outlet, selector, atoms}:
 --   {"mode", <page>, {}}                     the mode bus: the page, the map's key and g_grid's
---   {"grid", "voices", {row, kind, 8 kinds}} g_grid: the row on show and each row's behavior
+--   {"grid", "voices", {row, kind, 8 kinds, 8 colors}} g_grid: the row on show, each row's behavior and color
 --   {"save", "voices", {atoms}}              the state bus: put section voices, with the section
 --   {"save", "rows", {from, to}}             the state bus: put rows, a voice moved, to u_song
 --   {"seed", "seed", {atoms}}                the state bus: put seed-section voices, what it starts as
@@ -98,8 +98,8 @@ function R.page_name(st)
   return st.kind
 end
 
--- The voices as a section saves them: name, behavior, instrument and engine a row, - - - 0 for one with
--- none, and 0 for a voice in no engine.
+-- The voices as a section saves them: name, behavior, instrument, engine and color a row, - - - 0 0 for
+-- one with none, and 0 for a voice in no engine.
 function R.line(st)
   local a = {}
   for r = 1, R.ROWS do
@@ -108,8 +108,26 @@ function R.line(st)
     a[#a + 1] = v and v.behavior or "-"
     a[#a + 1] = v and v.instrument or "-"
     a[#a + 1] = v and v.engine or 0
+    a[#a + 1] = v and v.color or 0
   end
   return a
+end
+
+-- A voice's color, one of the eight on the phone and the Launchpad, its own wherever it moves (Brendan,
+-- 2026-11-29: "they should keep their assigned colors"): a new voice takes its row's, unless another
+-- voice has it, and then the first no voice has.
+R.COLORS = 8
+local function free_color(st, r)
+  local used = {}
+  for x = 1, R.ROWS do
+    local v = st.voices[x]
+    if x ~= r and v and v.color then used[v.color] = true end
+  end
+  if not used[r] then return r end
+  for c = 1, R.COLORS do
+    if not used[c] then return c end
+  end
+  return r
 end
 
 -- Each generator line's voice: { harmony = {[e] = row}, melody = {[e] = row} }.
@@ -411,7 +429,8 @@ function R.add(st, a)
   if not FOR[m] then return { R.fail("bad-behavior") } end
   if not FOR[m][i] then return { R.fail("bad-instrument") } end
   if full(st, m, r) then return { report("warn", "too-many-" .. m) } end
-  st.voices[r] = { name = new_name(st, i, r), behavior = m, instrument = i, engine = free_engine(st, m, r) }
+  st.voices[r] = { name = new_name(st, i, r), behavior = m, instrument = i, engine = free_engine(st, m, r),
+                   color = free_color(st, r) }
   return go(st, "setup", r, clear_drums(R.drums_of(st, r), changed(st, {})))
 end
 
@@ -451,9 +470,9 @@ end
 -- start with.
 local function seed(st)
   st.voices = {
-    [1] = { name = "drums", behavior = "sequencer", instrument = "kit", engine = 1 },
-    [2] = { name = "chords", behavior = "harmony", instrument = "strings", engine = 1 },
-    [3] = { name = "melody", behavior = "melody", instrument = "fm", engine = 1 },
+    [1] = { name = "drums", behavior = "sequencer", instrument = "kit", engine = 1, color = 1 },
+    [2] = { name = "chords", behavior = "harmony", instrument = "strings", engine = 1, color = 2 },
+    [3] = { name = "melody", behavior = "melody", instrument = "fm", engine = 1, color = 3 },
   }
 end
 
@@ -465,8 +484,9 @@ local function shown(st)
 end
 
 -- restore voices <atoms>: the section starting holds these (Brendan, 2026-11-25: a section's own,
--- where the song held one set for all of them), four atoms a row (R.line), or three in a section saved
--- before a voice kept its engine (2026-11-28), whose voices take theirs by row order, as they had them.
+-- where the song held one set for all of them), five atoms a row (R.line); four in a section saved before
+-- a voice kept its color (2026-11-29), whose voices take theirs as a new voice does; or three, before a
+-- voice kept its engine (2026-11-28), whose voices take theirs by row order, as they had them.
 -- None: it is seeded, and saved so, which is no change to it. It comes at every section's start, so the same voices again say nothing; voices that differ
 -- are assigned, and the page on show follows only if what it hangs on changed. A voice's page from
 -- the last power-off waited for the first: the auto file is read before the song is.
@@ -475,18 +495,32 @@ function R.restore(st, a)
   local page = shown(st)
   st.restored = true
   st.voices = {}
-  local stride = #a >= 4 * R.ROWS and 4 or 3
+  local stride = #a >= 5 * R.ROWS and 5 or (#a >= 4 * R.ROWS and 4 or 3)
   for r = 1, R.ROWS do
     local i = (r - 1) * stride
     local name, behavior, instrument = a[i + 1], a[i + 2], a[i + 3]
     behavior = renamed(behavior)
     if type(name) == "number" then name = string.format("%g", name) end
     if type(name) == "string" and name ~= "-" and FOR[behavior] and FOR[behavior][instrument] then
-      local e = stride == 4 and math.floor(num(a[i + 4])) or 0
+      local e = stride >= 4 and math.floor(num(a[i + 4])) or 0
+      local c = stride == 5 and math.floor(num(a[i + 5])) or 0
       local most = COUNT[behavior]
       st.voices[r] = { name = name, behavior = behavior, instrument = instrument,
-                       engine = most and e >= 1 and e <= most and e or nil }
+                       engine = most and e >= 1 and e <= most and e or nil,
+                       color = c >= 1 and c <= R.COLORS and c or nil }
     end
+  end
+  -- A voice with no color, saved before a voice kept one (2026-11-29), or one an earlier row's voice has,
+  -- takes its row's if it's free, else the first free, as a new voice does.
+  local colored = {}
+  for r = 1, R.ROWS do
+    local v = st.voices[r]
+    if v and v.color and colored[v.color] then v.color = nil end
+    if v and v.color then colored[v.color] = true end
+  end
+  for r = 1, R.ROWS do
+    local v = st.voices[r]
+    if v and not v.color then v.color = free_color(st, r) end
   end
   -- A voice with no engine, or one an earlier row's voice has, takes the first free: a sequencer voice
   -- saved before there were four (2026-11-29) says 0, and takes the first.
@@ -538,20 +572,34 @@ end
 
 -- ------------------------------------------------------------------ what the surfaces show
 
--- g_grid: the row on show, 0 for none; whether it is the left or right page; each row's behavior.
+-- Each row's color for the phone and the Launchpad: its voice's, or for a row with none, the one a voice
+-- made there would take.
+function R.colors(st)
+  local a = {}
+  for r = 1, R.ROWS do
+    local v = st.voices[r]
+    a[r] = v and v.color or free_color(st, r)
+  end
+  return a
+end
+
+-- g_grid: the row on show, 0 for none; whether it is the left or right page; each row's behavior, then
+-- each row's color (R.colors).
 function R.grid(st)
   local a = { st.row, st.kind }
   for r = 1, R.ROWS do
     local v = st.voices[r]
     a[#a + 1] = v and v.behavior or "-"
   end
+  for _, c in ipairs(R.colors(st)) do a[#a + 1] = c end
   return a
 end
 
 -- /cutit/voices, field by field, in the order it goes: a name, how many atoms it takes, what writes
 -- them and, for a field of groups, what each group holds. The page's name, its kind and row, then the
--- section's voices, name, behavior and instrument a row (not their engines, which the phone needn't know).
--- The phone knows from these which rows to light and what an instrument's other voice is. 27 atoms. The app reads the list by position, and takes each
+-- section's voices, name, behavior and instrument a row (not their engines, which the phone needn't know),
+-- then each row's color (R.colors). The phone knows from these which rows to light, in what color, and
+-- what an instrument's other voice is. 35 atoms. The app reads the list by position, and takes each
 -- field's place from this table: phone/state-at.py writes them into phone/CutIt/StateAt.swift, and
 -- test/gate/app-assert.py fails when that file is behind.
 R.PHONE_FIELDS = {
@@ -566,6 +614,9 @@ R.PHONE_FIELDS = {
       a[#a + 1] = v and v.instrument or "-"
     end
   end, { "name", "behavior", "instrument" } },
+  { "color", R.ROWS, function(st, a)
+    for _, c in ipairs(R.colors(st)) do a[#a + 1] = c end
+  end },
 }
 R.PHONE, R.PHONE_AT = H.laid(R.PHONE_FIELDS)
 function R.phone(st) return H.written(R.PHONE_FIELDS, st) end

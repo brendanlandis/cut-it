@@ -56,12 +56,13 @@ equal("before anything: the performance page, no voice", { st.kind, st.row, R.pa
 local out = R.restore(st, {})
 equal("⛔ a song with none is seeded: its old drum page and the generator's two lines",
       { st.voices[1], st.voices[2], st.voices[3], st.voices[4] },
-      { { name = "drums", behavior = "sequencer", instrument = "kit", engine = 1 },
-        { name = "chords", behavior = "harmony", instrument = "strings", engine = 1 },
-        { name = "melody", behavior = "melody", instrument = "fm", engine = 1 } })
-equal("⛔ ... and saved so, first, as a seed, four atoms a row with its engine: no change to the song", out[1],
-      { "seed", "seed", { "drums", "sequencer", "kit", 1, "chords", "harmony", "strings", 1, "melody", "melody", "fm", 1,
-        "-", "-", "-", 0, "-", "-", "-", 0, "-", "-", "-", 0, "-", "-", "-", 0, "-", "-", "-", 0 } })
+      { { name = "drums", behavior = "sequencer", instrument = "kit", engine = 1, color = 1 },
+        { name = "chords", behavior = "harmony", instrument = "strings", engine = 1, color = 2 },
+        { name = "melody", behavior = "melody", instrument = "fm", engine = 1, color = 3 } })
+equal("⛔ ... and saved so, first, as a seed, five atoms a row with its engine and color: no change to the song",
+      out[1], { "seed", "seed", { "drums", "sequencer", "kit", 1, 1, "chords", "harmony", "strings", 1, 2,
+        "melody", "melody", "fm", 1, 3, "-", "-", "-", 0, 0, "-", "-", "-", 0, 0, "-", "-", "-", 0, 0,
+        "-", "-", "-", 0, 0, "-", "-", "-", 0, 0 } })
 equal("... and says the page, which is the performance page's", page(out), "perform")
 local line = R.line(st)
 local other = R.new()
@@ -132,7 +133,7 @@ R.right(st, 5)
 out = R.add(st, { 5, "melody", "saw" })
 equal("⛔ add: the voice as the phone chose it, named for what it plays on; the section holds it, and its setup "
       .. "page shows", { st.voices[5], #of(out, "save"), page(out), st.kind, st.row },
-      { { name = "saw", behavior = "melody", instrument = "saw", engine = 2 }, 1, "sound", "setup", 5 })
+      { { name = "saw", behavior = "melody", instrument = "saw", engine = 2, color = 5 }, 1, "sound", "setup", 5 })
 equal("a row that has a voice takes none", R.add(st, { 5, "keys", "sine" }), {})
 R.add(st, { 7, "keys", "saw" })
 equal("⛔ ... a second on the same instrument takes the first number free", st.voices[7].name, "saw_2")
@@ -291,12 +292,12 @@ local same = R.line(st)
 equal("⛔ a section starting on the same voices says nothing: they come at every section's start",
       R.restore(st, same), {})
 local differ = { table.unpack(same) }
-differ[7] = "sine"
+differ[8] = "sine"
 out = R.restore(st, differ)
 equal("⛔ voices that differ are assigned and the rows told, and the page stays as it is: nothing it hangs on "
       .. "changed", { #of(out, "engine"), #of(out, "sound"), #of(out, "perform"), page(out), #of(out, "save") },
       { 2 * R.ENGINES, 1, 1, nil, 0 })
-differ[10] = "keys"
+differ[12] = "keys"
 equal("⛔ ... and the page follows when its own voice's behavior does", page(R.restore(st, differ)), "keys")
 st = seeded()
 out = R.restore(st, {})
@@ -317,7 +318,7 @@ for r = 1, 3 do R.remove(st, { r }) end
 local line = R.line(st)
 equal("⛔ the last voice removed stays removed when the section starts again",
       { table.concat(line, " "), next((function() R.restore(st, line) return st.voices end)()) },
-      { string.rep("- - - 0", 8, " "), nil })
+      { string.rep("- - - 0 0", 8, " "), nil })
 
 print("\n--- a voice moved ---")
 -- Held on the phone's rails and dragged to another row (Brendan, 2026-11-28: "just as with songs and
@@ -423,13 +424,52 @@ equal("⛔ an old phone's add and behavior with drums: sequencers, each on a kit
 print("\n--- what the surfaces show ---")
 st = seeded()
 R.right(st, 2)
-equal("g_grid: the row on show, the kind, each row's behavior", { table.unpack(R.grid(st), 1, 6) },
-      { 2, "setup", "sequencer", "harmony", "melody", "-" })
+equal("g_grid: the row on show, the kind, each row's behavior, then each row's color",
+      { table.unpack(R.grid(st), 1, 18) },
+      { 2, "setup", "sequencer", "harmony", "melody", "-", "-", "-", "-", "-", 1, 2, 3, 4, 5, 6, 7, 8 })
 local ph = R.phone(st)
-equal("the phone: the page's name, kind and row, then the voices, three atoms each: 27", { #ph, ph[1], ph[2], ph[3],
-      ph[4], ph[8] }, { 27, "sound", "setup", 2, "drums", "harmony" })
+equal("the phone: the page's name, kind and row, then the voices, three atoms each, then each row's color: 35",
+      { #ph, ph[1], ph[2], ph[3], ph[4], ph[8], ph[28], ph[35] }, { 35, "sound", "setup", 2, "drums", "harmony", 1, 8 })
 equal("⛔ every field of it writes as many atoms as it says, so each is where the app is told",
-      { T.fields(R.PHONE_FIELDS, st), R.PHONE, R.PHONE_AT.voice }, { {}, 27, 4 })
+      { T.fields(R.PHONE_FIELDS, st), R.PHONE, R.PHONE_AT.voice, R.PHONE_AT.color }, { {}, 35, 4, 28 })
+
+print("\n--- a voice's color ---")
+-- Its own, wherever it moves (Brendan, 2026-11-29: "they should keep their assigned colors").
+local function colors(st)
+  local a = {}
+  for r = 1, R.ROWS do a[r] = st.voices[r] and st.voices[r].color or 0 end
+  return a
+end
+st = seeded()
+R.move(st, { 1, 4 })
+equal("⛔ a voice moved keeps its color, and so do the rows that close up behind it", colors(st),
+      { 2, 3, 0, 1, 0, 0, 0, 0 })
+equal("⛔ ... saved with them, five atoms a row", { table.unpack(R.line(st), 1, 20) },
+      { "chords", "harmony", "strings", 1, 2, "melody", "melody", "fm", 1, 3, "-", "-", "-", 0, 0,
+        "drums", "sequencer", "kit", 1, 1 })
+equal("⛔ a row with none shows the color a voice made there would take: its own, or the first no voice has",
+      { R.colors(st)[3], R.colors(st)[5], R.grid(st)[13], R.phone(st)[R.PHONE_AT.color + 2] }, { 4, 5, 4, 4 })
+R.add(st, { 3, "keys", "sine" })
+equal("⛔ ... and a voice added there takes it", st.voices[3].color, 4)
+R.set_behavior(st, { 3, "melody" })
+R.set_instrument(st, { 3, "saw" })
+equal("⛔ a voice keeps its color through a new behavior and instrument", st.voices[3].color, 4)
+local kept = R.line(st)
+local again = R.new()
+R.restore(again, kept)
+equal("⛔ a section starting restores each voice's color", colors(again), colors(st))
+local old = { "drums", "sequencer", "kit", 1, "chords", "harmony", "strings", 1, "melody", "melody", "fm", 1 }
+for _ = 4, R.ROWS do old[#old + 1] = "-"; old[#old + 1] = "-"; old[#old + 1] = "-"; old[#old + 1] = 0 end
+again = R.new()
+R.restore(again, old)
+equal("⛔ a section saved before voices kept their colors, four atoms a row: each takes its row's",
+      colors(again), { 1, 2, 3, 0, 0, 0, 0, 0 })
+local twice = R.line(seeded())
+twice[5] = 2
+again = R.new()
+R.restore(again, twice)
+equal("⛔ two voices saved with one color: the later takes another, its row's taken, the first free",
+      colors(again), { 2, 1, 3, 0, 0, 0, 0, 0 })
 
 print("\n--- the Pd face ---")
 local class = T.load_class(DIR .. "u_voices-lua.pd_lua", DIR)

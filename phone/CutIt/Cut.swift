@@ -82,6 +82,10 @@ final class Cut {
     var pageKind = "perform"
     var pageRow = 0
     var voices = [Voice?](repeating: nil, count: 8)
+    /// Each row's color, 1 to 8: its voice's, which goes with it when it moves, and on a row with none the one a
+    /// voice made there would take (u_voices.lua's R.colors), so the phone and the Launchpad agree.
+    var colors = Array(1...8)
+    func hue(_ row: Int) -> Int { (1...8).contains(row) ? colors[row - 1] : 0 }
     /// The voice whose page is on show; none on a page of its own, or on the setup of a row not given one yet.
     var pageVoice: Voice? { (1...8).contains(pageRow) ? voices[pageRow - 1] : nil }
 
@@ -379,6 +383,7 @@ final class Cut {
                 return name == "-" ? nil : Voice(name: name, behavior: a[b + VoicesAt.Voice.behavior].text,
                                                  instrument: a[b + VoicesAt.Voice.instrument].text)
             }
+            colors = (0..<8).map { a[VoicesAt.color + $0].number }
         case "/cutit/perform":
             guard a.count >= PerformAt.count else { return }
             armed = a[PerformAt.armed].number

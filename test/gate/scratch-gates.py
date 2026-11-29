@@ -483,8 +483,8 @@ def sequencer(g):
     for _name, start, _moved in SEQ_FX:
         pat2 += [start] * 16
     pat2 += [start for _name, start, _v in SEQ_VERB]
-    voices = ("voices drums sequencer kit 1 chords harmony strings 1 melody melody fm 1 "
-              "beat sequencer kit 2" + " - - - 0" * 4 + "\n")
+    voices = ("voices drums sequencer kit 1 1 chords harmony strings 1 2 melody melody fm 1 3 "
+              "beat sequencer kit 2 4" + " - - - 0 0" * 4 + "\n")
     # The drum page, row 1's left page, restored at about 3.5 s by u_state, and the song by u_song
     # after it, before the first press.
     with open(os.path.join(s.state, "cut-it-auto.txt"), "w") as fh:

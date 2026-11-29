@@ -1716,8 +1716,10 @@ R.internal = {
     local r = st.row and st.row >= 1 and a[st.row + 1] ~= nil and st.row + 1 or 1
     return R.restore_tweaks(st, a[r])
   end,
+  -- The sound saved on a drum voice's setup page: its kit's, which is on show, and not the other kits'
+  -- (every c_steps hears kit-save).
   ["kit-save"] = function(st)
-    st.kit_base = R.kit_line(st)
+    if st.active then st.kit_base = R.kit_line(st) end
     return {}
   end,
   tick = function(st, a)

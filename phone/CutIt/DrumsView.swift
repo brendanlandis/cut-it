@@ -91,7 +91,7 @@ struct DrumsView: View {
     private var rolled: Bool { cut.drum(DrumsAt.rolled, track: cut.drumTrack) == 1 }
 
     private func knob(_ label: String, _ v: Double, _ send: @escaping (Int) -> Void) -> some View {
-        Knob(label: label, value: v / 100, text: String(Int(v)), color: Theme.voice(cut.pageRow)) { send(Int(($0 * 100).rounded())) }
+        Knob(label: label, value: v / 100, text: String(Int(v)), color: cut.color(cut.pageRow)) { send(Int(($0 * 100).rounded())) }
             .frame(maxWidth: .infinity)
     }
 
@@ -123,7 +123,7 @@ struct TrackPad: View {
             Text(text).font(.system(size: 12, design: .monospaced)).lineLimit(1).minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .foregroundStyle(sel ? Theme.ink : Theme.text)
-                .background(sel ? Theme.selection : Theme.voice(cut.pageRow).opacity(0.3), in: .rect(cornerRadius: 4))
+                .background(sel ? Theme.selection : cut.color(cut.pageRow).opacity(0.3), in: .rect(cornerRadius: 4))
                 .gesture(DragGesture(minimumDistance: 0)
                     .onChanged { d in
                         if from == nil {

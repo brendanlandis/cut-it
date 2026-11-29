@@ -80,7 +80,7 @@ struct StripView: View {
     private func name(_ h: Cut.Held, _ what: String) -> some View {
         Button { if h.inPlay { cut.press("perform", "remove", "\(what)-\(lane)") } } label: {
             VStack(spacing: 0) {
-                Text(voiceName(h)).font(.system(size: 10)).foregroundStyle(Theme.voice(h.row))
+                Text(voiceName(h)).font(.system(size: 10)).foregroundStyle(cut.color(h.row))
                 Text(h.inPlay ? h.label : "").font(.system(size: 11))
             }
             .lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity, minHeight: 26)
@@ -105,7 +105,7 @@ struct StripView: View {
                 .frame(maxWidth: .infinity, minHeight: 28)
                 .foregroundStyle(h.inPlay && h.value >= 0.5 ? Theme.ink : Theme.text)
                 .background(!h.inPlay ? Theme.field
-                            : Theme.voice(h.row).opacity(h.value >= 0.5 ? 1 : 0.25), in: .rect(cornerRadius: 4))
+                            : cut.color(h.row).opacity(h.value >= 0.5 ? 1 : 0.25), in: .rect(cornerRadius: 4))
         }
         .buttonStyle(.plain)
         .simultaneousGesture(LongPressGesture(minimumDuration: 0.6).onEnded { _ in
@@ -135,7 +135,7 @@ struct HarmonyView: View {
     private var chordsPage: some View {
         VStack(spacing: 8) {
             HStack(spacing: 8) {
-                Pad(title: "on", on: cut.onChords, width: 60, color: Theme.voice(cut.pageRow)) { cut.press("melody", "on-h", 1) }
+                Pad(title: "on", on: cut.onChords, width: 60, color: cut.color(cut.pageRow)) { cut.press("melody", "on-h", 1) }
                 Pad(title: "roll", width: 60) { cut.press("melody", "roll-chords", 1) }
                 Choice(label: "key", value: Lists.keys.name(cut.key), options: Lists.keys.names, width: 66) { i, _ in
                     cut.press("melody", "set", "key", Lists.keys.value(i))
@@ -166,7 +166,7 @@ struct HarmonyView: View {
     }
 
     private func knob(_ label: String, _ arg: String, _ v: Double, text: String? = nil) -> some View {
-        Knob(label: label, value: v, text: text, color: Theme.voice(cut.pageRow)) { cut.control("melody", arg, $0) }
+        Knob(label: label, value: v, text: text, color: cut.color(cut.pageRow)) { cut.control("melody", arg, $0) }
             .frame(maxWidth: .infinity)
     }
 }
@@ -188,7 +188,7 @@ struct ChordBox: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .foregroundStyle(lit ? Theme.ink : Theme.text)
-        .background(Theme.voice(cut.pageRow).opacity(lit ? 1 : 0.22), in: .rect(cornerRadius: 6))
+        .background(cut.color(cut.pageRow).opacity(lit ? 1 : 0.22), in: .rect(cornerRadius: 6))
         .overlay {
             if chord.pinned { RoundedRectangle(cornerRadius: 6).stroke(Theme.text, lineWidth: 1.5) }
         }
@@ -230,7 +230,7 @@ struct MelodyView: View {
     private var shape: some View {
         VStack(spacing: 10) {
             HStack(spacing: 8) {
-                Pad(title: "on", on: cut.onMelody, width: 60, color: Theme.voice(cut.pageRow)) { cut.press("melody", "on-m", 1) }
+                Pad(title: "on", on: cut.onMelody, width: 60, color: cut.color(cut.pageRow)) { cut.press("melody", "on-m", 1) }
                 Pad(title: "roll", width: 60) { cut.press("melody", "roll-melody", 1) }
                 Pad(title: "clear pins", width: 90) { cut.press("melody", "pins-clear", 1) }
                 Spacer()
@@ -246,7 +246,7 @@ struct MelodyView: View {
         HStack {
             ForEach(names, id: \.self) { n in
                 let raw = cut.melodyValues[n] ?? 0
-                Knob(label: n, value: Lists.fraction(n, raw), text: String(raw), color: Theme.voice(cut.pageRow)) {
+                Knob(label: n, value: Lists.fraction(n, raw), text: String(raw), color: cut.color(cut.pageRow)) {
                     cut.control("melody", n, $0)
                 }
                 .frame(maxWidth: .infinity)
@@ -264,7 +264,7 @@ struct KeysView: View {
         VStack(spacing: 12) {
             Spacer()
             HStack(spacing: 10) {
-                Text(voiceName).font(.system(size: 22, weight: .medium)).foregroundStyle(Theme.voice(cut.pageRow))
+                Text(voiceName).font(.system(size: 22, weight: .medium)).foregroundStyle(cut.color(cut.pageRow))
                 Text(instrument).font(.system(size: 18)).foregroundStyle(Theme.dim)
             }
             Pad(title: "velocity", on: cut.velocityOn, width: 120) {
@@ -304,7 +304,7 @@ struct SoundView: View {
                         .background(Theme.field, in: .rect(cornerRadius: 5))
                         .onSubmit { cut.press("voices", "name", cut.pageRow, name) }
                 }
-                Choice(label: "behavior", value: voice?.behavior ?? "-", options: Lists.behaviors, width: 96) { _, m in
+                Choice(label: "behavior", value: voice?.behavior ?? "-", options: behaviors, width: 96) { _, m in
                     cut.press("voices", "behavior", cut.pageRow, m)
                 }
                 if voice?.behavior == "sequencer" {
@@ -349,6 +349,16 @@ struct SoundView: View {
     }
 
     private var voice: Cut.Voice? { cut.pageVoice }
+    /// The behaviors that play on the voice's instrument and have room for another voice, and its own (Brendan,
+    /// 2026-11-29: none that isn't available for it). A kit voice's is the sequencer alone.
+    private var behaviors: [String] {
+        guard let v = voice else { return [] }
+        return Lists.behaviors.filter { b in
+            guard b != v.behavior else { return true }
+            let room = Lists.room[b].map { most in cut.voices.filter { $0?.behavior == b }.count < most } ?? true
+            return room && Lists.plays[b]?.contains(v.instrument) == true
+        }
+    }
     /// What the voice's behavior plays on, in the Lua's order of instruments.
     private var instruments: [String] {
         let plays = Lists.plays[voice?.behavior ?? ""] ?? []
@@ -360,7 +370,7 @@ struct SoundView: View {
         return ScrollView {
             LazyVGrid(columns: cols, spacing: 10) {
                 ForEach(cut.params) { p in
-                    Knob(label: p.name, value: p.value, color: Theme.voice(cut.pageRow)) {
+                    Knob(label: p.name, value: p.value, color: cut.color(cut.pageRow)) {
                         cut.control("instrument", p.name, $0)
                     }
                 }
@@ -450,7 +460,7 @@ struct AddVoiceView: View {
                     Pad(title: "use it", width: 80) { add() }
                     Pad(title: "cancel", width: 80) { sure = false }
                 } else {
-                    Pad(title: "add voice", on: true, width: 110, color: Theme.voice(cut.pageRow)) { add() }
+                    Pad(title: "add voice", on: true, width: 110, color: cut.color(cut.pageRow)) { add() }
                     Pad(title: "cancel", width: 80) { cut.press("voices", "right", cut.pageRow) }
                 }
             }
@@ -537,7 +547,7 @@ struct AddVoiceView: View {
             .padding(.horizontal, 12)
             .frame(width: f.width, height: f.height, alignment: left ? .leading : .trailing)
             .foregroundStyle(on ? Theme.ink : Theme.text.opacity(ok ? 1 : 0.3))
-            .background(on ? Theme.voice(cut.pageRow) : Theme.field.opacity(ok ? 1 : 0.4), in: .rect(cornerRadius: 5))
+            .background(on ? cut.color(cut.pageRow) : Theme.field.opacity(ok ? 1 : 0.4), in: .rect(cornerRadius: 5))
             .overlay(alignment: left ? .trailing : .leading) {
                 Rectangle().fill(on ? Theme.ink : Theme.edge.opacity(ok ? 1 : 0.4))
                     .frame(width: Board.port.width, height: Board.port.height)
@@ -551,7 +561,7 @@ struct AddVoiceView: View {
 
     /// The cord made, from the behavior chosen to its instrument, and one being drawn, to the finger.
     private func cords(_ k: Board) -> some View {
-        let color = Theme.voice(cut.pageRow)
+        let color = cut.color(cut.pageRow)
         let made: (CGPoint, CGPoint)? = {
             guard cord == nil, let b = Lists.behaviors.firstIndex(of: behavior),
                   let m = Lists.instruments.firstIndex(of: instrument) else { return nil }

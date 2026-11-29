@@ -57,7 +57,7 @@ struct ResetsGrid: View {
                 .buttonStyle(.plain)
                 ForEach(rows, id: \.self) { r in
                     Text(cut.voices[r - 1]?.shown ?? "").font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Theme.voice(r)).lineLimit(1).minimumScaleFactor(0.7)
+                        .foregroundStyle(cut.color(r)).lineLimit(1).minimumScaleFactor(0.7)
                         .frame(width: cell)
                 }
             }
@@ -90,7 +90,7 @@ struct ResetsGrid: View {
         let on = resets(section, r)
         return Button { Tick.down(); cut.press("sections", "tweaks", section, r, on ? 1 : 0) } label: {
             ZStack {
-                RoundedRectangle(cornerRadius: 6).fill(on ? Theme.voice(r) : Theme.voice(r).opacity(0.24))
+                RoundedRectangle(cornerRadius: 6).fill(on ? cut.color(r) : cut.color(r).opacity(0.24))
                 if on {
                     Image(systemName: "arrow.counterclockwise").font(.system(size: 15, weight: .bold))
                         .foregroundStyle(Theme.ink)

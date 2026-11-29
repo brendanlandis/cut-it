@@ -90,7 +90,7 @@ Organelle -> phone
 /cutit/lists     <R.lists' atoms>                   u_song's setlists, songs and sections, on change and every 500 ms
 /cutit/melody    <R.phone's atoms>                  c_melody's state, the same
 /cutit/notes     <R.phone_notes' atoms>             c_melody's notes, the same
-/cutit/voices    <page> <kind> <row> <24 atoms>     u_voices' page and voices, the same
+/cutit/voices    <page> <kind> <row> <32 atoms>     u_voices' page, voices and their colors, the same
 /cutit/perform   <113 atoms>                        u_perform's controls in play, the same
 /cutit/sound     <R.phone's atoms>                  u_sound's sounds, the same
 /cutit/kits      <playing> <name> ...               c_kit's kits, the same

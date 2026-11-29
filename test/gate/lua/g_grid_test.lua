@@ -363,6 +363,19 @@ equal("⛔ a row being given a voice: its right button full, its left dark, and 
       { f[49], f[40], f[11], f[18] }, { full[5], DARK, DARK, DARK })
 R.inputs.voices(st, voices(2, "setup", "drums", "harmony", "melody"))
 equal("... which a voice's own sound page has", frame(st)[11] ~= DARK, true)
+-- Each voice's own color, wherever it moves (Brendan, 2026-11-29): the drums moved to row 3, the others
+-- closed up behind it.
+local moved = voices(3, "voice", "harmony", "melody", "drums")
+for k, c in ipairs({ 2, 3, 1, 4, 5, 6, 7, 8 }) do moved[10 + k] = c end
+R.inputs.voices(st, moved)
+f = frame(st)
+equal("⛔ a row lights in its voice's own color, not its row's: a voice moved keeps it",
+      { f[80], f[70], f[60], f[69] }, { dim[2], dim[3], full[1], dim[1] })
+R.inputs.page(st, { "harmony" })
+R.inputs.voices(st, (function() local a = { table.unpack(moved) }; a[1] = 1; return a end)())
+st.chords = 2
+equal("⛔ ... and so does its page: row 1's harmony voice's chords in its own color", frame(st)[81], dim[2])
+st.chords = 0
 R.inputs.page(st, { "perform" })
 st = R.new(LAYOUT)
 R.inputs.top(st, { 1, 2, 3, 4, 5, 6, 0, 0 })

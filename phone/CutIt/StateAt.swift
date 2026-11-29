@@ -123,5 +123,6 @@ enum VoicesAt {
         static let instrument = 2
         static let width = 3
     }
-    static let count = 27
+    static let color = 27
+    static let count = 35
 }

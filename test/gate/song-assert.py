@@ -42,9 +42,10 @@ SONGS_WINDOWS = ["LOADED", "KEY-STOPPED", "EDIT", "KEY-BACK", "PLAY", "KEY-BAR",
 SONGS_RELOAD_WINDOWS = ["LOADED", "KEY-2", "DONE"]
 FM, STRINGS = 49, 33            # the FM-1's and the Streichfett's Pd channels, args 5 and 4
 PARTS = ["drums", "synth", "tempo", "velocity"]
-# What a section started with no voices is given: the starting three, the other five rows empty. Four atoms
-# a row, the last the engine a harmony or melody voice plays on, 0 for none (u_voices' R.line).
-SEEDED_VOICES = ("drums sequencer kit 1 chords harmony strings 1 melody melody fm 1".split() + ["-", "-", "-", "0"] * 5)
+# What a section started with no voices is given: the starting three, the other five rows empty. Five atoms
+# a row, the last two the voice's engine and its color, 0 for none (u_voices' R.line).
+SEEDED_VOICES = ("drums sequencer kit 1 1 chords harmony strings 1 2 melody melody fm 1 3".split()
+                 + ["-", "-", "-", "0", "0"] * 5)
 # While the transport runs the tempo waits for step 1, so it comes after the rest.
 PARTS_RUNNING = ["drums", "synth", "velocity", "tempo"]
 # The top row's eight, as g_grid paints them: dark, an arrow (palette 1), a section, the one
@@ -150,8 +151,7 @@ def main():
     voices = [ln.split() for ln in open(os.path.join(opt.after, "cut-it-song.txt"), encoding="utf-8")
               if ln.split()[:1] == ["voices"]]
     A.check("⛔ a section with no voices is seeded, and saved so: the seed's three, in the saved "
-            "file, not as a change", voices and voices[0][1:13] == [
-                "drums", "sequencer", "kit", "1", "chords", "harmony", "strings", "1", "melody", "melody", "fm", "1"],
+            "file, not as a change", voices and voices[0][1:16] == SEEDED_VOICES[:15],
             voices)
 
     print("\n--- stopped, a section starts at once ---")

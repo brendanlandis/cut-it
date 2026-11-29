@@ -32,7 +32,8 @@ R.PAD_QUIET, R.PAD_ON_QUIET = 152, 153
 R.RECALL, R.RECALL_HELD = 154, 155
 -- The edges: a section dim and full. (Entry 23, 151, is unused.)
 R.SECTION_DIM, R.SECTION_ON = 149, 150
--- A voice's color, by its row (Brendan, 2026-11-06): full at R.VOICE + 2(row - 1), dim one on.
+-- A voice's color, the voice's own (Brendan, 2026-11-06; 2026-11-29, kept wherever it moves), one of
+-- eight: color c full at R.VOICE + 2(c - 1), dim one on.
 R.VOICE = 156
 -- A control on the performance page: a fader's level l, green at the bottom to red at the top, full
 -- at R.FADER + l - 1 and dim at R.FADER_DIM + l - 1, while it is held at a value its control hasn't
@@ -96,7 +97,7 @@ function R.new(text)
                fast = 0, recall = 0, quiet = {},
                -- The page and the edges.
                page = "perform", kind = "perform", at_row = 0, beat = 0, top = {},
-               behaviors = {},
+               behaviors = {}, hues = {},
                -- The generator's, the voice on show's.
                chords = 0, sounding = 0, on_h = 0, on_m = 0, total = 16, bass = 0, style = 1,
                starts = {}, loop = 32, tonic = 0, scale = { 0, 2, 4, 5, 7, 9, 11 }, notes = {},
@@ -105,7 +106,7 @@ function R.new(text)
                cols = {}, btns = {}, cells = {}, ci = {}, cc = {},
                -- The sound page's.
                levels = { 0, 0, 0, 0, 0, 0, 0, 0 }, n_patches = 0, patch_at = 0, note_at = 0 }
-  for k = 1, 8 do st.top[k], st.behaviors[k], st.starts[k] = 0, "-", -1 end
+  for k = 1, 8 do st.top[k], st.behaviors[k], st.hues[k], st.starts[k] = 0, "-", k, -1 end
   for k = 1, R.STEPS do st.notes[k], st.codes[k] = 0, 0 end
   for k = 1, 8 do st.cols[k] = { 0, 0, 0 } end
   for k = 1, 16 do st.btns[k] = { 0, 0 } end
@@ -227,10 +228,14 @@ R.inputs = {
     for k = 1, 8 do st.top[k] = num(a[k]) end
     return {}
   end,
-  -- voices <row> <kind> <8 behaviors>, from u_voices: the row on show and each row's behavior.
+  -- voices <row> <kind> <8 behaviors> <8 colors>, from u_voices: the row on show, and each row's behavior
+  -- and color, a row with no voice the one a voice made there would take.
   voices = function(st, a)
     st.at_row, st.kind = num(a[1]), a[2]
-    for k = 1, 8 do st.behaviors[k] = a[k + 2] end
+    for k = 1, 8 do
+      local c = math.floor(num(a[k + 10]))
+      st.behaviors[k], st.hues[k] = a[k + 2], (c >= 1 and c <= 8) and c or k
+    end
     return {}
   end,
   -- melody <67 atoms>, the generator's state for the phone: the harmony page reads its own.
@@ -319,8 +324,9 @@ local function light(st, i, c)
   st.ci[n], st.cc[n] = i, c
 end
 
-local function voice_full(row) return R.VOICE + 2 * (row - 1) end
-local function voice_dim(row) return R.VOICE + 2 * (row - 1) + 1 end
+local function hue(c) return R.VOICE + 2 * (c - 1) end
+local function voice_full(st, row) return hue(st.hues[row] or row) end
+local function voice_dim(st, row) return hue(st.hues[row] or row) + 1 end
 
 -- The edges, on every page. The top row from u_song; each row's two buttons in its voice's color,
 -- full where the page is, dim elsewhere and dark with no voice.
@@ -341,11 +347,11 @@ local function edges(st)
   for r = 1, 8 do
     local on = st.at_row == r
     if st.behaviors[r] and st.behaviors[r] ~= "-" then
-      light(st, 90 - 10 * r, (on and st.kind == "voice") and voice_full(r) or voice_dim(r))
-      light(st, 99 - 10 * r, (on and st.kind == "setup") and voice_full(r) or voice_dim(r))
+      light(st, 90 - 10 * r, (on and st.kind == "voice") and voice_full(st, r) or voice_dim(st, r))
+      light(st, 99 - 10 * r, (on and st.kind == "setup") and voice_full(st, r) or voice_dim(st, r))
     elseif on and st.kind == "setup" then
       -- A row being given a voice on the phone: its right button alone, lit, and pressed again to leave.
-      light(st, 99 - 10 * r, voice_full(r))
+      light(st, 99 - 10 * r, voice_full(st, r))
     end
   end
 end
@@ -404,7 +410,7 @@ end
 -- upper bottom row: on, roll chords, roll rhythm, bass only and modal or functional.
 local function harmony(st)
   local row = st.at_row > 0 and st.at_row or 1
-  local full, dim = voice_full(row), voice_dim(row)
+  local full, dim = voice_full(st, row), voice_dim(st, row)
   for k = 1, 8 do
     if k <= st.chords then
       local c = st.held_chord == k and R.WHITE or (st.sounding == k and full or dim)
@@ -444,7 +450,7 @@ end
 -- marked, lit on the note playing or held; on, roll and clear pins on the upper bottom row.
 local function melody(st)
   local row = st.at_row > 0 and st.at_row or 1
-  local full, dim = voice_full(row), voice_dim(row)
+  local full, dim = voice_full(st, row), voice_dim(st, row)
   for s = 1, R.STEPS do
     if s <= st.loop then
       local r, c = (s - 1) // 8, (s - 1) % 8
@@ -503,7 +509,7 @@ local function perform(st)
     local b = st.btns[k]
     if b[1] > 0 then
       local i = k <= 8 and 100 + k or k - 8
-      light(st, i, b[2] ~= 0 and voice_full(b[1]) or voice_dim(b[1]))
+      light(st, i, b[2] ~= 0 and voice_full(st, b[1]) or voice_dim(st, b[1]))
     end
   end
 end
@@ -514,7 +520,7 @@ local function sound(st)
   local row = st.at_row > 0 and st.at_row or 1
   -- A row being given a voice has no sound yet, and its notes would play nothing.
   if (st.behaviors[row] or "-") == "-" then return end
-  local full, dim = voice_full(row), voice_dim(row)
+  local full, dim = voice_full(st, row), voice_dim(st, row)
   for c = 1, 8 do
     for l = 1, st.levels[c] do light(st, pad(l + 2, c), full) end
     if c <= st.n_patches then light(st, pad(2, c), st.patch_at == c and full or dim) end
@@ -526,8 +532,8 @@ end
 local function diag(st)
   light(st, 81, R.SECTION_ON)
   light(st, 82, R.BLUE)
-  light(st, 83, voice_full(3))
-  light(st, 84, voice_full(3))
+  light(st, 83, hue(3))
+  light(st, 84, hue(3))
 end
 
 -- The frame, at most 50 times a second: -> the cells, grid indices, and the color each takes, two

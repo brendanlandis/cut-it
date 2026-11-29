@@ -495,11 +495,12 @@ struct PatchTab: View {
                 Spacer(minLength: 0)
             }
             Spacer(minLength: 0)
+            // Together on the right, the removal's colors inverted (Brendan, 2026-11-29).
             HStack(spacing: 8) {
+                Spacer()
                 IconPad(label: "save to patch", action: { cut.press("sound", "save") }) { Disk() }
                 IconPad(label: "save as new", action: { cut.press("sound", "saveas") }) { Disk(plus: true) }
-                Spacer()
-                IconPad(label: "remove patch", action: { removing = true }) {
+                IconPad(label: "remove patch", inverted: true, action: { removing = true }) {
                     Image(systemName: "trash").font(.system(size: 18, weight: .semibold))
                 }
             }

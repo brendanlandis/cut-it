@@ -24,7 +24,8 @@ STAGES = ["modal booting", "modal wiring", "modal launchpad", "modal-off"]
 SEEDED = [["restore", "init-mprobe", "7"], ["restore", "init-probe", "42"]]
 # What the playing section holds at a fresh load, each part's put since load: the keys u_song's
 # load restores, sorted (ref/module/songs.md).
-SECTION_PARTS = sorted(["drums", "melody"] + ["melody-%d" % e for e in range(2, 9)]
+SECTION_PARTS = sorted(["drums", "melody"] + ["drums-%d" % e for e in range(2, 5)]
+                       + ["melody-%d" % e for e in range(2, 9)]
                        + ["synth", "tempo", "velocity"])
 
 _STAGE = re.compile(r"^DISP:\s+(modal booting|modal wiring|modal launchpad"
@@ -126,7 +127,8 @@ def run_asserts(cap):
     # What the song holds for its sections first, each said though it holds none; then the section's
     # voices and their sounds, said though it holds none; then a section with no controls in play
     # says so, and that its knobs reset.
-    want = ["patches", "kit", "voices", "sounds", "perform", "tweaks"] + SECTION_PARTS
+    want = (["patches", "kit"] + ["kit-%d" % e for e in range(2, 5)]
+            + ["voices", "sounds", "perform", "tweaks"] + SECTION_PARTS)
     A.check("⛔ ...and then the song store's first section starts: every part, in order",
             song == want and restores[:len(SEEDED)] == SEEDED,
             "after u_state's: %s, wanted %s after %s" % (song, want, SEEDED))

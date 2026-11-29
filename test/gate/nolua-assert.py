@@ -23,9 +23,10 @@ TAG = "NOLUA"
 WINDOWS = ["BOOTED", "DONE"]
 # Every module with rules in Lua, which is every module with a face (C-12), and how many copies
 # of it the patch runs: c_melody eight times, melody and melody-2 to melody-8, one an engine (H.ENGINES,
-# 2026-11-28: every row can be a line of its own), each with its own alarm. Exact, as the MIDI
+# 2026-11-28: every row can be a line of its own), and c_steps four times, drums to drums-4, one a
+# sequencer voice (H.KITS, 2026-11-29), each with its own alarm. Exact, as the MIDI
 # inventory's counts are: grown deliberately, never to make a red run green.
-COPIES = {"c_melody": 8, "c_steps": 1, "c_synth": 1, "g_grid": 1, "m_nano": 1, "m_organelle": 1,
+COPIES = {"c_melody": 8, "c_steps": 4, "c_synth": 1, "g_grid": 1, "m_nano": 1, "m_organelle": 1,
           "u_map": 1, "u_once": 1, "u_perform": 1, "u_song": 1, "u_sound": 1, "u_tempo": 1,
           "u_voices": 1}
 MODULES = sorted(COPIES)
@@ -76,7 +77,7 @@ def main():
             "missing %s, unexpected %s" % (sorted(set(MODULES) - set(said)),
                                            sorted(set(said) - set(MODULES))))
     off = {m: said.count(m) for m in set(said) | set(MODULES) if said.count(m) != COPIES.get(m)}
-    A.check("... once for each copy the patch runs (c_melody eight times)", not off,
+    A.check("... once for each copy the patch runs (c_melody eight times, c_steps four)", not off,
             "said %s" % off)
     sys.exit(A.report())
 

@@ -53,8 +53,12 @@ SEQ = [
     # Row 5 given a voice from the phone, then made a harmony voice: the second engine's.
     (6000, "BEHAVIOR", [phone("voices add 5 keys sine"), phone("voices behavior 5 harmony"),
                         phone("voices name 5 second chords")], GAP),
-    # A second sequencer voice: there is one. A third harmony voice would be fine (2026-11-28).
-    (6200, "TOO-MANY", [phone("voices behavior 3 sequencer")], GAP),
+    # Rows 6 to 8 given sequencer voices, the second to fourth engines; then a fifth: there are four
+    # (2026-11-29). A third harmony voice would be fine (2026-11-28). Then the three are taken away.
+    (6150, "FILL", [phone("voices add 6 sequencer kit"), phone("voices add 7 sequencer kit"),
+                    phone("voices add 8 sequencer kit")], GAP),
+    (6250, "TOO-MANY", [phone("voices behavior 3 sequencer")], GAP),
+    (6300, "UNFILL", [phone("voices remove 8"), phone("voices remove 7"), phone("voices remove 6")], GAP),
     # A voice's page, and PLAY.
     (6400, "ON-PAGE", press(70), GAP),
     (6600, "PLAY", ["\\; param xport-2 1"], GAP),

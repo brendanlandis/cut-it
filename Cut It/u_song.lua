@@ -5,10 +5,10 @@
 -- is its Pd face, which reads and writes the files, and u_song.pd keeps the cords, the state bus,
 -- the transport and the draft's timer. ref/module/songs.md.
 --
--- A song holds what all its sections share, under each part's key, its patches and its kit's sound
+-- A song holds what all its sections share, under each part's key, its patches and each kit's sound
 -- (put song <key>). A section is its name, its length in bars (0 loops until another is queued) and
 -- its parts: what each part of the instrument put while it played, under the part's own key (voices,
--- sounds, drums, tempo, synth, velocity), as the atoms it put. The store knows nothing about what a key means, as
+-- sounds, drums to drums-4, tempo, synth, velocity), as the atoms it put. The store knows nothing about what a key means, as
 -- u_state knows nothing (ref/module/state.md): a part puts `put section <key> <atoms...>` on the
 -- state bus, which lands in the playing section, and a section starting sends every part it holds
 -- back as `restore <key> <atoms...>`.
@@ -267,8 +267,10 @@ local function begin(st, s)
 end
 
 -- What the song holds for all its sections, as begin sends a section's, and before it, so a section
--- starts on its song's patches: each of these always, so a song that has none says so.
-R.SONG_PARTS = { "patches", "kit" }
+-- starts on its song's patches: each of these always, so a song that has none says so. Each of the four
+-- kits' sound is its own (H.kit_key: kit, kit-2, kit-3, kit-4).
+R.SONG_PARTS = { "patches" }
+for e = 1, H.KITS do R.SONG_PARTS[#R.SONG_PARTS + 1] = H.kit_key(e) end
 local function song_parts(st, after)
   local parts = st.cur.song.parts or {}
   local out, known = {}, {}

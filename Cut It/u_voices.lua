@@ -19,8 +19,9 @@
 --   {"sound", "rows", {row, 8 of instrument, engine, line}}   u_sound: the same, and each row's instrument
 --   {"perform" | "sound", "move", {from, to}}   u_perform, u_sound: a voice moved, and what they keep of it
 --   {"phone", "voices", {atoms}}             u_net: /cutit/voices
---   {"drums", "voiced", {1 or 0}}            c_steps: whether a row is a sequencer voice, so the kit plays
---   {"drums", "clear", {}}                   c_steps: the sequencer voice went, and the section's pattern
+--   {"drums", "voiced", {e, row}}            c_steps <e>: the row of its sequencer voice, 0 for none, so its kit plays
+--   {"drums", "clear", {e}}                  c_steps <e>: its sequencer voice went or came, and its pattern
+--   {"drums", "active", {e}}                 c_steps <e>: the sequencer voice's page on show is its
 --   {"err", "fail" | "warn", {"u_voices", text}}   err (C-12)
 
 local R = {}
@@ -32,7 +33,8 @@ R.ROWS = 8
 -- a melody line in each (u_root.pd), as many as there are rows.
 R.ENGINES = H.ENGINES
 -- What a voice does, and what it can do that on. Harmony, melody and the drum page are ways of doing
--- that, not voices. There is one drum sequencer for now, and so one voice of it.
+-- that, not voices. There are four drum sequencers, c_steps' engines, each its own kit (Brendan,
+-- 2026-11-29: "4, sounds up to 6 s"), and so four voices of it.
 R.BEHAVIORS = { "sequencer", "harmony", "melody", "keys" }
 R.INSTRUMENTS = { H.KIT, table.unpack(H.melodic()) }
 -- What each behavior plays on, in the order a voice starts on them: the first one no other voice has.
@@ -44,10 +46,11 @@ for behavior, list in pairs(R.PLAYS) do
   FOR[behavior] = {}
   for _, m in ipairs(list) do FOR[behavior][m] = true end
 end
--- How many voices a behavior takes: one drum sequencer, a line of each engine, which is a row's worth,
--- and any number of keys, which have none here (Brendan, 2026-11-28: as many as like of any voice but
--- hardware).
-R.ROOM = { sequencer = 1, harmony = R.ENGINES, melody = R.ENGINES }
+-- The engines each behavior's voices are in: c_steps' four, and c_melody's, a line of each a row's worth.
+local COUNT = { sequencer = H.KITS, harmony = R.ENGINES, melody = R.ENGINES }
+-- How many voices a behavior takes: one an engine, and any number of keys, which have none here
+-- (Brendan, 2026-11-28: as many as like of any voice but hardware).
+R.ROOM = { sequencer = H.KITS, harmony = R.ENGINES, melody = R.ENGINES }
 -- The sequencer's behavior was drums until 2026-11-29: a section saved then, or a phone not yet
 -- reinstalled, still says it.
 local function renamed(m)
@@ -119,22 +122,28 @@ local function lines(st)
   return out
 end
 
--- The engine a row's voice is in, or nil. A voice keeps its own, wherever it moves, so it plays on as it
--- was; a voice made, or made to play a line, takes the first one free (free_engine).
+-- The c_melody a row's voice is in, or nil. A voice keeps its engine, wherever it moves, so it plays on
+-- as it was; a voice made, or made to do something else, takes the first one free (free_engine).
 function R.engine_of(st, row)
   local v = st.voices[row]
   return v and LINED[v.behavior] and v.engine or nil
 end
 
--- The first engine whose line of this behavior no voice but row r's plays, or nil for none.
+-- The c_steps a row's sequencer voice is in, or nil.
+function R.drums_of(st, row)
+  local v = st.voices[row]
+  return v and v.behavior == "sequencer" and v.engine or nil
+end
+
+-- The first engine of this behavior no voice but row r's is in, or nil for none.
 local function free_engine(st, behavior, r)
-  if not LINED[behavior] then return nil end
+  if not COUNT[behavior] then return nil end
   local used = {}
   for x = 1, R.ROWS do
     local v = st.voices[x]
     if x ~= r and v and v.behavior == behavior and v.engine then used[v.engine] = true end
   end
-  for e = 1, R.ENGINES do
+  for e = 1, COUNT[behavior] do
     if not used[e] then return e end
   end
   return nil
@@ -193,6 +202,8 @@ local function show(st, out)
   local v = st.voices[st.row]
   if v and (st.kind == "voice" or st.kind == "setup") then
     out[#out + 1] = { "engine", "active", { R.engine_of(st, st.row) or 0 } }
+    -- A sequencer voice's: its kit draws the drum page and tells the phone. Any other's leaves the last.
+    if R.drums_of(st, st.row) then out[#out + 1] = { "drums", "active", { R.drums_of(st, st.row) } } end
     if R.HARDWARE[v.instrument] or v.behavior == "keys" then
       out[#out + 1] = { "synth", "instrument", { v.instrument } }
     end
@@ -206,21 +217,26 @@ local function go(st, kind, row, out)
   return show(st, out)
 end
 
--- Whether a row is a sequencer voice. With none the kit plays nothing (Brendan, 2026-11-26), as the
--- generator's lines play nothing with no voice of theirs (assign): c_steps is told when it changes.
-function R.has_sequencer(st)
+-- Each c_steps' sequencer voice's row, 0 for none. With none its kit plays nothing (Brendan, 2026-11-26),
+-- as the generator's lines play nothing with no voice of theirs (assign); the row is whose knobs it
+-- keeps as a section starts (u_song's tweaks). Each is told when it changes.
+function R.drum_rows(st)
+  local rows = {}
+  for e = 1, H.KITS do rows[e] = 0 end
   for r = 1, R.ROWS do
-    local v = st.voices[r]
-    if v and v.behavior == "sequencer" then return true end
+    local e = R.drums_of(st, r)
+    if e then rows[e] = r end
   end
-  return false
+  return rows
 end
 
 local function tell_drums(st, out)
-  local on = R.has_sequencer(st) and 1 or 0
-  if st.drums_told ~= on then
-    st.drums_told = on
-    out[#out + 1] = { "drums", "voiced", { on } }
+  st.drums_told = st.drums_told or {}
+  for e, r in ipairs(R.drum_rows(st)) do
+    if st.drums_told[e] ~= r then
+      st.drums_told[e] = r
+      out[#out + 1] = { "drums", "voiced", { e, r } }
+    end
   end
   return out
 end
@@ -232,11 +248,11 @@ local function changed(st, out)
   return tell_rows(st, out)
 end
 
--- A sequencer voice gone, removed or made another: the section's drum pattern goes with it (Brendan,
--- 2026-11-26), so one added back starts from an empty pattern. c_steps clears it, and puts that as
--- a change to the section, which revert brings back.
-local function lost_drums(was, out)
-  if was == "sequencer" then out[#out + 1] = { "drums", "clear", {} } end
+-- A sequencer voice gone, removed or made another, or one made: its engine's pattern goes (Brendan,
+-- 2026-11-26), so a voice starts from an empty pattern, whatever the section held in that engine
+-- before. c_steps clears it, and puts that as a change to the section, which revert brings back.
+local function clear_drums(e, out)
+  if e then out[#out + 1] = { "drums", "clear", { e } } end
   return out
 end
 
@@ -356,7 +372,7 @@ function R.set_behavior(st, a)
   if not FOR[m] then return { R.fail("bad-behavior") } end
   if v.behavior == m then return {} end
   if full(st, m, r) then return { report("warn", "too-many-" .. m) } end
-  local was = v.behavior
+  local lost = R.drums_of(st, r)
   v.behavior = m
   v.engine = free_engine(st, m, r)
   if not FOR[m][v.instrument] then
@@ -364,7 +380,7 @@ function R.set_behavior(st, a)
     v.instrument = first_free(st, m, r)
     follow_name(st, r, before)
   end
-  local out = lost_drums(was, changed(st, {}))
+  local out = clear_drums(R.drums_of(st, r), clear_drums(lost, changed(st, {})))
   if st.row == r then show(st, out) end
   return out
 end
@@ -396,16 +412,16 @@ function R.add(st, a)
   if not FOR[m][i] then return { R.fail("bad-instrument") } end
   if full(st, m, r) then return { report("warn", "too-many-" .. m) } end
   st.voices[r] = { name = new_name(st, i, r), behavior = m, instrument = i, engine = free_engine(st, m, r) }
-  return go(st, "setup", r, changed(st, {}))
+  return go(st, "setup", r, clear_drums(R.drums_of(st, r), changed(st, {})))
 end
 
 -- A voice gone: back to the performance page if it was on show.
 function R.remove(st, a)
   local r = row_of(a)
   if not (r and st.voices[r]) then return {} end
-  local was = st.voices[r].behavior
+  local lost = R.drums_of(st, r)
   st.voices[r] = nil
-  local out = lost_drums(was, changed(st, {}))
+  local out = clear_drums(lost, changed(st, {}))
   if st.row == r then go(st, "perform", 0, out) end
   return out
 end
@@ -424,6 +440,7 @@ function R.move(st, a)
   local out = { { "sound", "move", { from, to } }, { "perform", "move", { from, to } },
                 { "save", "rows", { from, to } }, { "save", "voices", R.line(st) } }
   if st.kind == "voice" or st.kind == "setup" then out[#out + 1] = { "page", "page", { st.kind, st.row } } end
+  tell_drums(st, out)
   return tell_rows(st, out)
 end
 
@@ -434,7 +451,7 @@ end
 -- start with.
 local function seed(st)
   st.voices = {
-    [1] = { name = "drums", behavior = "sequencer", instrument = "kit" },
+    [1] = { name = "drums", behavior = "sequencer", instrument = "kit", engine = 1 },
     [2] = { name = "chords", behavior = "harmony", instrument = "strings", engine = 1 },
     [3] = { name = "melody", behavior = "melody", instrument = "fm", engine = 1 },
   }
@@ -444,7 +461,7 @@ end
 local function shown(st)
   local v = st.voices[st.row]
   return table.concat({ R.page_name(st), st.kind, st.row, R.engine_of(st, st.row) or 0,
-                        v and v.instrument or "-" }, " ")
+                        R.drums_of(st, st.row) or 0, v and v.instrument or "-" }, " ")
 end
 
 -- restore voices <atoms>: the section starting holds these (Brendan, 2026-11-25: a section's own,
@@ -466,15 +483,17 @@ function R.restore(st, a)
     if type(name) == "number" then name = string.format("%g", name) end
     if type(name) == "string" and name ~= "-" and FOR[behavior] and FOR[behavior][instrument] then
       local e = stride == 4 and math.floor(num(a[i + 4])) or 0
+      local most = COUNT[behavior]
       st.voices[r] = { name = name, behavior = behavior, instrument = instrument,
-                       engine = LINED[behavior] and e >= 1 and e <= R.ENGINES and e or nil }
+                       engine = most and e >= 1 and e <= most and e or nil }
     end
   end
-  -- A voice of a line with no engine, or one an earlier row's voice has, takes the first free.
-  local had = { harmony = {}, melody = {} }
+  -- A voice with no engine, or one an earlier row's voice has, takes the first free: a sequencer voice
+  -- saved before there were four (2026-11-29) says 0, and takes the first.
+  local had = { harmony = {}, melody = {}, sequencer = {} }
   for r = 1, R.ROWS do
     local v = st.voices[r]
-    if v and LINED[v.behavior] then
+    if v and COUNT[v.behavior] then
       if not v.engine or had[v.behavior][v.engine] then
         v.engine = nil
         v.engine = free_engine(st, v.behavior, r)

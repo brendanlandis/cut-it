@@ -153,33 +153,44 @@ def main():
     print("--- 1. the sequencer's pads go to c_kit, and the kit to the output ---")
     boxes, cons = top_boxes(os.path.join(ROOT, "Cut It", "u_root.pd"))
     steps, kits = find(boxes, "c_steps"), find(boxes, "c_kit")
-    A.check("u_root holds one c_steps and one c_kit",
-            len(steps) == 1 and len(kits) == 1,
+    # Four engines, each beside its own kit (Brendan, 2026-11-29: "4, sounds up to 6 s").
+    A.check("u_root holds four c_steps and four c_kit",
+            len(steps) == 4 and len(kits) == 4,
             "c_steps %s, c_kit %s" % (steps, kits))
-    if len(steps) == 1 and len(kits) == 1:
-        out0 = [(a, b, c, d) for a, b, c, d in cons if a == steps[0] and b == 0]
-        A.check("c_steps' pad outlet is corded to c_kit",
-                (steps[0], 0, kits[0], 0) in out0, "its cords: %s" % out0)
+    throws = find(boxes, "throw~")
+    to_l = [i for i in throws if boxes[i][:-1].split()[5:6] == ["outL"]]
+    into_l = sorted(c for c in cons if len(to_l) == 1 and c[2] == to_l[0])
+    if len(steps) == 4 and len(kits) == 4:
+        args_of = [boxes[i][:-1].split()[5:8] for i in steps]
+        A.check("the engines are 1 to 4, each with its own part and its own kit's sound",
+                args_of == [["1", "drums", "kit"]] + [[str(e), "drums-%d" % e, "kit-%d" % e]
+                                                      for e in (2, 3, 4)],
+                "their arguments: %s" % args_of)
+        pads = {st: [(a, b, c, d) for a, b, c, d in cons if a == st and b == 0] for st in steps}
+        mine = {st: [c for _a, _b, c, _d in pads[st] if c in kits] for st in steps}
+        A.check("each c_steps' pad outlet is corded to a c_kit of its own",
+                all(len(mine[st]) == 1 for st in steps)
+                and len({mine[st][0] for st in steps if mine[st]}) == 4,
+                "their cords: %s" % pads)
         # The SP-404 played them until 2026-11-04 and is gone: a drum leaving
         # the instrument as MIDI is a cord this gate exists to see.
         A.check("⛔ and to nothing else, so no drum leaves the instrument",
-                out0 == [(steps[0], 0, kits[0], 0)], "its cords: %s" % out0)
+                all(len(pads[st]) == 1 for st in steps), "their cords: %s" % pads)
+        pairs = [(st, mine[st][0]) for st in steps if len(mine[st]) == 1]
         # The drums are a signal out of c_kit's outlet~ (2026-11-04), not a throw~
         # of its own, and alone on the left output (Brendan, 2026-11-14): the mic and
         # the Pd voices are on the right, so the drums get mixer channel 1 to themselves.
-        sig = [(a, b, c, d) for a, b, c, d in cons if a == kits[0] and b == 0]
-        A.check("⛔ c_kit's second outlet, the loop's place, goes to c_steps",
-                (kits[0], 1, steps[0], 0) in cons, [c for c in cons if c[0] == kits[0]])
-        throws = find(boxes, "throw~")
-        to_l = [i for i in throws if boxes[i][:-1].split()[5:6] == ["outL"]]
-        into_l = [c for c in cons if len(to_l) == 1 and c[2] == to_l[0]]
-        A.check("⛔ c_kit's outlet~ goes by ONE cord straight to throw~ outL, and nothing "
+        A.check("⛔ each c_kit's second outlet, the loop's place, goes to its own c_steps",
+                len(pairs) == 4 and all((k, 1, st, 0) in cons for st, k in pairs),
+                [c for c in cons if c[0] in kits and c[1] == 1])
+        sig = sorted((a, b, c, d) for a, b, c, d in cons if a in kits and b == 0)
+        A.check("⛔ each c_kit's outlet~ goes by ONE cord straight to throw~ outL, and nothing "
                 "else reaches it: the drums are alone on the left",
-                len(to_l) == 1 and sig == [(kits[0], 0, to_l[0], 0)]
+                len(to_l) == 1 and sig == sorted((k, 0, to_l[0], 0) for k in kits)
                 and into_l == sig,
                 "c_kit's cords %s, throw~ outL %s, the cords into it %s. A second cord "
-                "would play the drums twice; none plays them nowhere; another cord into "
-                "throw~ outL puts something beside them on mixer channel 1"
+                "would play a kit twice; none plays it nowhere; another cord into "
+                "throw~ outL puts something beside the drums on mixer channel 1"
                 % (sig, to_l, into_l))
 
     # ---- 2. the count -------------------------------------------------------

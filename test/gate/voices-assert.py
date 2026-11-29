@@ -17,12 +17,12 @@ import lib_grid as G                                           # noqa: E402
 
 TAG = "VOICES"
 WINDOWS = ["LOADED", "LEFT-2", "LEFT-2-AGAIN", "LEFT-EMPTY", "RIGHT-5", "RIGHT-5-AGAIN", "AUX", "AUX-AGAIN",
-           "SETUP", "SETUP-AGAIN", "BEHAVIOR", "TOO-MANY", "ON-PAGE", "PLAY", "PLAY-AGAIN", "STOP",
+           "SETUP", "SETUP-AGAIN", "BEHAVIOR", "FILL", "TOO-MANY", "UNFILL", "ON-PAGE", "PLAY", "PLAY-AGAIN", "STOP",
            "BACK-PERFORM", "ARM", "HEARD", "BIND", "BOUND", "MOVE", "ON-ROW-2", "ARM-2", "HEARD-2",
            "BIND-2", "ON-ROW-5", "ACTIVE-2", "ON-PERFORM", "PLAYED-2", "LAMP-2", "NEW", "SECTION-2",
            "HELD", "CAUGHT", "TAP", "SECTION-NONE", "KEEP-5", "VOICE-MOVED", "FLUSHED"]
 # Four atoms a row, the last its engine: 0 for none (u_voices' R.line).
-SEED = ["drums", "sequencer", "kit", "0", "chords", "harmony", "strings", "1", "melody", "melody", "fm", "1"]
+SEED = ["drums", "sequencer", "kit", "1", "chords", "harmony", "strings", "1", "melody", "melody", "fm", "1"]
 NONE = ["-", "-", "-", "0"]
 BLANK = NONE * 5
 
@@ -82,10 +82,20 @@ def run_asserts(cap, state):
             "second engine",
             v[-1:] == [["put", "section", "voices"] + SEED + NONE + ["second_chords", "harmony", "sine", "2"]
                        + NONE * 3], v)
-    A.check("⛔ a second sequencer voice warns, and changes nothing",
+    fill = puts("FILL", "put", "section", "voices")
+    A.check("⛔ rows 6 to 8 given sequencer voices: the second, third and fourth engines",
+            fill[-1:] == [["put", "section", "voices"] + SEED + NONE
+                          + ["second_chords", "harmony", "sine", "2"]
+                          + ["kit", "sequencer", "kit", "2", "kit_2", "sequencer", "kit", "3",
+                             "kit_3", "sequencer", "kit", "4"]], fill)
+    A.check("⛔ a fifth sequencer voice warns, and changes nothing",
             [e for e in errs("TOO-MANY") if e[:2] == ["warn", "u_voices"]]
             == [["warn", "u_voices", "too-many-sequencer"]]
             and not puts("TOO-MANY", "put", "section", "voices"), errs("TOO-MANY"))
+    unfill = puts("UNFILL", "put", "section", "voices")
+    A.check("... and the three taken away, the voices are as they were",
+            unfill[-1:] == [["put", "section", "voices"] + SEED + NONE
+                            + ["second_chords", "harmony", "sine", "2"] + NONE * 3], unfill)
 
     print("\n--- PLAY ---")
     A.check("⛔ PLAY, on a voice's page: the performance page", pages("PLAY") == [["perform"]], pages("PLAY"))

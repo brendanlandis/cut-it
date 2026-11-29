@@ -2,8 +2,9 @@
 -- messages into calls on the rules and the rules' answers into outlets, and nothing else: what
 -- the sequencer does is in c_steps.lua. ref/module/sequencer.md.
 --
--- creation arg: its bank, 1 for A: vestigial since the SP-404 left the rig, as c_kit plays pads
--- 1 to 16 (c_steps.pd).
+-- creation arg: its engine, 1 to 4, one a sequencer voice (Brendan, 2026-11-29). The first is the
+-- clock, and the others follow it through their third inlet (c_steps.lua's R.takes). Its bank, vestigial
+-- since the SP-404 left the rig, is always 1, as c_kit plays pads 1 to 16.
 -- inlet 1: the presses and releases, from u_map -- step <n> <vel>, vel <level> <vel>, pad <n>
 -- <vel>, rep <n> <vel>, fast and recall <n> <vel>, the 500 BPM repeat and the saved tempo, and
 -- knobs 2 and 3, last and track-last <0-1>, and swing, if a row of the table names it -- rush <0-1>,
@@ -14,15 +15,19 @@
 -- size, damping and verb-type, and each track's mute, solo and rnd-pitch, from u_net.
 -- inlet 2: c_steps.pd's own -- tick <bpm>, start, stop, restore <the saved line>, restore-old <the
 -- line the auto key held before sections>, init, and sync off the state bus: put the pattern now if
--- it is being held; and u_voices', off voices-drums: voiced <1 or 0>, whether a row is a drums
--- voice, and clear, the sequencer voice gone.
+-- it is being held; and u_voices', off voices-drums: voiced <engine> <row>, the row of an engine's
+-- sequencer voice, 0 for none, clear <engine>, its voice gone or new, and active <engine>, the
+-- engine whose voice's page is on show.
+-- inlet 3: the first engine's thirteenth outlet, to the others: step <place> <bpm>, timing <num>
+-- <den> <swing> <drunk> <last>, and rush's rush, rush-rate, rush-mix, rush-back and rush-off, which
+-- go to its kit as they are.
 -- outlet 1: pad <pad> <velocity>, and a track's vol <pad> <dB> and pitch <pad> <semitones> and
 -- its effects, drive, tone, dist, char, delay-time, feedback, delay and send <pad> <value>, and the
 -- reverb's size and damping <value> and verb-type <0-2>, and a held repeat's tape <span> <units>
 -- and tape-off, and rush's rush <span> <hz>, rush-rate <hz>, rush-mix <loop> <sine>, rush-back, rush-off and tape-run <1 or 0>, to c_kit. outlet 2: the page, to g_grid. outlet 3: the pattern to save, at most once every
 -- SAVE_EVERY ms (below). outlet 4: err. outlet 5: a
 -- bang on init, the proof the Lua loaded. outlet 6: a knob's row, to disp. outlet 7: the phone's
--- state, R.phone's 148 numbers, whenever it changes.
+-- state, R.phone's 149 atoms, whenever it changes, from the engine on show.
 -- outlet 8: the step clock's swing <0.5-0.75>, rate <x>, ticks <1 or 0> and place <phase>, to c_steps.pd's clock.
 -- outlet 9: bar, on the global loop's last step, to u_song: a bar is the pattern's loop, and a
 -- queued section starts as the loop comes round to its step 1; and recall <key>, a part's saved
@@ -30,6 +35,9 @@
 -- outlet 11: step <count> <ms> <place in the pattern>, each step of the clock, and last <step>, the
 -- global last step when it changes, to c_melody. outlet 12: song <the line>, the kit's sound, when it
 -- changes, or seed <the line>, what a song with no kit starts as, for put song kit and put seed kit.
+-- outlet 13, the first engine's, to the others' third inlets: step <place> <bpm>, each step it takes,
+-- timing <num> <den> <swing> <drunk> <last> when it changes, and rush's messages to its kit, as it
+-- sends them.
 --
 -- A Lua error leaves outlet 4 as fail c_steps lua-<selector>, and its text goes to Pd's console
 -- where there is one: the device has none (C-12).
@@ -46,14 +54,18 @@ local OUTLET = { note = 1, page = 2, save = 3, err = 4, disp = 6, clock = 8, bar
 -- Answering under pcall, the proof bang on init and the dispatch shortcut are lua-face.lua's,
 -- shared by every class that carries rules into Pd.
 local F = dofile(StepsLua._loadpath .. "lua-face.lua")
-F.carry(StepsLua, R, OUTLET, 2, 5)
+F.carry(StepsLua, R, OUTLET, 3, 5)
 F.clocks(StepsLua, { "save" })
 
 function StepsLua:initialize(_, atoms)
-  self.inlets, self.outlets = 2, 12
-  self.state = R.new(atoms[1])
+  self.inlets, self.outlets = 3, 13
+  self.state = R.new(1, atoms[1])
   return true
 end
+
+-- Rush's loop, as the first engine tells its kit: every other kit is told the same, so all of them
+-- loop the same span with it while its steps stop, and theirs with them.
+local RUSH = { rush = true, ["rush-rate"] = true, ["rush-mix"] = true, ["rush-back"] = true, ["rush-off"] = true }
 
 -- The pattern to save is 581 numbers, 743 once a track is muted or soloed, and carrying the 581 to
 -- u_song and storing them cost about 2.5 ms on the Organelle, so
@@ -69,6 +81,14 @@ local SAVE_EVERY = 100
 -- (init's, and restore-old's, the auto key's line put as the section's) go at once. A bar first
 -- puts whatever is held.
 function StepsLua:hold(e)
+  local st = self.state
+  -- Only the engine on show draws the page and a knob's row; but the first engine's clock presses
+  -- draw their knob's row whichever is, and the first's tempo pads light theirs.
+  if (e[1] == "page" or e[1] == "disp") and not st.active then
+    local mine = st.engine == 1 and ((e[1] == "disp" and self.clock_press) or e[2] == "fast" or e[2] == "recall")
+    if not mine then return true end
+  end
+  if st.engine == 1 and e[1] == "note" and RUSH[e[2]] then self:outlet(13, e[2], e[3]) end
   if e[1] == "save" and self.holding then
     F.soon(self, "save", SAVE_EVERY)
     return true
@@ -104,23 +124,48 @@ end
 
 -- After every answer, the phone's state, out the seventh outlet only when it differs from
 -- the last one sent: a tick changes nothing the phone shows, eight times a second.
+-- The first engine's time, out the thirteenth outlet when it changes. Only the engine on show tells
+-- the phone, and the one coming on show tells it all.
 function StepsLua:answered()
-  local last = R.global_last(self.state)
+  local st = self.state
+  local last = R.global_last(st)
   if last ~= self.last_sent then
     self.last_sent = last
     self:outlet(11, "last", { last })
   end
-  F.changed(self, "phone", 7, "list", R.phone, self.state)
+  if st.engine == 1 then F.changed(self, "timing", 13, "timing", R.timing, st) end
+  if st.active ~= self.was_active then
+    self.was_active = st.active
+    if st.active then F.forget(self, "phone") end
+  end
+  if st.active then F.changed(self, "phone", 7, "list", R.phone, st) end
 end
 
+-- A press, if it is this engine's (R.takes).
 function StepsLua:in_1(sel, atoms)
-  self.holding = true
+  if not R.takes(self.state, sel) then return end
+  self.holding, self.clock_press = true, R.CLOCK_PRESSES[sel]
   self:answer(sel, R.presses[sel], self.state, atoms)
-  self.holding = false
+  self.holding, self.clock_press = false, false
+end
+
+-- The first engine's step, time and rush, to the others.
+function StepsLua:in_3(sel, atoms)
+  local st = self.state
+  if st.engine == 1 then return end
+  if RUSH[sel] then return self:outlet(1, sel, atoms) end
+  if sel == "step" then
+    R.follow_step(st, atoms[1])
+    if R.one_waits(st) then self:answer(sel, R.take_one, st) end
+    return self:internal("tick", { atoms[2] })
+  end
+  if sel == "timing" then self:internal(sel, atoms) end
 end
 
 function StepsLua:in_2(sel, atoms)
   if sel == "sync" then return self:save_now() end
+  -- A follower steps with the first engine (in_3), never its own clock.
+  if sel == "tick" and self.state.engine > 1 then return end
   -- What waits for step 1 goes, and is answered, before the step is decided (R.one_waits).
   if sel == "tick" and R.one_waits(self.state) then self:answer(sel, R.take_one, self.state) end
   if sel == "restore" or sel == "restore-old" then
@@ -133,5 +178,11 @@ function StepsLua:in_2(sel, atoms)
   if sel == "tick" and self.state.last_count then
     local st = self.state
     self:outlet(11, "step", { st.last_count, st.last_ms, (st.master - 1) % R.global_last(st) + 1 })
+  end
+  -- And to the other engines, which step with it.
+  if sel == "tick" and self.state.stepped then
+    local st = self.state
+    st.stepped = false
+    self:outlet(13, "step", { (st.master - 1) % R.global_last(st) + 1, st.bpm })
   end
 end

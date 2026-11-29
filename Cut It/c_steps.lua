@@ -29,6 +29,12 @@
 --   {"err", "fail", {"c_steps", text}}                        to err (C-12)
 --   {"disp", <row name>, {value[, unit]}}                     a knob's row, to disp
 -- and R.phone(st), the phone's state, which the Pd face sends to u_net when it changes.
+--
+-- There are four of it, one a sequencer voice (H.KITS, Brendan, 2026-11-29), each its own engine, the
+-- first the clock: it takes the presses that are the section's time (R.takes), and the others step with
+-- it and keep its time (R.follow_step, R.follow_timing), so every kit's bar falls together. The rest of
+-- the presses go to the engine whose voice's page is on show (R.internal.active), which alone draws the
+-- page, a knob's row and the phone's state.
 
 local R = {}
 -- The rules' shared helpers, from beside this file (lua-rules.lua).
@@ -205,15 +211,16 @@ function R.last_of(st, track)
   return math.min(own >= 1 and own or st.last, R.reach(st))
 end
 
-function R.new(bank)
-  local st = { bank = math.floor(clip(num(bank), 1, 10)), pattern = {}, own = {}, pos = {},
+function R.new(bank, engine)
+  local e = math.floor(clip(num(engine or 1), 1, H.KITS))
+  local st = { bank = math.floor(clip(num(bank), 1, 10)), engine = e, active = e == 1, pattern = {}, own = {}, pos = {},
                track = R.BOOT_TRACK, level = R.BOOT_LEVEL, last = R.BOOT_LAST,
                master = 0, sync = false, snap = false, playing = false,
                num = 4, den = 4, swing = R.BOOT_SWING, drunk = 0, rate = 1,
                randomness = {}, vol = {}, pitch = {}, heard = {}, rolled = {}, hist = {},
                rep = 0, rk = 0, win = {}, rand = math.random,
                bpm = R.BOOT_BPM, pair = 0, pair_swing = R.BOOT_SWING, taping = false, fast = false, ran = {},
-               voiced = true,
+               voiced = e == 1,
                knob = { last = { held = true }, track = { held = true },
                         swing = { held = true } } }
   for i = 1, R.TRACKS * R.STEPS do st.pattern[i] = 0 end
@@ -345,6 +352,17 @@ function R.boot(st)
                 { "clock", "swing", { st.swing / 100 } }, { "clock", "rate", { st.rate } },
                 R.save(st) }
   for _, e in ipairs(R.tell_fx(st)) do out[#out + 1] = e end
+  -- A follower's steps are the first engine's (R.follow_step): its own clock's never reach it.
+  if st.engine > 1 then out[#out + 1] = { "clock", "ticks", { 0 } } end
+  return out
+end
+
+-- The drum page as it stands, all of it, for an engine whose voice's page comes on show.
+function R.shown(st)
+  local out = { { "page", "vel", { st.level } }, { "page", "track", { st.track } },
+                R.page_last(st), R.steps(st), R.page_bar(st), { "page", "rep", { st.rep } },
+                R.page_quiet(st) }
+  st.quiet_told = table.concat(out[#out][3], " ")
   return out
 end
 
@@ -790,10 +808,12 @@ for _, f in ipairs({
   -- the reverb's type, 0 to 2, and each track's random pitch, 1 or 0
   { "verb-type", 1, one(function(st) return st.verb_type end) },
   { "rolled", R.TRACKS, a_track("rolled") },
+  -- the kit it plays, a name, for the setup page of the sequencer voice on show
+  { "kit", 1, one(function(st) return st.kit end) },
 }) do
   R.PHONE_FIELDS[#R.PHONE_FIELDS + 1] = f
 end
--- How many numbers that is, 148, and where each field begins, 1 the first.
+-- How many atoms that is, 149, 148 numbers and the kit's name, and where each field begins, 1 the first.
 R.PHONE, R.PHONE_AT = H.laid(R.PHONE_FIELDS)
 function R.phone(st) return H.written(R.PHONE_FIELDS, st) end
 
@@ -993,6 +1013,57 @@ end
 function R.voiced(st, on)
   st.voiced = num(on) ~= 0
   return {}
+end
+
+-- An engine's own, of what u_voices says to them all: voiced, clear and active name the engine first.
+local function mine(st, e)
+  return math.floor(num(e)) == st.engine
+end
+
+-- The presses that are the section's time, not a kit's: the time signature, the last step, swing,
+-- drunkenness, rush, the 500 BPM repeat and the saved tempo. The first engine takes them, whichever
+-- drum page is on show, and the others keep its time (R.follow_timing). The rest go to the engine on
+-- show (R.internal.active), but rescan, which every kit takes.
+R.CLOCK_PRESSES = { num = true, den = true, drunk = true, ["set-swing"] = true, ["set-last"] = true,
+                    last = true, swing = true, rush = true, ["rush-back"] = true, ["rush-off"] = true,
+                    ["rush-at"] = true, fast = true, recall = true }
+function R.takes(st, sel)
+  if R.CLOCK_PRESSES[sel] then return st.engine == 1 end
+  return sel == "rescan" or st.active
+end
+
+-- What the first engine's clock is, which the others keep: the time signature, swing, drunkenness and
+-- the global last step.
+function R.timing(st)
+  return { st.num, st.den, st.swing, st.drunk, st.last }
+end
+
+local function keep_time(st)
+  local f = st.followed
+  if not f then return {} end
+  st.num, st.den = clip(math.floor(num(f[1])), 1, R.MAX_NUM), math.floor(num(f[2]))
+  st.swing, st.drunk = clip(num(f[3]), R.SWING_MIN, R.SWING_MAX), clip(num(f[4]), 0, 100)
+  st.last = clip(math.floor(num(f[5])), 1, R.STEPS)
+  return { R.page_bar(st), R.page_last(st), R.steps(st) }
+end
+
+-- timing <num> <den> <swing> <drunk> <last>, the first engine's, as it changes: kept, over whatever
+-- this one's own section saved, so every kit's bar is as long and falls with the first's.
+function R.follow_timing(st, a)
+  st.followed = { a[1], a[2], a[3], a[4], a[5] }
+  return keep_time(st)
+end
+
+-- step <place>, the first engine's step, its place in the global loop: this one steps with it, the
+-- global loop and every track that follows it put on that place, so a rush or a held repeat on the
+-- first leaves no kit behind. A track with a last step of its own keeps its own place.
+function R.follow_step(st, place)
+  local p = math.floor(num(place))
+  if p < 1 then return end
+  st.master = p - 1
+  for t = 1, R.TRACKS do
+    if st.own[t] < 1 then st.pos[t] = p - 1 end
+  end
 end
 
 -- clear, from u_voices: the section's sequencer voice went, removed or given another behavior, and its
@@ -1501,6 +1572,8 @@ function R.restore(st, values)
     end
   end
   restore_flags(st, values)
+  -- A follower keeps the first engine's time, not what its own part saved.
+  keep_time(st)
   -- A song that has no kit of its own yet takes this section's sound as it.
   if not st.kit_on then
     restore_fx(st, values)
@@ -1637,7 +1710,12 @@ R.presses["kit-swing"] = function(st, a) return R.set_swing(st, round_to(scale(a
 
 R.internal = {
   ["restore-kit"] = function(st, a) return R.restore_kit(st, a) end,
-  ["restore-tweaks"] = function(st, a) return R.restore_tweaks(st, a[1]) end,
+  -- u_song's tweaks line, the kit's first, then each row's: this engine's voice's row's, once u_voices
+  -- has said which it is (voiced), so each kit resets or keeps its knobs as its own voice does.
+  ["restore-tweaks"] = function(st, a)
+    local r = st.row and st.row >= 1 and a[st.row + 1] ~= nil and st.row + 1 or 1
+    return R.restore_tweaks(st, a[r])
+  end,
   ["kit-save"] = function(st)
     st.kit_base = R.kit_line(st)
     return {}
@@ -1645,12 +1723,32 @@ R.internal = {
   tick = function(st, a)
     if type(a[1]) == "number" then st.bpm = clip(a[1], 5, 1000) end
     if st.rush == "waiting" then return rush_take(st) end
+    st.stepped = true
     return R.tick(st)
   end,
   start = function(st) return R.start(st) end,
   stop = function(st) return R.stop(st) end,
-  voiced = function(st, a) return R.voiced(st, a[1]) end,
-  clear = function(st) return R.clear(st) end,
+  -- voiced <engine> <row>, from u_voices: the row of this engine's sequencer voice, 0 for none; or
+  -- voiced <1 or 0>, said to the one engine there was.
+  voiced = function(st, a)
+    if a[2] == nil then return R.voiced(st, a[1]) end
+    if not mine(st, a[1]) then return {} end
+    st.row = math.floor(num(a[2]))
+    return R.voiced(st, st.row >= 1 and 1 or 0)
+  end,
+  clear = function(st, a)
+    if a and a[1] ~= nil and not mine(st, a[1]) then return {} end
+    return R.clear(st)
+  end,
+  -- active <engine>, from u_voices: the engine whose voice's page is on show, which alone draws the
+  -- page and tells the phone, and takes the drum page's presses. The one coming on show draws it all.
+  active = function(st, a)
+    local was = st.active
+    st.active = mine(st, a[1])
+    if st.active and not was then return R.shown(st) end
+    return {}
+  end,
+  timing = function(st, a) return R.follow_timing(st, a) end,
   restore = function(st, a) return R.restore(st, a) end,
   ["restore-old"] = function(st, a) return R.restore_old(st, a) end,
   init = function(st) return R.boot(st) end,

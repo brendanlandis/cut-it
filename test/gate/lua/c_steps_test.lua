@@ -170,12 +170,13 @@ end
 -- A knob position for a step: what R.knob_step reads back as n.
 local function at(n) return (n - 1) / 31 end
 
--- The phone's 148 numbers, from the few that differ: lasts and owns by track, then the time
+-- The phone's 149 atoms, from the few that differ: lasts and owns by track, then the time
 -- signature, the drunkenness and the swing (4 4 0 50 unless given), then every track's volume,
 -- pitch and randomness (per.vol, per.pitch and per.randomness by track, 0 unless given), then the
 -- selected track's effects and the reverb's (per.fx and per.verb, as line's x.fx and x.verb), then
 -- every track's mute and every track's solo (per.mute and per.solo by track, 0 unless given), then
--- the reverb's type, then every track's random pitch (per.rolled by track, 0 unless given).
+-- the reverb's type, then every track's random pitch (per.rolled by track, 0 unless given), then
+-- the kit's name (per.kit, the default kit unless given).
 local function phone(playing, last, track, pending, lasts, owns, tail, per)
   per = per or {}
   local p = { playing, last, track, pending }
@@ -192,6 +193,7 @@ local function phone(playing, last, track, pending, lasts, owns, tail, per)
   end
   p[#p + 1] = per.type or 0
   for t = 1, 16 do p[#p + 1] = (per.rolled or {})[t] or 0 end
+  p[#p + 1] = per.kit or R.DEFAULT_KIT
   return p
 end
 
@@ -364,9 +366,9 @@ print("\n--- the drum screen ---")
 st = R.new(1)
 equal("its state: stopped, global 16, track 1, nothing pending, every track at 16 and following",
       R.phone(st), phone(0, 16, 1, 0, {}, {}))
-equal("⛔ every field of it writes as many numbers as it says, so each is where the app is told: 148",
+equal("⛔ every field of it writes as many numbers as it says, so each is where the app is told: 149",
       { T.fields(R.PHONE_FIELDS, st), R.PHONE, R.PHONE_AT.playing, R.PHONE_AT.num, R.PHONE_AT["fx-drive"],
-        R.PHONE_AT.rolled }, { {}, 148, 1, 37, 89, 133 })
+        R.PHONE_AT.rolled, R.PHONE_AT.kit }, { {}, 149, 1, 37, 89, 133, 149 })
 R.presses.pad(st, { 2, 90 })
 R.presses["track-last"](st, { at(16) })
 R.presses["track-last"](st, { at(5) })
@@ -1545,7 +1547,7 @@ equal("⛔ the kit's line holds every effect, after the volumes and pitches, in 
 local P = 4 + 32 + 4 + 48
 equal("⛔ the phone hears the selected track's effects and the reverb's, after the rest",
       { R.phone(st)[P + 1], R.phone(st)[P + 3], R.phone(st)[P + 10], R.phone(st)[P + 11],
-        #R.phone(st) }, { 100, 0, 80, 20, 148 })
+        #R.phone(st) }, { 100, 0, 80, 20, 149 })
 R.select(st, 7)
 equal("... and another track's once it is selected: track 7's 1/2 triplet",
       { R.phone(st)[P + 4], R.phone(st)[P + 5], R.phone(st)[P + 6] }, { 1, 2, 40 })
@@ -1672,7 +1674,7 @@ equal("⛔ the phone hears each track's mute, then each track's solo, after the 
         R.presses.solo(st, { 5, 1 })
         return { #R.phone(st), R.phone(st)[99 + 3], R.phone(st)[99 + 2], R.phone(st)[115 + 5],
                  R.phone(st)[115 + 3] }
-      end)(), { 148, 1, 0, 1, 0 })
+      end)(), { 149, 1, 0, 1, 0 })
 st = R.new(1)
 R.presses.dist(st, { 4, 30 })
 R.presses.solo(st, { 6, 1 })
@@ -1741,7 +1743,7 @@ R.select(st, 8)
 local Q = 4 + 32 + 4 + 48
 equal("⛔ the phone hears the selected track's character after its send, before the reverb's two",
       { R.phone(st)[Q + 8], R.phone(st)[Q + 9], R.phone(st)[Q + 10], #R.phone(st) },
-      { 0, 3, 50, 148 })
+      { 0, 3, 50, 149 })
 R.select(st, 1)
 equal("... and track 1's, soft, once it is selected", R.phone(st)[Q + 9], 1)
 
@@ -1807,7 +1809,7 @@ equal("⛔ with a type and an effect and a mute, the line written is the 743 wit
 equal("⛔ ... and the kit's line holds the size and, after the reverb's two, the type",
       { R.kit_line(st)[32 + 9 * 16 + 1], R.kit_line(st)[32 + 9 * 16 + 3] }, { 30, 1 })
 equal("⛔ the phone hears the type before the random pitches, its 132nd number",
-      { #R.phone(st), R.phone(st)[132] }, { 148, 1 })
+      { #R.phone(st), R.phone(st)[132] }, { 149, 1 })
 
 print("\n--- the reverb's type in the restore ---")
 st = R.new(1)
@@ -1923,11 +1925,11 @@ local class = T.load_class(DIR .. "c_steps-lua.pd_lua", DIR)
 check("c_steps-lua.pd_lua registers the class c_steps-lua", class and class._name == "c_steps-lua",
       class and class._name)
 local o = T.new(class, { 1 })
-check("an object has two inlets and twelve outlets", o and o.inlets == 2 and o.outlets == 12,
+check("an object has three inlets and thirteen outlets", o and o.inlets == 3 and o.outlets == 13,
       o and (o.inlets .. " " .. o.outlets))
 equal("init: the page's selection on outlet 2, every effect on outlet 1, for c_kit, the global last "
-      .. "step on outlet 11, for c_melody, the drum screen's state on outlet 7, then the bang on "
-      .. "outlet 5 that says it loaded",
+      .. "step on outlet 11, for c_melody, the time on outlet 13, for the other engines, the drum "
+      .. "screen's state on outlet 7, then the bang on outlet 5 that says it loaded",
       T.send(o, 2, "init", {}), cat({ { 2, "vel", { 6 } }, { 2, "track", { 1 } }, { 2, "last", { 16 } },
                                   { 2, "steps", zeros(32) }, { 2, "bar", { 4, 8 } }, { 2, "rep", { 0 } },
                                   { 8, "swing", { 0.5 } }, { 8, "rate", { 1 } },
@@ -1936,7 +1938,8 @@ equal("init: the page's selection on outlet 2, every effect on outlet 1, for c_k
         local out = {}
         for _, e in ipairs(fx_all()) do out[#out + 1] = { 1, e[2], e[3] } end
         return out
-      end)(), { { 11, "last", { 16 } }, { 7, "list", phone(0, 16, 1, 0, {}, {}) }, { 5, "bang", {} } }))
+      end)(), { { 11, "last", { 16 } }, { 13, "timing", { 4, 4, 50, 0, 16 } },
+                { 7, "list", phone(0, 16, 1, 0, {}, {}) }, { 5, "bang", {} } }))
 equal("knob 2 held: its row on outlet 6", T.send(o, 1, "last", { at(9) }),
       { { 6, "last-step", { 16, "(9)" } } })
 local sent = T.send(o, 1, "step", { 1, 100 })
@@ -2027,10 +2030,11 @@ end)(), { { 11, "last", { 8 } } })
 equal("PLAY: the step clock back at its own rate, no repeat, and the drum screen hears it is playing",
       T.send(o, 2, "start", {}), { { 8, "rate", { 1 } }, { 2, "rep", { 0 } },
                                    { 7, "list", phone(1, 16, 1, 0, {}, {}) } })
-equal("a tick: its notes on outlet 1, then the playhead on outlet 2, nothing for the phone, and the "
-      .. "step on outlet 11, for c_melody: its number, its ms and its place in the pattern",
+equal("a tick: its notes on outlet 1, then the playhead on outlet 2, nothing for the phone, the "
+      .. "step on outlet 11, for c_melody: its number, its ms and its place in the pattern, and its place "
+      .. "and tempo on outlet 13, for the other engines",
       T.send(o, 2, "tick", {}), { { 1, "pad", { 1, 95 } }, { 2, "play", { 1 } },
-                                  { 11, "step", { 1, 125, 1 } } })
+                                  { 11, "step", { 1, 125, 1 } }, { 13, "step", { 1, 120 } } })
 equal("sync from the drum screen, on inlet 1: only the phone's state, a sync pending",
       T.send(o, 1, "sync", {}), { { 7, "list", phone(1, 16, 1, 1, {}, {}) } })
 equal("select from the drum screen: the track and its steps, and the phone's state, with no note",
@@ -2374,5 +2378,117 @@ equal("rush-back with no loop going does nothing", (function()
   local q = R.new(1)
   return R.presses["rush-back"](q, { 975 })
 end)(), {})
+
+
+print("\n--- four engines ---")
+-- Up to four sequencer voices, each its own engine: its pattern, its kit, its page (Brendan,
+-- 2026-11-29). The first is the section's clock; the others step with it.
+equal("the second argument is the engine, 1 to 4; only the first starts on show and voiced",
+      { R.new(1, 3).engine, R.new(1, 9).engine, R.new(1, 0).engine, R.new(1).engine,
+        R.new(1, 3).active, R.new(1, 3).voiced, R.new(1).active, R.new(1).voiced },
+      { 3, 4, 1, 1, false, false, true, true })
+equal("⛔ a follower's init closes its own clock's ticks: its steps are the first engine's",
+      (function() local b = R.internal.init(R.new(1, 2), {}) return b[#b] end)(), { "clock", "ticks", { 0 } })
+equal("⛔ the first engine takes the section's time whichever page is on show; a follower never does",
+      (function()
+        local one, two = R.new(1, 1), R.new(1, 2)
+        one.active, two.active = false, true
+        return { R.takes(one, "num"), R.takes(one, "rush"), R.takes(one, "step"), R.takes(two, "num"),
+                 R.takes(two, "step"), R.takes(two, "rescan"), R.takes(R.new(1, 3), "rescan"),
+                 R.takes(R.new(1, 3), "step") }
+      end)(), { true, true, false, false, true, true, true, false })
+st = R.new(1, 2)
+R.internal.init(st, {})
+equal("⛔ active names the engine: the one coming on show draws the whole page",
+      R.internal.active(st, { 2 }), R.shown(st))
+equal("... once: active again draws nothing", R.internal.active(st, { 2 }), {})
+equal("... and another engine's active takes it off show", { R.internal.active(st, { 3 }), st.active },
+      { {}, false })
+equal("⛔ voiced and clear name the engine: another's change nothing here",
+      { R.internal.voiced(st, { 3, 4 }), st.voiced, st.row, R.internal.clear(st, { 1 }) },
+      { {}, false, nil, {} })
+R.internal.voiced(st, { 2, 5 })
+equal("voiced <engine> <row>: this engine's voice is row 5, so it plays", { st.voiced, st.row }, { true, 5 })
+R.internal.voiced(st, { 2, 0 })
+equal("... row 0, no voice of its own, and it doesn't", { st.voiced, st.row }, { false, 0 })
+equal("⛔ clear <engine> clears this one", R.internal.clear(st, { 2 })[1][1], "save")
+do
+  local was = R.restore_tweaks
+  R.restore_tweaks = function(_, x) return x end
+  st.row = 2
+  local mine = R.internal["restore-tweaks"](st, { "kit", "row1", "row2" })
+  st.row = nil
+  local none = R.internal["restore-tweaks"](st, { "kit", "row1", "row2" })
+  R.restore_tweaks = was
+  equal("⛔ restore-tweaks: the row of this engine's voice, the kit's first atom with none",
+        { mine, none }, { "row2", "kit" })
+end
+st = R.new(1, 2)
+R.internal.init(st, {})
+equal("⛔ timing: a follower keeps the first engine's bar, last step, swing and drunkenness, and redraws "
+      .. "its bar and steps",
+      { R.follow_timing(st, { 5, 8, 60, 30, 12 }), st.num, st.den, st.swing, st.drunk, st.last },
+      { { R.page_bar(st), R.page_last(st), R.steps(st) }, 5, 8, 60, 30, 12 })
+R.restore(st, line(zeros(CELLS), nil, { num = 3, last = 8 }))
+equal("⛔ ... over what its own section saved", { st.num, st.last }, { 5, 12 })
+st = R.new(1, 2)
+st.own[4] = 8
+R.follow_step(st, 7)
+equal("⛔ step <place>: the global loop and every following track put on the first's place; a track "
+      .. "with its own last step keeps its own",
+      { st.master, st.pos[1], st.pos[16], st.pos[4] }, { 6, 6, 6, 0 })
+R.follow_step(st, 0)
+equal("... and a place of 0 moves nothing", st.master, 6)
+
+local two = T.new(class, { 2 })
+local booted = T.send(two, 2, "init", {})
+equal("⛔ a follower's face: init sends no time on outlet 13 and no phone state, and closes its clock",
+      (function()
+        local out = {}
+        for _, e in ipairs(booted) do
+          if e[1] == 13 or e[1] == 7 or (e[1] == 8 and e[2] == "ticks") then out[#out + 1] = e end
+        end
+        return out
+      end)(), { { 8, "ticks", { 0 } } })
+equal("⛔ ... nor anything on the page while another engine's is on show",
+      (function()
+        for _, e in ipairs(booted) do if e[1] == 2 then return "page" end end
+        return "none"
+      end)(), "none")
+T.send(two, 2, "voiced", { 2, 3 })
+T.send(two, 1, "step", { 1, 100 })
+equal("⛔ a press off show is not its own", two.state.pattern[R.index(1, 1)], 0)
+equal("⛔ its own clock's tick steps nothing", T.send(two, 2, "tick", {}), {})
+equal("⛔ the first engine's step on inlet 3: it steps there, its hits on outlet 1, no playhead off show",
+      (function()
+        two.state.pattern[R.index(1, 4)] = 95
+        T.send(two, 2, "start", {})
+        local out = {}
+        for _, e in ipairs(T.send(two, 3, "step", { 4, 120 })) do
+          if e[1] ~= 3 then out[#out + 1] = e end
+        end
+        return { out, two.state.bpm }
+      end)(), { { { 1, "pad", { 1, 95 } } }, 120 })
+equal("⛔ rush from the first engine goes to its kit as it came",
+      T.send(two, 3, "rush-rate", { 3 }), { { 1, "rush-rate", { 3 } } })
+equal("⛔ on show: the whole page, and the phone's state",
+      (function()
+        local out = {}
+        for _, e in ipairs(T.send(two, 2, "active", { 2 })) do out[#out + 1] = e[1] .. " " .. e[2] end
+        return out
+      end)(), { "2 vel", "2 track", "2 last", "2 steps", "2 bar", "2 rep", "2 quiet", "7 list" })
+local one = T.new(class, { 1 })
+T.send(one, 2, "init", {})
+T.send(one, 2, "active", { 2 })
+equal("⛔ the first engine off show still takes the time, and tells the others",
+      T.send(one, 1, "set-swing", { 60 }), { { 8, "swing", { 0.6 } }, { 13, "timing", { 4, 4, 60, 0, 16 } } })
+equal("⛔ ... and sends rush to its kit and to theirs",
+      (function()
+        local out = {}
+        for _, e in ipairs(T.send(one, 1, "rush", { 0.5 })) do
+          if e[2] == "rush" and e[1] ~= 6 then out[#out + 1] = e[1] end
+        end
+        return out
+      end)(), { 13, 1 })
 
 os.exit(T.report() == 0)

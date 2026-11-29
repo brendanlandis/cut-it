@@ -9,6 +9,7 @@ the ref/ pages name. -v reaches the analyzer and shows the detail behind every
 check; --keep leaves the scratch directories, the drivers and the captures.
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -428,6 +429,8 @@ SEQ_OWN = {16: 24}
 SEQ_VOL = {16: -12}
 SEQ_PITCH = {3: 5}
 SEQ_SIG = (7, 8)
+# The second engine's track 3 (sequencer-assert's KIT2OUT).
+SEQ_SECOND = (1, 9)
 # Effects off their starting points, so the seed is the 711-number line and the restore tells
 # c_kit them (c_steps.lua's R.FX, its first R.FX_BLOCK, those the 711 holds, in its order, each
 # with its starting point; every track soft, as a line saved before the characters): track 2's
@@ -470,11 +473,24 @@ def sequencer(g):
         pat += [moved.get(t, start) for t in range(1, 17)]
     pat += [v for _name, _start, v in SEQ_VERB]
     drums = "drums %s\n" % " ".join(map(str, pat))
+    # A second sequencer voice, row 4 on the second engine, whose own pattern is track 3 at 64 on
+    # steps 1 and 9, in 4/4 with a last step of 12: it steps on the first engine's place and time,
+    # so its hits land on the first's steps 1 and 9, never 13.
+    pat2 = [0] * 581
+    for step in SEQ_SECOND:
+        pat2[(3 - 1) * 32 + step - 1] = 64
+    pat2[576], pat2[577], pat2[579], pat2[580] = 4, 4, 50, 12
+    for _name, start, _moved in SEQ_FX:
+        pat2 += [start] * 16
+    pat2 += [start for _name, start, _v in SEQ_VERB]
+    voices = ("voices drums sequencer kit 1 chords harmony strings 1 melody melody fm 1 "
+              "beat sequencer kit 2" + " - - - 0" * 4 + "\n")
     # The drum page, row 1's left page, restored at about 3.5 s by u_state, and the song by u_song
     # after it, before the first press.
     with open(os.path.join(s.state, "cut-it-auto.txt"), "w") as fh:
         fh.write("page voice 1\n")
-    song = "song song 1\nsection 1 0 section 1\n" + drums
+    song = ("song song 1\nsection 1 0 section 1\n" + drums
+            + "drums-2 %s\n" % " ".join(map(str, pat2)) + voices)
     for name in ("cut-it-song.txt", "cut-it-song-draft.txt"):
         with open(os.path.join(s.state, name), "w") as fh:
             fh.write(song)
@@ -487,12 +503,19 @@ def sequencer(g):
     root = os.path.join(s.patch, "u_root.pd")
     with open(root) as fh:
         text = fh.read()
+    # The first engine's kit, the first in the file, as the other three step with it.
     box = " c_kit \\$3;"
-    if text.count(box) != 1:
-        S.fail("FAIL: u_root.pd holds %d c_kit boxes, wanted 1 to swap for t_kit."
+    if text.count(box) != 4:
+        S.fail("FAIL: u_root.pd holds %d c_kit boxes, wanted 4, the first to swap for t_kit."
                % text.count(box))
+    # The second engine's kit is t_kit2, the same stand-in printing KIT2OUT and the rest.
+    text = text.replace(box, " t_kit;", 1).replace(box, " t_kit2;", 1)
     with open(root, "w") as fh:
-        fh.write(text.replace(box, " t_kit;"))
+        fh.write(text)
+    with open(os.path.join(S.ROOT, "test", "stubs", "t_kit.pd")) as fh:
+        stub = fh.read()
+    with open(os.path.join(s.patch, "t_kit2.pd"), "w") as fh:
+        fh.write(re.sub(r"\bprint KIT", "print KIT2", stub))
     S.drive(GEN % "sequencer-assert", s.path("drive.pd"))
     print("   running (DSP is on, the steps are cut from a phasor~) ...")
     cap = g.pd(s, 55, main_dev(s), s.path("drive.pd"))

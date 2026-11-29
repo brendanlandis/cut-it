@@ -47,10 +47,12 @@ end
 -- A section's own parts, as a start restores them. The controls in play and the song's voices go out
 -- whether or not the song holds any, so "a section starting" below is what it holds, and they have
 -- their own section.
+local SONG = {}
+for _, k in ipairs(R.SONG_PARTS) do SONG[k] = true end
 local function own(e)
   local k = e[3] and e[3][1]
-  return e[1] == "state" and k ~= "voices" and k ~= "perform" and k ~= "patches" and k ~= "sounds"
-    and k ~= "kit" and k ~= "tweaks"
+  return e[1] == "state" and k ~= "voices" and k ~= "perform" and not SONG[k] and k ~= "sounds"
+    and k ~= "tweaks"
 end
 
 local function restores(out)
@@ -618,7 +620,8 @@ do
         { { 120 }, { 0, 0, 16 }, { 5, 5 }, nil, string.rep("-", 24, " ") })
   equal("... and it loads at once: the song's parts, the section's voices, none, and each part as it starts",
         { b.cur.song.name, restore_keys(made), restores(made) },
-        { "song 2", { "patches", "kit", "voices", "sounds", "perform", "tweaks", "drums", "tempo" },
+        { "song 2", { "patches", "kit", "kit-2", "kit-3", "kit-4", "voices", "sounds", "perform", "tweaks", "drums",
+                     "tempo" },
           { "drums 0 0 16", "tempo 120" } })
 end
 equal("... saved as it is, both its files to write, its id the next, and the index",
@@ -662,7 +665,7 @@ R.song_select(st, 1)
 out = R.song_delete(st)
 equal("⛔ deleting the song loaded loads the one now in its place, at once, and says so",
       { restore_keys(out), out[1], st.cur.song.name },
-      { { "patches", "kit", "voices", "sounds", "perform", "tweaks" }, { "err", "info",
+      { { "patches", "kit", "kit-2", "kit-3", "kit-4", "voices", "sounds", "perform", "tweaks" }, { "err", "info",
       { "u_song", "loaded-hollow-bell" } }, "hollow bell" })
 for _ = 1, 2 do R.song_delete(st) end
 equal("⛔ there is always a song: deleting the last is warn u_song last-song",
@@ -790,7 +793,7 @@ out = R.load(st, nil, nil)
 equal("⛔ a song with no patches or kit and a section with no voices, sounds or controls in play still say "
       .. "so: the song's first, then the section's voices and their sounds before the rest; without them the "
       .. "last song's and section's would stay",
-      { table.unpack(keys(out), 1, 5) }, { "patches", "kit", "voices", "sounds", "perform" })
+      { table.unpack(keys(out), 1, 8) }, { "patches", "kit", "kit-2", "kit-3", "kit-4", "voices", "sounds", "perform" })
 st = R.new()
 st.cur.song.sections[1].parts = { drums = { 1 }, perform = { "slider-1", "tempo", 0, 0, 0.5 } }
 st.queued = st.cur.song.sections[1]

@@ -34,7 +34,7 @@ enum Lists {
     /// What a voice plays on. u_voices.lua's R.INSTRUMENTS.
     static let instruments = ["kit", "fm", "strings", "sine", "saw", "square"]
     /// How many voices a behavior takes; one not here takes any number. u_voices.lua's R.ROOM.
-    static let room: [String: Int] = ["harmony": 8, "melody": 8, "sequencer": 1]
+    static let room: [String: Int] = ["harmony": 8, "melody": 8, "sequencer": 4]
     /// What each behavior plays on, in the order a new voice starts on them: the first no other voice has. u_voices.lua's R.PLAYS.
     static let plays: [String: [String]] = [
         "harmony": ["strings", "fm", "sine", "saw", "square"],

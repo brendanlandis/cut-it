@@ -7,7 +7,7 @@
 -- seed and page <atoms>, to the state bus as put section voices, put seed-section voices and put auto page. outlet 4: to the c_melody engines,
 -- assign and active. outlet 5: instrument <instrument>, to c_synth. outlet 6: voices <atoms>, to u_net.
 -- outlet 7: err. outlet 8: a bang on init, the proof the Lua loaded. outlet 9: rows, to u_perform. outlet 10: rows, to u_sound.
--- outlet 11: voiced <1 or 0> and clear, to c_steps, on voices-drums.
+-- outlet 11: voiced <engine> <row>, clear <engine> and active <engine>, to the four c_steps, on voices-drums.
 
 local VoicesLua = pd.Class:new():register("u_voices-lua")
 

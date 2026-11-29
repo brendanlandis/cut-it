@@ -67,8 +67,9 @@ file decides what that means; and nothing below that file knows what hardware ex
   is its clock** — Cut It runs poly-tempo. See [tempo.md](module/tempo.md).
 - **`c_steps`, the drums page's machine, hangs off `u_map` by a cord** — its second outlet, carrying
   what a drum-page press means — and its own two outlets reach `c_kit`, which plays the drums,
-  and `g_grid` with the page. Its rules are Lua, in `c_steps.lua`, behind one pdlua object; its clock and cords
-  are Pd. See [sequencer.md](module/sequencer.md).
+  and `g_grid` with the page. There are four, one a sequencer voice, each beside its own `c_kit`: the
+  first is the section's clock, and the others step on its place by a cord from it. Its rules are Lua, in
+  `c_steps.lua`, behind one pdlua object; its clock and cords are Pd. See [sequencer.md](module/sequencer.md).
 - **`c_synth` holds the synth choice on every page**, and the nanoKEY's keys reach it by a cord
   from `m_nanokey`, not on `param`: a key means the chosen synth's note whichever page is up. It
   sends each key to `m_fm1` or `m_streich`, a release to the synth its press went to, and the

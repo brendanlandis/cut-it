@@ -65,7 +65,8 @@ final class Cut {
     var testMode = false
     /// The synth the nanoKEY plays, c_synth's choice.
     var synth = "fm"
-    /// The kit the drums play, and every kit on the Organelle, c_kit's (ref/module/sequencer.md, Kits).
+    /// The kit the sequencer voice on show plays, each of the four its own, and every kit on the Organelle, c_kit's
+    /// (ref/module/sequencer.md, Kits).
     var kit = ""
     var kits: [String] = []
     /// The line check: the step on show, each step's verdict by its number, and how many verdicts the Organelle has
@@ -119,7 +120,7 @@ final class Cut {
     // The drums.
     var drumTrack = 1
     var playing = false
-    var drumRaw = [Double](repeating: 0, count: 148)
+    var drumRaw = [Double](repeating: 0, count: DrumsAt.count)
     var tempo = 120.0
 
     // The songs and sections page.
@@ -361,6 +362,8 @@ final class Cut {
             drumTrack = a[DrumsAt.track].number
             every = max(1, a[DrumsAt.num].number)
             drumRaw = a.map(\.value)
+            // The kit of the sequencer voice on show: each of the four plays its own (Brendan, 2026-11-29).
+            if a.count > DrumsAt.kit { set(\.kit, a[DrumsAt.kit].text) }
         case "/cutit/tempo":
             if let v = a.first { tempo = v.value }
         case "/cutit/velocity":
@@ -398,8 +401,8 @@ final class Cut {
         case "/cutit/sound":
             sound(a)
         case "/cutit/kits":
-            guard let playing = a.first else { return }
-            set(\.kit, playing.text)
+            // The kit the first kit plays, then every kit there is; which one a voice plays comes with its drums.
+            guard !a.isEmpty else { return }
             set(\.kits, a.dropFirst().map(\.text))
         default: break
         }

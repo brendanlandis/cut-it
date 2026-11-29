@@ -63,6 +63,18 @@ function H.engine_part(e)
   return e == 1 and "melody" or ("melody-" .. e)
 end
 
+-- How many drum sequencers there are, c_steps and c_kit built this many times in u_root.pd, one a
+-- sequencer voice (Brendan, 2026-11-29: "4, sounds up to 6 s", each kit's buffers taking some 90 MB).
+-- Each has its own pattern, a section's part, and its own kit's sound, a song's: drums and kit for the
+-- first, then drums-2 and kit-2 to drums-4 and kit-4.
+H.KITS = 4
+function H.kit_part(e)
+  return e == 1 and "drums" or ("drums-" .. e)
+end
+function H.kit_key(e)
+  return e == 1 and "kit" or ("kit-" .. e)
+end
+
 -- A row's place after a voice is moved from one row to another, the rows between closing up behind it as
 -- a list's do (the phone's rails, Brendan, 2026-11-28: "just as with songs and sections"). Row 0, none,
 -- stays 0.

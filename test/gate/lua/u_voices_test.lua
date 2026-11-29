@@ -56,11 +56,11 @@ equal("before anything: the performance page, no voice", { st.kind, st.row, R.pa
 local out = R.restore(st, {})
 equal("⛔ a song with none is seeded: its old drum page and the generator's two lines",
       { st.voices[1], st.voices[2], st.voices[3], st.voices[4] },
-      { { name = "drums", behavior = "sequencer", instrument = "kit" },
+      { { name = "drums", behavior = "sequencer", instrument = "kit", engine = 1 },
         { name = "chords", behavior = "harmony", instrument = "strings", engine = 1 },
         { name = "melody", behavior = "melody", instrument = "fm", engine = 1 } })
 equal("⛔ ... and saved so, first, as a seed, four atoms a row with its engine: no change to the song", out[1],
-      { "seed", "seed", { "drums", "sequencer", "kit", 0, "chords", "harmony", "strings", 1, "melody", "melody", "fm", 1,
+      { "seed", "seed", { "drums", "sequencer", "kit", 1, "chords", "harmony", "strings", 1, "melody", "melody", "fm", 1,
         "-", "-", "-", 0, "-", "-", "-", 0, "-", "-", "-", 0, "-", "-", "-", 0, "-", "-", "-", 0 } })
 equal("... and says the page, which is the performance page's", page(out), "perform")
 local line = R.line(st)
@@ -87,18 +87,18 @@ equal("⛔ a section saved before a voice kept its engine, three atoms a row: ea
 end)(), { 1, 1, 2, 0, 0, 0, 0, 0 })
 local kept = { "a", "harmony", "sine", 3, "b", "harmony", "saw", 1, "c", "melody", "fm", 5, "d", "sequencer", "kit", 4 }
 for _ = 5, 8 do for _, x in ipairs({ "-", "-", "-", 0 }) do kept[#kept + 1] = x end end
-equal("⛔ one saved since keeps them, and a voice in no line has none", (function()
+equal("⛔ one saved since keeps them, a sequencer voice its kit's", (function()
   local s = R.new()
   R.restore(s, kept)
   return engines(s)
-end)(), { 3, 1, 5, 0, 0, 0, 0, 0 })
+end)(), { 3, 1, 5, 4, 0, 0, 0, 0 })
 equal("⛔ two voices of a line on one engine: the later row takes the first free", (function()
   local s = R.new()
   local dup = { table.unpack(kept) }
   dup[8] = 3
   R.restore(s, dup)
   return engines(s)
-end)(), { 3, 1, 5, 0, 0, 0, 0, 0 })
+end)(), { 3, 1, 5, 4, 0, 0, 0, 0 })
 
 print("\n--- the left button ---")
 st = seeded()
@@ -147,8 +147,16 @@ R.set_instrument(st, { 7, "fm" })
 equal("⛔ a name typed stays", st.voices[7].name, "bass")
 R.remove(st, { 7 })
 R.set_behavior(st, { 5, "melody" })
-equal("⛔ a behavior with no room warns, and adds nothing", { R.add(st, { 6, "sequencer", "kit" }), st.voices[6] },
-      { { { "err", "warn", { "u_voices", "too-many-sequencer" } } } })
+equal("⛔ a sequencer voice takes the first kit free, of four", (function()
+  local s = seeded()
+  for r = 4, 6 do R.add(s, { r, "sequencer", "kit" }) end
+  return { engines(s), s.voices[4].name, s.voices[6].name }
+end)(), { { 1, 1, 1, 2, 3, 4, 0, 0 }, "kit", "kit_3" })
+equal("⛔ a behavior with no room warns, and adds nothing: a fifth sequencer voice", (function()
+  local s = seeded()
+  for r = 4, 6 do R.add(s, { r, "sequencer", "kit" }) end
+  return { R.add(s, { 7, "sequencer", "kit" }), s.voices[7] == nil }
+end)(), { { { "err", "warn", { "u_voices", "too-many-sequencer" } } }, true })
 equal("an instrument the behavior can't play on fails", R.add(st, { 6, "keys", "kit" }),
       { { "err", "fail", { "u_voices", "bad-instrument" } } })
 equal("a behavior it doesn't know fails", R.add(st, { 6, "dance", "fm" }),
@@ -224,8 +232,12 @@ equal("⛔ a voice made keys plays no line", (function()
   R.set_behavior(st, { 7, "keys" })
   return { st.voices[7].engine, of(R.left(st, 7), "engine")[1] }
 end)(), { nil, { "engine", "active", { 0 } } })
-equal("⛔ a second sequencer voice warns, and changes nothing", { R.set_behavior(st, { 6, "sequencer" }), st.voices[6].behavior },
-      { { { "err", "warn", { "u_voices", "too-many-sequencer" } } }, "keys" })
+equal("⛔ a fifth sequencer voice warns, and changes nothing", (function()
+  local s = seeded()
+  for r = 4, 6 do R.add(s, { r, "sequencer", "kit" }) end
+  R.add(s, { 7, "keys", "sine" })
+  return { R.set_behavior(s, { 7, "sequencer" }), s.voices[7].behavior }
+end)(), { { { "err", "warn", { "u_voices", "too-many-sequencer" } } }, "keys" })
 st = seeded()
 R.add(st, { 4, "keys", "sine" })
 equal("as many keys voices as there are rows", #of(R.set_behavior(st, { 4, "keys" }), "save"), 0)
@@ -344,28 +356,50 @@ equal("off the eight, nothing", { R.move(st, { 3, 9 }), R.move(st, { 0, 3 }) }, 
 equal("⛔ a section starting again on the moved voices says nothing: they are what it holds",
       R.restore(st, R.line(st)), {})
 
-print("\n--- the sequencer voice, for c_steps ---")
--- A section with no sequencer voice plays no drums, and losing its sequencer voice throws the section's
--- pattern away (Brendan, 2026-11-26): c_steps hears voiced when a row's being one changes, and clear
--- when the sequencer voice goes.
+print("\n--- the sequencer voices, for c_steps ---")
+-- A kit with no sequencer voice plays nothing, and a sequencer voice gone or made throws its kit's
+-- pattern away (Brendan, 2026-11-26): each c_steps hears voiced, its voice's row, when that changes,
+-- and clear when its voice goes or comes.
 local function drums(out) return of(out, "drums") end
 st = R.new()
-equal("⛔ the first section: c_steps told it has a sequencer voice", drums(R.restore(st, {})),
-      { { "drums", "voiced", { 1 } } })
-equal("⛔ one with none: told it has none, and nothing cleared, since starting a section loses nothing",
-      drums(R.restore(st, none)), { { "drums", "voiced", { 0 } } })
+equal("⛔ the first section: each c_steps told its voice's row, the first's row 1, the others' none",
+      drums(R.restore(st, {})), { { "drums", "voiced", { 1, 1 } }, { "drums", "voiced", { 2, 0 } },
+                                  { "drums", "voiced", { 3, 0 } }, { "drums", "voiced", { 4, 0 } } })
+equal("⛔ one with none: the first told it has none, and nothing cleared, since starting a section loses nothing",
+      drums(R.restore(st, none)), { { "drums", "voiced", { 1, 0 } } })
 equal("... and the same again says nothing", drums(R.restore(st, none)), {})
 st = seeded()
-equal("⛔ the sequencer voice removed: c_steps told there is none, and to clear the section's pattern",
-      drums(R.remove(st, { 1 })), { { "drums", "voiced", { 0 } }, { "drums", "clear", {} } })
-equal("⛔ ... and added back: told there is one again, and nothing cleared",
-      drums(R.add(st, { 5, "sequencer", "kit" })), { { "drums", "voiced", { 1 } } })
+equal("⛔ the sequencer voice removed: its c_steps told there is none, and to clear its pattern",
+      drums(R.remove(st, { 1 })), { { "drums", "voiced", { 1, 0 } }, { "drums", "clear", { 1 } } })
+equal("⛔ ... and added back: told its row, and cleared, so it starts from nothing whatever the kit held; "
+      .. "its setup page on show, the page is its kit's",
+      drums(R.add(st, { 5, "sequencer", "kit" })),
+      { { "drums", "voiced", { 1, 5 } }, { "drums", "clear", { 1 } }, { "drums", "active", { 1 } } })
 equal("another voice removed: nothing for c_steps", drums(R.remove(st, { 2 })), {})
 equal("nor a sequencer voice renamed", drums(R.rename(st, { 5, "kick", "snare" })), {})
 equal("⛔ the sequencer voice made another behavior: told there is none, and to clear",
-      drums(R.set_behavior(st, { 5, "keys" })), { { "drums", "voiced", { 0 } }, { "drums", "clear", {} } })
-equal("⛔ ... and a voice made drums: told there is one", drums(R.set_behavior(st, { 3, "sequencer" })),
-      { { "drums", "voiced", { 1 } } })
+      drums(R.set_behavior(st, { 5, "keys" })), { { "drums", "voiced", { 1, 0 } }, { "drums", "clear", { 1 } } })
+equal("⛔ ... and a voice made a sequencer: told its row, and cleared", drums(R.set_behavior(st, { 3, "sequencer" })),
+      { { "drums", "voiced", { 1, 3 } }, { "drums", "clear", { 1 } } })
+equal("⛔ a second sequencer voice: the second c_steps told its row, and cleared",
+      drums(R.add(st, { 6, "sequencer", "kit" })),
+      { { "drums", "voiced", { 2, 6 } }, { "drums", "clear", { 2 } }, { "drums", "active", { 2 } } })
+equal("⛔ a sequencer voice's page on show: its kit's; another voice's leaves it",
+      { drums(R.left(st, 3)), drums(R.left(st, 6)), drums(R.left(st, 4)) },
+      { { { "drums", "active", { 1 } } }, { { "drums", "active", { 2 } } }, {} })
+equal("⛔ a sequencer voice moved: its c_steps told its new row, so it keeps that row's knobs, and the "
+      .. "first's, whose row closed up behind it",
+      drums(R.move(st, { 6, 2 })), { { "drums", "voiced", { 1, 4 } }, { "drums", "voiced", { 2, 2 } } })
+equal("⛔ ... and removed: told there is none, and its pattern cleared, the first's left alone",
+      drums(R.remove(st, { 2 })), { { "drums", "voiced", { 2, 0 } }, { "drums", "clear", { 2 } } })
+equal("⛔ a section starting with another kit on show: the page follows it", (function()
+  local s = seeded()
+  R.add(s, { 4, "sequencer", "kit" })
+  R.left(s, 4)
+  local swapped = R.line(s)
+  swapped[4], swapped[16] = 2, 1
+  return drums(R.restore(s, swapped))
+end)(), { { "drums", "voiced", { 1, 4 } }, { "drums", "voiced", { 2, 1 } }, { "drums", "active", { 1 } } })
 equal("a behavior it doesn't know, on the sequencer voice: refused, and nothing cleared", drums(R.set_behavior(st, { 3, "dance" })), {})
 
 -- The sequencer's behavior was drums until Brendan renamed it (2026-11-29): a section saved before,
@@ -375,14 +409,16 @@ for _ = 2, 8 do for _, x in ipairs({ "-", "-", "-", 0 }) do old[#old + 1] = x en
 st = R.new()
 R.restore(st, old)
 R.left(st, 1)
-equal("⛔ a section saved with a sequencer voice: a sequencer, saved so, its page still the map's drums page",
-      { st.voices[1] and st.voices[1].behavior, R.line(st)[2], R.page_name(st) }, { "sequencer", "sequencer", "drums" })
+equal("⛔ a section saved with a sequencer voice: a sequencer, saved so, its page still the map's drums page, "
+      .. "on the first kit", { st.voices[1] and st.voices[1].behavior, R.line(st)[2], R.page_name(st), st.voices[1].engine },
+      { "sequencer", "sequencer", "drums", 1 })
 st = seeded()
 R.remove(st, { 1 })
 R.add(st, { 5, "drums", "kit" })
 R.set_behavior(st, { 3, "drums" })
-equal("⛔ an old phone's add and behavior with drums: a sequencer, and the second warns there's no room",
-      { st.voices[5] and st.voices[5].behavior, st.voices[3].behavior }, { "sequencer", "melody" })
+equal("⛔ an old phone's add and behavior with drums: sequencers, each on a kit of its own",
+      { st.voices[5] and st.voices[5].behavior, st.voices[3].behavior, st.voices[5].engine, st.voices[3].engine },
+      { "sequencer", "sequencer", 1, 2 })
 
 print("\n--- what the surfaces show ---")
 st = seeded()
@@ -425,11 +461,11 @@ equal("... and one it doesn't know is bad-selector, on outlet 7", T.send(o, 1, "
 sent = T.send(o, 2, "left", { 1 })
 equal("the phone's left 1, the lit one: back to the performance page", sel(sent, 1), { "perform" })
 sent = T.send(o, 2, "remove", { 1 })
-equal("⛔ the sequencer voice removed: voiced 0 and clear on outlet 11, for c_steps", (function()
+equal("⛔ the sequencer voice removed: voiced 1 0 and clear 1 on outlet 11, for c_steps", (function()
   local r = {}
   for _, m in ipairs(sent) do if m[1] == 11 then r[#r + 1] = { m[2], m[3] } end end
   return r
-end)(), { { "voiced", { 0 } }, { "clear", {} } })
+end)(), { { "voiced", { 1, 0 } }, { "clear", { 1 } } })
 sent = T.send(o, 3, "restore", { "page", "voice", 2 })
 equal("restore page on inlet 3", sel(sent, 1), { "harmony" })
 equal("a key not its own is nothing", T.send(o, 3, "restore", { "tempo", 120 }), {})

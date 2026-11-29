@@ -627,19 +627,23 @@ struct SongsView: View {
     @State private var deleting = false
     @State private var naming: Naming?
     @State private var typed = ""
+    @State private var settings = false
     enum Naming { case song, section, set }
-    /// The setlist dropdown's height, and how far under the page's top the other two columns start.
+    /// The setlist dropdown's height.
     static let dropdown: CGFloat = 34
-    static let under: CGFloat = dropdown + 4
 
     var body: some View {
         // The sections and the section start under the setlist dropdown, level with the songs (Brendan,
         // 2026-11-28), and scroll when they run long.
-        HStack(alignment: .top, spacing: 8) {
-            songs.frame(width: 204)
-            sections.frame(width: 214).padding(.top, Self.under)
-            ScrollView { detail }.scrollBounceBehavior(.basedOnSize).frame(maxWidth: .infinity).padding(.top, Self.under)
+        VStack(spacing: 4) {
+            header
+            HStack(alignment: .top, spacing: 8) {
+                songs.frame(width: 204)
+                sections.frame(width: 214)
+                ScrollView { detail }.scrollBounceBehavior(.basedOnSize).frame(maxWidth: .infinity)
+            }
         }
+        .sheet(isPresented: $settings) { SettingsView() }
         // The menus read as written, top down: iOS reverses one that opens upward from the bottom row.
         .menuOrder(.fixed)
         .alert(title, isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } })) {
@@ -674,15 +678,14 @@ struct SongsView: View {
         naming = n
     }
 
-    private var songs: some View {
-        VStack(spacing: 4) {
+    /// The setlist dropdown, naming it and a new one beside it, and the settings at the far end (Brendan, 2026-11-29).
+    private var header: some View {
+        HStack(spacing: 4) {
             Menu {
                 ForEach(Array(cut.sets.enumerated()), id: \.offset) { i, s in
                     Button(s) { showAll = false; cut.press("songs", "choose", i + 1) }
                 }
                 Button("all songs") { showAll = true }
-                Button("new setlist") { cut.press("songs", "new-set") }
-                Button("name this setlist") { ask(.set, setName) }
             } label: {
                 HStack {
                     Text(showAll ? "all songs" : setName).font(.system(size: 15, weight: .medium)).lineLimit(1)
@@ -693,6 +696,27 @@ struct SongsView: View {
                 .foregroundStyle(Theme.text)
                 .background(Theme.field, in: .rect(cornerRadius: 5))
             }
+            .frame(width: 204)
+            icon("pencil", "name this setlist", on: !showAll) { ask(.set, setName) }
+            icon("plus", "new setlist") { showAll = false; cut.press("songs", "new-set") }
+            Spacer()
+            icon("gearshape", "settings") { settings = true }
+        }
+    }
+
+    private func icon(_ name: String, _ label: String, on: Bool = true, _ action: @escaping () -> Void) -> some View {
+        Button { Tick.down(); action() } label: {
+            Image(systemName: name).font(.system(size: 14, weight: .semibold))
+                .frame(width: Self.dropdown, height: Self.dropdown)
+                .foregroundStyle(on ? Theme.text : Theme.scale)
+                .background(Theme.field, in: .rect(cornerRadius: 5))
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain).disabled(!on).accessibilityLabel(label)
+    }
+
+    private var songs: some View {
+        VStack(spacing: 4) {
             // A setlist's songs drag to reorder, held first (Brendan, 2026-11-28); the list of all songs doesn't.
             List {
                 if showAll {
@@ -988,5 +1012,37 @@ struct Tabs<T: Hashable & RawRepresentable & CaseIterable>: View where T.RawValu
                 .buttonStyle(.plain)
             }
         }
+    }
+}
+
+/// The app's own settings, off the songs page's gear (Brendan, 2026-11-29): for now, which build this is.
+struct SettingsView: View {
+    @Environment(\.dismiss) private var dismiss
+
+    private var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "" }
+    private var build: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "" }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("settings").font(.system(size: 17, weight: .semibold))
+                Spacer()
+                Button("done") { dismiss() }.font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.accent)
+            }
+            HStack {
+                Text("build").foregroundStyle(Theme.label)
+                Spacer()
+                Text("\(version) (\(build))").monospacedDigit()
+            }
+            .font(.system(size: 15))
+            .padding(.horizontal, 12).frame(height: 38)
+            .background(Theme.field, in: .rect(cornerRadius: 5))
+            Spacer()
+        }
+        .padding(20)
+        .foregroundStyle(Theme.text)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.back)
+        .presentationBackground(Theme.back)
     }
 }

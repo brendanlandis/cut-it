@@ -4,8 +4,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 xcodegen generate >/dev/null
+# Numbered as testflight.sh numbers a commit's build, so the settings page says which commit it's from.
 xcodebuild -project CutIt.xcodeproj -scheme CutIt -destination 'generic/platform=iOS' -derivedDataPath build \
-  -allowProvisioningUpdates -quiet build
+  -allowProvisioningUpdates CURRENT_PROJECT_VERSION="$(git rev-list --count HEAD)" -quiet build
 id=$(xcrun devicectl list devices 2>/dev/null | awk '/available/ {for (i=1;i<=NF;i++) if ($i ~ /^[0-9A-F-]{36}$/) print $i}' | head -1)
 xcrun devicectl device install app --device "$id" "build/Build/Products/Debug-iphoneos/Cut It.app"
 xcrun devicectl device process launch --device "$id" com.velellalabs.cutit

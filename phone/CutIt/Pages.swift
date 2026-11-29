@@ -493,7 +493,9 @@ struct PatchTab: View {
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 6)], spacing: 6) {
                     ForEach(cut.patches, id: \.self) { p in patch(p, p, factory: false) }
-                    ForEach(cut.factory, id: \.self) { p in patch("+ \(p)", p, factory: true) }
+                    // Known by its title, "+ wide": a copy keeps its factory patch's name, and one id twice in a lazy
+                    // grid draws a tile blank.
+                    ForEach(cut.factory.map { "+ \($0)" }, id: \.self) { t in patch(t, String(t.dropFirst(2)), factory: true) }
                 }
                 .padding(.vertical, 2)
             }

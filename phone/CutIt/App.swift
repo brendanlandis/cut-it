@@ -368,8 +368,9 @@ struct RailRow: View {
 
     private func title(_ v: Cut.Voice?, _ adding: Bool) -> String {
         guard let v else { return side == .right ? "+" : (adding ? "new" : "") }
-        // The left column says what the voice does, the right its name (Brendan, 2026-11-29).
-        return side == .left ? v.behavior : v.shown
+        // Both columns show the voice's name (Brendan, 2026-11-29: "The row in INST currently displays
+        // the name of the patch. The row in BHVR should do the same.").
+        return v.shown
     }
 
     private func fill(_ v: Cut.Voice?, _ lit: Bool, _ adding: Bool) -> Color {

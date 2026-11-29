@@ -443,8 +443,7 @@ function R.set_instrument(st, a)
 end
 
 -- add <row> <behavior> <instrument>: a voice on an unused row, as the phone chose it, named for what
--- it plays on (Brendan, 2026-11-29: the left column shows the behavior, the right the name), and its
--- setup page. The phone has already asked, if another voice has the instrument.
+-- it plays on (both of its columns show the name, Brendan, 2026-11-29), and its setup page. The phone has already asked, if another voice has the instrument.
 function R.add(st, a)
   local r = row_of(a)
   local m, i = renamed(a[2]), a[3]

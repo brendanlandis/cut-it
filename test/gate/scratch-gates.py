@@ -570,8 +570,10 @@ def _drums(last, hits, own=None, sig=(4, 4), drunk=0, sectionless=False):
 
 
 # The song the first run's state directory holds, saved and as the draft: intro, verse and
-# chorus, each every part a section has (ref/module/songs.md). Verse plays two loops of eight
-# steps and hands over; chorus's loop is 32 steps, long enough to watch a queued section blink.
+# chorus, each every part a section has (ref/module/songs.md), and programs, c_synth's part
+# retired on 2026-11-28, which every song saved before holds and the load leaves out. Verse plays
+# two loops of eight steps and hands over; chorus's loop is 32 steps, long enough to watch a
+# queued section blink.
 SONG_SEED = [
     ("intro", 0, {"drums": _drums(8, {(1, 1): 95}), "programs": ["none", "none"],
                   "synth": ["fm"], "tempo": [200], "velocity": ["on"]}),
@@ -655,8 +657,8 @@ def song(g):
         fh.write(SONGS_INDEX)
     for sid, (name, tempo, last) in SONGS.items():
         text = _song_text([("section 1", 0, {"drums": _drums(last, {(1, 1): 100}),
-                                             "programs": ["none", "none"], "synth": ["fm"],
-                                             "tempo": [tempo], "velocity": ["on"]})], name)
+                                             "synth": ["fm"], "tempo": [tempo],
+                                             "velocity": ["on"]})], name)
         names = ("cut-it-song.txt", "cut-it-song-draft.txt") if sid == 1 else (
             "cut-it-song-%d.txt" % sid, "cut-it-song-%d-draft.txt" % sid)
         for n in names:

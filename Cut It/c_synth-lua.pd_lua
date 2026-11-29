@@ -4,10 +4,9 @@
 --
 -- inlet 1: <note> <velocity> from m_nanokey, 0 a release, instrument <choice> from u_voices, synth
 -- <choice> and velocity <on or off> from u_net. inlet 2: c_synth.pd's own -- restore <the saved choice>,
--- restore-velocity <the saved setting>, restore-programs <fm> <streichfett>, init.
--- outlet 1: note <n> <v> and program <n>, to m_fm1. outlet 2: the same, to m_streich. outlet
--- 3: synth <choice>, on a change, to u_net. outlet 4: synth <choice>, velocity
--- <setting> or programs <fm> <streichfett>, to put under that key. outlet 5: err. outlet 6: a bang on init, the proof the Lua loaded.
+-- restore-velocity <the saved setting>, init.
+-- outlet 1: note <n> <v>, to m_fm1. outlet 2: the same, to m_streich. outlet 3: synth <choice>,
+-- on a change, to u_net. outlet 4: synth <choice> or velocity <setting>, to put under that key. outlet 5: err. outlet 6: a bang on init, the proof the Lua loaded.
 -- outlet 7: velocity <on or off>, on a change, to u_net. outlet 8: to c_keys, <slot> <note> <velocity> and wave <n>.
 --
 -- A Lua error leaves outlet 5 as fail c_synth lua-<selector>, and its text goes to Pd's console

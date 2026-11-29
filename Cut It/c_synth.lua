@@ -1,7 +1,6 @@
 -- c_synth.lua -- the synth choice and the router: which synth the nanoKEY plays, which synth
--- each key it holds is sounding on, whether a key's velocity reaches it, and each synth's sound,
--- a program number, sent as a section starts. Plain Lua with no Pd in it, so
--- test/gate/lua/c_synth_test.lua runs it on the Mac with lua.org's interpreter.
+-- each key it holds is sounding on, and whether a key's velocity reaches it. Plain Lua with no Pd
+-- in it, so test/gate/lua/c_synth_test.lua runs it on the Mac with lua.org's interpreter.
 -- c_synth-lua.pd_lua is its Pd face, and c_synth.pd keeps the cords and the state bus.
 -- ref/module/synths.md.
 --
@@ -9,10 +8,9 @@
 -- the choice and the keys held. Every rule returns what leaves, in order, as
 -- {outlet, selector, atoms}:
 --   {"fm" | "strings", "note", {note, velocity}}   to that synth's device layer, 0 a release
---   {"fm" | "strings", "program", {n}}             to that synth's device layer: its sound
 --   {"choice", "synth", {choice}}                  to u_net (the phone)
 --   {"phone", "velocity", {"on" | "off"}}          to u_net (the phone) alone
---   {"save", "synth" | "velocity" | "programs", {value...}}
+--   {"save", "synth" | "velocity", {value...}}
 --                                                  to the state bus, put section <key>
 --   {"err", "fail", {"c_synth", text}}             to err (C-12)
 
@@ -31,11 +29,6 @@ R.VELOCITY = { on = true, off = true }
 R.BOOT_VELOCITY = "on"
 R.FULL = 127
 
--- Each synth's sound, a section's (Brendan, 2026-11-04): a program number, 0 to 127, the program
--- change on the wire, which each synth's layer takes as `program <n>`; or none, which sends
--- nothing. Nothing chooses one yet, so a section holds none until its file says otherwise.
-R.NONE = "none"
-
 local KNOWN = {}
 for _, s in ipairs(R.SYNTHS) do KNOWN[s] = true end
 
@@ -53,7 +46,7 @@ end
 -- held[note] is the synth that note's note-on went to, while the key is down.
 function R.new()
   return { choice = R.BOOT, kept = R.BOOT, held = {}, velocity = R.BOOT_VELOCITY, pd_slots = {},
-           pd_next = 0, programs = { fm = R.NONE, strings = R.NONE } }
+           pd_next = 0 }
 end
 
 -- The choice, out to the phone, and what the section playing holds, st.kept, to the song store. The
@@ -188,38 +181,11 @@ function R.restore_velocity(st, atoms)
   return tell_velocity(st)
 end
 
--- The programs as a section holds them: the FM-1's, then the Streichfett's, in R.SYNTHS' order.
-local function tell_programs(st)
-  local p = {}
-  for i, s in ipairs(R.SYNTHS) do p[i] = st.programs[s] end
-  return { "save", "programs", p }
-end
-
--- A program as the store keeps it: a whole number 0 to 127, or none for anything else.
-local function program(x)
-  if type(x) ~= "number" or x < 0 or x > 127 then return R.NONE end
-  return math.floor(x + 0.5)
-end
-
--- A section's restore of programs, <fm> <streichfett>, as it starts (Brendan, 2026-11-04):
--- each synth with a program is sent it, the FM-1 first, and the two are put straight back. None
--- sends nothing, and leaves the synth on whatever sound it has.
-function R.restore_programs(st, atoms)
-  local out = {}
-  for i, s in ipairs(R.SYNTHS) do
-    local n = program(atoms[i])
-    st.programs[s] = n
-    if n ~= R.NONE then out[#out + 1] = { s, "program", { n } } end
-  end
-  out[#out + 1] = tell_programs(st)
-  return out
-end
-
--- At load: the choice, the velocity switch and the programs, so the phone shows them before anything is pressed and the section playing holds them from the start.
+-- At load: the choice and the velocity switch, so the phone shows them before anything is
+-- pressed and the section playing holds them from the start.
 function R.boot(st)
   local out = tell(st)
   for _, e in ipairs(tell_velocity(st)) do out[#out + 1] = e end
-  out[#out + 1] = tell_programs(st)
   return out
 end
 
@@ -233,13 +199,12 @@ R.inputs = {
   velocity = function(st, a) return R.set_velocity(st, a) end,
 }
 
--- What c_synth.pd itself sends: a section's restores of synth, velocity and programs, from the
+-- What c_synth.pd itself sends: a section's restores of synth and velocity, from the
 -- song store (u_state's of synth and velocity too, the auto keys they were before sections,
 -- once), and the load.
 R.internal = {
   restore = function(st, a) return R.restore(st, a) end,
   ["restore-velocity"] = function(st, a) return R.restore_velocity(st, a) end,
-  ["restore-programs"] = function(st, a) return R.restore_programs(st, a) end,
   init = function(st) return R.boot(st) end,
 }
 

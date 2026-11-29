@@ -189,8 +189,5 @@ on the Organelle where these boxes cost a few microseconds.
 
 ## Open
 
-- ⬜ **A section's program reaches the FM-1 without its effects said again.** NO PLAN OWNS THIS.
-  `c_synth` sends a section's `programs` straight to `m_fm1` ([synths.md](../module/synths.md)), and
-  `u_sound`, which holds what's been set, doesn't hear of it: the voice arrives with its own effect
-  settings until a control moves, and a row on a DX7 voice is left on the section's program, its own
-  voice not sent again until another is chosen.
+**Nothing.** A section's own program, which reached the FM-1 without its effects said again,
+went with c_synth's programs part (2026-11-28): a voice's patch holds its program, through `u_sound`.

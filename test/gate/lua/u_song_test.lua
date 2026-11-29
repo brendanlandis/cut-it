@@ -99,7 +99,7 @@ end
 print("\n--- a fresh load: one section, saved as it is ---")
 local st = R.new()
 
--- A bar's answer and what it held for the next step 1, the tempo and the programs, together.
+-- A bar's answer and what it held for the next step 1, the tempo and the rest, together.
 local function at_one(out)
   for _, e in ipairs(R.one(st)) do out[#out + 1] = e end
   return out
@@ -142,15 +142,21 @@ equal("a put with no key is fail u_song bad-put", R.put(st, { 3 }),
 print("\n--- the files ---")
 st = song({ "intro", "verse", "chorus" }, { 4, 8, 0 })
 st.song.sections[2].parts.synth = { "strings" }
-st.song.sections[2].parts.programs = { "none", 20 }
+st.song.sections[2].parts.mixed = { "none", 20 }
 local text = R.text(st.song)
 equal("a song is a line for its name, then each section's line and its parts, keys in order",
       text, "song song 1\nsection 1 4 intro\ndrums 1\nsection 2 8 verse\ndrums 2\n"
-      .. "programs none 20\nsynth strings\nsection 3 0 chorus\ndrums 3\n")
+      .. "mixed none 20\nsynth strings\nsection 3 0 chorus\ndrums 3\n")
 local back = R.parse(text)
 equal("... and reads back as it was", R.text(back), text)
 equal("a number reads back a number and a word a word",
-      { back.sections[2].parts.programs[1], back.sections[2].parts.programs[2] }, { "none", 20 })
+      { back.sections[2].parts.mixed[1], back.sections[2].parts.mixed[2] }, { "none", 20 })
+-- c_synth's programs went (Brendan, 2026-11-28); every song saved before holds them.
+local old = R.parse("song old\nsection 1 0 a\ndrums 1\nprograms none none\nsection 2 0 b\nprograms 20 5\n")
+equal("⛔ a part retired, programs, is left out as a file loads, from every section",
+      { old.sections[1].parts.programs, old.sections[2].parts.programs, old.sections[1].parts.drums[1] },
+      { nil, nil, 1 })
+equal("... and the song writes back without it", R.text(old), "song old\nsection 1 0 a\ndrums 1\nsection 2 0 b\n")
 equal("a name runs to the end of its line", R.parse("song night drive\nsection 4 0 verse 2\n")
       .sections[1].name, "verse 2")
 equal("a file with no section, or no song line, or nothing, is no song",
@@ -751,15 +757,15 @@ print("\n--- a section starts on the 1 ---")
 -- The old section's last step plays out at its own tempo (Brendan, 2026-11-05): "the next section
 -- begins just a fraction of a second too early".
 st = R.new()
-st.song.sections[1].parts = { drums = { 1 }, tempo = { 100 }, programs = { "none" } }
+st.song.sections[1].parts = { drums = { 1 }, tempo = { 100 }, melody = { 3 } }
 st.running, st.queued = true, st.song.sections[1]
-equal("⛔ the bar, running: the pattern now, and the tempo and programs held for step 1",
+equal("⛔ the bar, running: the pattern now, and the melody and tempo held for step 1",
       restores(R.bar(st)), { "drums 1" })
-equal("⛔ ... and step 1 lets them go", restores(R.one(st)), { "programs none", "tempo 100" })
+equal("⛔ ... and step 1 lets them go", restores(R.one(st)), { "melody 3", "tempo 100" })
 equal("... once", R.one(st), {})
 st.running, st.queued = false, st.song.sections[1]
 equal("⛔ stopped, everything at once", restores(R.stop(st)),
-      { "drums 1", "programs none", "tempo 100" })
+      { "drums 1", "melody 3", "tempo 100" })
 
 print("\n--- what every start says, and a song's own parts ---")
 -- Every outgoing restore, its key first, in order.

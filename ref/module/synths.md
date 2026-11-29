@@ -19,10 +19,11 @@ follow them there, so nothing hangs; the next key plays the new choice.
 off, every note-on goes out at 127, on either synth, and a release stays 0. The phone's keys page
 flips it; the Launchpad has no control for it.
 
-**It holds each synth's sound for the section playing** (Brendan, 2026-11-04): a program number for
-the FM-1 and one for the Streichfett, sent to each as the section starts, or none, which sends
-nothing. The choice, the switch and the two programs are parts of every section of the song
-([songs.md](songs.md)).
+**The choice and the switch are parts of every section of the song** ([songs.md](songs.md)). A
+synth's sound is its voice's: a voice's patch holds its program ([voices.md](voices.md)). A section
+held each synth's program here too from 2026-11-04 until 2026-11-28, when it went (Brendan): nothing
+set it once the voices held their sounds, and restored after them, it would have overruled the
+patch. A song saved before still holds the part, which `u_song` leaves out as it loads.
 
 **Its rules are Lua, and its cords are Pd**, as the sequencer's are: `c_synth.lua` holds the choice
 and which synth each held key went to, as plain Lua that runs on the Mac without Pd, and
@@ -36,11 +37,11 @@ and which synth each held key went to, as plain Lua that runs on the Mac without
 | | Is | Evidence |
 |---|---|---|
 | Inlet | `<note> <velocity>` from `m_nanokey`, 0 a release; `instrument <choice>` from `u_voices`, the voice on show's; `synth <choice>` from `u_net` (the phone's `/cutit synth <choice>`); `velocity <on or off>` from `u_net` (the phone's `/cutit velocity <on or off>`) | unknown |
-| Outlet 1 | `note <n> <v>` and `program <n>` to `m_fm1` | unknown |
-| Outlet 2 | `note <n> <v>` and `program <n>` to `m_streich` | unknown |
+| Outlet 1 | `note <n> <v>` to `m_fm1` | unknown |
+| Outlet 2 | `note <n> <v>` to `m_streich` | unknown |
 | Outlet 3 | `synth <choice>` to `u_net`'s third inlet, which sends `/cutit/synth <choice>` to the phone at once and on every heartbeat ([phone.md](../device/phone.md)) | unknown |
 | Outlet 4 | `velocity <on or off>` to `u_net`'s third inlet, which sends `/cutit/velocity` to the phone at once and on every heartbeat | unknown |
-| `state` | `put section synth <choice>`, `put section velocity <on or off>` and `put section programs <fm> <streichfett>` at load and on every change; `restore synth`, `restore velocity` and `restore programs` as a section starts, the first at ~3.5 s | unknown |
+| `state` | `put section synth <choice>` and `put section velocity <on or off>` at load and on every change; `restore synth` and `restore velocity` as a section starts, the first at ~3.5 s | unknown |
 | `err` | `fail c_synth bad-synth` for a choice it does not know, `bad-velocity` for a setting, `bad-selector` for a message, `lua-<selector>` for a throw, `no-lua` when the Lua never loaded (C-12) | unknown |
 
 Outlet 3 carries the choice, and outlet 4 the velocity switch, at load, at the restore and on
@@ -62,8 +63,7 @@ every change, never on a change that changes nothing.
 | At load | `fm` and velocity `on`, sent to the phone and the store | unknown |
 | The restore | The saved choice and switch come back at ~3.5 s and are put straight back, as they came: once a voice's page has said which synth plays, the section's choice doesn't overrule it and still goes back unchanged. Putting back the voice's instead changed the song at every restore, so save and revert lit at a load and stayed lit after a revert (on the rig, 2026-11-24). One that names no synth, or neither on nor off, keeps the one the section held and is repaired by the same put ([state.md](state.md), *A contributor must put back what it restores*) | verified |
 | Panic | Not heard here: each synth's layer sends its own All Notes Off, CC 123, on its own channel | unknown |
-| A section's programs | `restore programs <fm> <streichfett>`, each 0 to 127, the program change on the wire, or `none`: each synth with a program is sent `program <n>`, the FM-1 first, and both are put straight back. A number off 0 to 127, or a word, is `none`; `none` sends nothing and leaves the synth on whatever sound it has | unknown |
-| At load, the programs | `none none`, put, so the section playing holds them; no control chooses one yet (`cut-it/songs-and-sections`) | unknown |
+| A section's programs | None: `restore programs` is not taken, and a song file's `programs` line is left out as it loads (`u_song`'s `R.RETIRED`), so a section sends neither synth a program of its own (`test/gate/lua/c_synth_test.lua`, `song-assert`) | verified |
 
 ### The generator
 
@@ -127,12 +127,12 @@ up through `c_melody` to `u_root`: everything Cut It sends out leaves there.
 | Turning messages into those calls and their answers into outlets | `c_synth-lua.pd_lua`, the class `c_synth-lua`: two inlets (keys, choices and the switch; `c_synth.pd`'s own `restore`, `restore-velocity` and `init`), seven outlets (the FM-1, the Streichfett, the choice, the key and value to save, `err`, a bang on `init`, the switch for the phone) | verified |
 | The cords out, `put auto` under the key the Lua names, the restores off the `state` bus, the `no-lua` guard | `c_synth.pd` | verified |
 
-### The choice, the switch and the programs in a section
+### The choice and the switch in a section
 
 | | | Evidence |
 |---|---|---|
-| Parts | `synth`, `velocity` and `programs`, three parts of the section playing, kept by `u_song` ([songs.md](songs.md)) | unknown |
-| Lines | `synth fm` or `synth strings`, `velocity on` or `velocity off`, `programs none none` or two numbers, written and read back by `synths-assert`, which boots with a song whose one section holds `strings` and `off`; `song-assert` sends a section's programs as it starts | verified |
+| Parts | `synth` and `velocity`, two parts of the section playing, kept by `u_song` ([songs.md](songs.md)) | unknown |
+| Lines | `synth fm` or `synth strings`, `velocity on` or `velocity off`, written and read back by `synths-assert`, which boots with a song whose one section holds `strings` and `off` | verified |
 | Written | `put section` at load and on every change; `u_song` writes the song's draft within 2 s | unknown |
 | Before sections | `synth` and `velocity` were `auto` keys; `u_state`'s restore of either, at the first load after the update, is taken the same way and put as the section's | verified |
 
@@ -206,12 +206,10 @@ the router covers both synths and every page; a switch in each synth's layer wou
 in step. Releases are left alone: a 0 forced to 127 would be a new note. The Launchpad has no
 control for it for now (Brendan, 2026-11-04).
 
-### Three parts of a section
+### Two parts of a section
 
-The choice, the switch and the programs are put whenever they change, with the section policy, so
-each section of a song holds its own (`cut-it/songs-and-sections`). The programs are here because
-`c_synth` already reaches both synths' layers by cords, and a section starting is a restore the
-router takes like any other; each layer already takes `program <n>` from the map's `fm1-prog`.
+The choice and the switch are put whenever they change, with the section policy, so each section of
+a song holds its own (`cut-it/songs-and-sections`).
 
 ### `c_`, because there can be more than one
 
@@ -223,5 +221,3 @@ second `c_synth` with its own cords. Not `u_`: nothing about it is one per instr
 - ⬜ **Not played on the rig**: each synth from the nanoKEY, a switch mid-chord, the voices' buttons,
   the phone's keyboard tab, its velocity switch, and the line check's FM and STRINGS.
   `test/checklists/synths.md`, `cut-it/pages-and-displays`.
-- ⬜ **No control chooses a synth's program**: a section holds `none none` until its file is edited.
-  `cut-it/songs-and-sections`.

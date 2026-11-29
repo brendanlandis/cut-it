@@ -5,12 +5,13 @@
                    --legacy DIR --legacy-seed LINE --songs CAPTURE --songs-state DIR  < capture
 
 It asserts on what leaves the patch and what lands on disk: the state bus, where a section starting
-restores its parts; the tempo bus; the program changes, as the synths' layers send them; the
+restores its parts; the tempo bus; the program changes, as the synths' layers send them, of which a
+section sends none since its programs went (2026-11-28); the
 Launchpad's frames, for the top row and the next arrow; the lists u_net sends the phone, for the
 unsaved flag its save and discard follow; the stop bus; and the songs' files and their index.
 
   the play run    a song of three sections saved, booted on the drum page: section 1 starts at load;
-                  stopped, a top-row button starts its section at once, programs and all; a
+                  stopped, a top-row button starts its section at once, every part; a
                   change is unsaved; the phone's revert and save; playing, a section with a
                   length hands over by itself on its own step 1; a section pressed is queued,
                   blinks, and starts when the pattern comes round; the arrows; a dark button
@@ -36,11 +37,11 @@ RELOAD_WINDOWS = ["LOADED", "REVERT", "FLUSHED"]
 SONGS_WINDOWS = ["LOADED", "KEY-STOPPED", "EDIT", "KEY-BACK", "PLAY", "KEY-BAR", "AT-BAR", "NEXT",
                  "BACK", "NEXT-AGAIN", "AT-NEXT-BAR", "KEY-STOP", "KEY-PAST", "FLUSHED"]
 FM, STRINGS = 49, 33            # the FM-1's and the Streichfett's Pd channels, args 5 and 4
-PARTS = ["drums", "programs", "synth", "tempo", "velocity"]
+PARTS = ["drums", "synth", "tempo", "velocity"]
 # What a section started with no voices is given: the starting three, the other five rows empty.
 SEEDED_VOICES = ("drums drums kit chords harmony strings melody melody fm".split() + ["-"] * 15)
-# While the transport runs the tempo and the programs wait for step 1, so they come after the rest.
-PARTS_RUNNING = ["drums", "synth", "velocity", "programs", "tempo"]
+# While the transport runs the tempo waits for step 1, so it comes after the rest.
+PARTS_RUNNING = ["drums", "synth", "velocity", "tempo"]
 # The top row's eight, as g_grid paints them: dark, an arrow (palette 1), a section, the one
 # playing.
 DARK, ARROW, SEC, ON = 0, 1, G.SECTION_DIM, G.SECTION_ON
@@ -124,7 +125,12 @@ def main():
             "the song's restores before the first window: %s" % section_keys(W("PRE")))
     A.check("... intro's tempo, 200, reaches the tempo bus", tempos(W("PRE"))[-1:] == [200.0],
             tempos(W("PRE")))
-    A.check("... and its programs, none, send nothing", not programs(W("PRE")), programs(W("PRE")))
+    # The seed's sections hold programs, as every song saved before 2026-11-28 does: retired, they
+    # load as nothing (u_song's R.RETIRED), and no section sends a synth a program of its own.
+    stale = [r for k in ["PRE"] + WINDOWS for r in restores(W(k)) if r[0] == "programs"]
+    A.check("⛔ the seed's programs, a part retired, are left out as it loads: no section restores "
+            "them, anywhere in the run", not stale, stale)
+    A.check("... and intro sends no program", not programs(W("PRE")), programs(W("PRE")))
     e = edges(frames, "LOADED")
     A.check("⛔ the top row: section 1 playing on button 3, 2 and 3 lit as sections, the forward "
             "arrow lit and the back arrow dark", top(e) == [DARK, ARROW, ON, SEC, SEC, DARK, DARK,
@@ -151,8 +157,8 @@ def main():
                                                                          ["velocity", "off"]], got)
     A.check("... its tempo, 240, on the bus", tempos(W("PRESS-STOPPED")) == [240.0],
             tempos(W("PRESS-STOPPED")))
-    A.check("⛔ its programs go out as it starts: the FM-1's 20 and the Streichfett's 5, the "
-            "FM-1 first, once each", programs(W("PRESS-STOPPED")) == [(21, FM), (6, STRINGS)],
+    A.check("⛔ verse's programs in its file, the FM-1's 20 and the Streichfett's 5, go to neither "
+            "synth as it starts", programs(W("PRESS-STOPPED")) == [],
             "%s (pgmout is given the number plus one)" % programs(W("PRESS-STOPPED")))
     e = edges(frames, "PRESS-STOPPED")
     A.check("... and the top row shows it: verse playing on button 4, both arrows lit",
@@ -161,8 +167,8 @@ def main():
     print("\n--- save and revert, from the phone ---")
     A.check("⛔ a change, the tempo 150, is unsaved: the flag the phone's save and discard follow",
             U("EDIT") == 1, U("EDIT"))
-    A.check("⛔ revert: verse as saved, at once: its tempo 240 and its programs again",
-            tempos(W("REVERT")) == [240.0] and programs(W("REVERT")) == [(21, FM), (6, STRINGS)],
+    A.check("⛔ revert: verse as saved, at once: its tempo 240 again, and still no program",
+            tempos(W("REVERT")) == [240.0] and programs(W("REVERT")) == [],
             "tempo %s, programs %s" % (tempos(W("REVERT")), programs(W("REVERT"))))
     A.check("... and it is as saved again, and the log says so",
             U("REVERT") == 0 and ["info", "u_song", "reverted"] in errs(W("REVERT")),
@@ -179,8 +185,8 @@ def main():
     A.check("⛔ its length played, two loops, chorus starts by itself",
             section_keys(W("HANDOVER")) == PARTS_RUNNING and tempos(W("HANDOVER")) == [180.0],
             "restores %s, tempo %s" % (section_keys(W("HANDOVER")), tempos(W("HANDOVER"))))
-    A.check("... its program, the FM-1's 7, and none for the Streichfett",
-            programs(W("HANDOVER")) == [(8, FM)], programs(W("HANDOVER")))
+    A.check("... and no program: chorus's FM-1 7, in its file, is retired too",
+            programs(W("HANDOVER")) == [], programs(W("HANDOVER")))
     # The playhead, track 1's step on the drum page, in each frame of the window once chorus's
     # lamp is lit: verse's last step, 8, where it handed over, then chorus's own step 1.
     heads = []
@@ -226,8 +232,16 @@ def main():
     print("\n--- the files ---")
     saved = song(os.path.join(opt.after, "cut-it-song.txt"))
     draft = song(os.path.join(opt.after, "cut-it-song-draft.txt"))
-    # Each section started with no voices was seeded with the starting three, in both files.
-    want = [(n, l, dict(ps, voices=SEEDED_VOICES)) for n, l, ps in seed]
+    # Each section started with no voices was seeded with the starting three, in both files, and the
+    # seed's programs, retired, are gone from both once they're written again.
+    kept = [(n, l, {k: v for k, v in ps.items() if k != "programs"}) for n, l, ps in seed]
+    A.check("⛔ written again, neither file holds the retired programs, which the seed's every section "
+            "did", seed and all("programs" in ps for _n, _l, ps in seed)
+            and saved and draft and not any("programs" in ps for _n, _l, ps in saved + draft),
+            "seed %s, saved %s, draft %s" % ([sorted(ps) for _n, _l, ps in seed or []],
+                                            [sorted(ps) for _n, _l, ps in saved or []],
+                                            [sorted(ps) for _n, _l, ps in draft or []]))
+    want = [(n, l, dict(ps, voices=SEEDED_VOICES)) for n, l, ps in kept]
     want[1][2]["tempo"] = ["160"]
     A.check("⛔ the saved song is the save's: the three sections, verse at 160, each with its seeded voices",
             saved == want, "%s" % [(n, l, ps.get("tempo")) for n, l, ps in saved or []])

@@ -580,7 +580,7 @@ them all:
 - **The song**, booted on the drum page with three sections saved, intro, verse of two loops and chorus,
   each with every part: the top row pressed as the Launchpad sends it, save and revert as the phone
   sends them, into u_net's OSC, the transport on its buses, a change as a tempo on the bus. At load
-  section 1 starts; stopped, a button starts its section at once, its programs out to both synths; a
+  section 1 starts; stopped, a button starts its section at once, the programs its file still holds left out; a
   change is unsaved in the lists u_net sends the phone, and revert and save make it saved again; playing, verse hands over by itself on chorus's step 1, the drum page's playhead showing it;
   a section pressed blinks on the beat and starts when the pattern comes round; the arrows; a button
   with no section. Both files on disk after it.

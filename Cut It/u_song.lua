@@ -8,7 +8,7 @@
 -- A song holds what all its sections share, under each part's key, its patches and its kit's sound
 -- (put song <key>). A section is its name, its length in bars (0 loops until another is queued) and
 -- its parts: what each part of the instrument put while it played, under the part's own key (voices,
--- sounds, drums, tempo, synth, velocity, programs), as the atoms it put. The store knows nothing about what a key means, as
+-- sounds, drums, tempo, synth, velocity), as the atoms it put. The store knows nothing about what a key means, as
 -- u_state knows nothing (ref/module/state.md): a part puts `put section <key> <atoms...>` on the
 -- state bus, which lands in the playing section, and a section starting sends every part it holds
 -- back as `restore <key> <atoms...>`.
@@ -198,7 +198,7 @@ end
 -- A part in R.ON_THE_ONE, while the transport runs, waits for the next step 1 (R.one), so it lands
 -- on the beat and the old section's last step plays out at its own tempo (Brendan, 2026-11-05), on
 -- its own voices.
-R.ON_THE_ONE = { tempo = true, programs = true, melody = true, ["melody-2"] = true, tweaks = true,
+R.ON_THE_ONE = { tempo = true, melody = true, ["melody-2"] = true, tweaks = true,
                  voices = true, sounds = true }
 R.FIRST_PARTS = { "voices", "sounds" }
 
@@ -495,9 +495,14 @@ function R.text(song)
   return table.concat(out, "\n") .. "\n"
 end
 
+-- Parts nothing puts any more, left in song files saved before they went, dropped as one loads, so
+-- nothing restores them and the song reads as saved: programs, c_synth's, whose program a voice's
+-- patch has held since 2026-11-06 (Brendan, 2026-11-28).
+R.RETIRED = { programs = true }
+
 -- A file's text as a song, or nil when there is none in it: no song line, or no section. A
 -- section with no id, or one another section has, takes a new one; a length off 0 to 64 is
--- clipped; a name with nothing in it is the first section's.
+-- clipped; a name with nothing in it is the first section's; a retired part is left out.
 function R.parse(text)
   if type(text) ~= "string" then return nil end
   local song, cur = nil, nil
@@ -512,6 +517,8 @@ function R.parse(text)
       cur = { id = tonumber(words[2]), length = math.floor(clip(tonumber(words[3]) or 0, 0,
               R.MAX_LENGTH)), name = R.clean({ table.unpack(words, 4) }) or R.FIRST, parts = {} }
       song.sections[#song.sections + 1] = cur
+    elseif k and R.RETIRED[k] then
+      -- left out
     elseif k and cur then
       local a = {}
       for i = 2, #words do a[#a + 1] = tonumber(words[i]) or words[i] end

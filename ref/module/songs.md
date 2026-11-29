@@ -54,8 +54,7 @@ Each part puts at load and on every change, and takes its restore.
 |-----|------|-------|----------|
 | `perform` | `u_perform` | The controls in play: each one's physical control, destination, arg, row and value, five atoms ([voices.md](voices.md)). A section with none is told so, `restore perform` with nothing after it, first of all, or the last section's would stay | unknown |
 | `drums` | `c_steps` | The pattern, 581 numbers, 743 with a track muted or soloed: 512 velocities, each track's own last step and randomness, the time signature, the drunkenness, the swing and the global last step ([sequencer.md](sequencer.md), *The pattern in a section*). The kit's sound is the song's, `put song kit`. Unheard while the section has no drums voice, and cleared when its drums voice goes ([voices.md](voices.md)) | unknown |
-| `melody`, `melody-2` | `c_melody`, each engine's | The generator, `R.save`'s numbers: its controls, the 32 steps, the 8 chords and the fields added later ([synths.md](synths.md), *The generator*). Put at load as it starts, so a blank section holds it. Its restore waits for step 1, as the tempo's and the programs' do | unknown |
-| `programs` | `c_synth` | The FM-1's program, then the Streichfett's: 0 to 127, or `none` ([synths.md](synths.md)) | unknown |
+| `melody`, `melody-2` | `c_melody`, each engine's | The generator, `R.save`'s numbers: its controls, the 32 steps, the 8 chords and the fields added later ([synths.md](synths.md), *The generator*). Put at load as it starts, so a blank section holds it. Its restore waits for step 1, as the tempo's does | unknown |
 | `synth` | `c_synth` | `fm` or `strings` | unknown |
 | `tempo` | `u_tempo` | The BPM, as the tempo bus carries it ([tempo.md](tempo.md)) | unknown |
 | A part asked back | `recall <key>` on the third inlet, from `c_steps`, `pad-38`'s `recall tempo` (Brendan, 2026-11-05): the part as the saved song holds it in the section playing, or for a section never saved, or a part its save didn't hold, the draft's, back out as `restore <key> <atoms...>`, the way a section starting sends it. It still knows nothing of what a key means. The part puts back what it restores, so the draft takes it like any change. A part nobody holds sends nothing | verified |
@@ -157,7 +156,6 @@ One song file is one song, a line a record, read and written by the Lua face, pl
 song song 1
 section 1 8 intro          section <id> <length> <name>, the name to the end of the line
 drums 95 0 0 …             <key> <atoms…>, every part of the section above, keys in order
-programs none none
 synth fm
 tempo 120
 velocity on
@@ -328,11 +326,14 @@ The Launchpad flashes a pad itself, but at its own ≈118 BPM whatever the clock
 queued section full on the even beats of the grid's own `c_clock` and dark on the odd, a repaint a
 beat already makes, so the blink keeps time with the music at no cost.
 
-### Programs are numbers on the wire, and none until chosen
+### A retired part is left out as a file loads
 
-A section holds each synth's program as the program change on the wire, 0 to 127, which each
-synth's layer takes as `program <n>`; `none` sends nothing. No control chooses one yet, so every
-section holds `none none` until its file says otherwise.
+A part nothing puts any more stays in the song files saved before it went. `u_song` leaves it out as
+a file loads (`R.RETIRED`), so nothing restores it, the song reads as saved, and the next write
+drops the line. One so far: `programs`, each synth's program, `c_synth`'s from 2026-11-04 until
+2026-11-28 (Brendan), when a voice's patch had held its synth's program for three weeks and nothing
+set the section's; restored after the sounds, it would have overruled the patch
+(`test/gate/lua/u_song_test.lua`, `song-assert`).
 
 ### The auto keys before sections are read once
 
@@ -391,9 +392,6 @@ section at once.
 
 ## Open
 
-- ⬜ **No control chooses a synth's program yet**: every section holds `none none`, and a program
-  is set only by editing the song's file. How a control numbers them, as each synth's own screen
-  does, waits for it. `cut-it/songs-and-sections`.
 - ⬜ **Not played on the rig**: the top row's lamps and presses, a queue landing at the loop, a
   length handing over, the phone's save and revert, the phone's sections and naming them,
   and a power cut mid-session. `test/checklists/sections.md`, `cut-it/songs-and-sections`.

@@ -110,7 +110,7 @@ the S2, which the audio hears.
 | Key | Policy | Written by | Evidence | Item |
 |-----|--------|------------|----------|------|
 | `mode` | `auto` | `u_map` — a running value, pushed whenever it changes | verified | — |
-| `drums`, `tempo`, `synth`, `velocity`, `programs` | `section` | `c_steps`, `u_tempo` and `c_synth`, the parts a section holds, kept by `u_song` ([songs.md](songs.md)) | unknown | — |
+| `drums`, `tempo`, `synth`, `velocity` | `section` | `c_steps`, `u_tempo` and `c_synth`, the parts a section holds, kept by `u_song` ([songs.md](songs.md)) | unknown | — |
 
 **`section-1-drums`, `synth` and `velocity` were `auto` keys until sections** (2026-11-05). A file
 from before still holds them; `c_steps` and `c_synth` take their restore once, put them as the

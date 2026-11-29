@@ -18,7 +18,8 @@ side of it, headed behaviors and instruments, and a press on either moves both (
 and dragged on either moves to another row, the rows between closing up, and sends `voices move <from> <to>` (Brendan,
 2026-11-28).
 Under the left one, songs opens and closes the songs page by sending `voices aux` (Brendan, 2026-11-24;
-the Organelle's aux did too until 2026-11-28). `sound` on a row with no voice is where one is added: the phone asks for a behavior and an
+the Organelle's aux did too until 2026-11-28); under the right one, on the songs page, undo and redo, two arrows that
+send `sections undo` and `sections redo`, dim with nothing to take back or do again (Brendan, 2026-11-29). `sound` on a row with no voice is where one is added: the phone asks for a behavior and an
 instrument, and sends `voices add` (Brendan, 2026-11-25; [voices.md](../module/voices.md)). The phone was a mirror of `disp` until 2026-11-04, with a remote screen of
 diagnostic buttons, and both went
 with the split: that reverses the decision on [display.md](../module/display.md) that the phone
@@ -195,6 +196,10 @@ is in [songs.md](../module/songs.md). A name is one OSC string, spaces and all.
 | `delete` | Delete it | unknown | — |
 | `name <name>` | Its new name | unknown | — |
 | `tweaks <section> <row> <0 or 1>` | Whether that row's voice keeps its knobs as that section starts, 1, or resets them, 0, 0 for every section or row ([songs.md](../module/songs.md)): the app's **reset knob positions** grid, a cell lit for 0, and its **all** | unknown | — |
+| `undo` | The arrow under the right column: the songs page's last edit taken back ([songs.md](../module/songs.md), *Undo and redo*) | unknown | — |
+| `redo` | Its partner: the edit undone last done again | unknown | — |
+| `mark` | A settings bar held, all but cycles: what its owner puts until `mark-end` is one edit | unknown | — |
+| `mark-end` | The bar let go | unknown | — |
 
 What `songs` carries, each one `u_song`'s own (`R.songs_cmds` in `u_song.lua`).
 

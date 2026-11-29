@@ -688,10 +688,11 @@ struct SongsView: View {
     private var detail: some View {
         VStack(spacing: 5) {
             Bar(label: "time", value: Int(cut.drum(DrumsAt.num)), range: Lists.timeTop, per: 8,
-                text: { "\($0)/\(Int(cut.drum(DrumsAt.den)))" }) { now, was in
+                text: { "\($0)/\(Int(cut.drum(DrumsAt.den)))" }, began: mark, ended: markEnd) { now, was in
                 for _ in 0..<abs(now - was) { cut.press("drums", "num", now > was ? 1 : -1) }
             }
-            Bar(label: "last step", value: Int(cut.drum(DrumsAt.last)), range: Lists.trackLast, per: 7) { now, _ in
+            Bar(label: "last step", value: Int(cut.drum(DrumsAt.last)), range: Lists.trackLast, per: 7,
+                began: mark, ended: markEnd) { now, _ in
                 cut.press("drums", "set-last", Lists.trackLast.clamp(now))
             }
             Bar(label: "cycles", value: length, range: Lists.sectionLength, per: 5,
@@ -699,13 +700,16 @@ struct SongsView: View {
                 cut.press("sections", "length", Lists.sectionLength.clamp(now))
             }
             // The bar shows 40 to 240, where tempos are; it sends any u_tempo takes.
-            Bar(label: "tempo", value: Int(cut.tempo.rounded()), range: Lists.tempo, fill: 40...240, per: 2) { now, _ in
+            Bar(label: "tempo", value: Int(cut.tempo.rounded()), range: Lists.tempo, fill: 40...240, per: 2,
+                began: mark, ended: markEnd) { now, _ in
                 cut.press("tempo", Lists.tempo.clamp(now))
             }
-            Bar(label: "swing", value: Int(cut.drum(DrumsAt.swing)), range: Lists.swing, per: 8) { now, _ in
+            Bar(label: "swing", value: Int(cut.drum(DrumsAt.swing)), range: Lists.swing, per: 8,
+                began: mark, ended: markEnd) { now, _ in
                 cut.press("drums", "set-swing", Lists.swing.clamp(now))
             }
-            Bar(label: "drunk", value: Int(cut.drum(DrumsAt.drunk)), range: 0...100, per: 3) { now, _ in
+            Bar(label: "drunk", value: Int(cut.drum(DrumsAt.drunk)), range: 0...100, per: 3,
+                began: mark, ended: markEnd) { now, _ in
                 cut.press("drums", "drunk", now)
             }
             // Whether each voice's knobs reset as each section starts, set in a grid of them all (ResetsGrid).
@@ -724,6 +728,11 @@ struct SongsView: View {
             .buttonStyle(.plain)
         }
     }
+
+    /// A bar held and let go: what its owner puts between is one edit, which undo takes back atom by atom (u_song's
+    /// R.mark). Cycles needs neither, as the store's own edit.
+    private func mark() { cut.press("sections", "mark") }
+    private func markEnd() { cut.press("sections", "mark-end") }
 
     private var length: Int {
         let i = cut.sectionSelected - 1

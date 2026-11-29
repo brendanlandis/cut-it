@@ -461,8 +461,9 @@ equal("a part nobody holds: nothing", R.internal.recall(st, { "nothing" }), {})
 
 print("\n--- the lists: the song loaded ---")
 -- The last n atoms of a list.
+-- The lists' last n atoms before the two that end them, how many edits undo and redo have.
 local function tail(a, n)
-  return { table.unpack(a, #a - n + 1) }
+  return { table.unpack(a, #a - n - 1, #a - 2) }
 end
 -- The song loaded's atoms, then each section's name, length and unsaved, each with its rows' keeps: none set, 0.
 local function loaded(head, t)
@@ -489,7 +490,7 @@ equal("... a section queued, and a change unsaved, the section changed's alone",
 R.phone_cmds.copy(st)
 equal("⛔ a section never saved is unsaved; one moved isn't, though the song is",
       (function() R.phone_cmds.move(st, { 1, 2 }); local l = R.lists(st)
-        return { l[#l - 85], l[#l - 74], l[#l - 63], l[#l - 52] } end)(),
+        return { l[#l - 87], l[#l - 76], l[#l - 65], l[#l - 54] } end)(),
       { 0, 0, 1, 1 })
 
 print("\n--- several songs: a fresh load, and the index ---")
@@ -892,7 +893,7 @@ equal("⛔ tweaks <section> <row> 1: that section's voice on that row keeps its 
       { keeps(), st.cur.dirty }, { { "00000000", "00100000" }, true })
 local li2 = R.lists(st)
 equal("... said by the lists, after the section's name, length and unsaved",
-      { table.unpack(li2, #li2 - 7) }, { 0, 0, 1, 0, 0, 0, 0, 0 })
+      { table.unpack(li2, #li2 - 9, #li2 - 2) }, { 0, 0, 1, 0, 0, 0, 0, 0 })
 R.phone_cmds.tweaks(st, { 1, 0, 1 })
 equal("row 0: every voice in the section", keeps(), { "11111111", "00100000" })
 R.phone_cmds.tweaks(st, { 0, 0, 0 })
@@ -997,7 +998,7 @@ ph = R.lists(st)
 equal("eight songs, every one in the lists, each new one after the one selected, selected, and "
       .. "the setlist's last entry, playing, none loaded",
       { ph[24], ph[23], ph[6], ph[5], st.cur.song.name, #ph },
-      { 8, 6, 8, 8, "night drive", 22 + 2 + 16 + 6 + 11 * #st.cur.song.sections })
+      { 8, 6, 8, 8, "night drive", 22 + 2 + 16 + 6 + 11 * #st.cur.song.sections + 2 })
 
 print("\n--- the record, the one place a song lives ---")
 -- A song's draft, saved copy, next section id and files to write are its record's, loaded or not
@@ -1203,6 +1204,111 @@ equal("⛔ the bar: the parts asked to sync, since it moves the song, then the s
       .. "says which", { sent[1], sent[2], o2.state.cur.id },
       { { 3, "sync", {} }, { 4, "info", { "u_song", "loaded-song-2" } }, 3 })
 os.execute("rm -rf " .. tmp)
+
+print("\n--- undo and redo: the songs page's edits ---")
+st = song({ "a", "b", "c" })
+local function ph(c, ...) return R.phone_cmds[c](st, { ... }) end
+local function sg(c, ...) return R.songs_cmds[c](st, { ... }) end
+local function counts() return { #st.undo, #st.redo } end
+local function said() local l = R.lists(st) return { l[#l - 1], l[#l] } end
+equal("a fresh song has nothing to undo or redo, and the lists end saying so", { counts(), said() },
+      { { 0, 0 }, { 0, 0 } })
+ph("select", 2)
+ph("name", "bee")
+equal("a rename is one edit, and the lists' last two atoms count undo's and redo's",
+      { names(st), counts(), said() }, { { "a", "bee", "c" }, { 1, 0 }, { 1, 0 } })
+ph("undo")
+equal("... undone: the name back, and redo has it", { names(st), counts() },
+      { { "a", "b", "c" }, { 0, 1 } })
+ph("redo")
+equal("... redone", { names(st), counts() }, { { "a", "bee", "c" }, { 1, 0 } })
+ph("name", "bee")
+ph("select", 1)
+equal("an edit that changes nothing is no edit; nor is a tap", counts(), { 1, 0 })
+ph("undo")
+ph("select", 3)
+ph("length", 2)
+equal("a new edit clears redo", counts(), { 1, 0 })
+ph("length", 3)
+ph("length", 4)
+equal("cycles dragged on one section is one edit", { st.selected.length, counts() }, { 4, { 1, 0 } })
+ph("undo")
+equal("... undone to where the drag began", st.selected.length, 0)
+ph("redo")
+
+ph("select", 2)
+local b = st.cur.song.sections[2]
+ph("delete")
+equal("a delete", names(st), { "a", "c" })
+ph("undo")
+equal("... undone: the same section back where it was, its parts, and selected",
+      { names(st), st.cur.song.sections[2] == b, b.parts.drums, st.selected == b },
+      { { "a", "b", "c" }, true, { 2 }, true })
+ph("redo")
+equal("... redone", { names(st), st.selected.name }, { { "a", "c" }, "c" })
+ph("undo")
+ph("select", 1)
+out = ph("delete")
+equal("the section playing deleted: the one in its place starts", { names(st), restores(out) },
+      { { "b", "c" }, { "drums 2" } })
+out = ph("undo")
+equal("... undone: back, the one that started playing on", { names(st), st.playing.name, restores(out) },
+      { { "a", "b", "c" }, "b", {} })
+
+st = song({ "a", "b" })
+R.put(st, { "drums", 1, 0, 0, 0 })
+ph("mark")
+R.put(st, { "drums", 1, 0, 5, 0 })
+R.put(st, { "drums", 1, 0, 6, 0 })
+ph("mark-end")
+equal("what a bar puts between mark and mark-end is one edit", counts(), { 1, 0 })
+R.put(st, { "drums", 9, 0, 6, 0 })
+out = ph("undo")
+equal("⛔ ... undone, only the atoms the bar changed go back: a pattern changed since stays",
+      { st.playing.parts.drums, restores(out) }, { { 9, 0, 0, 0 }, { "drums 9 0 0 0" } })
+out = ph("redo")
+equal("... redone", { st.playing.parts.drums, restores(out) }, { { 9, 0, 6, 0 }, { "drums 9 0 6 0" } })
+ph("mark")
+ph("mark-end")
+equal("a mark with nothing put is no edit", counts(), { 1, 0 })
+ph("mark")
+R.put(st, { "drums", 9, 0, 7, 0 })
+ph("undo")
+equal("an undo ends the bar's edit, and undoes it", { st.playing.parts.drums, counts() },
+      { { 9, 0, 6, 0 }, { 1, 1 } })
+
+local function removed(id)
+  for _, x in ipairs(st.removed) do if x == id then return true end end
+  return false
+end
+st = load3()
+st.set = 1
+local nd = st.cur
+sg("delete")
+equal("a song deleted, the one loaded: its files to go, its entries gone, the next loaded",
+      { snames(st), removed(3), entries(st), st.cur.id }, { { "song 1", "lantern" }, true,
+      { "lantern", "song 1" }, 1 })
+nd.write_saved = false
+out = ph("undo")
+equal("⛔ ... undone: back where it was and in its setlist, its files kept and written again, and "
+      .. "loaded again", { snames(st), removed(3), nd.write_saved, entries(st), st.cur == nd,
+      restores(out) }, { { "night drive", "song 1", "lantern" }, false, true,
+      { "lantern", "song 1", "night drive" }, true, { "drums 1", "tempo 90" } })
+st = load3()
+sg("new")
+local made = st.cur
+equal("a new song, loaded", { snames(st), made.song.name }, { { "night drive", "song 2", "song 1",
+      "lantern" }, "song 2" })
+ph("undo")
+equal("... undone: gone, its files to go, the song before loaded again",
+      { snames(st), removed(made.id), st.cur.id }, { { "night drive", "song 1", "lantern" }, true, 3 })
+ph("redo")
+equal("... redone: back, loaded, its files kept", { snames(st), st.cur == made, removed(made.id) },
+      { { "night drive", "song 2", "song 1", "lantern" }, true, false })
+st = load3()
+sg("new")
+R.load(st, songtext("song 1", { "a" }), nil, ixt, {})
+equal("a load starts the history again", counts(), { 0, 0 })
 
 -- A broken copy of the rules, from a prefix of its own: a throw reaches err as lua-<selector>.
 local bad = os.tmpname()

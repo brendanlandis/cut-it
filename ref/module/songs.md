@@ -173,7 +173,7 @@ page (`R.lists` in `u_song.lua`).
 
 | | | Evidence |
 |---|---|---|
-| The state | `/cutit/lists`, sent when it changes and on every heartbeat: the setlist chosen and how many, each one's name; the entry selected and how many, each one's song and its words; the song selected and how many, each one's name and its words; then the song loaded, its name, 1 while it's unsaved, the section playing, the one queued, 0 for none, and the one selected, and how many sections, each one's name, its length, 1 while it's unsaved, so the phone shows it in italics (Brendan, 2026-11-28), and each row's `tweaks` | unknown |
+| The state | `/cutit/lists`, sent when it changes and on every heartbeat: the setlist chosen and how many, each one's name; the entry selected and how many, each one's song and its words; the song selected and how many, each one's name and its words; then the song loaded, its name, 1 while it's unsaved, the section playing, the one queued, 0 for none, and the one selected, and how many sections, each one's name, its length, 1 while it's unsaved, so the phone shows it in italics (Brendan, 2026-11-28), and each row's `tweaks`; last, how many edits undo has, and redo | unknown |
 | A song's words | `loaded`, `next bar` while it waits, and `unsaved` while its draft differs from its save, joined by a middle dot; `-` for none. The phone shows `unsaved` as the name in italics (Brendan, 2026-11-28) | unknown |
 | A section unsaved | One that differs from the saved section of its id, its name, length or parts, or that has never been saved. Moving one changes the song, not the section | unknown |
 
@@ -219,6 +219,18 @@ page (`R.lists` in `u_song.lua`).
 | `choose` | `choose <n>`: setlist *n* chosen, its first entry selected, none in an empty one; a number with no setlist does nothing | unknown |
 | `new-set` | An empty setlist after the one chosen, "set 2" the same way as songs, and chosen | unknown |
 | `name`, `set-name` | The name tab's done: the selected song, or the setlist chosen, renamed. A name is cleaned as a section's is | unknown |
+
+### Undo and redo
+
+The arrows under the phone's right column, on the songs page (Brendan, 2026-11-29: "Songs page edits only").
+
+| | | Evidence |
+|---|---|---|
+| What is undone | The songs page's edits: a section's blank, copy, copy with changes, move, cycles, delete, name and reset knob positions; a song's new, name, add, delete and discard changes; an entry's move and remove, a new setlist and its name; and the section's settings bars, time, last step, tempo, swing and drunk. Not a pattern, a sound or a voice, nor a tap, a load, save or choose (`test/gate/lua/u_song_test.lua`) | verified |
+| `undo`, `redo` | On `sections`, from either list. Each puts back only what its edit changed: a name, a length, the order, and a part atom by atom where its length is the same, so a pattern changed since stays (*An undo puts back only what the edit changed*, below). A section or song taken away comes back, the same one; a song with its files kept and written again, and loaded again when the edit had loaded another in its place (`test/gate/lua/u_song_test.lua`) | verified |
+| `mark`, `mark-end` | A bar held and let go: what its owner puts between, `c_steps` or `u_tempo` into the section playing, is one edit. Another edit or an undo ends one too; one with nothing put is none. Cycles, the store's own, needs neither: dragged on one section, it is one edit | verified |
+| The section playing | Taken away by an undo or a redo, the one in its place starts, as a delete starts it; brought back, the one playing plays on | verified |
+| The history | 50 edits, from the load, so a reload or a power cut starts it again. An edit that changes nothing is none, and a new edit clears redo | verified |
 
 ### Where each part lives
 
@@ -383,6 +395,13 @@ named, as 24 `-`, since a section with no line would be given the seed's ([voice
 phone had up, not loaded, it looked like a tap that did nothing, and he took the song's unsaved changes for the
 cause. Loading it costs nothing, since the song left keeps its draft (*Each song keeps its own draft*, above). A
 full setlist doesn't take it, and the phone then shows all songs, where it is.
+
+### An undo puts back only what the edit changed
+
+Patterns and sounds aren't undone, yet they live in the same parts as what is: the bars' settings are atoms of
+`c_steps`' and `u_tempo`'s parts. So an edit keeps what it could change as it was before and after, and an undo
+puts back only where the two differ, over what is there now: a pattern changed since the edit stays. Putting
+back the snapshot whole would take that pattern back too.
 
 ### Delete asks first
 

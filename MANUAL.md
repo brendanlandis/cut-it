@@ -81,6 +81,10 @@ Songs, under the phone's left column, opens it, and lights up while it's open. T
 
 A song or section in italics has changes that aren't saved.
 
+The arrows under the right column undo and redo what you've done on this page: names, order, adding and deleting
+songs and sections, the setlists, and the section's bars. Patterns and sounds aren't undone. They go back as far as
+the last time Cut It started.
+
 Tap a song to load it. While playing, a tap only selects it: the arrow and the keys play the next song. Hold a song or
 a section, then drag it by its grip to move it; a song takes its Organelle key with it.
 

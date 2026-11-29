@@ -152,7 +152,7 @@ end
 
 function R.new()
   local st = { first = 1, bars = 0, running = false, loaded = false, next_song = 2, set = 1,
-               entry = 1, index_dirty = false, removed = {} }
+               entry = 1, index_dirty = false, removed = {}, undo = {}, redo = {} }
   local rec = record(1, nil, nil)
   st.songs, st.cur, st.sel_song = { rec }, rec, rec
   local s = section(st, R.FIRST, 0, {})
@@ -764,6 +764,7 @@ function R.load(st, draft_text, saved_text, index_text, files)
   st.cur, st.sel_song = cur, cur
   st.pending = nil
   st.loaded = true
+  st.undo, st.redo, st.mark = {}, {}, nil
   st.selected, st.first = st.cur.song.sections[1], 1
   return song_parts(st, begin(st, st.cur.song.sections[1]))
 end
@@ -1297,7 +1298,7 @@ end
 -- selected and how many, each its song's name and words; the song selected and how many, each its name
 -- and words; then the song loaded: its name, whether it's unsaved, the section playing, queued (0 for
 -- none) and selected, and how many, each its name, its length, 1 while it's unsaved, and each row's 1 to keep
--- its voice's knobs or 0 to reset them (R.keeps).
+-- its voice's knobs or 0 to reset them (R.keeps); last, how many edits undo and redo have.
 function R.lists(st, unsaved_now)
   if unsaved_now == nil then unsaved_now = R.unsaved(st) end
   local a = { st.set, #st.sets }
@@ -1328,6 +1329,8 @@ function R.lists(st, unsaved_now)
     a[#a + 1] = R.section_unsaved(st, s) and 1 or 0
     for _, k in ipairs(R.keeps(s)) do a[#a + 1] = k end
   end
+  a[#a + 1] = #(st.undo or {})
+  a[#a + 1] = #(st.redo or {})
   return a
 end
 
@@ -1363,6 +1366,329 @@ function R.move_rows(st, from, to)
   return {}
 end
 
+-- ------------------------------------------------------------------ undo and redo
+-- The songs page's edits, undone and redone from the phone (Brendan, 2026-11-29: the songs page's edits
+-- only, not the patterns and sounds): its sections' and songs' adds, copies, deletes, names, order and
+-- cycles, the reset knob positions grid, the setlists, discard changes, and the section's settings
+-- bars, which the phone marks (R.mark). An edit is kept as what it could change, before and after
+-- (snap); undoing it puts back only what the edit itself changed, part by part and atom by atom, so a
+-- pattern or a sound changed since stays as it is. The history starts at the load, and holds
+-- R.HISTORY edits; a new edit clears what redo had.
+R.HISTORY = 50
+
+-- A section as an edit finds it: the section itself, and its name, length and parts as they were.
+local function snap_section(s)
+  return { s = s, id = s.id, name = s.name, length = s.length, parts = copy_parts(s.parts) }
+end
+
+-- What an edit can change: one song's sections and what the song holds for them all, the songs and their
+-- names, and the setlists; and what was selected, and loaded.
+local function snap(st, rec)
+  local secs, songs, names, sets = {}, {}, {}, {}
+  for i, s in ipairs(rec.song.sections) do secs[i] = snap_section(s) end
+  for i, r in ipairs(st.songs) do
+    songs[i] = r
+    names[r] = r.song.name
+  end
+  for i, set in ipairs(st.sets) do
+    local es = {}
+    for j, e in ipairs(set.entries) do es[j] = e.song end
+    sets[i] = { name = set.name, entries = es }
+  end
+  return { rec = rec, secs = secs, parts = copy_parts(rec.song.parts or {}), cur = st.cur,
+           selected = rec == st.cur and st.selected and st.selected.id or nil, songs = songs,
+           names = names, sets = sets, set = st.set, entry = st.entry, sel = st.sel_song }
+end
+
+local function same_part(a, b)
+  if a == nil or b == nil then return a == b end
+  return same_atoms(a, b)
+end
+
+local function same_parts(a, b)
+  for k, v in pairs(a) do
+    if not same_part(v, b[k]) then return false end
+  end
+  for k in pairs(b) do
+    if a[k] == nil then return false end
+  end
+  return true
+end
+
+local function same_sets(a, b)
+  if #a ~= #b then return false end
+  for i, set in ipairs(a) do
+    local t = b[i]
+    if set.name ~= t.name or #set.entries ~= #t.entries then return false end
+    for j, r in ipairs(set.entries) do
+      if t.entries[j] ~= r then return false end
+    end
+  end
+  return true
+end
+
+local function same_songs(a, b)
+  if #a.songs ~= #b.songs then return false end
+  for i, r in ipairs(a.songs) do
+    if b.songs[i] ~= r then return false end
+  end
+  return true
+end
+
+-- Whether an edit changed nothing an undo would put back.
+local function same(a, b)
+  if #a.secs ~= #b.secs or not same_songs(a, b) or not same_sets(a.sets, b.sets) then return false end
+  if a.cur ~= b.cur or a.set ~= b.set or not same_parts(a.parts, b.parts) then return false end
+  for i, x in ipairs(a.secs) do
+    local y = b.secs[i]
+    if x.id ~= y.id or x.name ~= y.name or x.length ~= y.length or not same_parts(x.parts, y.parts) then
+      return false
+    end
+  end
+  for r, n in pairs(a.names) do
+    if b.names[r] ~= nil and b.names[r] ~= n then return false end
+  end
+  return true
+end
+
+local function has(list, x)
+  for _, y in ipairs(list) do
+    if y == x then return true end
+  end
+  return false
+end
+
+-- A part put back: what the edit changed of it (want against left, what it was against what the edit
+-- made it), over what it is now (cur), atom by atom where the three are as long, so what changed since
+-- stays; else whole. -> the atoms, and whether they differ from cur.
+local function merged(want, left, cur)
+  if same_part(want, left) then return cur, false end
+  local v = want
+  if want and left and cur and #want == #left and #left == #cur then
+    v = {}
+    for i = 1, #cur do
+      if want[i] ~= left[i] then v[i] = want[i] else v[i] = cur[i] end
+    end
+  end
+  return v, not same_part(v, cur)
+end
+
+-- Every part of one table of parts put back, the keys whose atoms changed added to heard.
+local function merge_parts(cur, want, left, heard)
+  local keys = {}
+  for k in pairs(want) do keys[k] = true end
+  for k in pairs(left) do keys[k] = true end
+  for k in pairs(keys) do
+    local v, changed = merged(want[k], left[k], cur[k])
+    if changed then
+      cur[k] = v
+      heard[#heard + 1] = k
+    end
+  end
+end
+
+-- The parts that changed in the section playing, back out to their owners as a section starting sends
+-- them, its voices and sounds first. Not tweaks, which a section starting sends as R.tweaks_line, and
+-- which the grid changes without saying (R.set_keeps).
+local function resend(parts, keys, out)
+  local order = {}
+  for _, k in ipairs(R.FIRST_PARTS) do
+    if has(keys, k) then order[#order + 1] = k end
+  end
+  local rest = {}
+  for _, k in ipairs(keys) do
+    if not has(R.FIRST_PARTS, k) and k ~= "tweaks" and parts[k] then rest[#rest + 1] = k end
+  end
+  table.sort(rest)
+  for _, k in ipairs(rest) do order[#order + 1] = k end
+  for _, k in ipairs(order) do
+    if parts[k] then
+      local a = { k }
+      for _, x in ipairs(parts[k]) do a[#a + 1] = x end
+      out[#out + 1] = { "state", "restore", a }
+    end
+  end
+end
+
+-- The song a snapshot is of, its sections put back from `left`, what an edit left them as, to `want`.
+local function restore_sections(st, left, want, out)
+  local rec = want.rec
+  if not has(st.songs, rec) then return end
+  local now, from = {}, {}
+  for _, s in ipairs(rec.song.sections) do now[s.id] = s end
+  for _, x in ipairs(left.secs) do from[x.id] = x end
+  local secs, heard, loaded = {}, {}, rec == st.cur
+  for i, x in ipairs(want.secs) do
+    local s, f = now[x.id] or x.s, from[x.id]
+    if not f then
+      -- A section the edit took away, back as it was.
+      s.name, s.length, s.parts = x.name, x.length, copy_parts(x.parts)
+    else
+      if f.name ~= x.name then s.name = x.name end
+      if f.length ~= x.length then s.length = x.length end
+      merge_parts(s.parts, x.parts, f.parts, loaded and s == st.playing and heard or {})
+    end
+    secs[i] = s
+  end
+  local song_heard = {}
+  rec.song.parts = rec.song.parts or {}
+  merge_parts(rec.song.parts, want.parts, left.parts, loaded and song_heard or {})
+  local was = loaded and R.index(st, st.playing)
+  rec.song.sections = secs
+  rec.dirty = true
+  if not loaded then
+    rec.unsaved = R.differs(rec.song, rec.saved)
+    return
+  end
+  if st.queued and not has(secs, st.queued) then st.queued = nil end
+  local function by_id(id)
+    for _, s in ipairs(secs) do
+      if s.id == id then return s end
+    end
+  end
+  st.selected = by_id(want.selected) or (has(secs, st.selected) and st.selected)
+    or secs[math.min(R.index(st, st.selected) or 1, #secs)]
+  resend(rec.song.parts, song_heard, out)
+  if not has(secs, st.playing) then
+    -- The section playing was the edit's own: the one now in its place starts, as a delete starts it.
+    for _, e in ipairs(begin(st, secs[math.min(was or 1, #secs)])) do out[#out + 1] = e end
+    return
+  end
+  resend(st.playing.parts, heard, out)
+  follow(st)
+end
+
+-- The songs and the setlists put back from `left` to `want`, and the song loaded with them where the
+-- edit loaded another.
+local function restore_songs(st, left, want, out)
+  if not same_songs(left, want) then
+    for _, r in ipairs(st.songs) do
+      if not has(want.songs, r) then st.removed[#st.removed + 1] = r.id end
+    end
+    for _, r in ipairs(want.songs) do
+      if not has(st.songs, r) then
+        -- Its files went with it: written again, and not taken away if that is still to come.
+        if r.saved then r.write_saved = true else r.dirty = true end
+        for i = #st.removed, 1, -1 do
+          if st.removed[i] == r.id then table.remove(st.removed, i) end
+        end
+      end
+    end
+    st.songs = { table.unpack(want.songs) }
+    st.index_dirty = true
+  end
+  for _, r in ipairs(want.songs) do
+    local name = want.names[r]
+    if name and left.names[r] ~= name and r.song.name ~= name then
+      r.song.name = name
+      if r.saved then
+        r.saved.name = name
+        r.write_saved = true
+      end
+    end
+  end
+  if not same_sets(left.sets, want.sets) then
+    st.sets = {}
+    for i, set in ipairs(want.sets) do
+      local es = {}
+      for j, r in ipairs(set.entries) do es[j] = { song = r } end
+      st.sets[i] = { name = set.name, entries = es }
+    end
+    st.index_dirty = true
+  end
+  if want.set ~= left.set then st.set, st.index_dirty = want.set, true end
+  st.set = math.floor(clip(st.set, 1, #st.sets))
+  local es = st.sets[st.set].entries
+  if want.entry ~= left.entry then st.entry = want.entry end
+  st.entry = math.min(st.entry, #es)
+  if st.entry == 0 and #es > 0 then st.entry = 1 end
+  if st.at_entry and not es[st.at_entry] then st.at_entry = nil end
+  if want.sel ~= left.sel and has(st.songs, want.sel) then st.sel_song = want.sel end
+  if not has(st.songs, st.sel_song) then st.sel_song = st.cur end
+  if st.pending and not has(st.songs, st.pending.rec) then st.pending = nil end
+  local load
+  if not has(st.songs, st.cur) then
+    load = has(st.songs, want.cur) and want.cur or st.songs[1]
+  elseif left.cur ~= want.cur and st.cur == left.cur and has(st.songs, want.cur) then
+    load = want.cur
+  end
+  if load then
+    if not has(st.songs, st.sel_song) or st.sel_song == st.cur then st.sel_song = load end
+    for _, e in ipairs(R.load_now(st, load)) do out[#out + 1] = e end
+  end
+end
+
+local function restore(st, left, want)
+  local out = {}
+  restore_sections(st, left, want, out)
+  restore_songs(st, left, want, out)
+  return out
+end
+
+local function push(st, e)
+  st.undo[#st.undo + 1] = e
+  if #st.undo > R.HISTORY then table.remove(st.undo, 1) end
+  st.redo = {}
+end
+
+-- The settings bars' edit ends: kept, if it changed anything (R.mark).
+function R.mark_end(st)
+  local m = st.mark
+  st.mark = nil
+  if not m or not has(st.songs, m.rec) then return {} end
+  m.after = snap(st, m.rec)
+  if not same(m.before, m.after) then push(st, m) end
+  return {}
+end
+
+-- A settings bar starts to move, from the phone: what its owner puts while it moves is one edit, until
+-- mark-end, the next edit, or an undo. The bars' values are the section playing's, held by c_steps and
+-- u_tempo, so the store keeps the parts they put as they were, and an undo puts back only the atoms the
+-- bar changed.
+function R.mark(st)
+  R.mark_end(st)
+  st.mark = { key = "settings", rec = st.cur, before = snap(st, st.cur) }
+  return {}
+end
+
+-- An edit from the phone's songs page, kept unless it changed nothing. Cycles is dragged: the same
+-- section's cycles again, straight after, is the same edit.
+local function edit(key, rule)
+  return function(st, a)
+    R.mark_end(st)
+    local rec = st.cur
+    local before = snap(st, rec)
+    local out = rule(st, a or {})
+    local after = snap(st, rec)
+    if same(before, after) then return out end
+    local top = st.undo[#st.undo]
+    if key == "length" and top and top.key == key and top.rec == rec and top.after.selected == after.selected
+       and #st.redo == 0 then
+      top.after = after
+    else
+      push(st, { key = key, rec = rec, before = before, after = after })
+    end
+    return out
+  end
+end
+
+-- undo and redo, the arrows under INST on the songs page.
+function R.undo(st)
+  R.mark_end(st)
+  local e = table.remove(st.undo)
+  if not e then return {} end
+  st.redo[#st.redo + 1] = e
+  return restore(st, e.after, e.before)
+end
+
+function R.redo(st)
+  R.mark_end(st)
+  local e = table.remove(st.redo)
+  if not e then return {} end
+  st.undo[#st.undo + 1] = e
+  return restore(st, e.before, e.after)
+end
+
 -- What arrives on the first inlet: u_map's top row, top <1-8>, and the Organelle's keys, key <1-25>.
 R.presses = {
   top = function(st, a) return R.press(st, a[1]) end,
@@ -1372,16 +1698,20 @@ R.presses = {
 -- What arrives on the second: the phone's sections, through u_net.
 R.phone_cmds = {
   select = function(st, a) return R.select(st, a[1]) end,
-  blank = function(st) return R.blank(st) end,
-  copy = function(st) return R.add(st) end,
-  saveas = function(st) return R.save_new(st) end,
-  up = function(st) return R.up(st) end,
-  down = function(st) return R.down(st) end,
-  move = function(st, a) return R.move_section(st, a[1], a[2]) end,
-  length = function(st, a) return R.length(st, a[1]) end,
-  delete = function(st) return R.delete(st) end,
-  name = function(st, a) return R.rename(st, a) end,
-  tweaks = function(st, a) return R.set_keeps(st, a[1], a[2], a[3]) end,
+  blank = edit("blank", function(st) return R.blank(st) end),
+  copy = edit("copy", function(st) return R.add(st) end),
+  saveas = edit("saveas", function(st) return R.save_new(st) end),
+  up = edit("up", function(st) return R.up(st) end),
+  down = edit("down", function(st) return R.down(st) end),
+  move = edit("move", function(st, a) return R.move_section(st, a[1], a[2]) end),
+  length = edit("length", function(st, a) return R.length(st, a[1]) end),
+  delete = edit("delete", function(st) return R.delete(st) end),
+  name = edit("name", function(st, a) return R.rename(st, a) end),
+  tweaks = edit("tweaks", function(st, a) return R.set_keeps(st, a[1], a[2], a[3]) end),
+  mark = function(st) return R.mark(st) end,
+  ["mark-end"] = function(st) return R.mark_end(st) end,
+  undo = function(st) return R.undo(st) end,
+  redo = function(st) return R.redo(st) end,
 }
 
 -- What arrives on the second after songs: the phone's songs and setlists, through u_net, and a
@@ -1389,21 +1719,21 @@ R.phone_cmds = {
 R.songs_cmds = {
   select = function(st, a) return R.song_select(st, a[1]) end,
   load = function(st) return R.song_load(st) end,
-  new = function(st) return R.song_new(st) end,
-  name = function(st, a) return R.song_rename(st, a) end,
-  add = function(st, a) return R.song_add(st, a[1]) end,
+  new = edit("song-new", function(st) return R.song_new(st) end),
+  name = edit("song-name", function(st, a) return R.song_rename(st, a) end),
+  add = edit("song-add", function(st, a) return R.song_add(st, a[1]) end),
   -- The song loaded's save and discard, from the phone's sections menu (Brendan, 2026-11-28; the
   -- Launchpad's bottom rows' rightmost buttons before).
   save = function(st) return R.save(st) end,
-  revert = function(st) return R.revert(st) end,
-  delete = function(st) return R.song_delete(st) end,
+  revert = edit("revert", function(st) return R.revert(st) end),
+  delete = edit("song-delete", function(st) return R.song_delete(st) end),
   entry = function(st, a) return R.entry_select(st, a[1]) end,
-  up = function(st) return move_entry(st, -1) end,
-  down = function(st) return move_entry(st, 1) end,
-  move = function(st, a) return R.entry_move(st, a[1], a[2]) end,
-  ["new-set"] = function(st) return R.set_new(st) end,
-  remove = function(st) return R.entry_remove(st) end,
-  ["set-name"] = function(st, a) return R.set_rename(st, a) end,
+  up = edit("entry-up", function(st) return move_entry(st, -1) end),
+  down = edit("entry-down", function(st) return move_entry(st, 1) end),
+  move = edit("entry-move", function(st, a) return R.entry_move(st, a[1], a[2]) end),
+  ["new-set"] = edit("new-set", function(st) return R.set_new(st) end),
+  remove = edit("remove", function(st) return R.entry_remove(st) end),
+  ["set-name"] = edit("set-name", function(st, a) return R.set_rename(st, a) end),
   choose = function(st, a)
     local n = math.floor(num(a[1]))
     if not st.sets[n] then return {} end

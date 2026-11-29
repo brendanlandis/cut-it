@@ -233,9 +233,31 @@ struct Rail: View {
                     .background(open ? Theme.selection : Theme.field, in: .rect(cornerRadius: 5))
             }
             .buttonStyle(.plain)
+        } else if cut.pageKind == "songs" {
+            // Undo and redo, the songs page's edits (Brendan, 2026-11-29: "both icons, to save horizontal space").
+            HStack(spacing: 3) {
+                Button { Tick.down(); cut.press("sections", "undo") } label: {
+                    arrow("arrow.uturn.backward", cut.canUndo)
+                }
+                .disabled(!cut.canUndo).accessibilityLabel("undo")
+                Button { Tick.down(); cut.press("sections", "redo") } label: {
+                    arrow("arrow.uturn.forward", cut.canRedo)
+                }
+                .disabled(!cut.canRedo).accessibilityLabel("redo")
+            }
+            .buttonStyle(.plain)
+            .frame(width: 58, height: 34)
         } else {
             Color.clear.frame(width: 58, height: 34)
         }
+    }
+
+    private func arrow(_ icon: String, _ on: Bool) -> some View {
+        Image(systemName: icon).font(.system(size: 14, weight: .semibold))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .foregroundStyle(on ? Theme.text : Theme.scale)
+            .background(Theme.field, in: .rect(cornerRadius: 5))
+            .contentShape(.rect)
     }
 
     /// The rows' pitch, top to top, measured: they share the rail's height.
@@ -420,6 +442,9 @@ struct Bar: View {
     var fill: ClosedRange<Int>? = nil
     var per: CGFloat = 6
     var text: ((Int) -> String)? = nil
+    /// A drag starting and ending, which the songs page's bars send so the drag is one edit to undo.
+    var began: (() -> Void)? = nil
+    var ended: (() -> Void)? = nil
     /// The new value, and the one before it.
     let send: (Int, Int) -> Void
 
@@ -445,11 +470,14 @@ struct Bar: View {
         .contentShape(.rect)
         .gesture(DragGesture(minimumDistance: 0)
             .onChanged { d in
-                if held == nil { from = value; held = value; Tick.down() }
+                if held == nil { from = value; held = value; Tick.down(); began?() }
                 let now = range.clamp(from + Int((d.translation.width / per).rounded()))
                 if let was = held, now != was { held = now; Tick.cell(); send(now, was) }
             }
-            .onEnded { _ in held = nil })
+            .onEnded { _ in
+                if held != nil { ended?() }
+                held = nil
+            })
     }
 }
 

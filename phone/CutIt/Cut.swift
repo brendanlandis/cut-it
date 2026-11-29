@@ -139,6 +139,9 @@ final class Cut {
     /// Each section's rows, 1 where its voice keeps its knobs as the section starts, 0 where they reset (u_song's
     /// R.keeps).
     var sectionKeeps: [[Int]] = []
+    /// Whether the songs page's undo and redo have an edit to take back or do again (u_song's R.undo, R.redo).
+    var canUndo = false
+    var canRedo = false
     /// The reset knob positions grid, open over the songs page.
     var resetsOpen = false
     // The keys.
@@ -402,7 +405,8 @@ final class Cut {
         }
     }
 
-    /// u_song's whole lists: the setlists, the one chosen's entries, every song, and the song loaded's sections.
+    /// u_song's whole lists: the setlists, the one chosen's entries, every song, the song loaded's sections, and how many
+    /// edits undo and redo have.
     private func lists(_ a: [OSCValue]) {
         var at = 0
         func next() -> OSCValue { defer { at += 1 }; return at < a.count ? a[at] : .number(0) }
@@ -438,6 +442,8 @@ final class Cut {
         set(\.sections, Self.keyed(secs))
         set(\.sectionLengths, lengths)
         set(\.sectionKeeps, keeps)
+        set(\.canUndo, next().number > 0)
+        set(\.canRedo, next().number > 0)
     }
 
     /// A song's row: its name and words, unsaved when its words say so.

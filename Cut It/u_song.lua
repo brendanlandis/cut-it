@@ -214,28 +214,6 @@ function R.keeps(s)
   return k
 end
 
--- The row of the section's sequencer voice, which plays the kit: in a section that holds no voices, the seed's
--- first row (u_voices' seed); in one with none, no row.
-function R.kit_row(s)
-  local v = s.parts.voices or {}
-  if #v == 0 then return 1 end
-  -- Four atoms a row, or three in a section saved before a voice kept its engine (u_voices' R.restore).
-  local stride = #v >= 4 * R.ROWS and 4 or 3
-  for r = 1, R.ROWS do
-    local b = v[(r - 1) * stride + 2]
-    -- drums, its behavior's name before 2026-11-29, in a section saved then.
-    if b == "sequencer" or b == "drums" then return r end
-  end
-  return nil
-end
-
--- What a section starting says of them: the kit's first, for c_steps, then each row's, for u_sound.
-function R.tweaks_line(s)
-  local k = R.keeps(s)
-  local r = R.kit_row(s)
-  return { r and k[r] or 0, table.unpack(k) }
-end
-
 local function begin(st, s)
   st.playing, st.queued, st.bars = s, nil, 0
   follow(st)
@@ -254,7 +232,7 @@ local function begin(st, s)
   -- A section with no controls in play says so, or the last section's would stay.
   if not s.parts.perform then send("perform") end
   -- And whether each voice's knobs reset as it starts, or are kept (R.keeps), always.
-  send("tweaks", R.tweaks_line(s))
+  send("tweaks", R.keeps(s))
   first.tweaks = true
   local keys = {}
   for k in pairs(s.parts) do
@@ -1492,7 +1470,7 @@ local function merge_parts(cur, want, left, heard)
 end
 
 -- The parts that changed in the section playing, back out to their owners as a section starting sends
--- them, its voices and sounds first. Not tweaks, which a section starting sends as R.tweaks_line, and
+-- them, its voices and sounds first. Not tweaks, which a section starting sends as R.keeps, and
 -- which the grid changes without saying (R.set_keeps).
 local function resend(parts, keys, out)
   local order = {}

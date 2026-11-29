@@ -48,15 +48,15 @@ R.save(st, true)
 equal("save as new takes a new name", st.rows[2].patch, "wide-2-2")
 
 print("\n--- a section: each voice's knobs reset or kept ---")
--- Every row's keep the same, as u_song's tweaks line has them after the kit's.
+-- Every row's keep the same, as u_song's tweaks line has them.
 local function all(v) local t = {} for r = 1, R.ROWS do t[r] = v end return t end
 R.recall(st, "wide")
 R.param(st, "2:reverb", 0.9)
 equal("kept leaves a tweak", { R.tweaks(st, all(1)), st.rows[2].values.reverb }, { {}, 0.9 })
 equal("⛔ each row by its own: row 2 kept while row 1 resets", { R.tweaks(st, { 0, 1 }), st.rows[2].values.reverb },
       { {}, 0.9 })
-out = R.internal.restore(st, { "tweaks", 1, 1, 0, 1, 1, 1, 1, 1, 1 })
-equal("⛔ reset takes it back to the patch, said out; the line's first is the kit's, not row 1's",
+out = R.internal.restore(st, { "tweaks", 1, 0, 1, 1, 1, 1, 1, 1 })
+equal("⛔ reset takes it back to the patch, said out; the line's second is row 2's",
       { st.rows[2].values.reverb, out[1] }, { 0.5, { "strings", "cc", { 94, 64 } } })
 
 print("\n--- a Pd voice ---")

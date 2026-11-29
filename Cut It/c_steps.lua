@@ -1536,7 +1536,7 @@ function R.restore_kit(st, values)
   return take_kit(st, base)
 end
 
--- A section starting, the kit's first of u_song's tweaks line: 0 resets its knobs, to what it was last saved as,
+-- A section starting, this kit's voice's keep of u_song's tweaks line: 0 resets its knobs, to what it was last saved as,
 -- the kit it plays among them, and 1 keeps them.
 function R.restore_tweaks(st, keep)
   if num(keep) == 1 or not st.kit_on or not st.kit_base then return {} end
@@ -1730,11 +1730,11 @@ R.presses["kit-swing"] = function(st, a) return R.set_swing(st, round_to(scale(a
 
 R.internal = {
   ["restore-kit"] = function(st, a) return R.restore_kit(st, a) end,
-  -- u_song's tweaks line, the kit's first, then each row's: this engine's voice's row's, once u_voices
-  -- has said which it is (voiced), so each kit resets or keeps its knobs as its own voice does.
+  -- u_song's tweaks line, each row's: this engine's voice's row's, which u_voices said (voiced) as the
+  -- section's voices came, just before, so each kit resets or keeps its knobs as its own voice does. An
+  -- engine with no voice plays nothing, and resets.
   ["restore-tweaks"] = function(st, a)
-    local r = st.row and st.row >= 1 and a[st.row + 1] ~= nil and st.row + 1 or 1
-    return R.restore_tweaks(st, a[r])
+    return R.restore_tweaks(st, st.row and st.row >= 1 and a[st.row] or 0)
   end,
   -- From u_sound, for the drum voice on show's kit, and not the other kits' (every c_steps hears kit-save):
   -- kit-save save, its sound saved on its setup page, what it snaps back to as a section starts; kit-save

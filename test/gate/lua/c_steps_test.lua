@@ -2438,12 +2438,12 @@ do
   local was = R.restore_tweaks
   R.restore_tweaks = function(_, x) return x end
   st.row = 2
-  local mine = R.internal["restore-tweaks"](st, { "kit", "row1", "row2" })
-  st.row = nil
-  local none = R.internal["restore-tweaks"](st, { "kit", "row1", "row2" })
+  local mine = R.internal["restore-tweaks"](st, { "row1", "row2" })
+  st.row = 0
+  local none = R.internal["restore-tweaks"](st, { "row1", "row2" })
   R.restore_tweaks = was
-  equal("⛔ restore-tweaks: the row of this engine's voice, the kit's first atom with none",
-        { mine, none }, { "row2", "kit" })
+  equal("⛔ restore-tweaks: the row of this engine's voice; with none, it resets",
+        { mine, none }, { "row2", 0 })
 end
 st = R.new(1, 2)
 R.internal.init(st, {})

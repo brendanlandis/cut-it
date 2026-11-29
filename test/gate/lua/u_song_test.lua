@@ -856,9 +856,12 @@ R.delete(st)
 R.select(st, 2)
 st.cur.song.sections[2].parts.voices = V2
 st.cur.song.sections[2].parts.tempo = { 90 }
+st.cur.song.sections[2].parts.tweaks = { 0, 1, 0, 0, 0, 0, 0, 0 }
 out = R.go(st, st.cur.song.sections[2])
+st.cur.song.sections[2].parts.tweaks = nil
 equal("⛔ a section starting says its voices first, then their sounds, then the rest: what follows plays on them",
       { table.unpack(keys(out), 1, 5) }, { "voices", "sounds", "perform", "tweaks", "tempo" })
+equal("⛔ ... whether each row's knobs reset, row 1's first", out[4][3], { "tweaks", 0, 1, 0, 0, 0, 0, 0, 0 })
 equal("... the voices its own", out[1][3], { "voices", table.unpack(V2) })
 R.start(st)
 st.queued = st.cur.song.sections[1]
@@ -907,20 +910,6 @@ equal("one out of range: nothing", { R.phone_cmds.tweaks(st, { 3, 1, 1 }), R.pho
       { {}, {}, { "00001000", "00001000" } })
 secs[1].parts.tweaks = { 1 }
 equal("⛔ a section saved with one for all its voices has it for each", keeps()[1], "11111111")
-secs[1].parts.tweaks = { 0, 1, 0, 0, 0, 0, 0, 0 }
-secs[1].parts.voices = { "a", "harmony", "fm", "beat", "drums", "kit" }
-equal("⛔ a section starting says the kit's first, its sequencer voice's (drums, as saved before 2026-11-29), then each row's", R.tweaks_line(secs[1]),
-      { 1, 0, 1, 0, 0, 0, 0, 0, 0 })
-secs[1].parts.voices = { "a", "harmony", "fm" }
-equal("... with no sequencer voice, the kit resets", R.tweaks_line(secs[1])[1], 0)
-secs[1].parts.voices = {}
-secs[1].parts.tweaks = { 1, 0, 0, 0, 0, 0, 0, 0 }
-equal("... and with no voices line, the seed's first row", R.tweaks_line(secs[1])[1], 1)
-secs[1].parts.voices = { "a", "harmony", "fm", 1, "beat", "sequencer", "kit", 0 }
-for _ = 3, 8 do for _, x in ipairs({ "-", "-", "-", 0 }) do secs[1].parts.voices[#secs[1].parts.voices + 1] = x end end
-secs[1].parts.tweaks = { 0, 1, 0, 0, 0, 0, 0, 0 }
-equal("⛔ ... read four atoms a row, as a section saves them since a voice kept its engine",
-      R.tweaks_line(secs[1]), { 1, 0, 1, 0, 0, 0, 0, 0, 0 })
 local pl = st.playing
 pl.parts.tweaks = { 0, 1, 0, 0, 1, 0, 0, 0 }
 st.cur.dirty = false

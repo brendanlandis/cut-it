@@ -806,8 +806,7 @@ R.internal = {
     local rest = { table.unpack(a, 2) }
     if key == "patches" then return R.restore_patches(st, rest) end
     if key == "sounds" then return R.restore_sounds(st, rest) end
-    -- The kit's first, which is c_steps', then each row's.
-    if key == "tweaks" then return R.tweaks(st, { table.unpack(rest, 2) }) end
+    if key == "tweaks" then return R.tweaks(st, rest) end
     return {}
   end,
 }

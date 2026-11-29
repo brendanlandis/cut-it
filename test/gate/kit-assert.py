@@ -7,7 +7,8 @@ stdin and the recording.
 Ten claims:
 
     1. u_root sends the sequencer's pads to c_kit, and to nothing else, and
-       c_kit's outlet~ to the left output, alone there
+       c_kit's outlet~ to the left output, alone there; and kits.py cuts a pad
+       to the length c_voice's buffers hold
     2. c_kit reports how many samples it found, exactly
     3. a hit plays its pad's own sample, at its velocity's level
     4. no sample, a pad past 16 and velocity 0 are silent
@@ -36,6 +37,7 @@ Standard library only.
 """
 import math
 import os
+import re
 import struct
 import sys
 import wave
@@ -192,6 +194,17 @@ def main():
                 "would play a kit twice; none plays it nowhere; another cord into "
                 "throw~ outL puts something beside the drums on mixer channel 1"
                 % (sig, to_l, into_l))
+
+    # A pad's length is written twice: kits.py cuts every file to it, and c_voice's
+    # buffers hold it, never resized. sfload misreads a file longer than its buffer,
+    # so one changed alone loads pads wrong on the rig, and nothing else would say.
+    voice = open(os.path.join(ROOT, "Cut It", "c_voice.pd")).read()
+    bufs = re.findall(r"array define \\\$0-[ab] (\d+);", voice)
+    cut = re.search(r"^MAX_SECONDS = (\d+)$", open(os.path.join(ROOT, "tools", "kits.py")).read(), re.M)
+    A.check("⛔ kits.py cuts a pad to the length c_voice's two buffers hold",
+            len(bufs) == 2 and cut is not None and all(int(b) == int(cut.group(1)) * G.RATE for b in bufs),
+            "c_voice's buffers %s, kits.py's MAX_SECONDS %s at %d Hz"
+            % (bufs, cut and cut.group(1), G.RATE))
 
     # ---- 2. the count -------------------------------------------------------
     print("\n--- 2. c_kit reports the samples it found ---")

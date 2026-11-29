@@ -772,7 +772,7 @@ struct ListRow: View {
                 if let number {
                     Text(String(number)).font(.system(size: 12)).foregroundStyle(quiet).frame(width: 18, alignment: .trailing)
                 }
-                // Unsaved, in italics (Brendan, 2026-11-28). Playing, in Crwth's playing row's color.
+                // Unsaved, in italics (Brendan, 2026-11-28). Playing, in the playing color.
                 Text(name).font(.system(size: 15)).italic(unsaved).lineLimit(1)
                     .foregroundStyle(selected ? Theme.ink : (playing ? Theme.playing : Theme.text))
                 Spacer(minLength: 2)
@@ -782,9 +782,10 @@ struct ListRow: View {
             .background(selected ? Theme.selection : Theme.alt, in: .rect(cornerRadius: 5))
             .overlay(alignment: .leading) {
                 if playing || queued {
-                    Rectangle().fill(queued ? Theme.accent : Theme.playing).frame(width: 3)
+                    Rectangle().fill(queued ? Theme.accent : Theme.playing).frame(width: 4)
                 }
             }
+            .clipShape(.rect(cornerRadius: 5))
         }
         .buttonStyle(.plain)
     }

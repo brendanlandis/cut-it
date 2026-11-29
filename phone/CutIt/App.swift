@@ -23,52 +23,51 @@ struct CutItApp: App {
     }
 }
 
-/// Cut It's colors: Crwth's, its built-in tracker theme as Crwth draws it, each text color already raised to 7:1 as
-/// Crwth's Theme raises it (Brendan, 2026-11-28: "the same default color scheme that Crwth uses, for now"). Each is
-/// named for the role in Crwth's Theme.swift it comes from.
+/// Cut It's colors: neons on black, to be read at a glance in a dark, loud room (Brendan, 2026-11-29: "higher
+/// contrast, mostly neons. This will need to be read in low lighting, high-energy environments"; Crwth's built-in
+/// theme before, "for now", 2026-11-28).
 enum Theme {
     /// The background, behind everything.
-    static let back = hex(0x1E2123)
+    static let back = hex(0x000000)
     /// Every other row: a shade off the background, a grid's ground.
-    static let alt = hex(0x2A2C30)
+    static let alt = hex(0x121218)
     /// The highlighted row: a field, a chooser, a row or button not lit, a grid's lines.
-    static let field = hex(0x393A41)
+    static let field = hex(0x24242E)
     /// A panel: what opens over the page.
-    static let panel = hex(0x414856)
+    static let panel = hex(0x2E2E3A)
     /// An edge: an outline.
-    static let edge = hex(0x8695A7)
+    static let edge = hex(0x7A7A99)
     /// Text, and numbers and other secondary values.
-    static let text = hex(0x9DDCDC)
-    static let dim = hex(0xD1D1D1)
+    static let text = hex(0x00F0FF)
+    static let dim = hex(0xE6E6F0)
     /// A label: a column's or a control's name.
-    static let label = hex(0xFF9EDC)
+    static let label = hex(0xFF2BD6)
     /// The accent: what stands out, a note or a step.
-    static let accent = hex(0x56E2FF)
+    static let accent = hex(0x00F0FF)
     /// The selection, and the text on it and on anything lit.
-    static let selection = hex(0xEC93CC)
-    static let ink = hex(0x0A0A0A)
+    static let selection = hex(0xFF2BD6)
+    static let ink = hex(0x000000)
     /// A button, and a button pressed.
-    static let button = hex(0x9796FF)
-    static let buttonOn = hex(0xEBC1FF)
+    static let button = hex(0x6E6BFF)
+    static let buttonOn = hex(0xC9A8FF)
     /// A slider: a knob's or a bar's value.
-    static let slider = hex(0xFFA2F2)
-    /// What's playing, as the playing row's text.
-    static let playing = hex(0xFFC68C)
+    static let slider = hex(0xFF2BD6)
+    /// What's playing: the playing row's text and the bar at its edge.
+    static let playing = hex(0x39FF14)
     /// The scale: a grid's bar lines.
-    static let scale = hex(0x707070)
+    static let scale = hex(0x66667A)
     /// Settled, failed, a caution, and another instrument's notes: green, red, amber and blue.
-    static let green = hex(0x58EC78)
-    static let red = hex(0xFFABAD)
-    static let amber = hex(0xFFA243)
+    static let green = hex(0x39FF14)
+    static let red = hex(0xFF3355)
+    static let amber = hex(0xFF9500)
     static let blue = button
     /// A grid's lines between steps.
     static let line = field
 
-    /// A voice's color, by its row: eight in Crwth's palette (Brendan, 2026-11-28: re-picked from the Launchpad's,
-    /// which they no longer match).
+    /// A voice's color, by its row: eight neons.
     static let voices: [Color] = [
-        hex(0xFF79C6), hex(0x56E2FF), hex(0xFFA243), hex(0x98E589),
-        hex(0x9796FF), hex(0xF2DF74), hex(0xFF8A8A), hex(0xB9DCFF),
+        hex(0xFF2BD6), hex(0x00F0FF), hex(0xFF9500), hex(0x39FF14),
+        hex(0x8F6BFF), hex(0xFFF200), hex(0xFF3355), hex(0x4DA6FF),
     ]
     static func voice(_ row: Int) -> Color { (1...8).contains(row) ? voices[row - 1] : text }
 
@@ -292,7 +291,7 @@ struct RailRow: View {
             .font(.system(size: v == nil && side == .right ? 22 : 12, weight: lit ? .semibold : .regular))
             .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
             .frame(width: 58).frame(maxHeight: .infinity)
-            .foregroundStyle(lit ? Theme.ink : (v == nil ? Theme.text.opacity(adding ? 1 : 0.8) : Theme.text))
+            .foregroundStyle(lit ? Theme.ink : (v == nil ? Theme.text.opacity(adding ? 1 : 0.8) : Theme.voice(row)))
             .background(fill(v, lit, adding), in: .rect(cornerRadius: 5))
             .contentShape(.rect)
             .scaleEffect(lifted ? 1.06 : 1)
@@ -364,7 +363,7 @@ struct RailRow: View {
     private func fill(_ v: Cut.Voice?, _ lit: Bool, _ adding: Bool) -> Color {
         // An empty row stands off the background (Brendan, 2026-11-28).
         guard v != nil || adding else { return Theme.field }
-        return lit ? Theme.voice(row) : Theme.voice(row).opacity(0.24)
+        return lit ? Theme.voice(row) : Theme.voice(row).opacity(0.14)
     }
 }
 

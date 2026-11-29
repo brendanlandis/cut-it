@@ -16,7 +16,9 @@
 --   {"engine", "active", {e}}                the c_melody the page's patch is in, 0 for neither
 --   {"synth", "instrument", {instrument}}    c_synth: the instrument the nanoKEY plays
 --   {"perform", "rows", {row, 8 engines}}    u_perform: the row on show and each row's engine, its line's or its kit's
+--   {"sound", "names", {8 names}}            u_sound: each row's name, - for none, just before rows
 --   {"sound", "rows", {row, 8 of instrument, engine, line}}   u_sound: the same, and each row's instrument
+--   {"sound", "rename", {row, name}}         u_sound: a row renamed, and the saved patch it plays with it
 --   {"perform" | "sound", "move", {from, to}}   u_perform, u_sound: a patch moved, and what they keep of it
 --   {"phone", "patches", {atoms}}            u_net: /cutit/patches
 --   {"drums", "seq-row", {e, row}}           c_steps <e>: the row of its sequencer patch, 0 for none, so its kit plays
@@ -61,24 +63,15 @@ local LINED = { harmony = true, melody = true }
 -- Hardware is one patch's; the phone warns before a second patch takes it (Brendan, 2026-11-06).
 R.HARDWARE = H.HARDWARE
 
--- A name, as a song's: lowercase, one symbol, spaces as _, this long at most.
-R.MAX_NAME = 16
+-- A name, as lua-rules.lua makes it: lowercase, one symbol, spaces as _, this long at most.
+R.MAX_NAME = H.MAX_NAME
 
 local num = H.num
 
 local function report(level, text) return H.report("u_patches", level, text) end
 function R.fail(text) return report("fail", text) end
 
-local function clean(words)
-  local t = {}
-  for _, w in ipairs(words) do
-    if type(w) == "number" then w = string.format("%g", w) end
-    if type(w) == "string" then t[#t + 1] = w end
-  end
-  local s = table.concat(t, "_"):lower():gsub("[^%w_%-']", "")
-  s = s:sub(1, R.MAX_NAME)
-  return s ~= "" and s or nil
-end
+local clean = H.name
 
 -- The page on show: perform, a patch's behavior page (its left button's) or its setup (its right's),
 -- the songs page or the diagnostics.
@@ -212,6 +205,10 @@ local function tell_rows(st, out)
   local rows = { at }
   for r = 1, R.ROWS do rows[r + 1] = R.engine_of(st, r) or R.drums_of(st, r) or 0 end
   out[#out + 1] = { "perform", "rows", rows }
+  -- Each row's name first, so a patch going back to an instrument finds its name as it now is.
+  local names = {}
+  for r = 1, R.ROWS do names[r] = st.patches[r] and st.patches[r].name or "-" end
+  out[#out + 1] = { "sound", "names", names }
   local sound = { at }
   for r = 1, R.ROWS do
     local v = st.patches[r]
@@ -391,6 +388,9 @@ local function follow_name(st, r, was)
   if default_name(v.name, was) then v.name = new_name(st, v.instrument, r) end
 end
 
+-- name <row> <words>, from the phone, or from u_sound as a saved patch is recalled or saved under another
+-- name. The saved patch the row plays takes the name too, last, as the rows have it (Brendan, 2026-11-29:
+-- one name for both). Each side stops at a name it already has.
 function R.rename(st, a)
   local r = row_of(a)
   local v = r and st.patches[r]
@@ -398,7 +398,9 @@ function R.rename(st, a)
   local name = clean({ table.unpack(a, 2) })
   if not name or name == v.name then return {} end
   v.name = name
-  return changed(st, {})
+  local out = changed(st, {})
+  out[#out + 1] = { "sound", "rename", { r, name } }
+  return out
 end
 
 -- What a patch does: its instrument stays if the behavior can play on it, else the first one free. The

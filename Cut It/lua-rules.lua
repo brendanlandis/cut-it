@@ -25,6 +25,21 @@ function H.report(module, level, text)
   return { "err", level, { module, string.sub(text, 1, 21) } }
 end
 
+-- A patch's name: lowercase, one symbol, spaces as _, this long at most, or nil for one with nothing left.
+-- A row's patch and the saved patch it plays share one (Brendan, 2026-11-29), so u_patches and u_sound
+-- make it alike. A number in it reads as typed: a name like 606 comes back from a song's file as one.
+H.MAX_NAME = 16
+function H.name(words)
+  local t = {}
+  for _, w in ipairs(type(words) == "table" and words or { words }) do
+    if type(w) == "number" then w = string.format("%g", w) end
+    if type(w) == "string" then t[#t + 1] = w end
+  end
+  local s = table.concat(t, "_"):lower():gsub("[^%w_%-']", "")
+  s = s:sub(1, H.MAX_NAME)
+  return s ~= "" and s or nil
+end
+
 -- A table of the phone's fields, each { name, how many atoms, writer }, laid end to end: how many
 -- atoms in all, and where each field begins, 1 the first. phone/state-at.py writes the app's
 -- positions from them.

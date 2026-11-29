@@ -265,6 +265,10 @@ equal("⛔ a name: lowercase, one symbol, as long as a song's", (function()
   return st.patches[3].name
 end)(), "my_lead_line_wit")
 equal("the same name again changes nothing", R.rename(st, { 3, "my_lead_line_wit" }), {})
+out = R.rename(st, { 3, "pads" })
+equal("⛔ renamed: u_sound hears each row's name, then the rows, then the rename last, for the saved patch it plays",
+      { out[#out - 2][2], out[#out - 2][3][3], out[#out - 1][2], out[#out] },
+      { "names", "pads", "rows", { "sound", "rename", { 3, "pads" } } })
 out = R.remove(st, { 4 })
 equal("a patch removed: the song holds that", { st.patches[4], #of(out, "save") }, { nil, 1 })
 R.left(st, 3)
@@ -296,7 +300,7 @@ differ[8] = "sine"
 out = R.restore(st, differ)
 equal("⛔ patches that differ are assigned and the rows told, and the page stays as it is: nothing it hangs on "
       .. "changed", { #of(out, "engine"), #of(out, "sound"), #of(out, "perform"), page(out), #of(out, "save") },
-      { 2 * R.ENGINES, 1, 1, nil, 0 })
+      { 2 * R.ENGINES, 2, 1, nil, 0 })
 differ[12] = "keys"
 equal("⛔ ... and the page follows when its own patch's behavior does", page(R.restore(st, differ)), "keys")
 st = seeded()
@@ -488,9 +492,9 @@ equal("⛔ a song's patches: outlet 1 the page, 2 the grid, 3 the seed, 4 the en
       { { "perform" }, "patches", { "seed", "page" }, "assign", "patches", { "rows" } })
 local moved = T.send(o, 2, "move", { 2, 5 })
 local function at(sent, n) local t = {} for _, e in ipairs(sent) do if e[1] == n then t[#t + 1] = e end end return t end
-equal("⛔ move on inlet 2: outlet 10 hears move before rows, outlet 9 the same, outlet 3 put rows",
-      { at(moved, 10)[1], at(moved, 10)[2][2], at(moved, 9)[1], at(moved, 3)[1] },
-      { { 10, "move", { 2, 5 } }, "rows", { 9, "move", { 2, 5 } }, { 3, "rows", { 2, 5 } } })
+equal("⛔ move on inlet 2: outlet 10 hears move before names and rows, outlet 9 the same, outlet 3 put rows",
+      { at(moved, 10)[1], at(moved, 10)[2][2], at(moved, 10)[3][2], at(moved, 9)[1], at(moved, 3)[1] },
+      { { 10, "move", { 2, 5 } }, "names", "rows", { 9, "move", { 2, 5 } }, { 3, "rows", { 2, 5 } } })
 T.send(o, 2, "move", { 5, 2 })
 sent = T.send(o, 1, "left-1", { 1 })
 equal("u_map's left-1: its page on outlet 1, and the grid and the phone hear it", { sel(sent, 1), sel(sent, 2), sel(sent, 6) },

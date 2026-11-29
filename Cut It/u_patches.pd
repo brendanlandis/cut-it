@@ -1,7 +1,7 @@
 #N canvas 20 20 3200 1400 12;
 #X declare -lib pdlua;
 #X text 20 20 u_patches -- a section's patches and the page on show. A row of the Launchpad is a patch: its right button chooses the instrument \, names it and sets it \, and the left button across from it is what it does. The rules are in u_patches.lua. ref/module/patches.md, f 58;
-#X text 700 20 inlet 1: u_map's <arg> <value>. inlet 2: the phone's patches <cmd> ... \, through u_net. Outlet 1: to g_grid. Outlet 2: to the c_melody engines. Outlet 3: instrument <instrument> \, to c_synth. Outlet 4: patches <atoms> \, to u_net. The mode bus \, the state bus and err are said here. A section saved before 2026-11-29 restores its patches as voices \, taken as patches., f 58;
+#X text 700 20 inlet 1: u_map's <arg> <value>. inlet 2: the phone's patches <cmd> ... \, through u_net. Outlet 1: to g_grid. Outlet 2: to the c_melody engines. Outlet 3: instrument <instrument> \, to c_synth. Outlet 4: patches <atoms> \, to u_net. The mode bus \, the state bus and err are said here. It hears sound-patches \, u_sound's name <row> <name> \, as the phone's. A section saved before 2026-11-29 restores its patches as voices \, taken as patches., f 58;
 #X obj 20 300 inlet;
 #X obj 300 300 inlet;
 #X obj 20 800 u_patches-lua, f 60;
@@ -74,3 +74,5 @@
 #X connect 34 0 35 0;
 #X connect 35 0 22 0;
 #X connect 7 2 8 0;
+#X obj 1700 300 r sound-patches;
+#X connect 36 0 4 1;

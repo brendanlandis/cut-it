@@ -7,12 +7,13 @@
 -- outlet 3: tone, to the c_melody engines. outlet 4: sound <atoms>, to u_net. outlet 5: section sounds <atoms> or
 -- song song-patches <atoms>, to put on the state bus. outlet 6: err. outlet 7: a bang on init, the proof the Lua loaded. outlet 8: heard, to u_perform.
 -- outlet 9: a bang when the kit's sound is saved, to c_steps. outlet 10: sound <11 atoms>, to g_grid. outlet 11: to c_keys.
+-- outlet 12: name <row> <name>, to u_patches, a row named after the saved patch it plays.
 
 local SoundLua = pd.Class:new():register("u_sound-lua")
 
 local R = dofile(SoundLua._loadpath .. "u_sound.lua")
 
-local OUTLET = { fm = 1, strings = 2, engine = 3, save = 5, err = 6, heard = 8, kit = 9, keys = 11 }
+local OUTLET = { fm = 1, strings = 2, engine = 3, save = 5, err = 6, heard = 8, kit = 9, keys = 11, patches = 12 }
 
 local F = dofile(SoundLua._loadpath .. "lua-face.lua")
 F.carry(SoundLua, R, OUTLET, 3, 7)
@@ -21,7 +22,7 @@ F.clocks(SoundLua, { "save", "show" })
 local SAVE_EVERY, SHOW_EVERY = 300, 60
 
 function SoundLua:initialize()
-  self.inlets, self.outlets = 3, 11
+  self.inlets, self.outlets = 3, 12
   self.state = R.new(F.read(self, "cut-it-instruments.txt"), F.read(self, "cut-it-factory.txt"))
   -- The DX7 library's banks, in cut-it-dx7.txt's order. One that isn't there is no error: the files are
   -- outside git, and its voices just aren't sent (ref/module/patches.md).

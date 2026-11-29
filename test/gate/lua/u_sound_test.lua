@@ -38,7 +38,8 @@ equal("save with no patch yet makes one, for the instrument", st.rows[2].patch, 
 R.param(st, "2:reverb", 0)
 out = R.recall(st, "strings-patch")
 equal("recalled, it has what was saved", st.rows[2].values.reverb, 1)
-equal("⛔ ... and says only what was set", #out, 2)
+equal("⛔ ... and says only what was set, and names the row after it", { #out, out[2] },
+      { 3, { "patches", "name", { 2, "strings-patch" } } })
 out = R.copy_factory(st, "wide")
 equal("a factory patch copied in, and in use", st.rows[2].patch, "wide")
 equal("... its own copy in the song", st.patches.wide.values.ensemble, 0.8)
@@ -263,7 +264,8 @@ out = R.param(st, "3:dx7-bank", 1.5 / 32)
 equal("⛔ a DX7 voice chosen lets go of the program, and goes again though it was the last one sent",
       { st.rows[3].values.program, #bytes(out) }, { nil, 165 })
 equal("a recall says the voice first, then what's set", kinds(R.recall(st, "fm-patch")),
-      { "program 12", "cc 4 1", "cc 7 100", "section sounds 3 fm-patch fm 2 program 0.098 reverb 1.0" })
+      { "program 12", "cc 4 1", "cc 7 100", "name 3 fm-patch",
+        "section sounds 3 fm-patch fm 2 program 0.098 reverb 1.0" })
 R.param(st, "3:dx7-bank", 1.5 / 32)
 out = R.tweaks(st, all(0))
 equal("⛔ a section snapping back takes the voice back to what was saved, and lets go of the other",
@@ -305,7 +307,7 @@ equal("⛔ the knobs of another engine's line are not this patch's: none saved",
 bp.at_row = 2
 R.internal.knobs(bp, { 1, "h", "smooth", 70, "style", 1 })
 out = R.recall(bp, "old-2")
-equal("⛔ recalled, its knobs go to the row's engine and line, after its sound", out[#out - 1],
+equal("⛔ recalled, its knobs go to the row's engine and line, after its sound", out[#out - 2],
       { "engine", "knobs", { 1, "h", "smooth", 20, "style", 2 } })
 equal("an old patch recalled is the sound alone", (function()
   for _, e in ipairs(R.recall(bp, "old")) do if e[2] == "knobs" then return true end end
@@ -367,5 +369,59 @@ equal("⛔ still fresh: a section starting gives it the section's own", st.rows[
 R.rows(st, rows(3, {}))
 R.rows(st, rows(3, { [3] = { "sine", 2, "m" } }))
 equal("⛔ the patch gone, what it kept goes with it", next(st.rows[3].values), nil)
+
+print("\n--- one name for a row's patch and the saved patch it plays (Brendan, 2026-11-29) ---")
+local function names(t)
+  local a = {}
+  for r = 1, R.ROWS do a[r] = t[r] or "-" end
+  return a
+end
+local function named(o)
+  local t = {}
+  for _, e in ipairs(o) do if e[1] == "patches" then t[#t + 1] = e[3] end end
+  return t
+end
+st = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
+R.rows(st, rows(1, { [1] = { "kit", 1, "-" } }))
+R.save(st, false)
+R.internal.names(st, names({ [1] = "606" }))
+out = R.save(st, false)
+equal("⛔ a row named 606 that saved as kit-patch: saved again, the saved patch takes the row's name",
+      { st.rows[1].patch, st.patches["kit-patch"], st.order, named(out) }, { "606", nil, { "606" }, {} })
+out = R.internal.rename(st, { 1, "808" })
+equal("⛔ the row renamed: the saved patch it plays with it, and the song's to save",
+      { st.rows[1].patch, st.order, st.patches["606"], out[1][2], out[1][3][1] },
+      { "808", { "808" }, nil, "song", "song-patches" })
+R.internal.names(st, names({ [1] = "808", [2] = "two" }))
+R.rows(st, rows(2, { [1] = { "kit", 1, "-" }, [2] = { "kit", 2, "-" } }))
+equal("a saved patch recalled names the row after it", named(R.recall(st, "808")), { { 2, "808" } })
+R.internal.names(st, names({ [1] = "808", [2] = "808" }))
+out = R.internal.rename(st, { 1, "909" })
+equal("⛔ ... and another row playing it is renamed with it",
+      { st.rows[2].patch, named(out) }, { "909", { { 2, "909" } } })
+R.internal.names(st, names({ [1] = "909", [2] = "snare" }))
+out = R.save(st, true)
+equal("save as new is the row's name", { st.rows[2].patch, st.order, named(out) }, { "snare", { "909", "snare" }, {} })
+out = R.internal.rename(st, { 1, "snare" })
+equal("⛔ a name another saved patch has: the row takes another", { st.rows[1].patch, named(out) },
+      { "snare-2", { { 1, "snare-2" } } })
+R.internal.names(st, names({ [1] = "snare-2", [2] = "abcdefghijklmnop" }))
+R.save(st, true)
+R.internal.rename(st, { 1, "abcdefghijklmnop" })
+equal("⛔ ... cut to fit a patch's name, so it comes back from u_patches as it went", st.rows[1].patch,
+      "abcdefghijklmn-2")
+equal("a row with no saved patch renamed is only its name", R.internal.rename(st, { 4, "x" }), {})
+R.internal.names(st, names({ [3] = "lead" }))
+R.rows(st, rows(3, { [3] = { "saw", 2, "m" } }))
+R.save(st, false)
+R.rows(st, rows(3, { [3] = { "sine", 2, "m" } }))
+R.rows(st, rows(3, { [3] = { "saw", 2, "m" } }))
+equal("⛔ back on an instrument whose saved patch has the row's name: playing it again", st.rows[3].patch, "lead")
+R.rows(st, rows(3, { [3] = { "sine", 2, "m" } }))
+R.internal.names(st, names({ [3] = "saw" }))
+R.rows(st, rows(3, { [3] = { "saw", 2, "m" } }))
+equal("⛔ ... and not once the row has another name", st.rows[3].patch, nil)
+R.restore_sounds(st, { 3, 606, "saw", 0 })
+equal("⛔ a saved patch named like a number comes back from the song's file by its name", st.rows[3].patch, "606")
 
 os.exit(T.report() == 0)

@@ -44,6 +44,8 @@ the song's.
   behavior's knobs as they are, and the song depends on nothing after that. They show on the patch tab with a +.
 - **Song patches** live with the song. The patch tab lists only those of the patch's own behavior on its own instrument.
 - **Save to patch** makes what you hear what the saved patch holds. **Save as new** makes another.
+- **A patch and its saved patch share one name.** Saving uses the patch's name, renaming the patch renames its saved
+  patch, and tapping a saved patch names the patch after it. A name another saved patch has gets a `-2`.
 
 A synth is only told what you've actually set, so the FM-1, taken up by a patch, keeps whatever sound it has until you
 change something. Its own knobs still work, but Cut It can't see them, so they can't be saved.

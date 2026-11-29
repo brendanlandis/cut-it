@@ -20,6 +20,7 @@
 --   {"kit", "kit-save", {"take", atoms}}          c_steps: a kit patch recalled, R.kit_line's atoms
 --   {"keys", "tone" | "list", {...}}              c_keys: a keys patch on a Pd instrument
 --   {"fm", "byte", {b}}                           m_fm1: a whole DX7 voice a byte at a time, from the library
+--   {"patches", "name", {row, name}}              u_patches: the row takes the name of the saved patch it plays
 --   {"err", "warn" | "fail", {"u_sound", text}}   err (C-12)
 -- The phone's state (R.phone) is worked out by the face, and sent when it changes.
 
@@ -28,7 +29,6 @@ local R = {}
 local H = dofile((debug.getinfo(1, "S").source:match("^@(.*[/\\])") or "") .. "lua-rules.lua")
 
 R.ROWS = 8
-R.MAX_NAME = 16
 R.HARDWARE = H.HARDWARE
 
 local num = H.num
@@ -79,7 +79,7 @@ end
 function R.new(instruments_text, factory_text)
   local st = { instruments = R.parse_instruments(instruments_text), factory = R.parse_factory(factory_text),
                rows = {}, patches = {}, order = {}, at_row = 0, last_sent = {}, library = {}, voiced = {},
-               knobs = {} }
+               knobs = {}, names = {} }
   return st
 end
 
@@ -352,7 +352,10 @@ function R.rows(st, a)
         end
         local k = kept[instrument]
         kept[instrument] = nil
-        st.rows[r] = { instrument = instrument, engine = engine, line = line, patch = k and k.patch,
+        -- The saved patch it played there, while the row's name is still that one's: one name for both.
+        local name = st.names[r]
+        local patch = k and (name == nil or k.patch == name) and k.patch or nil
+        st.rows[r] = { instrument = instrument, engine = engine, line = line, patch = patch,
                        values = k and k.values or {}, base = k and k.base or {}, base_patch = k and k.base_patch,
                        fresh = true, kept = kept }
         -- What it went back to is the section's sound now, as a tweak is.
@@ -411,15 +414,54 @@ function R.param(st, row_param, value)
   return out
 end
 
-local function unique(st, name)
-  if not st.patches[name] then return name end
-  local n = 2
-  while st.patches[name .. "-" .. n] do n = n + 1 end
-  return name .. "-" .. n
+-- A name no other saved patch has, but self: name, else name-2, name-3 ..., cut to fit a patch's name, so
+-- the row taking it gets it as it is.
+local function unique(st, name, self)
+  local function free(n) return n == self or not st.patches[n] end
+  if free(name) then return name end
+  local k = 2
+  while true do
+    local tail = "-" .. k
+    local n = name:sub(1, H.MAX_NAME - #tail) .. tail
+    if free(n) then return n end
+    k = k + 1
+  end
+end
+
+-- A name as it came off a list: one like 606 comes back from a song's file as a number.
+local function nameof(x)
+  if type(x) == "number" then return string.format("%g", x) end
+  return type(x) == "string" and x or nil
 end
 
 local function row_on_show(st)
   return st.at_row > 0 and st.rows[st.at_row] or nil
+end
+
+-- The saved patch from renamed to, and every row that plays it, or went back to it, with it. A row whose name
+-- isn't that yet takes it.
+local function rename_saved(st, from, to, out)
+  if from == to then return out end
+  st.patches[to], st.patches[from] = st.patches[from], nil
+  for i, n in ipairs(st.order) do
+    if n == from then st.order[i] = to end
+  end
+  for r = 1, R.ROWS do
+    local row = st.rows[r]
+    if row then
+      if row.base_patch == from then row.base_patch = to end
+      for _, k in pairs(row.kept or {}) do
+        if k.patch == from then k.patch = to end
+        if k.base_patch == from then k.base_patch = to end
+      end
+      if row.patch == from then
+        row.patch = to
+        if st.names[r] ~= to then out[#out + 1] = { "patches", "name", { r, to } } end
+      end
+    end
+  end
+  st.dirty_sounds = true
+  return out
 end
 
 -- What a row's patch does, from what u_patches tells: its line, harmony's h or melody's m; the kit, which only
@@ -475,6 +517,8 @@ function R.recall(st, name)
   if p.kit and row.instrument == H.KIT then
     out[#out + 1] = { "kit", "kit-save", { "take", table.unpack(p.kit) } }
   end
+  -- The row is named after it (Brendan, 2026-11-29: one name for both).
+  if st.names[st.at_row] ~= name then out[#out + 1] = { "patches", "name", { st.at_row, name } } end
   return saved(st, out)
 end
 
@@ -497,25 +541,47 @@ end
 
 -- save to patch: what its saved patch holds becomes the row's sound, and its behavior's knobs or kit as
 -- they stand; with no saved patch yet, a new one. One its c_melody or c_steps hasn't told keeps what it held. A kit's
--- sound as it stands is also what it snaps back to as a section starts (c_steps' kit-save).
+-- sound as it stands is also what it snaps back to as a section starts (c_steps' kit-save). The saved patch
+-- is the row's name (Brendan, 2026-11-29: "The patch was already named "606", shouldn't it save as that?"):
+-- one saved under another name takes the row's, and a new one is the row's name unless a saved patch has it,
+-- then the row takes the new one's.
 function R.save(st, as_new)
+  local r = st.at_row
   local row = row_on_show(st)
   if not row then return {} end
+  local own = st.names[r] or row.patch or (row.instrument .. "-patch")
+  local out = {}
   local name = row.patch
-  if as_new or not name then
-    name = unique(st, row.patch or (row.instrument .. "-patch"))
+  if as_new or not (name and st.patches[name]) then
+    name = unique(st, own)
     st.order[#st.order + 1] = name
+  elseif name ~= own then
+    local to = unique(st, own, name)
+    rename_saved(st, name, to, out)
+    name = to
   end
   local was = st.patches[name] or {}
   local p = { instrument = row.instrument, behavior = R.behavior_of(row), values = copy(row.values) }
   if row.line == "h" or row.line == "m" then p.knobs = knobs_of(st, row) or was.knobs end
-  local out = {}
   if row.instrument == H.KIT then
     p.kit = st.kit and copy(st.kit) or was.kit
-    out[1] = { "kit", "kit-save", { "save" } }
+    out[#out + 1] = { "kit", "kit-save", { "save" } }
   end
   st.patches[name] = p
   row.patch, row.base_patch, row.base, row.fresh = name, name, copy(row.values), nil
+  if name ~= (st.names[r] or own) then out[#out + 1] = { "patches", "name", { r, name } } end
+  return saved_patches(st, out)
+end
+
+-- rename <row> <name>, from u_patches: the row renamed, and the saved patch it plays with it, unless another
+-- saved patch has that name, when the row takes the one it's given instead.
+local function rename(st, a)
+  local r, name = math.floor(num(a[1])), H.name(a[2])
+  if r < 1 or r > R.ROWS then return {} end
+  st.names[r] = name
+  local row = st.rows[r]
+  if not (row and name and row.patch and st.patches[row.patch]) or row.patch == name then return {} end
+  local out = rename_saved(st, row.patch, unique(st, name, row.patch), {})
   return saved_patches(st, out)
 end
 
@@ -617,7 +683,7 @@ function R.restore_sounds(st, a)
       i = i + 2
     end
     got[r] = { instrument = instrument, values = v,
-               patch = type(patch) == "string" and patch ~= "-" and patch or nil }
+               patch = patch ~= "-" and nameof(patch) or nil }
   end
   for r = 1, R.ROWS do
     local row = st.rows[r]
@@ -769,7 +835,7 @@ end
 
 R.phone_cmds = {
   vox = function(st, a) return R.test_voice(st, a[1]) end,
-  patch = function(st, a) return R.recall(st, a[1]) end,
+  patch = function(st, a) return R.recall(st, nameof(a[1])) end,
   copy = function(st, a) return R.copy_factory(st, a[1]) end,
   save = function(st) return R.save(st, false) end,
   saveas = function(st) return R.save(st, true) end,
@@ -800,6 +866,13 @@ R.internal = {
     st.kit = { table.unpack(a, 2) }
     return {}
   end,
+  -- names <8 names>, from u_patches just before rows: each row's, - for none. A saved patch takes the name of
+  -- the row it's saved from, and one a row goes back to is its own while the row's name is still its.
+  names = function(st, a)
+    for r = 1, R.ROWS do st.names[r] = a[r] ~= "-" and nameof(a[r]) or nil end
+    return {}
+  end,
+  rename = function(st, a) return rename(st, a) end,
   rows = function(st, a) return R.rows(st, a) end,
   move = function(st, a) return R.move(st, a) end,
   restore = function(st, a)

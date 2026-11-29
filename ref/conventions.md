@@ -20,7 +20,7 @@ If you read nothing else here, read this. Each links to its reasoning below.
 | ID | Rule | |
 |---|---|---|
 | **C-1** | **`$0-` every send, receive, table and array name** inside an abstraction | [→](#0--mandatory) |
-| **C-2** | **Bare global names only from the allowlist** — `mode` `tempo` `clock` `start`/`stop` `panic` `recover` `param` `err` `disp` `state` `presence` `map-route` `perform-heard` `patches-rows` `patches-sound` `sound-behavior` `kit-save`, plus mother's own | [→](#the-global-name-allowlist) |
+| **C-2** | **Bare global names only from the allowlist** — `mode` `tempo` `clock` `start`/`stop` `panic` `recover` `param` `err` `disp` `state` `presence` `map-route` `perform-heard` `patches-rows` `patches-sound` `sound-behavior` `sound-patches` `kit-save`, plus mother's own | [→](#the-global-name-allowlist) |
 | **C-3** | **`[trigger]` on every fan-out**, even when the current order happens to work | [→](#trigger-on-every-fan-out) |
 | **C-4** | **Never `adc~` / `dac~`** — `[r~ inL]`/`[r~ inR]` in, `[throw~ outL]`/`[throw~ outR]` out | [→](#audio-io--never-adc-never-dac) |
 | **C-5** | **One owner per display surface** — `oscOut` / `screenLine*` are `g_oled`'s, `led` is its own. Everything else asks via `disp` | [→](#the-display-bus-and-who-owns-the-screen) |
@@ -172,7 +172,8 @@ exhaustive — adding to it is a deliberate change to this file, not a local dec
 | `map-route` | `<dest> <arg> <value> <target> <live>`, into `u_map`'s destination route | `u_perform` → `u_map` |
 | `perform-heard` | `<dest> <arg> <value>`, a live control moved | `u_map` → `u_perform` |
 | `patches-rows` | `rows <row> <8 engines>`, the row on show and each row's engine; `move <from> <to>`, a patch moved | `u_patches` → `u_perform` |
-| `patches-sound` | `rows <row> <8 of instrument, engine, line>`, the same and each row's instrument; `move <from> <to>` | `u_patches` → `u_sound` |
+| `patches-sound` | `names <8 names>`, each row's, just before `rows <row> <8 of instrument, engine, line>`, the same and each row's instrument; `move <from> <to>`; `rename <row> <name>`, a patch renamed, and the saved patch it plays with it | `u_patches` → `u_sound` |
+| `sound-patches` | `name <row> <name>`, the patch named after the saved patch it plays, recalled or saved, as the phone's `name` | `u_sound` → `u_patches` |
 | `sound-behavior` | `knobs <engine> <h or m> <knob value>...`, a harmony or melody line's playing knobs; `kit <engine> <its kit line>`, the kit on show's sound: what a song patch saved takes besides the sound | `c_melody`, `c_steps` → `u_sound` |
 | `kit-save` | `save`, the kit on show resets to how it sounds now; `take <its kit line>`, a song patch recalled on it | `u_sound` → `c_steps` |
 

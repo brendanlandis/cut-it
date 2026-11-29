@@ -1,7 +1,7 @@
 #N canvas 20 20 3000 1400 12;
 #X declare -lib pdlua;
 #X text 20 20 u_sound -- a patch's sound: each instrument's parameters \, the song's saved patches and the factory's. The rules are in u_sound.lua \, the instruments in cut-it-instruments.txt and the factory's patches in cut-it-factory.txt. ref/module/patches.md, f 58;
-#X text 700 20 inlet 1: u_map's <row>:<param> <value>. inlet 2: the phone's sound <cmd> ... \, through u_net. Outlet 1: to m_fm1. Outlet 2: to m_streich. Outlet 3: tone \, to the c_melody engines. Outlet 4: sound <atoms> \, to u_net. It hears patches-sound \, and sound-behavior: knobs and kit \, what a song patch saved takes from the c_melody and c_steps on show. The song's saved patches are its part song-patches \, patches until 2026-11-29 (u_song reads either)., f 58;
+#X text 700 20 inlet 1: u_map's <row>:<param> <value>. inlet 2: the phone's sound <cmd> ... \, through u_net. Outlet 1: to m_fm1. Outlet 2: to m_streich. Outlet 3: tone \, to the c_melody engines. Outlet 4: sound <atoms> \, to u_net. It hears patches-sound \, and sound-behavior: knobs and kit \, what a song patch saved takes from the c_melody and c_steps on show. It says sound-patches: name <row> <name> \, a row named after the saved patch it plays \, to u_patches. The song's saved patches are its part song-patches \, patches until 2026-11-29 (u_song reads either)., f 58;
 #X obj 20 300 inlet;
 #X obj 300 300 inlet;
 #X obj 20 800 u_sound-lua, f 60;
@@ -64,3 +64,5 @@
 #X connect 4 6 30 1;
 #X obj 1400 340 r sound-behavior;
 #X connect 31 0 16 0;
+#X obj 1700 1000 s sound-patches;
+#X connect 4 11 32 0;

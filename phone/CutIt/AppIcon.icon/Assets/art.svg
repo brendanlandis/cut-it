@@ -1,0 +1,4 @@
+<svg width="1024" height="1024" xmlns="http://www.w3.org/2000/svg" viewBox="100 100 824 824">
+  
+  <defs><clipPath id="cut-sq"><rect x="100" y="100" width="824" height="824" rx="0"/></clipPath></defs><g clip-path="url(#cut-sq)"><g transform="rotate(-8 512 512)"><polygon points="40,351 615,351 385,581 40,581" fill="#24272e" stroke="#f7f3eb" stroke-width="32" stroke-linejoin="round" stroke-linecap="round"/><polygon points="639,443 984,443 984,673 409,673" fill="#24272e" stroke="#ff1f40" stroke-width="32" stroke-linejoin="round" stroke-linecap="round"/><line x1="474" y1="396" x2="334" y2="536" stroke="#ff1f40" stroke-width="32" stroke-linecap="round"/></g></g>
+</svg>

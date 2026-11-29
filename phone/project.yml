@@ -29,8 +29,9 @@ targets:
         MARKETING_VERSION: "0.1"
         CURRENT_PROJECT_VERSION: "1"
         INFOPLIST_KEY_CFBundleDisplayName: Cut It
-        # The icon (Brendan's pick, 2026-11-15): a splice's cut, white leader and red tape. AppIcon.svg is a copy of
-        # square.svg in the studio repo's cut-it/assets/icons, from which its shared/icon/build.py copies CutIt/Assets.xcassets' AppIcon.png.
+        # The icon (Brendan's pick, 2026-11-15): a splice's cut, in lines since 2026-11-29. CutIt/AppIcon.icon is its
+        # Liquid Glass icon, from which Xcode makes the light, dark and tinted ones; studio's shared/icon/build.py copies
+        # it from the studio repo's cut-it/assets/icons, and AppIcon.svg, a copy of square.svg there.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UILaunchScreen_Generation: YES

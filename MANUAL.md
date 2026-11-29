@@ -24,7 +24,7 @@ Five surfaces, each with one job. The same control does the same thing on every 
 
 ### A row is a voice
 
-A section has up to eight voices, one a row, each with its own color on every surface.
+A section has up to eight voices, one a row, each with its own color on the Launchpad and another on the phone.
 
 - The button on the **right** is the voice's setup: what instrument it plays, its name, and its sound.
 - The button across from it on the **left** is what the voice does: a drum page, chords, a melody, or the nanoKEY.
@@ -71,10 +71,10 @@ song: key N is the Nth song of the setlist, next bar while playing and at once w
 
 ### The songs and sections page
 
-Songs, under the phone's left column, opens it, and goes white while it's open. Three columns:
+Songs, under the phone's left column, opens it, and lights up while it's open. Three columns:
 
 - **Songs:** the setlist's, numbered by Organelle key. The dropdown chooses another setlist, or all songs.
-- **Sections:** the loaded song's. Green is playing, amber is queued.
+- **Sections:** the loaded song's. Orange is playing, cyan is queued.
 - **The section:** its time signature, last step, cycles, tempo, swing and drunkenness, and **reset knob positions**. Cycles is how
   many times it plays from its first step to its last before the next section starts; none loops. Drag a bar sideways,
   anywhere along it, to change its setting.

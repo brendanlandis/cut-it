@@ -84,7 +84,7 @@ struct LineCheckView: View {
             HStack(spacing: 14) {
                 Text("\(s.id) of \(count)")
                 if let v = cut.verdicts[s.id] {
-                    Text(v == "pass" ? "passed" : "failed").foregroundStyle(v == "pass" ? Theme.teal : Theme.red)
+                    Text(v == "pass" ? "passed" : "failed").foregroundStyle(v == "pass" ? Theme.green : Theme.red)
                 }
             }
             .font(.system(size: 14)).foregroundStyle(Theme.dim)
@@ -107,7 +107,7 @@ struct LineCheckView: View {
     private var controls: some View {
         VStack(spacing: 10) {
             HStack(spacing: 8) {
-                Circle().fill(Theme.teal).frame(width: 12, height: 12)
+                Circle().fill(Theme.accent).frame(width: 12, height: 12)
                 Text("test mode on").font(.system(size: 14))
                 Spacer(minLength: 0)
             }
@@ -118,7 +118,7 @@ struct LineCheckView: View {
             }
             Spacer(minLength: 0)
             HStack(spacing: 8) {
-                verdict("Pass", "pass", Theme.teal)
+                verdict("Pass", "pass", Theme.green)
                 verdict("Fail", "fail", Theme.red)
             }
             HStack(spacing: 8) {
@@ -136,7 +136,7 @@ struct LineCheckView: View {
         } label: {
             Text(title).font(.system(size: 20, weight: .semibold))
                 .frame(width: 104, height: 92)
-                .foregroundStyle(flash == v ? Color.black : Color.white)
+                .foregroundStyle(flash == v ? Theme.ink : Theme.text)
                 .background(flash == v ? color : color.opacity(0.32), in: .rect(cornerRadius: 8))
         }
         .buttonStyle(.plain)
@@ -149,8 +149,8 @@ struct LineCheckView: View {
         } label: {
             Text(title).font(.system(size: 17, weight: .medium))
                 .frame(width: 104, height: 56)
-                .foregroundStyle(.white)
-                .background(Color.white.opacity(0.14), in: .rect(cornerRadius: 8))
+                .foregroundStyle(Theme.text)
+                .background(Theme.field, in: .rect(cornerRadius: 8))
         }
         .buttonStyle(.plain)
     }

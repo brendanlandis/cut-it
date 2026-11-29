@@ -101,8 +101,8 @@ struct DrumsView: View {
                 Button { pick(i) } label: {
                     Text(n).font(.system(size: 12)).lineLimit(1).minimumScaleFactor(0.7)
                         .frame(maxWidth: .infinity, minHeight: 30)
-                        .foregroundStyle(i == on ? Color.black : Color.white)
-                        .background(i == on ? Color.white : Theme.field, in: .rect(cornerRadius: 4))
+                        .foregroundStyle(i == on ? Theme.ink : Theme.text)
+                        .background(i == on ? Theme.selection : Theme.field, in: .rect(cornerRadius: 4))
                 }
                 .buttonStyle(.plain)
             }
@@ -122,8 +122,8 @@ struct TrackPad: View {
         VStack(spacing: 1) {
             Text(text).font(.system(size: 12, design: .monospaced)).lineLimit(1).minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .foregroundStyle(sel ? Color.black : Color.white)
-                .background(sel ? Theme.red : Theme.voice(1).opacity(0.3), in: .rect(cornerRadius: 4))
+                .foregroundStyle(sel ? Theme.ink : Theme.text)
+                .background(sel ? Theme.selection : Theme.voice(cut.pageRow).opacity(0.3), in: .rect(cornerRadius: 4))
                 .gesture(DragGesture(minimumDistance: 0)
                     .onChanged { d in
                         if from == nil {
@@ -143,7 +143,7 @@ struct TrackPad: View {
     private func flag(_ t: String, _ on: Bool, _ a: @escaping () -> Void) -> some View {
         Button(action: a) {
             Text(t).font(.system(size: 10)).frame(maxWidth: .infinity, minHeight: 16)
-                .foregroundStyle(on ? Color.black : Color.white)
+                .foregroundStyle(on ? Theme.ink : Theme.text)
                 .background(on ? Theme.amber : Theme.field, in: .rect(cornerRadius: 2))
         }
         .buttonStyle(.plain)

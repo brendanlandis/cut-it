@@ -24,10 +24,10 @@ song: key N is the Nth song of the setlist, next bar while playing and at once w
 
 ## The songs and sections page
 
-Songs, under the phone's left column, opens it, and goes white while it's open. Three columns:
+Songs, under the phone's left column, opens it, and lights up while it's open. Three columns:
 
 - **Songs:** the setlist's, numbered by Organelle key. The dropdown chooses another setlist, or all songs.
-- **Sections:** the loaded song's. Green is playing, amber is queued.
+- **Sections:** the loaded song's. Orange is playing, cyan is queued.
 - **The section:** its time signature, last step, cycles, tempo, swing and drunkenness, and **reset knob positions**. Cycles is how
   many times it plays from its first step to its last before the next section starts; none loops. Drag a bar sideways,
   anywhere along it, to change its setting.

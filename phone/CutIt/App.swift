@@ -23,25 +23,58 @@ struct CutItApp: App {
     }
 }
 
+/// Cut It's colors: Crwth's, its built-in tracker theme as Crwth draws it, each text color already raised to 7:1 as
+/// Crwth's Theme raises it (Brendan, 2026-11-28: "the same default color scheme that Crwth uses, for now"). Each is
+/// named for the role in Crwth's Theme.swift it comes from.
 enum Theme {
-    static let red = Color(red: 1, green: 0.12, blue: 0.25)
-    static let teal = Color(red: 0.2, green: 0.78, blue: 0.75)
-    static let amber = Color(red: 1, green: 0.66, blue: 0.12)
-    static let blue = Color(red: 0.16, green: 0.35, blue: 1)
-    static let green = Color(red: 0.18, green: 0.82, blue: 0.42)
-    static let line = Color.white.opacity(0.09)
-    static let barLine = Color.white.opacity(0.32)
-    static let dim = Color.white.opacity(0.55)
-    static let field = Color.white.opacity(0.08)
+    /// The background, behind everything.
+    static let back = hex(0x1E2123)
+    /// Every other row: a shade off the background, a grid's ground.
+    static let alt = hex(0x2A2C30)
+    /// The highlighted row: a field, a chooser, a row or button not lit, a grid's lines.
+    static let field = hex(0x393A41)
+    /// A panel: what opens over the page.
+    static let panel = hex(0x414856)
+    /// An edge: an outline.
+    static let edge = hex(0x8695A7)
+    /// Text, and numbers and other secondary values.
+    static let text = hex(0x9DDCDC)
+    static let dim = hex(0xD1D1D1)
+    /// A label: a column's or a control's name.
+    static let label = hex(0xFF9EDC)
+    /// The accent: what stands out, a note or a step.
+    static let accent = hex(0x56E2FF)
+    /// The selection, and the text on it and on anything lit.
+    static let selection = hex(0xEC93CC)
+    static let ink = hex(0x0A0A0A)
+    /// A button, and a button pressed.
+    static let button = hex(0x9796FF)
+    static let buttonOn = hex(0xEBC1FF)
+    /// A slider: a knob's or a bar's value.
+    static let slider = hex(0xFFA2F2)
+    /// What's playing, as the playing row's text.
+    static let playing = hex(0xFFC68C)
+    /// The scale: a grid's bar lines.
+    static let scale = hex(0x707070)
+    /// Settled, failed, a caution, and another instrument's notes: green, red, amber and blue.
+    static let green = hex(0x58EC78)
+    static let red = hex(0xFFABAD)
+    static let amber = hex(0xFFA243)
+    static let blue = button
+    /// A grid's lines between steps.
+    static let line = field
 
-    /// A voice's color, by its row, the Launchpad's.
+    /// A voice's color, by its row: eight in Crwth's palette (Brendan, 2026-11-28: re-picked from the Launchpad's,
+    /// which they no longer match).
     static let voices: [Color] = [
-        Color(red: 1, green: 0.16, blue: 0.57), Color(red: 0, green: 0.76, blue: 1),
-        Color(red: 1, green: 0.44, blue: 0), Color(red: 0, green: 1, blue: 0.25),
-        Color(red: 0.5, green: 0.16, blue: 1), Color(red: 1, green: 0.87, blue: 0),
-        Color(red: 1, green: 0.19, blue: 0.06), Color(red: 0.75, green: 0.75, blue: 0.75),
+        hex(0xFF79C6), hex(0x56E2FF), hex(0xFFA243), hex(0x98E589),
+        hex(0x9796FF), hex(0xF2DF74), hex(0xFF8A8A), hex(0xB9DCFF),
     ]
-    static func voice(_ row: Int) -> Color { (1...8).contains(row) ? voices[row - 1] : .white }
+    static func voice(_ row: Int) -> Color { (1...8).contains(row) ? voices[row - 1] : text }
+
+    private static func hex(_ v: UInt32) -> Color {
+        Color(.sRGB, red: Double(v >> 16 & 0xFF) / 255, green: Double(v >> 8 & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
+    }
 }
 
 extension ClosedRange where Bound == Int {
@@ -104,6 +137,7 @@ struct RootView: View {
                 if !cut.linked || cut.unheard {
                     Text(cut.linked ? "not heard" : "no link").font(.system(size: 14, weight: .semibold))
                         .frame(maxWidth: .infinity, minHeight: 22)
+                        .foregroundStyle(Theme.ink)
                         .background(Theme.red, in: .rect(cornerRadius: 4))
                 }
                 Group {
@@ -113,11 +147,14 @@ struct RootView: View {
             }
             // The page outlined, apart from the columns either side (Brendan, 2026-11-28, from three drafts).
             .padding(6)
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.white.opacity(0.3), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.edge, lineWidth: 1))
             Rail(side: .right)
         }
         .padding(.vertical, 4)
-        .background(Color.black)
+        .background(Theme.back)
+        // Text in Crwth's color, wherever a view doesn't say another.
+        .foregroundStyle(Theme.text)
+        .tint(Theme.accent)
         // The reset knob positions grid, over everything while it's open, from the songs page alone.
         .overlay {
             if cut.resetsOpen && cut.pageName == "songs" && !cut.testMode {
@@ -162,14 +199,26 @@ struct Rail: View {
 
     /// What the column's buttons are for: a voice's behavior on the left, its instrument on the right
     /// (Brendan, 2026-11-24: "the left and right columns are easy to forget about the functionality of. Can they
-    /// have small labels on top?"; short, white and larger, 2026-11-28).
+    /// have small labels on top?"; short, white and larger, 2026-11-28; each as wide as its column, the same day).
+    /// Both heads the same height, so each row stays across from its own.
     private var head: some View {
-        Text(side == .left ? "BHVR" : "INST")
-            .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
-            .frame(width: 58, height: 20)
+        let word = side == .left ? "BHVR" : "INST"
+        return Text(word)
+            .font(.system(size: Self.filling(word, 57), weight: .semibold)).foregroundStyle(Theme.label)
+            .lineLimit(1).minimumScaleFactor(0.9)
+            .frame(width: 58, height: 32)
     }
 
-    /// The songs page, opened and closed, and lit white while it's open (Brendan, 2026-11-24; the Organelle's aux
+    /// The largest size at which a word in the heads' face fits `width`, measured at each size tried, as the system
+    /// face's letters space differently at text sizes and display sizes.
+    private static func filling(_ word: String, _ width: CGFloat) -> CGFloat {
+        var size: CGFloat = 40
+        while size > 8, (word as NSString).size(withAttributes:
+            [.font: UIFont.systemFont(ofSize: size, weight: .semibold)]).width > width { size -= 0.5 }
+        return size
+    }
+
+    /// The songs page, opened and closed, and lit as a selection while it's open (Brendan, 2026-11-24; the Organelle's aux
     /// did the same until 2026-11-28). Under the right column the same room, so each row stays across from its own.
     @ViewBuilder private var foot: some View {
         if side == .left {
@@ -180,8 +229,8 @@ struct Rail: View {
             } label: {
                 Text("songs").font(.system(size: 12, weight: open ? .semibold : .regular))
                     .frame(width: 58, height: 34)
-                    .foregroundStyle(open ? Color.black : Color.white)
-                    .background(open ? Color.white : Color.white.opacity(0.16), in: .rect(cornerRadius: 5))
+                    .foregroundStyle(open ? Theme.ink : Theme.text)
+                    .background(open ? Theme.selection : Theme.field, in: .rect(cornerRadius: 5))
             }
             .buttonStyle(.plain)
         } else {
@@ -203,7 +252,7 @@ struct Rail: View {
                     .font(.system(size: v == nil && side == .right ? 22 : 12, weight: lit ? .semibold : .regular))
                     .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
                     .frame(width: 58).frame(maxHeight: .infinity)
-                    .foregroundStyle(lit ? Color.black : (v == nil ? Color.white.opacity(adding ? 0.9 : 0.75) : Color.white))
+                    .foregroundStyle(lit ? Theme.ink : (v == nil ? Theme.text.opacity(adding ? 1 : 0.8) : Theme.text))
                     .background(fill(v, row, lit, adding), in: .rect(cornerRadius: 5))
             }
             .buttonStyle(.plain)
@@ -216,28 +265,34 @@ struct Rail: View {
     }
 
     private func fill(_ v: Cut.Voice?, _ row: Int, _ lit: Bool, _ adding: Bool) -> Color {
-        // An empty row stands off the black (Brendan, 2026-11-28: more than 0.05 did).
-        guard v != nil || adding else { return Color.white.opacity(0.14) }
+        // An empty row stands off the background (Brendan, 2026-11-28).
+        guard v != nil || adding else { return Theme.field }
         return lit ? Theme.voice(row) : Theme.voice(row).opacity(0.24)
     }
 }
 
-/// A button lit from Cut It's state, or just a press.
+/// A button lit from Cut It's state, or just a press: Crwth's button, pressed while it's on, or a color of its own
+/// (a voice's), dim until it's on.
 struct Pad: View {
     let title: String
     var on = false
     var width: CGFloat = 96
-    var color: Color = Theme.red
+    var color: Color? = nil
     let action: () -> Void
 
     var body: some View {
         Button(action: { Tick.down(); action() }) {
             Text(title).font(.system(size: 15, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7)
                 .frame(width: width, height: 40)
-                .foregroundStyle(on ? Color.black : Color.white)
-                .background(on ? color : color.opacity(0.26), in: .rect(cornerRadius: 6))
+                .foregroundStyle(color == nil || on ? Theme.ink : Theme.text)
+                .background(face, in: .rect(cornerRadius: 6))
         }
         .buttonStyle(.plain)
+    }
+
+    private var face: Color {
+        guard let color else { return on ? Theme.buttonOn : Theme.button }
+        return on ? color : color.opacity(0.26)
     }
 }
 
@@ -246,7 +301,7 @@ struct Knob: View {
     let label: String
     let value: Double
     var text: String? = nil
-    var color: Color = Theme.teal
+    var color: Color = Theme.slider
     var size: CGFloat = 44
     let send: (Double) -> Void
 
@@ -259,13 +314,13 @@ struct Knob: View {
         VStack(spacing: 2) {
             ZStack {
                 Circle().trim(from: 0, to: 0.8).rotation(.degrees(126))
-                    .stroke(Color.white.opacity(0.14), style: .init(lineWidth: 4, lineCap: .round))
+                    .stroke(Theme.field, style: .init(lineWidth: 4, lineCap: .round))
                 Circle().trim(from: 0, to: 0.8 * max(0.001, min(1, v))).rotation(.degrees(126))
                     .stroke(color, style: .init(lineWidth: 4, lineCap: .round))
                 Text(text ?? String(Int((v * 100).rounded()))).font(.system(size: 13, design: .monospaced))
             }
             .frame(width: size, height: size)
-            Text(label).font(.system(size: 12)).foregroundStyle(Theme.dim).lineLimit(1).minimumScaleFactor(0.7)
+            Text(label).font(.system(size: 12)).foregroundStyle(Theme.label).lineLimit(1).minimumScaleFactor(0.7)
         }
         .contentShape(.rect)
         .gesture(DragGesture(minimumDistance: 0)
@@ -301,14 +356,14 @@ struct Bar: View {
         ZStack(alignment: .leading) {
             Theme.field
             GeometryReader { g in
-                Theme.teal.opacity(0.38).frame(width: g.size.width * (fill ?? range).fraction(Double(v)))
+                Theme.slider.opacity(0.42).frame(width: g.size.width * (fill ?? range).fraction(Double(v)))
             }
             HStack {
                 Text(label).font(.system(size: 13))
                 Spacer(minLength: 4)
                 Text(text?(v) ?? String(v)).font(.system(size: 15, design: .monospaced))
             }
-            .foregroundStyle(.white).padding(.horizontal, 10)
+            .foregroundStyle(Theme.text).padding(.horizontal, 10)
         }
         .frame(height: 40)
         .clipShape(.rect(cornerRadius: 6))
@@ -333,7 +388,7 @@ struct Choice: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.system(size: 12)).foregroundStyle(Theme.dim)
+            Text(label).font(.system(size: 12)).foregroundStyle(Theme.label)
             Menu {
                 ForEach(Array(options.enumerated()), id: \.offset) { i, o in
                     Button(o) { pick(i, o) }
@@ -346,7 +401,7 @@ struct Choice: View {
                 }
                 .padding(.horizontal, 8)
                 .frame(width: width, height: 32)
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.text)
                 .background(Theme.field, in: .rect(cornerRadius: 5))
             }
         }

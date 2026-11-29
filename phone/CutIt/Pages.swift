@@ -47,7 +47,7 @@ struct StripView: View {
             name(strip.knob, "knob")
             ZStack {
                 Circle().trim(from: 0, to: 0.8).rotation(.degrees(126))
-                    .stroke(Color.white.opacity(0.14), style: .init(lineWidth: 4, lineCap: .round))
+                    .stroke(Theme.field, style: .init(lineWidth: 4, lineCap: .round))
                 if strip.knob.inPlay {
                     Circle().trim(from: 0, to: 0.8 * max(0.001, strip.knob.value)).rotation(.degrees(126))
                         .stroke(Theme.blue.opacity(strip.knob.waiting ? 0.45 : 1), style: .init(lineWidth: 4, lineCap: .round))
@@ -57,10 +57,10 @@ struct StripView: View {
             name(strip.fader, "slider")
             GeometryReader { geo in
                 ZStack(alignment: .bottom) {
-                    RoundedRectangle(cornerRadius: 4).fill(Color.white.opacity(0.07))
+                    RoundedRectangle(cornerRadius: 4).fill(Theme.field)
                     if strip.fader.inPlay {
                         RoundedRectangle(cornerRadius: 4)
-                            .fill(LinearGradient(colors: [Theme.green, Theme.green, .yellow, .orange, Theme.red],
+                            .fill(LinearGradient(colors: [Theme.green, Theme.green, Theme.voice(6), Theme.amber, Theme.red],
                                                  startPoint: .bottom, endPoint: .top))
                             .frame(height: geo.size.height)
                             .mask(alignment: .bottom) {
@@ -74,7 +74,7 @@ struct StripView: View {
             button(strip.bottom, "btn-b")
         }
         .padding(3)
-        .background(Color.white.opacity(0.03), in: .rect(cornerRadius: 6))
+        .background(Theme.alt, in: .rect(cornerRadius: 6))
     }
 
     private func name(_ h: Cut.Held, _ what: String) -> some View {
@@ -103,8 +103,8 @@ struct StripView: View {
         } label: {
             Text(h.inPlay ? h.label : "").font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity, minHeight: 28)
-                .foregroundStyle(h.inPlay && h.value >= 0.5 ? Color.black : Color.white)
-                .background(!h.inPlay ? Color.white.opacity(0.05)
+                .foregroundStyle(h.inPlay && h.value >= 0.5 ? Theme.ink : Theme.text)
+                .background(!h.inPlay ? Theme.field
                             : Theme.voice(h.row).opacity(h.value >= 0.5 ? 1 : 0.25), in: .rect(cornerRadius: 4))
         }
         .buttonStyle(.plain)
@@ -187,10 +187,10 @@ struct ChordBox: View {
             Text(chord.roman).font(.system(size: 13)).lineLimit(1).minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .foregroundStyle(lit ? Color.black : Color.white)
+        .foregroundStyle(lit ? Theme.ink : Theme.text)
         .background(Theme.voice(cut.pageRow).opacity(lit ? 1 : 0.22), in: .rect(cornerRadius: 6))
         .overlay {
-            if chord.pinned { RoundedRectangle(cornerRadius: 6).stroke(.white, lineWidth: 1.5) }
+            if chord.pinned { RoundedRectangle(cornerRadius: 6).stroke(Theme.text, lineWidth: 1.5) }
         }
         .gesture(DragGesture(minimumDistance: 0)
             .updating($down) { _, on, _ in on = true })
@@ -296,7 +296,7 @@ struct SoundView: View {
         VStack(spacing: 8) {
             HStack(alignment: .bottom, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("name").font(.system(size: 12)).foregroundStyle(Theme.dim)
+                    Text("name").font(.system(size: 12)).foregroundStyle(Theme.label)
                     TextField("", text: $name)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                         .focused($typing).submitLabel(.done)
@@ -325,7 +325,7 @@ struct SoundView: View {
                 HStack(spacing: 8) {
                     Text("\(sure) is another voice's").font(.system(size: 14))
                     Pad(title: "use it", width: 80) { cut.press("voices", "instrument", cut.pageRow, sure); self.sure = nil }
-                    Pad(title: "cancel", width: 80, color: .gray) { self.sure = nil }
+                    Pad(title: "cancel", width: 80) { self.sure = nil }
                     Spacer()
                 }
             }
@@ -335,7 +335,7 @@ struct SoundView: View {
                 Pad(title: "save as new", width: 110) { cut.press("sound", "saveas") }
                 Pad(title: "perform", on: cut.armed > 0, width: 90) { cut.press("perform", "arm") }
                 Spacer()
-                Pad(title: "remove voice", width: 110, color: .gray) { cut.press("voices", "remove", cut.pageRow) }
+                Pad(title: "remove voice", width: 110) { cut.press("voices", "remove", cut.pageRow) }
             }
         }
         .onAppear { name = voice?.shown ?? "" }
@@ -390,15 +390,15 @@ struct AddVoiceView: View {
     @State private var sure = false
 
     var body: some View {
+        // All of it centered, the choices only as wide as they need (Brendan, 2026-11-28).
         VStack(spacing: 8) {
-            HStack(spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(cut.songName.replacingOccurrences(of: "_", with: " ")).font(.system(size: 15, weight: .medium))
                 if cut.sections.indices.contains(cut.sectionPlaying - 1) {
                     Text(cut.sections[cut.sectionPlaying - 1].name).font(.system(size: 15)).foregroundStyle(Theme.dim)
                 }
-                Spacer()
-                Text("row \(cut.pageRow)").font(.system(size: 15)).foregroundStyle(Theme.voice(cut.pageRow))
             }
+            .frame(maxWidth: .infinity)
             .frame(height: 22)
             HStack(spacing: 10) {
                 column("behavior", Lists.behaviors, behavior, can: hasRoom) { pickedBehavior = $0; sure = false }
@@ -411,13 +411,13 @@ struct AddVoiceView: View {
                 if sure {
                     Text("\(instrument) is another voice's").font(.system(size: 14))
                     Pad(title: "use it", width: 80) { add() }
-                    Pad(title: "cancel", width: 80, color: .gray) { sure = false }
+                    Pad(title: "cancel", width: 80) { sure = false }
                 } else {
                     Pad(title: "add voice", on: true, width: 110, color: Theme.voice(cut.pageRow)) { add() }
-                    Pad(title: "cancel", width: 80, color: .gray) { cut.press("voices", "right", cut.pageRow) }
+                    Pad(title: "cancel", width: 80) { cut.press("voices", "right", cut.pageRow) }
                 }
-                Spacer()
             }
+            .frame(maxWidth: .infinity)
         }
         .onChange(of: cut.pageRow) { _, _ in pickedBehavior = nil; pickedInstrument = nil; sure = false }
     }
@@ -455,7 +455,7 @@ struct AddVoiceView: View {
     private func column(_ label: String, _ options: [String], _ chosen: String, can: @escaping (String) -> Bool,
                         pick: @escaping (String) -> Void) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(label).font(.system(size: 12)).foregroundStyle(Theme.dim)
+            Text(label).font(.system(size: 12)).foregroundStyle(Theme.label)
             ForEach(options, id: \.self) { o in
                 let on = o == chosen
                 let ok = can(o)
@@ -466,15 +466,15 @@ struct AddVoiceView: View {
                     Text(o).font(.system(size: 15, weight: on ? .medium : .regular))
                         .padding(.horizontal, 10)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                        .foregroundStyle(on ? Color.black : Color.white.opacity(ok ? 1 : 0.3))
-                        .background(on ? Theme.voice(cut.pageRow) : Color.white.opacity(ok ? 0.1 : 0.04),
+                        .foregroundStyle(on ? Theme.ink : Theme.text.opacity(ok ? 1 : 0.3))
+                        .background(on ? Theme.voice(cut.pageRow) : Theme.field.opacity(ok ? 1 : 0.4),
                                     in: .rect(cornerRadius: 5))
                 }
                 .buttonStyle(.plain)
                 .disabled(!ok)
             }
         }
-        .frame(maxWidth: .infinity)
+        .frame(width: 150)
     }
 }
 
@@ -550,7 +550,7 @@ struct SongsView: View {
                     Image(systemName: "chevron.down").font(.system(size: 10))
                 }
                 .padding(.horizontal, 8).frame(height: Self.dropdown)
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.text)
                 .background(Theme.field, in: .rect(cornerRadius: 5))
             }
             // A setlist's songs drag to reorder, held first (Brendan, 2026-11-28); the list of all songs doesn't.
@@ -660,7 +660,7 @@ struct SongsView: View {
                     Button("delete section", role: .destructive) { cut.press("sections", "delete") }
                 } label: {
                     Image(systemName: "ellipsis").frame(width: 44, height: 36)
-                        .foregroundStyle(.white).background(Theme.field, in: .rect(cornerRadius: 6))
+                        .foregroundStyle(Theme.text).background(Theme.field, in: .rect(cornerRadius: 6))
                 }
             }
         }
@@ -712,7 +712,7 @@ struct SongsView: View {
                     Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Theme.dim)
                 }
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.text)
                 .padding(.horizontal, 10)
                 .frame(height: 40)
                 .background(Theme.field, in: .rect(cornerRadius: 6))
@@ -735,7 +735,7 @@ struct SongsView: View {
     private func label(_ t: String, symbol: Bool = false) -> some View {
         Text(t).font(.system(size: symbol ? 20 : 13)).lineLimit(1).minimumScaleFactor(0.7)
             .frame(maxWidth: .infinity, minHeight: 36)
-            .foregroundStyle(.white).background(Theme.field, in: .rect(cornerRadius: 6))
+            .foregroundStyle(Theme.text).background(Theme.field, in: .rect(cornerRadius: 6))
     }
 }
 
@@ -754,29 +754,32 @@ struct ListRow: View {
         Button { tap() } label: {
             HStack(spacing: 6) {
                 if grip {
-                    Image(systemName: "line.3.horizontal").font(.system(size: 11)).foregroundStyle(Theme.dim)
+                    Image(systemName: "line.3.horizontal").font(.system(size: 11)).foregroundStyle(quiet)
                 }
                 if let number {
-                    Text(String(number)).font(.system(size: 12)).foregroundStyle(Theme.dim).frame(width: 18, alignment: .trailing)
+                    Text(String(number)).font(.system(size: 12)).foregroundStyle(quiet).frame(width: 18, alignment: .trailing)
                 }
-                // Unsaved, in italics (Brendan, 2026-11-28).
+                // Unsaved, in italics (Brendan, 2026-11-28). Playing, in Crwth's playing row's color.
                 Text(name).font(.system(size: 15)).italic(unsaved).lineLimit(1)
-                    .foregroundStyle(playing ? Theme.green : Color.white)
+                    .foregroundStyle(selected ? Theme.ink : (playing ? Theme.playing : Theme.text))
                 Spacer(minLength: 2)
-                Text(shownWords).font(.system(size: 12)).foregroundStyle(Theme.dim).lineLimit(1)
+                Text(shownWords).font(.system(size: 12)).foregroundStyle(quiet).lineLimit(1)
             }
             .padding(.horizontal, 8).frame(height: 38)
-            .background(selected ? Color.white.opacity(0.18) : Color.white.opacity(0.04), in: .rect(cornerRadius: 5))
+            .background(selected ? Theme.selection : Theme.alt, in: .rect(cornerRadius: 5))
             .overlay(alignment: .leading) {
                 if playing || queued {
-                    Rectangle().fill(queued ? Theme.amber : Theme.green).frame(width: 3)
+                    Rectangle().fill(queued ? Theme.accent : Theme.playing).frame(width: 3)
                 }
             }
         }
         .buttonStyle(.plain)
     }
 
-    /// What the row says besides: next bar, or a section's length. Loaded is the green, and unsaved the italics.
+    private var quiet: Color { selected ? Theme.ink.opacity(0.7) : Theme.dim }
+
+    /// What the row says besides: next bar, or a section's length. Loaded is the playing color, and unsaved the
+    /// italics.
     private var shownWords: String {
         words.components(separatedBy: " · ").filter { !["-", "loaded", "unsaved"].contains($0) }.joined(separator: " · ")
     }
@@ -806,8 +809,8 @@ struct DiagView: View {
         VStack(spacing: 12) {
             Spacer()
             HStack(spacing: 12) {
-                Pad(title: "diagnostics", width: 130, color: Theme.green) { cut.press("perform", "ctl", 0, "diag", 0, 1) }
-                Pad(title: "test mode", width: 130, color: Theme.blue) { cut.press("perform", "ctl", 0, "test-mode", 0, 1) }
+                Pad(title: "diagnostics", width: 130) { cut.press("perform", "ctl", 0, "diag", 0, 1) }
+                Pad(title: "test mode", width: 130) { cut.press("perform", "ctl", 0, "test-mode", 0, 1) }
             }
             HStack(spacing: 12) {
                 Pad(title: "FM voice 1", width: 130) { cut.press("sound", "vox", 1) }
@@ -828,8 +831,8 @@ struct Tabs<T: Hashable & RawRepresentable & CaseIterable>: View where T.RawValu
                 Button { tab = t } label: {
                     Text(t.rawValue).font(.system(size: 14, weight: .medium))
                         .frame(maxWidth: .infinity, minHeight: 28)
-                        .foregroundStyle(tab == t ? Color.black : Color.white)
-                        .background(tab == t ? Color.white : Theme.field, in: .rect(cornerRadius: 5))
+                        .foregroundStyle(tab == t ? Theme.ink : Theme.text)
+                        .background(tab == t ? Theme.selection : Theme.field, in: .rect(cornerRadius: 5))
                 }
                 .buttonStyle(.plain)
             }

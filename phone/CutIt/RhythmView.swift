@@ -54,7 +54,7 @@ struct RhythmView: View {
 
     private func draw(_ ctx: inout GraphicsContext, _ size: CGSize) {
         let w = size.width / CGFloat(cut.last), h = size.height / CGFloat(rowCount)
-        ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.white.opacity(0.04)))
+        ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Theme.alt))
         for col in stride(from: 0, to: cut.last, by: max(1, cut.every)) {
             ctx.fill(Path(CGRect(x: CGFloat(col) * w, y: 0, width: w, height: size.height)),
                      with: .color(Theme.blue.opacity(0.22)))
@@ -68,17 +68,17 @@ struct RhythmView: View {
         for r in 0...rowCount {
             bars.move(to: CGPoint(x: 0, y: CGFloat(r) * h)); bars.addLine(to: CGPoint(x: size.width, y: CGFloat(r) * h))
         }
-        ctx.stroke(bars, with: .color(Theme.barLine), lineWidth: 1)
-        if cut.gridStep >= 0 { ctx.fill(Path(cell(cut.gridStep, size)), with: .color(.white.opacity(0.3))) }
+        ctx.stroke(bars, with: .color(Theme.scale), lineWidth: 1)
+        if cut.gridStep >= 0 { ctx.fill(Path(cell(cut.gridStep, size)), with: .color(Theme.text.opacity(0.3))) }
         for c in cut.chords where c.start >= 0 {
             let at = drag?.slot == c.id ? drag!.at : c.start
             let r = cell(at, size).insetBy(dx: 0.75, dy: 0.75)
             let now = c.id == cut.sounding || drag?.slot == c.id
             let shape = Path(roundedRect: r, cornerRadius: 3)
-            ctx.fill(shape, with: .color(Theme.teal.opacity(now ? 1 : 0.28)))
-            ctx.stroke(shape, with: .color(c.pinned ? Theme.amber : Theme.teal), lineWidth: c.pinned ? 2 : 1)
+            ctx.fill(shape, with: .color(Theme.accent.opacity(now ? 1 : 0.28)))
+            ctx.stroke(shape, with: .color(c.pinned ? Theme.amber : Theme.accent), lineWidth: c.pinned ? 2 : 1)
             let label = Text(c.roman).font(.system(size: min(13, max(9, w * 0.3)), weight: .medium))
-                .foregroundStyle(now ? Color.black : (c.pinned ? Theme.amber : Color.white))
+                .foregroundStyle(now ? Theme.ink : (c.pinned ? Theme.amber : Theme.text))
             ctx.draw(label, at: CGPoint(x: r.midX, y: r.midY))
         }
     }

@@ -68,7 +68,7 @@ struct NotesView: View {
         guard !rows.isEmpty else { return }
         let c = cellSize(size)
         let grid = CGRect(x: gutter, y: 0, width: size.width - gutter, height: size.height)
-        ctx.fill(Path(grid), with: .color(.white.opacity(0.04)))
+        ctx.fill(Path(grid), with: .color(Theme.alt))
         // Every Nth step blue, and the tonic's rows.
         for step in stride(from: 0, to: cut.loop, by: max(1, cut.every)) {
             ctx.fill(Path(CGRect(x: gutter + CGFloat(step) * c.width, y: 0, width: c.width, height: size.height)),
@@ -76,7 +76,7 @@ struct NotesView: View {
         }
         for (r, p) in rows.enumerated() where (p % 12 + 12) % 12 == cut.tonic {
             ctx.fill(Path(rect(step: 1, row: r, size).applying(.identity).with(width: size.width - gutter)),
-                     with: .color(Theme.teal.opacity(0.16)))
+                     with: .color(Theme.accent.opacity(0.16)))
         }
         // The grid's own lines, as thin as the screen can draw.
         var lines = Path()
@@ -92,7 +92,7 @@ struct NotesView: View {
         // Where the loop is.
         if cut.melodyStep >= 1, cut.melodyStep <= cut.loop {
             ctx.fill(Path(CGRect(x: gutter + CGFloat(cut.melodyStep - 1) * c.width, y: 0, width: c.width,
-                                 height: size.height)), with: .color(.white.opacity(0.16)))
+                                 height: size.height)), with: .color(Theme.text.opacity(0.22)))
         }
         // Pitch names up the side: the keys' names, C first.
         let names = Lists.keys.names
@@ -101,7 +101,7 @@ struct NotesView: View {
             guard c.height >= 11 || pc == cut.tonic else { continue }
             let label = Text(names[pc] + String(p / 12 - 1))
                 .font(.system(size: 10, design: .monospaced))
-                .foregroundStyle(pc == cut.tonic ? Color.white : Theme.dim)
+                .foregroundStyle(pc == cut.tonic ? Theme.text : Theme.dim.opacity(0.6))
             ctx.draw(label, at: CGPoint(x: gutter - 3, y: size.height - (CGFloat(r) + 0.5) * c.height), anchor: .trailing)
         }
         // The notes: dim as rolled, bright once edited, arrivals amber.
@@ -116,7 +116,7 @@ struct NotesView: View {
     }
 
     private func cell(_ ctx: inout GraphicsContext, _ r: CGRect, code: Int, now: Bool) {
-        let hue = code % 4 == 1 ? Theme.amber : Theme.teal
+        let hue = code % 4 == 1 ? Theme.amber : Theme.accent
         let pinned = code >= 4
         let shape = Path(roundedRect: r.insetBy(dx: 0.75, dy: 0.75), cornerRadius: 2)
         ctx.fill(shape, with: .color(hue.opacity(pinned || now ? 1 : 0.5)))

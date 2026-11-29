@@ -79,11 +79,11 @@ struct ResetsGrid: View {
             .scrollBounceBehavior(.basedOnSize)
             .frame(height: min(CGFloat(max(1, cut.sections.count)) * (40 + gap) - gap, 232))
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.text)
         .padding(EdgeInsets(top: 14, leading: 16, bottom: 18, trailing: 16))
         .frame(width: label + CGFloat(rows.count) * (cell + gap) + 32)
-        .background(Color(white: 0.11), in: .rect(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.white.opacity(0.3), lineWidth: 1))
+        .background(Theme.panel, in: .rect(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.edge, lineWidth: 1))
     }
 
     private func cellButton(_ section: Int, _ r: Int) -> some View {
@@ -93,7 +93,7 @@ struct ResetsGrid: View {
                 RoundedRectangle(cornerRadius: 6).fill(on ? Theme.voice(r) : Theme.voice(r).opacity(0.24))
                 if on {
                     Image(systemName: "arrow.counterclockwise").font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(.black)
+                        .foregroundStyle(Theme.ink)
                 }
             }
             .frame(width: cell, height: 40)
@@ -109,11 +109,11 @@ struct Check: View {
     var body: some View {
         ZStack {
             if state == false {
-                RoundedRectangle(cornerRadius: 5).strokeBorder(Color.white.opacity(0.4), lineWidth: 1.5)
+                RoundedRectangle(cornerRadius: 5).strokeBorder(Theme.edge, lineWidth: 1.5)
             } else {
-                RoundedRectangle(cornerRadius: 5).fill(Theme.teal)
+                RoundedRectangle(cornerRadius: 5).fill(Theme.selection)
                 Image(systemName: state == true ? "checkmark" : "minus").font(.system(size: 12, weight: .heavy))
-                    .foregroundStyle(.black)
+                    .foregroundStyle(Theme.ink)
             }
         }
         .frame(width: 20, height: 20)

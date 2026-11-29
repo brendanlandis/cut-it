@@ -31,6 +31,8 @@
 -- and R.phone(st), the phone's state, which the Pd face sends to u_net when it changes.
 
 local R = {}
+-- The rules' shared helpers, from beside this file (lua-rules.lua).
+local H = dofile((debug.getinfo(1, "S").source:match("^@(.*[/\\])") or "") .. "lua-rules.lua")
 
 R.TRACKS, R.STEPS, R.LEVELS = 16, 32, 8
 -- At load: level 6 (95), track 1, and a last step of 16 that both knobs are held at until they
@@ -143,16 +145,10 @@ R.SAVED_ROLLED = R.SAVED_TYPED + R.TRACKS
 R.SAVED_SECTIONLESS = R.TRACKS * R.STEPS + 4 * R.TRACKS + 3
 R.SAVED_CHANCES = R.TRACKS * R.STEPS + 3 * R.TRACKS + 3
 
-local function clip(x, lo, hi)
-  if x < lo then return lo end
-  if x > hi then return hi end
-  return x
-end
+local clip = H.clip
 
 -- A number from a message, as Pd's [f] reads one: a symbol is 0.
-local function num(x)
-  return type(x) == "number" and x or 0
-end
+local num = H.num
 
 -- Level n's velocity: 127n/8, rounded. 16 at 1, 127 at 8.
 function R.velocity(level)
@@ -797,16 +793,8 @@ for _, f in ipairs({
   R.PHONE_FIELDS[#R.PHONE_FIELDS + 1] = f
 end
 -- How many numbers that is, 148, and where each field begins, 1 the first.
-R.PHONE, R.PHONE_AT = 0, {}
-for _, f in ipairs(R.PHONE_FIELDS) do
-  R.PHONE_AT[f[1]] = R.PHONE + 1
-  R.PHONE = R.PHONE + f[2]
-end
-function R.phone(st)
-  local out = {}
-  for _, f in ipairs(R.PHONE_FIELDS) do f[3](st, out) end
-  return out
-end
+R.PHONE, R.PHONE_AT = H.laid(R.PHONE_FIELDS)
+function R.phone(st) return H.written(R.PHONE_FIELDS, st) end
 
 -- A pad press plays the pad now, at full velocity however hard it is pressed (Brendan,
 -- 2026-11-04), muted or left out of a solo or not, so a muted track can be heard before it comes
@@ -1632,8 +1620,6 @@ R.internal = {
 }
 
 -- A report on err, C-12: one symbol of 21 characters or fewer.
-function R.fail(text)
-  return { "err", "fail", { "c_steps", string.sub(text, 1, 21) } }
-end
+function R.fail(text) return H.report("c_steps", "fail", text) end
 
 return R

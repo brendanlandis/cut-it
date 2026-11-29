@@ -8,6 +8,8 @@
 --   {"err", "warn" | "fail", {"m_nano", text}}  to err (C-12)
 
 local R = {}
+-- The rules' shared helpers, from beside this file (lua-rules.lua).
+local H = dofile((debug.getinfo(1, "S").source:match("^@(.*[/\\])") or "") .. "lua-rules.lua")
 
 -- The surface by tens (ref/device/nanokontrol.md): the CC's tens digit is the kind, its units
 -- digit which one. Sliders and knobs carry their value; the three button rows send 1 on a
@@ -22,9 +24,7 @@ R.KINDS = {
 }
 
 -- A number from a message, as Pd's [f] reads one: a symbol or nothing is 0.
-local function num(x)
-  return type(x) == "number" and x or 0
-end
+local num = H.num
 
 -- A number's integer part, toward zero, as [div] and [mod] take a controller number.
 local function int(x)
@@ -61,9 +61,7 @@ R.internal = {
 }
 
 -- A report on err, C-12: one symbol of 21 characters or fewer.
-function R.report(level, text)
-  return { "err", level, { "m_nano", string.sub(text, 1, 21) } }
-end
+function R.report(level, text) return H.report("m_nano", level, text) end
 
 function R.fail(text)
   return R.report("fail", text)

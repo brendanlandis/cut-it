@@ -10,13 +10,13 @@
 --   {"err", "fail", {"u_once", text}}  err (C-12)
 
 local R = {}
+-- The rules' shared helpers, from beside this file (lua-rules.lua).
+local H = dofile((debug.getinfo(1, "S").source:match("^@(.*[/\\])") or "") .. "lua-rules.lua")
 
 -- How many presses it remembers: well past as many as a retry could still be chasing.
 R.REMEMBER = 64
 
-function R.fail(text)
-  return { "err", "fail", { "u_once", string.sub(text, 1, 21) } }
-end
+function R.fail(text) return H.report("u_once", "fail", text) end
 
 function R.new()
   return { seen = {}, order = {}, at = 0 }

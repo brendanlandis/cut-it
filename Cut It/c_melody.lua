@@ -19,13 +19,15 @@
 --   {"err", "fail", {"c_melody", text}}            to err (C-12)
 
 local R = {}
+-- The rules' shared helpers, from beside this file (lua-rules.lua).
+local H = dofile((debug.getinfo(1, "S").source:match("^@(.*[/\\])") or "") .. "lua-rules.lua")
 
 R.STEPS, R.SLOTS, R.MAX_NOTES = 32, 8, 8
 R.FM, R.STRINGS = 1, 2
 -- Where a part can sound: the two synths, or a basic Pd voice, c_mono, one note each. The melody has one
 -- c_mono, 3, and the chords four, 4 to 7, a note each (Brendan, 2026-11-05: a chord on a Pd voice plays
 -- all of it). The FM-1 plays twelve at once, so a chord on fm is all of it too.
-R.VOICES = { "fm", "strings", "sine", "saw", "square" }
+R.VOICES = H.melodic()
 R.FIRST_PD = 3
 R.MONO_M = 3
 R.MONO_H = { 4, 5, 6, 7 }
@@ -228,9 +230,10 @@ end
 
 -- A number from a message. Pd's are all floats, and a whole one is made an integer here: a float
 -- prints as 7.0, which no table of names would know.
+-- A number, as an integer where it is one: 3, never 3.0, in what goes out.
 local function num(x)
-  if type(x) ~= "number" then return 0 end
-  return math.tointeger(x) or x
+  local v = H.num(x)
+  return math.tointeger(v) or v
 end
 
 function R.new(rand, engine)
@@ -1096,20 +1099,7 @@ end
 local function own(k)
   return { k, 1, function(st, a) a[#a + 1] = st[k] end }
 end
--- A table's fields laid end to end: how many atoms, and where each begins, 1 the first.
-local function laid(fields)
-  local n, at = 0, {}
-  for _, f in ipairs(fields) do
-    at[f[1]] = n + 1
-    n = n + f[2]
-  end
-  return n, at
-end
-local function written(fields, st)
-  local a = {}
-  for _, f in ipairs(fields) do f[3](st, a) end
-  return a
-end
+local laid, written = H.laid, H.written
 R.PHONE_FIELDS = {
   own("chords"), own("chord-lock"), own("smooth"), own("tension"), own("home"), own("span"),
   { "sounding", 1, function(st, a) a[#a + 1] = st.audition or st.ch_pos end },
@@ -1612,8 +1602,6 @@ R.internal = {
 }
 
 -- A report on err, C-12: one symbol of 21 characters or fewer.
-function R.fail(text)
-  return { "err", "fail", { "c_melody", string.sub(text, 1, 21) } }
-end
+function R.fail(text) return H.report("c_melody", "fail", text) end
 
 return R

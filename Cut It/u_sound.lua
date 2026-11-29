@@ -19,18 +19,16 @@
 -- The phone's state (R.phone) is worked out by the face, and sent when it changes.
 
 local R = {}
+-- The rules' shared helpers, from beside this file (lua-rules.lua).
+local H = dofile((debug.getinfo(1, "S").source:match("^@(.*[/\\])") or "") .. "lua-rules.lua")
 
 R.ROWS = 8
 R.MAX_NAME = 16
-R.HARDWARE = { fm = true, strings = true }
+R.HARDWARE = H.HARDWARE
 
-local function num(x)
-  return type(x) == "number" and x or 0
-end
+local num = H.num
 
-local function report(level, text)
-  return { "err", level, { "u_sound", string.sub(text, 1, 21) } }
-end
+local function report(level, text) return H.report("u_sound", level, text) end
 function R.fail(text) return report("fail", text) end
 
 -- cut-it-instruments.txt: { instrument = { list = {params in order}, by = {param = {how, n, default, top, switch}},

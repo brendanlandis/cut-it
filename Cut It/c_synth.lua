@@ -17,10 +17,12 @@
 --   {"err", "fail", {"c_synth", text}}             to err (C-12)
 
 local R = {}
+-- The rules' shared helpers, from beside this file (lua-rules.lua).
+local H = dofile((debug.getinfo(1, "S").source:match("^@(.*[/\\])") or "") .. "lua-rules.lua")
 
 -- The synths, in the order their outlets sit: fm is the M-VAVE FM-1, strings the Waldorf
 -- Streichfett. fm until something says otherwise (Brendan, 2026-11-04).
-R.SYNTHS = { "fm", "strings" }
+R.SYNTHS = H.SYNTHS
 R.BOOT = "fm"
 
 -- The velocity switch, for both synths (Brendan, 2026-11-04): on, a key's velocity passes; off,
@@ -38,9 +40,7 @@ local KNOWN = {}
 for _, s in ipairs(R.SYNTHS) do KNOWN[s] = true end
 
 -- A number from a message, as Pd's [f] reads one: a symbol or nothing is 0.
-local function num(x)
-  return type(x) == "number" and x or 0
-end
+local num = H.num
 
 -- A MIDI data byte: whole, 0 to 127.
 local function byte(x)
@@ -244,8 +244,6 @@ R.internal = {
 }
 
 -- A report on err, C-12: one symbol of 21 characters or fewer.
-function R.fail(text)
-  return { "err", "fail", { "c_synth", string.sub(text, 1, 21) } }
-end
+function R.fail(text) return H.report("c_synth", "fail", text) end
 
 return R

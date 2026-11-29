@@ -11,6 +11,8 @@
 --   {"err", "fail", {"u_map", text}}                     to err (C-12)
 
 local R = {}
+-- The rules' shared helpers, from beside this file (lua-rules.lua).
+local H = dofile((debug.getinfo(1, "S").source:match("^@(.*[/\\])") or "") .. "lua-rules.lua")
 
 -- The lookup key's page until the mode bus says otherwise: set when the state is made, since mother
 -- pushes knobs.txt before anything else speaks (item 234).
@@ -56,9 +58,7 @@ end
 R.CURVES = { tempo = R.tempo_curve }
 
 -- A number from a message, as Pd's [f] reads one: a symbol or nothing is 0.
-local function num(x)
-  return type(x) == "number" and x or 0
-end
+local num = H.num
 
 -- A message as Pd's list objects see it: its selector first, unless that is list, float or
 -- symbol. `drums` is {drums}, `og-knob-1 0.5` is {og-knob-1, 0.5}; a bang is {}.
@@ -296,8 +296,6 @@ R.internal = {
 }
 
 -- A report on err, C-12: one symbol of 21 characters or fewer.
-function R.fail(text)
-  return { "err", "fail", { "u_map", string.sub(text, 1, 21) } }
-end
+function R.fail(text) return H.report("u_map", "fail", text) end
 
 return R

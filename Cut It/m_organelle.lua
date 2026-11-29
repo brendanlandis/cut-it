@@ -9,11 +9,11 @@
 --   {"err", "fail", {"m_organelle", text}}   to err (C-12)
 
 local R = {}
+-- The rules' shared helpers, from beside this file (lua-rules.lua).
+local H = dofile((debug.getinfo(1, "S").source:match("^@(.*[/\\])") or "") .. "lua-rules.lua")
 
 -- A number from a message, as Pd's [f] reads one: a symbol or nothing is 0.
-local function num(x)
-  return type(x) == "number" and x or 0
-end
+local num = H.num
 
 -- A number as [makefilename %d] writes it: the integer part, toward zero.
 local function int(x)
@@ -38,8 +38,6 @@ R.internal = {
 }
 
 -- A report on err, C-12: one symbol of 21 characters or fewer.
-function R.fail(text)
-  return { "err", "fail", { "m_organelle", string.sub(text, 1, 21) } }
-end
+function R.fail(text) return H.report("m_organelle", "fail", text) end
 
 return R

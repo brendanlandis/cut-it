@@ -1123,15 +1123,10 @@ os.execute("rm -rf " .. tmp)
 
 -- A broken copy of the rules, from a prefix of its own: a throw reaches err as lua-<selector>.
 local bad = os.tmpname()
-local fh = assert(io.open(DIR .. "u_song.lua"))
-local src = fh:read("a")
-fh:close()
-src = src:gsub("function R%.add%(st%)\n", "function R.add(st)\n  error('broken')\n", 1)
-for _, f in ipairs({ { "u_song.lua", src } }) do
-  local w = assert(io.open(bad .. "-" .. f[1], "w"))
-  w:write(f[2])
-  w:close()
-end
+-- The rules from where they lie, so lua-rules.lua is beside them, and one of them made to throw.
+local w = assert(io.open(bad .. "-u_song.lua", "w"))
+w:write('local R = dofile("' .. DIR .. 'u_song.lua")\n', "R.add = function() error('broken') end\nreturn R\n")
+w:close()
 local face = assert(io.open(DIR .. "lua-face.lua"))
 local fw = assert(io.open(bad .. "-lua-face.lua", "w"))
 fw:write(face:read("a"))

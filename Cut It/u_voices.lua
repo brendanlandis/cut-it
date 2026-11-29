@@ -22,6 +22,8 @@
 --   {"err", "fail" | "warn", {"u_voices", text}}   err (C-12)
 
 local R = {}
+-- The rules' shared helpers, from beside this file (lua-rules.lua).
+local H = dofile((debug.getinfo(1, "S").source:match("^@(.*[/\\])") or "") .. "lua-rules.lua")
 
 R.ROWS = 8
 -- How many of each generator line there are: c_melody is built this many times, a harmony line and
@@ -30,30 +32,24 @@ R.ENGINES = 2
 -- What a voice does, and what it can do that on. Harmony, melody and the drum page are ways of doing
 -- that, not voices. There is one drum sequencer for now, and so one voice of it.
 R.BEHAVIORS = { "drums", "harmony", "melody", "keys" }
-R.INSTRUMENTS = { "kit", "fm", "strings", "sine", "saw", "square" }
-local FOR = { drums = { kit = true }, harmony = {}, melody = {}, keys = {} }
-for _, m in ipairs({ "fm", "strings", "sine", "saw", "square" }) do
-  FOR.harmony[m], FOR.melody[m] = true, true
+R.INSTRUMENTS = { H.KIT, table.unpack(H.melodic()) }
+local FOR = { drums = { [H.KIT] = true }, harmony = {}, melody = {}, keys = {} }
+for _, m in ipairs(H.melodic()) do
+  FOR.harmony[m], FOR.melody[m], FOR.keys[m] = true, true, true
 end
-FOR.keys.fm, FOR.keys.strings = true, true
-FOR.keys.sine, FOR.keys.saw, FOR.keys.square = true, true, true
 -- An instrument a voice starts on: the first one no other voice has.
 local START = { drums = { "kit" }, harmony = { "strings", "fm", "sine", "saw", "square" },
                 melody = { "fm", "strings", "saw", "square", "sine" },
                 keys = { "fm", "strings", "sine", "saw", "square" } }
 -- Hardware is one voice's; the phone warns before a second voice takes it (Brendan, 2026-11-06).
-R.HARDWARE = { fm = true, strings = true }
+R.HARDWARE = H.HARDWARE
 
 -- A name, as a song's: lowercase, one symbol, spaces as _, this long at most.
 R.MAX_NAME = 16
 
-local function num(x)
-  return type(x) == "number" and x or 0
-end
+local num = H.num
 
-local function report(level, text)
-  return { "err", level, { "u_voices", string.sub(text, 1, 21) } }
-end
+local function report(level, text) return H.report("u_voices", level, text) end
 function R.fail(text) return report("fail", text) end
 
 local function clean(words)
@@ -467,16 +463,8 @@ R.PHONE_FIELDS = {
     for _, x in ipairs(R.line(st)) do a[#a + 1] = x end
   end, { "name", "behavior", "instrument" } },
 }
-R.PHONE, R.PHONE_AT = 0, {}
-for _, f in ipairs(R.PHONE_FIELDS) do
-  R.PHONE_AT[f[1]] = R.PHONE + 1
-  R.PHONE = R.PHONE + f[2]
-end
-function R.phone(st)
-  local a = {}
-  for _, f in ipairs(R.PHONE_FIELDS) do f[3](st, a) end
-  return a
-end
+R.PHONE, R.PHONE_AT = H.laid(R.PHONE_FIELDS)
+function R.phone(st) return H.written(R.PHONE_FIELDS, st) end
 
 -- ------------------------------------------------------------------ what arrives
 

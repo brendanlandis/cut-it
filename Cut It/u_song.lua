@@ -28,6 +28,8 @@
 -- song's own dirty and write_saved, st.index_dirty, st.removed).
 
 local R = {}
+-- The rules' shared helpers, from beside this file (lua-rules.lua).
+local H = dofile((debug.getinfo(1, "S").source:match("^@(.*[/\\])") or "") .. "lua-rules.lua")
 
 -- The top row (Brendan, 2026-11-02): buttons 1 and 2 the arrows, back and forward a section,
 -- 3 to 8 the six section buttons, which scroll a section at a time with the one playing.
@@ -53,16 +55,10 @@ R.SET = "set 1"
 -- The Organelle's keys, og-key-60 to og-key-84: key N loads the Nth song of the setlist chosen,
 -- the lowest the opener, so a setlist holds at most this many.
 R.KEYS = 25
-local function clip(x, lo, hi)
-  if x < lo then return lo end
-  if x > hi then return hi end
-  return x
-end
+local clip = H.clip
 
 -- A number from a message, as Pd's [f] reads one: a symbol is 0.
-local function num(x)
-  return type(x) == "number" and x or 0
-end
+local num = H.num
 
 -- An atom as the files write it: a whole number as one, any other with %g, as Pd's own [text]
 -- writes a float; a symbol as it is.
@@ -270,9 +266,7 @@ function R.one(st)
 end
 
 -- A report on err, C-12: one symbol of 21 characters or fewer.
-local function report(level, text)
-  return { "err", level, { "u_song", string.sub(text, 1, 21) } }
-end
+local function report(level, text) return H.report("u_song", level, text) end
 function R.fail(text) return report("fail", text) end
 
 -- ------------------------------------------------------------------ the draft and the saved song

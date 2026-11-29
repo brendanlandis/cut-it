@@ -10,6 +10,8 @@
 -- R.paint returns the cells to write, their colors and how many.
 
 local R = {}
+-- The rules' shared helpers, from beside this file (lua-rules.lua).
+local H = dofile((debug.getinfo(1, "S").source:match("^@(.*[/\\])") or "") .. "lua-rules.lua")
 
 -- A color is what g_grid's frame buffer holds: a palette index below 128, and 128 + k for entry
 -- k of g_grid.pd's RGB table, from 0 (paint's array define $0-rgb). g_grid_test.lua reads the
@@ -145,9 +147,7 @@ function R.shape(st)
   end
 end
 
-local function num(v)
-  return type(v) == "number" and v or 0
-end
+local num = H.num
 
 -- What reaches the face's first inlet: c_steps' page, meaning and never a cell (C-5). A field
 -- left off, or one that is not a number, changes nothing, as it changed nothing in Pd; nor does
@@ -563,8 +563,6 @@ R.internal = {
 }
 
 -- A report on err, C-12: one symbol of 21 characters or fewer.
-function R.fail(text)
-  return { "err", "fail", { "g_grid", string.sub(text, 1, 21) } }
-end
+function R.fail(text) return H.report("g_grid", "fail", text) end
 
 return R

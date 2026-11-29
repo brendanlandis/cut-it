@@ -296,6 +296,7 @@ struct PatchScreen: View {
     enum Tab { case instrument, behavior, patch }
     @Environment(Cut.self) private var cut
     @State private var sure: String?
+    @State private var map = false
 
     private var tab: Tab { cut.pageKind == "behavior" ? .behavior : (cut.patchTab ? .patch : .instrument) }
     private var patch: Cut.Patch? { cut.pagePatch }
@@ -308,13 +309,34 @@ struct PatchScreen: View {
                 tabButton(.patch)
                 tabButton(.instrument)
             }
-            switch tab {
-            case .instrument: instrumentTab
-            case .behavior: behaviorTab
-            case .patch: PatchTab()
+            // Each tab's header: its name and saves, and the i beside the name (Brendan, 2026-11-29).
+            if tab == .patch {
+                PatchHeader(map: $map)
+            } else {
+                HStack(spacing: 8) { InfoButton(on: $map); Spacer(minLength: 0) }.frame(height: 32)
+            }
+            if map {
+                LaunchpadMap(page: mapPage, tint: cut.color(cut.pageRow))
+            } else {
+                switch tab {
+                case .instrument: instrumentTab
+                case .behavior: behaviorTab
+                case .patch: Spacer(minLength: 0)
+                }
             }
         }
         .onChange(of: cut.pageRow) { _, _ in sure = nil }
+    }
+
+    /// The Launchpad's page while this tab is on show: the behavior's, or the sound page, which the instrument and
+    /// patch tabs both show.
+    private var mapPage: String {
+        guard tab == .behavior, let b = patch?.behavior else { return "sound" }
+        switch b {
+        case "sequencer": return "drums"
+        case "harmony", "melody": return b
+        default: return "keys"
+        }
     }
 
     // MARK: the tabs
@@ -467,10 +489,11 @@ struct PatchScreen: View {
     }
 }
 
-/// The patch tab. A saved patch is a patch's behavior on its instrument, the sound and the playing knobs together
-/// (Brendan, 2026-11-29): the song's it can take, and the factory's, a +, to tap; the patch's name, its saves and its
-/// removal.
-struct PatchTab: View {
+/// The patch tab's header. A saved patch is a patch's behavior on its instrument, the sound and the playing knobs
+/// together (Brendan, 2026-11-29): the patch's name, the saved patches in a dropdown at its end, the i beside it, and
+/// the saves and the removal on the right, the removal's colors inverted.
+struct PatchHeader: View {
+    @Binding var map: Bool
     @Environment(Cut.self) private var cut
     @State private var name = ""
     @State private var removing = false
@@ -479,25 +502,21 @@ struct PatchTab: View {
     private var patch: Cut.Patch? { cut.pagePatch }
 
     var body: some View {
-        VStack(spacing: 8) {
-            // The saved patches drop down from the field's end (Brendan, 2026-11-29, from three mocks), its saves and
-            // its removal beside it, the removal's colors inverted, and no label (Brendan, 2026-11-29).
-            HStack(spacing: 8) {
-                TextField("", text: $name)
-                    .textInputAutocapitalization(.never).autocorrectionDisabled()
-                    .focused($typing).submitLabel(.done)
-                    .padding(.leading, 8).padding(.trailing, 32).frame(width: 180, height: 32)
-                    .background(Theme.field, in: .rect(cornerRadius: 5))
-                    .overlay(alignment: .trailing) { saved }
-                    .onSubmit { cut.press("patches", "name", cut.pageRow, name) }
-                IconPad(label: "save to patch", size: 32, action: { cut.press("sound", "save") }) { Disk(size: 17) }
-                IconPad(label: "save as new", size: 32, action: { cut.press("sound", "saveas") }) { Disk(plus: true, size: 17) }
-                IconPad(label: "remove patch", size: 32, inverted: true, action: { removing = true }) {
-                    Image(systemName: "trash").font(.system(size: 15, weight: .semibold))
-                }
-                Spacer(minLength: 0)
-            }
+        HStack(spacing: 8) {
+            TextField("", text: $name)
+                .textInputAutocapitalization(.never).autocorrectionDisabled()
+                .focused($typing).submitLabel(.done)
+                .padding(.leading, 8).padding(.trailing, 32).frame(width: 180, height: 32)
+                .background(Theme.field, in: .rect(cornerRadius: 5))
+                .overlay(alignment: .trailing) { saved }
+                .onSubmit { cut.press("patches", "name", cut.pageRow, name) }
+            InfoButton(on: $map)
             Spacer(minLength: 0)
+            IconPad(label: "save to patch", size: 32, action: { cut.press("sound", "save") }) { Disk(size: 17) }
+            IconPad(label: "save as new", size: 32, action: { cut.press("sound", "saveas") }) { Disk(plus: true, size: 17) }
+            IconPad(label: "remove patch", size: 32, inverted: true, action: { removing = true }) {
+                Image(systemName: "trash").font(.system(size: 15, weight: .semibold))
+            }
         }
         // Asked first (Brendan, 2026-11-29), as a song's delete is.
         .confirmationDialog("remove \(patch?.shown ?? "")?", isPresented: $removing, titleVisibility: .visible) {

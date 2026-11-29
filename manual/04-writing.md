@@ -2,9 +2,17 @@
 
 ## Drums
 
-The Launchpad's drum page: steps above, velocity and pads below. Press a pad to select its track and hear it. The phone
-adds what the Launchpad can't show: each pad's volume, pitch, last step and randomness, its mute and solo, and the selected
-track's random pitch, distortion, delay and reverb.
+The Launchpad's drum page: steps above, velocity and pads below. Press a pad to select its track and hear it.
+
+**Phone**
+
+Both tabs show the kit's sixteen pads, named after their samples, and the selected pad's settings on the right. While you
+drag one, every pad shows its own value of it under its name.
+
+- **Drums tab**, the instrument: tap a pad to hear it and select it. Volume, pitch, distortion, delay and reverb.
+- **Sequencer tab**, the behavior: tap a pad to select it, silently. **M** and **S** under each pad mute and solo it. Last
+  step or randomness, one at a time, and rnd pitch, for the selected pad. **Sync** sends every pad back to its step 1 when
+  the loop next comes round to its own; **snap** does the same and makes every pad follow the loop's last step.
 
 ## Harmony
 

@@ -116,17 +116,18 @@ takes.
 | A section starting | `restore perform <atoms>`: the list, each waiting. A section with none says so, an empty restore, or the last one's would stay | unknown |
 | What the surfaces hear | `cols` and `btns` to `g_grid`, `perform <113 atoms>` to `u_net`, sent as `/cutit/perform`, each when it changes, at most every 40 ms | unknown |
 
-### Instruments and saved patches
+### Instruments and presets
 
 **`u_sound` is what each patch sounds like** (Brendan, 2026-11-06). `cut-it-instruments.txt` lists each instrument's
 parameters and how each is said: a control change, a program change, a Pd instrument's own or a DX7 voice of the library
-(below). A **saved patch** is one behavior's on one instrument (Brendan, 2026-11-29): the instrument's sound and the
-behavior's playing knobs, never what the behavior wrote (its chords, notes or pattern), nor the song's swing, drunk or time.
-A keys patch saves the sound alone; a sequencer patch, its kit and the kit's sound. `cut-it-factory.txt` holds factory
-patches, good starting points outside any song, each a sound alone; a song copies one, as the behavior of the patch that
-chose it with its knobs as they stand, and depends on nothing after that. A song holds its saved patches (`put song
-song-patches`, and a song saved before 2026-11-29 its `patches` line, read the same), and each section each row's
-sound as it stands (`put section sounds`).
+(below). **Three kinds of preset start a patch** (Brendan, 2026-11-29), a tab of its screen on the phone each: an
+**instrument preset**, an instrument's sound (a kit's: which kit, and its sound); a **behavior preset**, a behavior's
+playing knobs, a harmony or melody line's or the sequencer's values (each track's own last step, randomness, random pitch,
+mute and solo), and keys has none; and a **patch preset**, a **saved patch**, both. None holds what the behavior wrote (its
+chords, notes or pattern), nor the song's swing, drunk or time. A patch preset is its own copy of both, not a pair of the
+other two (Brendan, 2026-11-29: "Own copy"). Every preset is in one library, every song's (*The library*, below), and
+each section holds each row's sound as it stands (`put section sounds`) and the presets it came from (`put section
+presets`).
 
 | | | Evidence |
 |---|---|---|
@@ -135,14 +136,18 @@ sound as it stands (`put section sounds`).
 | An instrument gone back to | A patch keeps the sound it had on each instrument it leaves, its saved patch and values, and going back to one takes it as it was, said whole, and the section's sound for the patch is that now, as after a tweak (Brendan, 2026-11-29: "if I switch from fm to sine, then back to fm again, my previous fm settings should remain intact"). Kept while the patch is, not saved: the patch removed, or the Organelle started again, forgets them (`test/gate/lua/u_sound_test.lua`) | verified |
 | A control change's range | 0 to 127, or to the row's sixth word, its top, where a device's stops short (the FM-1's effects: 100, 107, 10 or 2). A seventh is a switch: that controller said first, 1 while the value is above 0 and 0 at 0, so one control brings an effect in and takes it out (`test/gate/lua/u_sound_test.lua`) | verified |
 | A program moved | Said, then every control change that's been set, again behind it: the voice a program brings has settings of its own (`test/gate/lua/u_sound_test.lua`) | verified |
-| `sound patch <name>` | The song's saved patch, recalled: the sound, and on a harmony or melody patch its knobs, `knobs <engine> <h or m> <knob value>...` to every `c_melody`, which the engine named takes; on a sequencer patch its kit, `kit-save take <its kit line>`; and the patch is named after it (*One name*, below). One of its instrument saved from another behavior comes in as `sound copy` brings a factory patch: its sound alone, a new saved patch of this behavior with its knobs as they stand, its knobs being another behavior's (Brendan, 2026-11-29). One of another instrument is refused (`test/gate/lua/u_sound_test.lua`) | verified |
-| The saved patches a patch lists | Its own pair's, which load whole: one of its instrument, saved by its behavior, or one saved before saved patches had a behavior, which any patch on that instrument takes. The Launchpad lists only these; the phone, in the name's dropdown, then the rest of its instrument's, each with its behavior (Brendan, 2026-11-29: the instrument's, from three choices), and the factory's (`test/gate/lua/u_sound_test.lua`) | verified |
+| `sound patch <name>` | A patch preset recalled: the sound, and on a harmony or melody patch its knobs, `knobs <engine> <h or m> <knob value>...` to every `c_melody`, which the engine named takes; on a sequencer patch its kit and the sequencer's values, `kit-save take`, `take-seq`; the instrument and behavior presets it came from are the patch's, and the patch is named after it (*One name*, below). One of its instrument saved from another behavior brings its sound alone, as an instrument preset does, its knobs being another behavior's (Brendan, 2026-11-29). One of another instrument is refused (`test/gate/lua/u_sound_test.lua`) | verified |
+| The presets a patch lists | Of patch presets, its instrument's saved from its behavior, which load whole, and those saved before saved patches had a behavior, which any patch on that instrument takes. The Launchpad lists only these; the phone, in the name's dropdown, then the rest of its instrument's, each with its behavior (Brendan, 2026-11-29: the instrument's, from three choices). Of instrument presets, its instrument's; of behavior presets, its behavior's. Each main, then its subs (`test/gate/lua/u_sound_test.lua`) | verified |
+| `sound inst <name>` | An instrument preset chosen: the patch's sound becomes its copy, said whole as a recall says it, and a kit's goes to `c_steps` as `kit-save take-sound`, which leaves random pitch alone, the sequencer's (`test/gate/lua/u_sound_test.lua`) | verified |
+| `sound bhvr <name>` | A behavior preset chosen: its knobs to the patch's line, or its values to the sequencer, `kit-save take-seq` (`test/gate/lua/u_sound_test.lua`) | verified |
 | What a save takes besides the sound | What the patch's behavior says as it plays, on `sound-behavior`: each `c_melody` line's knobs, `R.KNOBS`, whenever one changes, and the `c_steps` on show's kit line whenever its sound or kit changes. A save with none yet keeps what the saved patch held | verified |
-| `sound copy <name>` | A factory patch copied into the song, under a name of its own, and recalled | unknown |
-| `sound save` | What the patch sounds like now is what the saved patch it plays holds, under the patch's name: one under another name takes it (Brendan, 2026-11-29: "The patch was already named "606", shouldn't it save as that?"). With none yet, a new one of that name; `sound saveas` always a new one. A name another saved patch has becomes `<name>-2`, and on, and the patch takes it (`test/gate/lua/u_sound_test.lua`) | verified |
+| `sound save` | What the patch sounds like now, its behavior's knobs or its kit and the sequencer's values, and the presets they came from, is what the patch preset it plays holds, under the patch's name: one under another name takes it (Brendan, 2026-11-29: "The patch was already named "606", shouldn't it save as that?"). With none yet, a new main of that name. A name another patch preset has becomes `<name>-2`, and on, and the patch takes it (`test/gate/lua/u_sound_test.lua`) | verified |
+| `sound inst-save`, `sound bhvr-save` | The same for the instrument preset the patch plays, its sound (a kit's, its kit as `c_steps` told it), or its behavior preset, its knobs or the sequencer's values. A new one is named after the patch, the next free name (`test/gate/lua/u_sound_test.lua`) | verified |
+| `sound inst-name <name>`, `sound bhvr-name <name>` | The instrument or behavior preset the patch plays renamed, to a name its group doesn't have, its subs' main with it, and every patch that plays it; with none, what the patch has saved as a new main of that name. A patch preset's name is the patch's (*One name*, below) (`test/gate/lua/u_sound_test.lua`) | verified |
+| `sound patch-delete`, `sound inst-delete`, `sound bhvr-delete` | The preset of that kind the patch plays deleted from the library, and every patch that played it plays none. Its subs become mains, each named after it, `<main>-<sub>` (Brendan, 2026-11-29: "They become mains, prepended with the old main's name"). The phone's patch tab asks whether its trash removes the patch from its row or deletes its patch preset (Brendan, 2026-11-29) (`test/gate/lua/u_sound_test.lua`) | verified |
 | One name | A patch and the saved patch it plays share one (Brendan, 2026-11-29: the phone's name field "renames both"). Renamed, the patch tells `u_sound` `rename <row> <name>` on `patches-sound`, and the saved patch takes the name, with every patch in the section that plays it. A saved patch recalled, copied, or saved under another name names the patch, `name <row> <name>` on `sound-patches`, as the phone's `name` does. Each side stops at a name it has, and a name is cut to fit 16 characters with its `-2`, so it comes back as it went. Going back to an instrument plays its saved patch again only while the patch's name is still that one's. Another section's patch on a renamed saved patch keeps the old name, and its save makes a new saved patch (`test/gate/lua/u_sound_test.lua`, `test/gate/lua/u_patches_test.lua`) | verified |
-| `sound saveas` | The same, always a new one | unknown |
-| A patch's sound, in a section | `put section sounds`, each row's saved patch, instrument and values as they stand, 300 ms after a change, a recall or a save, in the section playing: a tweak stays with the section it was made in. `restore sounds`, second of a section's parts and on step 1 while the transport runs, is what its patches snap back to; a row new on its instrument takes it at once, said whole (`test/gate/lua/u_sound_test.lua`) | verified |
+| `sound saveas <1 or 0>`, `sound inst-saveas`, `sound bhvr-saveas` | The same, always a new one: 1, a sub under the main of the preset the patch plays (that one, or its main, since there is one level); 0, a main of its own. The phone asks which each time there is a main to go under (Brendan, 2026-11-29: "Ask each time") (`test/gate/lua/u_sound_test.lua`) | verified |
+| A patch's sound, in a section | `put section sounds`, each row's saved patch, instrument and values as they stand, and `put section presets`, each row's instrument and behavior presets, 300 ms after a change, a recall or a save, in the section playing: a tweak stays with the section it was made in. `restore presets` and then `restore sounds`, after the section's patches and on step 1 while the transport runs, are what its patches snap back to; a row new on its instrument takes it at once, said whole (`test/gate/lua/u_sound_test.lua`) | verified |
 | A section starting, a row's `tweaks` 0 | Reset: that patch's sound to what the section holds for it, only what differs said out. A value the section doesn't hold goes back to a Pd instrument's default, and stays as it sounds on a hardware synth, which is told nothing | verified |
 | A section starting, a row's `tweaks` 1 | Kept: as it stands. Each row has its own in each section (Brendan, 2026-11-28: "per voice, per section"), `tweaks <the kit's> <row 1> … <row 8>` from `u_song`, for `c_steps`, each of which keeps its kit's sound by its own patch's row ([songs.md](songs.md)) | unknown |
 | The kit | `c_steps` holds which kit it plays, a folder of samples chosen on the phone's patch screen, its instrument tab ([sequencer.md](sequencer.md), *Kits*), and its sound, each track's volume, pitch, effects and random pitch and the reverb, and puts it as `put song kit`; a section's `drums` line holds its pattern and a mute or solo. A song with no kit takes its first section's sound, which is no change to it | unknown |
@@ -150,6 +155,19 @@ sound as it stands (`put section sounds`).
 | A Pd instrument's effects | `e_line`, one a generator line and one for keys: `drive`, `drive-type`, `echo`, `echo-time`, `echo-fb`, `reverb` and `room`, each off until asked for, at its CPU cost then | unknown |
 | A keys patch on a Pd instrument | `c_keys`, four notes at once, from `c_synth` | unknown |
 | The fm synth's test | Pads 83 and 84 on the diagnostics page, or the phone's: a DX7 voice built here, sent as the library's are, into the voice kept for them (below) | verified |
+
+### The library
+
+**Every preset is in one file beside the songs, `cut-it-library.txt`, which every song draws from** (Brendan, 2026-11-29:
+"Library, all songs"). Each preset is a **main** or a **sub** under one, one level deep, and each is its own copy:
+"Changing the main preset will not change the presets underneath it, nor the other way around." A song keeps only which
+presets each row's sound came from, so a preset deleted or renamed in the library is gone or renamed in every song.
+
+| | | Evidence |
+|---|---|---|
+| The file | A preset a line, each field by its place, so a name like 606 stays a name: `instrument <instrument> <name> <main or -> <n> <param value>... <k> <kit atoms>...`, `behavior <behavior> <name> <main or -> <n> <knob value>... <k> <sequencer atoms>...`, and `patch <name> <main or -> <instrument> <behavior> <instrument preset> <behavior preset>` and then the sound, the knobs, the kit and the sequencer's values, each behind its count. Instruments, then behaviors, by name, then the patch presets. A line it can't read is left out (`R.library_text`, `R.load_library`) | verified |
+| Written | Whole or not at all, into a neighbor and renamed over it, as a song is, after each answer that changed it. Not while the state folder isn't there, which `state-dir.sh` makes at load on the device and nothing makes for `main.pd` on the Mac; a write that fails with it there is `fail u_sound library-write-failed` | verified |
+| The first time | With no file, `u_sound` seeds one at load: the factory's (`cut-it-factory.txt`) as instrument presets, and every song's saved patches, its draft's or else its saved file's `song-patches` line, one whose name is taken under the next free one, then writes it once its outlets exist. A song's `song-patches` is read no more once the library has loaded (`test/gate/lua/u_sound_test.lua`) | verified |
 
 ### The DX7 library
 
@@ -170,8 +188,8 @@ instrument's parameters choose one, `dx7-bank` and `dx7-voice`.
 | A section starting on the voice the FM-1 holds | Sends no dump: the voice last sent is kept by instrument, not by row, and forgotten when a program is chosen | verified |
 | What a song keeps | The middle of the bank's, the voice's or the program's step, so the three decimals it writes bring the same one back | verified |
 
-**The Launchpad's sound page:** the instrument's first eight parameters as columns on rows 3 to 8, tapped to set; row 2 its
-song patches, tapped to recall; row 1 eight notes to hear it with. A row with no patch yet has none of it.
+**The Launchpad's sound page:** the instrument's first eight parameters as columns on rows 3 to 8, tapped to set; row 2 the
+patch presets it can take, tapped to recall; row 1 eight notes to hear it with. A row with no patch yet has none of it.
 
 ## Traps
 

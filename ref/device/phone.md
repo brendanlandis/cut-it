@@ -11,8 +11,8 @@ design is on its card (`cut-it/cut-it-app`). This page is the link Cut It builds
 **The phone controls the Launchpad's current page, and the OLED is not copied to it** (Brendan,
 2026-11-04). The OLED has the alerts and warnings, the levels and the name of a control as it
 moves; the phone shows the page `u_patches` names on `/cutit/patches`: `perform`, the controls in
-play; `drums`, the drum screen; `harmony`, `melody`, `keys` and `sound`, a patch's pages, which the phone shows as one screen of three tabs, its
-behavior, its saved patch and its instrument, titled with its name, the first and last a dropdown that changes it, and
+play; `drums`, `harmony`, `melody`, `keys` and `sound`, a patch's pages (`drums` a sequencer patch's), which the phone shows as one screen of three tabs, its
+behavior, its patch preset and its instrument, each headed by its preset (*Each tab is headed by its preset*, below), titled with its name, the first and last a dropdown that changes it, and
 both its buttons lit while it's open (Brendan, 2026-11-29), a tab sending `patches show <r> <behavior or setup>`; `songs`,
 the songs and the sections, where the tempo, the last step, the time signature, the swing and the
 drunkenness are set; and `diag`, which Setup opens. The Launchpad's two columns run down either
@@ -113,7 +113,7 @@ leaves.
 
 | Address | Carries | Evidence |
 |---|---|---|
-| `/cutit/drums` | `c_steps`' `R.phone`: playing, the global last step, the selected track, pending (0, 1 sync, 2 snap), the sixteen last steps, then 1 for each track with its own, then the time signature's two numbers, the drunkenness and the swing, then the sixteen volumes, pitches and randomnesses, then the selected track's effects, drive, tone, mix, note, feel, feedback, level, send and character, and the reverb's size and damping, then each track's mute and each track's solo, then the reverb's type, 0 to 2, then each track's random pitch, 1 or 0: 148 numbers, then the name of the kit it plays. Sent by the `c_steps` whose patch's page is on show, of the four, when it changes and whole when it comes on show, through `u_root`'s cords into `u_net`'s second inlet ([sequencer.md](../module/sequencer.md), *Four engines, the first the clock*). | unknown |
+| `/cutit/drums` | `c_steps`' `R.phone`: playing, the global last step, the selected track, pending (0, 1 sync, 2 snap), the sixteen last steps, then 1 for each track with its own, then the time signature's two numbers, the drunkenness and the swing, then the sixteen volumes, pitches and randomnesses, then the selected track's effects, drive, tone, mix, note, feel, feedback, level, send and character, and the reverb's size and damping, then each track's mute and each track's solo, then the reverb's type, 0 to 2, then each track's random pitch, 1 or 0: 148 numbers, then the name of the kit it plays, then each pad's name, `-` for one with none, 165 atoms in all ([sequencer.md](../module/sequencer.md), *Kits*). Sent by the `c_steps` whose patch's page is on show, of the four, when it changes and whole when it comes on show, through `u_root`'s cords into `u_net`'s second inlet ([sequencer.md](../module/sequencer.md), *Four engines, the first the clock*). | unknown |
 | `/cutit/kits` | The first `c_kit`'s kits: the one it plays, then every kit on the Organelle, in order, each one string, which a sequencer patch's instrument tab lists; the kit a patch plays is the last of `/cutit/drums`. Sent by that `c_kit` after each kit it is told and each `rescan`, through `u_root`'s cord into `u_net`'s third inlet ([sequencer.md](../module/sequencer.md), *Kits*) | verified |
 | `/cutit/melody` | `c_melody.lua`'s `R.phone`: the chords' controls, the slot sounding, whether each part is on, the key and mode, the grid's length and the pattern's last step, each of the eight slots' name, spelling, numeral and start, the two voices, then the melody's controls, modal or functional and bass only. | unknown |
 
@@ -160,24 +160,25 @@ send `den`: the bottom number changes nothing, so the app has no control for it 
 |-------------|------|----------|------|
 | `sync` | "sync first steps": every track back to its step 1 together when the global loop next comes round to its own, each keeping its own last step ([sequencer.md](../module/sequencer.md)) | verified | — |
 | `snap` | "snap to global": the same, and at that step every track takes the global last step | verified | — |
-| `select` | A pad on the drum screen, `select <n>`: selects track *n* without playing it | verified | — |
+| `select` | A pad on the sequencer tab, `select <n>`: selects track *n* without playing it | verified | — |
+| `pad` | A pad on the drums tab, `pad <n> 127`, as the finger lands: plays track *n* and selects it, as the Launchpad's pad does | verified | — |
 | `num` | The time signature's top number, `num <-1 or 1>`: one down or up, 1 to 32 | verified | — |
 | `den` | Its bottom number, `den <-1 or 1>`: one down or up through 1 2 4 8 16, kept for the record and changing nothing else ([sequencer.md](../module/sequencer.md)) | verified | — |
 | `drunk` | Drunkenness, `drunk <0-100>`: how often a step strays and how far, at the top every step, by up to two steps ([sequencer.md](../module/sequencer.md)) | verified | — |
-| `vol` | A pad dragged while the pads show volume, `vol <track> <dB>`: that track's volume as it stands, −30 to +6 | verified | — |
+| `vol` | The drums tab's volume bar, `vol <track> <dB>`: the selected track's volume as it stands, −30 to +6 | verified | — |
 | `pitch` | The same for pitch, `pitch <track> <semitones>`, −12 to +12 | verified | — |
-| `set-track-last` | The same for the last step, `set-track-last <track> <1-32>`: that track's own, as knob 3 sets the selected track's | verified | — |
-| `randomness` | The same for randomness, `randomness <track> <0-100>`, in fives from the phone | verified | — |
-| `drive` | The selected track's distortion, `drive <track> <0-100>`, from its knob; and `tone` and `dist`, its mix, the same way (Brendan, 2026-11-05) | verified | — |
-| `char` | Its distortion's character, `char <track> <1-4>`, soft, hard, fold or crush, from the radio over its knobs (Brendan, 2026-11-05) | verified | — |
-| `delay-note` | The selected track's delay time, `delay-note <track> <1-5>`, 1/2 to 1/32, from the time radio's top row; and `delay-feel <track> <1-3>`, straight, triplet or dotted, from its bottom row | verified | — |
+| `set-track-last` | The sequencer tab's last bar, `set-track-last <track> <1-32>`: the selected track's own last step, as knob 3 sets it | verified | — |
+| `randomness` | Its random bar, `randomness <track> <0-100>`, in fives from the phone | verified | — |
+| `drive` | The selected track's distortion, `drive <track> <0-100>`, from its bar on the drums tab; and `tone` and `dist`, its mix, the same way (Brendan, 2026-11-05) | verified | — |
+| `char` | Its distortion's character, `char <track> <1-4>`, soft, hard, fold or crush, from the buttons over its bars (Brendan, 2026-11-05) | verified | — |
+| `delay-note` | The selected track's delay time, `delay-note <track> <1-5>`, 1/2 to 1/32, from the delay's first row of buttons; and `delay-feel <track> <1-3>`, straight, triplet or dotted, from its second | verified | — |
 | `feedback` | Its delay's feedback, `feedback <track> <0-100>`, and `delay`, its level, the same way | verified | — |
 | `send` | Its send to the reverb, `send <track> <0-100>` | verified | — |
 | `size` | The reverb's size, `size <0-100>`, the kit's, no track; and `damping`, the same way | verified | — |
-| `verb-type` | The reverb's type, `verb-type <0-2>`, the kit's, no track: 0 the plate, 1 gigaverb, 2 freeverb, from its radio (Brendan, 2026-11-05) ([sequencer.md](../module/sequencer.md)) | verified | — |
-| `mute` | A track's mute, `mute <track> <0 or 1>`, from the M under its pad: muted, its hits stop and its tails ring out ([sequencer.md](../module/sequencer.md)) (Brendan, 2026-11-05) | verified | — |
+| `verb-type` | The reverb's type, `verb-type <0-2>`, the kit's, no track: 0 the plate, 1 gigaverb, 2 freeverb, from its buttons (Brendan, 2026-11-05) ([sequencer.md](../module/sequencer.md)) | verified | — |
+| `mute` | A track's mute, `mute <track> <0 or 1>`, from the M under its pad on the sequencer tab: muted, its hits stop and its tails ring out ([sequencer.md](../module/sequencer.md)) (Brendan, 2026-11-05) | verified | — |
 | `solo` | Its solo, `solo <track> <0 or 1>`, from the S: with any track soloed only the soloed play, the mutes ignored | verified | — |
-| `rnd-pitch` | The selected track's random pitch, `rnd-pitch <track> <0 or 1>`, from **rnd pitch** beside sync and snap, lit while it's on and asking for the opposite of what it shows: a hit its randomness rolls takes a pitch of its own (Brendan, 2026-11-05) ([sequencer.md](../module/sequencer.md)) | verified | — |
+| `rnd-pitch` | The selected track's random pitch, `rnd-pitch <track> <0 or 1>`, from **rnd pitch** under the sequencer tab's bar, lit while it's on and asking for the opposite of what it shows: a hit its randomness rolls takes a pitch of its own (Brendan, 2026-11-05) ([sequencer.md](../module/sequencer.md)) | verified | — |
 | `set-swing` | The swing, `set-swing <50-75>`, as it stands. The swing is the phone's alone since knob 4 became rush (Brendan, 2026-11-05); `swing <0-1>`, a knob position that passes a latch, stays for a map row that wants it | unknown | — |
 | `set-last` | The global last step, `set-last <1-32>`, the same way beside knob 2's `last`, clipped to the time signature's reach ([sequencer.md](../module/sequencer.md)) | unknown | — |
 | `kit` | The kit the drums play, `kit <name>`, from a sequencer patch's instrument tab: the song's, saved, and every pad changes over at its next hit (Brendan, 2026-11-29) ([sequencer.md](../module/sequencer.md), *Kits*) | verified | — |
@@ -255,6 +256,36 @@ What the keys page's velocity button sends after `velocity`, `c_synth.lua`'s `R.
 `phone/install.sh` builds the working tree and puts it on the phone over Wi-Fi; `phone/testflight.sh`
 sends a pushed commit to TestFlight, which installs it on the phone by itself. What each page shows
 and sends is its own code, `phone/CutIt/Pages.swift` and the views beside it.
+
+### Each tab is headed by its preset
+
+**A patch screen's three tabs are each a kind of preset** (Brendan, 2026-11-29): behavior, patch and instrument
+([patches.md](../module/patches.md), *Instruments and presets*). Each tab's header is its preset's name, a field that
+renames it, with the library's presets in a dropdown at its end, subs indented under their main, and save, save as new
+and a trash can on the right, which send `sound bhvr-…`, `sound save`/`saveas`/`patch-delete` and `sound inst-…`. Save
+as new asks "under <main>" or "on its own" when there is a main to go under, and the patch tab's trash whether to remove
+the patch from its row or delete its preset.
+
+### A sequencer patch's two tabs are the kit's pads
+
+**The drums tab plays and shapes each pad; the sequencer tab mutes, solos and loops it** (Brendan, 2026-11-29): its
+instrument tab and its behavior tab, `KitView` and `SequencerView` in `phone/CutIt/DrumsView.swift`. Both show the
+kit's sixteen pads as the Launchpad lays them out, from the bottom left, each named after its sample, and the selected
+pad's settings on the right as bars dragged sideways. While one is held it's outlined and every pad shows its own value
+of it under its name. The drums tab's pad plays as the finger lands (`pad`); the sequencer tab's selects (`select`),
+with each pad's M and S under it, and shows the last step's bar or randomness's, one at a time.
+
+⛔ **An effect's value shows on the right alone.** `/cutit/drums` carries every track's volume, pitch, last step and
+randomness, but only the selected track's effects: sixteen of each would take the list past what one UDP packet over
+WiFi holds. So only those four show under the pads.
+
+### A SwiftUI drag on a bar stops its scroll view scrolling
+
+A drag gesture on the drums tab's bars, even a simultaneous one with a minimum distance, kept the scroll view they sit in
+from scrolling.
+
+**Fix:** a UIKit pan, `SidewaysPan` in `phone/CutIt/App.swift`, whose delegate begins it only on a sideways velocity, so a
+drag up or down scrolls.
 
 ### The app in the Simulator drives the rig
 

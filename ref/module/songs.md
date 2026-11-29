@@ -13,7 +13,7 @@ the loaded song's sections, and the phone's sections page makes, orders, names a
 saves and reverts the song; **the Organelle's keys load songs** from the setlist
 chosen, and the next arrow goes on to the next, and the phone's songs page makes, loads, names and arranges songs
 into setlists (`cut-it/songs-and-sections`). **A song also holds what all its sections share, under each part's key**:
-its saved patches and its kit ([patches.md](patches.md)).
+its kit ([patches.md](patches.md)); its presets are in the library every song shares ([patches.md](patches.md), *The library*).
 
 **The one decision this page turns on: the store knows nothing about what a part's key means**,
 as `u_state` knows nothing ([state.md](state.md)). A part stores itself per section by putting
@@ -60,7 +60,8 @@ Each part puts at load and on every change, and takes its restore.
 | A part asked back | `recall <key>` on the third inlet, from `c_steps`, `pad-38`'s `recall tempo` (Brendan, 2026-11-05): the part as the saved song holds it in the section playing, or for a section never saved, or a part its save didn't hold, the draft's, back out as `restore <key> <atoms...>`, the way a section starting sends it. It still knows nothing of what a key means. The part puts back what it restores, so the draft takes it like any change. A part nobody holds sends nothing | verified |
 | `velocity` | `c_synth` | `on` or `off` | unknown |
 | `patches` | `u_patches` | The eight rows, name, behavior, instrument, engine and color each, `- - - 0 0` for one with none, 40 atoms; a section saved before 2026-11-29 holds it as `voices`, read as `patches`, with four a row, and before 2026-11-28 three ([patches.md](patches.md)). Said first of a section's parts, with nothing after it for a section that holds no line, which is then given the seed's; a line of eight `- - - 0 0` is a section with no patches, and stays one. Its restore waits for step 1 while the transport runs | verified |
-| `sounds` | `u_sound` | Each patch's sound as it stands: its row, its saved patch or `-`, its instrument, how many values, then each parameter and its value ([patches.md](patches.md), *Instruments and saved patches*). Said second, after the patches it is for, though the section holds none; waits for step 1 too | verified |
+| `presets` | `u_sound` | The presets each patch's sound came from, from the library: `<row> <instrument preset> <behavior preset>` for each row with either, `-` for none ([patches.md](patches.md), *Instruments and presets*). Said after the patches, before their sounds, though the section holds none; waits for step 1 too | verified |
+| `sounds` | `u_sound` | Each patch's sound as it stands: its row, its saved patch or `-`, its instrument, how many values, then each parameter and its value ([patches.md](patches.md), *Instruments and presets*). Said third, after the patches it is for and their presets, though the section holds none; waits for step 1 too | verified |
 
 ### The parts a song holds
 
@@ -68,7 +69,7 @@ Lines between `song` and the first `section` in its file. Sent on load and on re
 
 | Key | Part | Atoms | Evidence |
 |-----|------|-------|----------|
-| `song-patches` | `u_sound` | The song's saved patches: each one's name, its instrument, its behavior or `-`, how many values, then each parameter and its value, how many knobs, then each knob and its value, and how many kit atoms, then the kit line ([patches.md](patches.md), *Instruments and saved patches*). A song saved before 2026-11-29 holds it as `patches`, read as `song-patches`, and a line from before then has no behavior, knobs or kit, and still loads. A song with none is told so (`test/gate/lua/u_sound_test.lua`) | verified |
+| `song-patches` | `u_sound` | A song's saved patches from before the library (2026-11-29), which seeded it once and are read no more once it has loaded ([patches.md](patches.md), *The library*): each one's name, its instrument, its behavior or `-`, how many values, then each parameter and its value, how many knobs, then each knob and its value, and how many kit atoms, then the kit line. A song saved before 2026-11-29 holds it as `patches`, read as `song-patches`, and a line from before then has no behavior, knobs or kit, and still loads (`test/gate/lua/u_sound_test.lua`) | verified |
 | `kit` | `c_steps` | The kit's sound, 195 numbers and the name of the kit it plays ([sequencer.md](sequencer.md)). A song with none is told so, and takes its first section's (`put seed kit`) | unknown |
 | A song from before a section held its patches | Its own `voices`, read as `patches`, and `sounds` are given, at the read, to every section that holds none, and both its files are written without them (`test/gate/lua/u_song_test.lua`) | verified |
 
@@ -214,7 +215,7 @@ page (`R.lists` in `u_song.lua`).
 | `load` | The selected song, which is the song loaded, from its section 1, as a key asks for it. The phone no longer sends it | unknown |
 | `new` | **+** in all songs, or its new song in a setlist: a song after the selected, "song 2", the first number from 2 no song has, of one blank section: "section 1", no length, each part as it was put before any song loaded, and no patches; its song parts the same way. Nothing of the song it was made from. Saved as it is; the setlist chosen's last entry, while it has room; and asked for as its key would ask, so loaded at once, or at the bar while playing (Brendan, 2026-11-25), and selected, there too, as it loads (`test/gate/lua/u_song_test.lua`) | verified |
 | `add` | `add <n>`, song *n*, or with none the selected song, the setlist chosen's last entry, from silence; past 25, `warn u_song set-full`. A setlist's **+** offers the songs not in it, after new song (Brendan, 2026-11-28) | unknown |
-| `delete` | **−** in all songs (Brendan, 2026-11-28). The selected song, the one loaded, goes, from every setlist too, its files with it, and the one now in its place loads, at once, and is selected; the last song is `warn u_song last-song`. It loads its saved patches and kit before its section's parts (`test/gate/lua/u_song_test.lua`). The phone asks first (*Delete asks first*, below) | unknown |
+| `delete` | **−** in all songs (Brendan, 2026-11-28). The selected song, the one loaded, goes, from every setlist too, its files with it, and the one now in its place loads, at once, and is selected; the last song is `warn u_song last-song`. It loads its kit before its section's parts (`test/gate/lua/u_song_test.lua`). The phone asks first (*Delete asks first*, below) | unknown |
 | `up`, `down`, `move`, `remove` | Up and down, which the phone no longer sends, move the selected entry and its key a place; `move <from> <to>`, a row dragged on the phone, the entry at *from* to *to*, its key with it, the entry a song was loaded from staying that entry, and selected; remove, a setlist's **−**, takes the selected entry out | unknown |
 | `choose` | `choose <n>`: setlist *n* chosen, the song loaded's first entry in it selected, none where it isn't; a number with no setlist does nothing | unknown |
 | `new-set` | An empty setlist after the one chosen, "set 2" the same way as songs, and chosen | unknown |

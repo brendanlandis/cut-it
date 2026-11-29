@@ -140,23 +140,28 @@ another patch has asks first, since it can only play one part.
 Hold a patch's button in either column on the phone, then drag it up or down: the rows between close up, as sections do in
 their list. Its sound, its color, its place, what it has in play and whether its knobs reset in this section all go with it.
 
-### Saved patches
+### Presets
 
-A saved patch is a behavior on an instrument: the instrument's sound and how the behavior plays. Saved from a harmony
-patch, it holds its chord lock, smooth, tension, home, style and bass; from a melody patch, its lock, fit, leap, notes,
-length, echo, range, arrive and octave; from a sequencer patch, its kit and the kit's sound; from a keys patch, the sound
-alone. None holds what the patch wrote (its chords, notes or pattern), nor swing, drunk or the time signature, which are
-the song's.
+Each tab of a patch's screen starts from a **preset** of its own kind, in its name's dropdown:
 
-- **Factory patches** are starting points, outside any song, a sound alone. Choosing one copies it into the song, with your
-  behavior's knobs as they are, and the song depends on nothing after that. They're under **factory** in the name's
-  dropdown.
-- **Song patches** live with the song. The name's dropdown lists those on the patch's own instrument: its behavior's
-  first, then other behaviors', each named under it. Choosing another behavior's brings its sound alone, as a new saved
-  patch with your behavior's knobs as they are, as a factory patch does: its knobs are another behavior's.
-- **Save to patch** makes what you hear what the saved patch holds. **Save as new** makes another.
-- **A patch and its saved patch share one name.** Saving uses the patch's name, renaming the patch renames its saved
-  patch, and tapping a saved patch names the patch after it. A name another saved patch has gets a `-2`.
+- An **instrument preset** is an instrument's sound; a kit's is which kit and its sound.
+- A **behavior preset** is how the behavior plays: a harmony's chord lock, smooth, tension, home, style and bass; a
+  melody's lock, fit, leap, notes, length, echo, range, arrive and octave; the sequencer's last steps, randomness, rnd
+  pitch, mutes and solos. Keys has none.
+- A **patch preset** is both, a copy of its own.
+
+None holds what the patch wrote (its chords, notes or pattern), nor swing, drunk or the time signature, which are the
+song's.
+
+- **Every song shares the same presets.** The factory's sounds are there from the start, as instrument presets.
+- **A preset can have presets under it**, one level deep. Each is its own copy: changing one changes nothing above or
+  below it. Delete one with presets under it and they move up, named after it: `606` and its `dry` become `606-dry`.
+- **Save** makes what you hear what the preset holds. **Save as new** makes another, and asks whether it goes under the
+  preset's own or on its own.
+- **A patch and its patch preset share one name.** Saving uses the patch's name, renaming the patch renames its preset,
+  and choosing a preset names the patch after it. A name another preset has gets a `-2`. The patch's dropdown lists
+  its own behavior's first, then those of other behaviors on the same instrument, which bring their sound alone.
+- **The patch tab's trash** asks whether to remove the patch from its row or delete its preset from every song.
 
 A synth is only told what you've actually set, so the FM-1, taken up by a patch, keeps whatever sound it has until you
 change something. Its own knobs still work, but Cut It can't see them, so they can't be saved.
@@ -166,7 +171,7 @@ change something. Its own knobs still work, but Cut It can't see them, so they c
 An FM patch has two knobs past its effects, **dx7-bank** and **dx7-voice**: 32 banks of 32, the DX7's factory voices and
 Yamaha's cartridges. Turn either and that voice is sent to the FM-1, whose screen shows its name. It lands in the FM-1's
 voice 128, which Cut It keeps for this, so the other 127 stay as they are. An FM patch plays its program or a DX7 voice,
-whichever you chose last, and a saved patch keeps whichever it is.
+whichever you chose last, and a preset keeps whichever it is.
 
 ### Effects on a Pd instrument
 
@@ -179,10 +184,11 @@ A patch on sine, saw or square can hold **distortion** (drive and its type), **e
 Either of a patch's buttons on the phone opens its screen, and both stay lit while it's open. It has three tabs:
 
 - **Behavior**, on the left: the behavior's page, as the left button opens it.
-- **Patch**, in the middle: the patch's name, with the saved patches in a dropdown at its end, and on the right **save to
-  patch** (the disk), **save as new** (the disk with a +) and **remove patch** (the trash can, which asks first).
-- **Instrument**, on the right, titled with its name (on a sequencer patch, its kit's): every parameter as a knob, and
-  **learn**.
+- **Patch**, in the middle: its header alone.
+- **Instrument**, on the right: every parameter as a knob, and **learn**; on a sequencer patch, its drums (*Writing parts*).
+
+Each tab's header is its preset's name, with its presets in a dropdown at its end, and on the right **save** (the disk),
+**save as new** (the disk with a +) and **delete** (the trash can, which asks first).
 
 Each tab's **i**, beside its name, shows what the Launchpad does on that tab's page, in place of the tab, until you tap it
 again. The patch tab and the instrument tab share the sound page.
@@ -223,9 +229,17 @@ what it resets to, and what its saved patch brings back.
 
 ### Drums
 
-The Launchpad's drum page: steps above, velocity and pads below. Press a pad to select its track and hear it. The phone
-adds what the Launchpad can't show: each pad's volume, pitch, last step and randomness, its mute and solo, and the selected
-track's random pitch, distortion, delay and reverb.
+The Launchpad's drum page: steps above, velocity and pads below. Press a pad to select its track and hear it.
+
+**Phone**
+
+Both tabs show the kit's sixteen pads, named after their samples, and the selected pad's settings on the right. While you
+drag one, every pad shows its own value of it under its name.
+
+- **Drums tab**, the instrument: tap a pad to hear it and select it. Volume, pitch, distortion, delay and reverb.
+- **Sequencer tab**, the behavior: tap a pad to select it, silently. **M** and **S** under each pad mute and solo it. Last
+  step or randomness, one at a time, and rnd pitch, for the selected pad. **Sync** sends every pad back to its step 1 when
+  the loop next comes round to its own; **snap** does the same and makes every pad follow the loop's last step.
 
 ### Harmony
 

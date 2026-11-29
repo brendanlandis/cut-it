@@ -47,12 +47,12 @@ So the `fm` instrument's parameters are its program, its effects and a DX7 voice
 whole (below, *`byte` is a whole voice*); nothing of a voice's own parameters. Each effect's
 amount carries that effect's own on-off, on above 0 and off at 0, and stops at the FM-1's top for
 it: 100, the cutoff's 107, the Q's 10, a type's 2 ([patches.md](../module/patches.md), *Instruments and
-saved patches*).
+presets*).
 
 `u_sound` says an instrument's parameters in `cut-it-instruments.txt`'s order, the program first: a
 program change brings that voice's own effect settings with it (Reference), so what's set after it
 is what stands, and a program or a DX7 voice moved on its own says what's been set again behind it
-([patches.md](../module/patches.md), *Instruments and saved patches*).
+([patches.md](../module/patches.md), *Instruments and presets*).
 
 ### Presence: `none`, and that is a fact rather than a gap
 

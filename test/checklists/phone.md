@@ -2,7 +2,7 @@
 
 Every **Pass if** here describes the phone, not the Organelle, unless it says otherwise. The phone shows the Launchpad's current page and controls it, and leaves the OLED's alerts and rows to the OLED (Brendan, 2026-11-04): step 3 is the one whose correct result is that nothing happens on the phone, and step 10 the one where nothing happens to the tempo.
 
-The rate limit and what `u_net` takes are `phone-assert`'s: what is left is the link, and the pages under a finger. Steps 1 to 11 are the pages and the link; steps 12 to 14 are Setup and test mode; steps 15 and 16 the drum screen; step 17 the phone blocking the app. Send their lines from the Mac with `tools/send.sh`.
+The rate limit and what `u_net` takes are `phone-assert`'s: what is left is the link, and the pages under a finger. Steps 1 to 11 are the pages and the link; steps 12 to 14 are Setup and test mode; steps 15 and 16 a sequencer patch's two tabs; step 17 the phone blocking the app. Send their lines from the Mac with `tools/send.sh`.
 
 17 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md). Why each thing behaves as it does: [phone](../../ref/device/phone.md), [tempo](../../ref/module/tempo.md).
 
@@ -75,19 +75,19 @@ The rate limit and what `u_net` takes are `phone-assert`'s: what is left is the 
   - **Need:** Test mode on, as step 13 left it, the line check up.
   - **Do:** Press the drums' left-column button.
   - **Check:** `./tools/fetch-errors.sh` on the Mac.
-  - **Pass if:** The line check gives way at once to the drum screen, and the log's newest u_net line is info u_net test-mode-off.
+  - **Pass if:** The line check gives way at once to the drums' patch screen, and the log's newest u_net line is info u_net test-mode-off.
   - **Note:** That a page turns test mode off is `phone-assert`'s too (Brendan, 2026-11-04: staying on the checklists after a mode press was the weird part).
 
-- [ ] **15. The drum screen's pads under a finger**
-  - **Need:** The drum page on the Launchpad, so the phone shows the drum screen.
-  - **Do:** Tap each of the tabs over the pads in turn, volume, pitch, last and random, then volume again. Tap a pad that is not lit, then the lit one. Put a finger on a pad and drag up slowly, then down past where you started, then a long quick drag up, and let go. Drag the first pad's volume back to 0.
-  - **Pass if:** The tab tapped turns white, its word black, and every pad's number changes at once: dB and semitones with a sign, last steps, randomness. A touch on a pad that is not lit lights it, and the Launchpad selects the same one; a touch on the lit one changes nothing. A slow drag moves the number a step at a time, with no jumps.
-  - **Note:** A step is about 5 points of drag for volume, 8 for pitch, 6 for a last step, and 5 for randomness's fives (`phone/CutIt/DrumsView.swift`).
+- [ ] **15. The drums tab under a finger**
+  - **Need:** A sequencer patch's screen open on its instrument tab, drums, with a kit sent by `./tools/kits.py`.
+  - **Do:** Tap a pad, then another. Drag volume sideways slowly, then quickly, and let go; then pitch. Scroll the right side up and down, starting on a bar. Drag drive, then tap another pad.
+  - **Pass if:** Each pad shows its sample's name, and a tap plays it at once and lights it, as the Launchpad's pad does; the heading over the bars names it. While a bar is held it's outlined, and every pad shows its own value under its name, dB and semitones with a sign; let go, they go. A slow drag moves a step at a time, with no jumps. A scroll that starts on a bar scrolls and sets nothing. Drive follows the pad selected.
+  - **Note:** A step is about 6 points of drag for volume, 8 for pitch and 2 for an effect (`phone/CutIt/DrumsView.swift`).
 
-- [ ] **16. The drum screen's effect controls**
-  - **Need:** The drum page on the Launchpad, so the phone shows the drum screen.
-  - **Do:** Tap each of the effect tabs, distortion, delay and reverb, in turn, then distortion again. Tap a pad, then another, watching the knobs.
-  - **Pass if:** The tab tapped turns white. Distortion shows soft, hard, fold and crush over drive, tone and mix; delay shows 1/2 to 1/32 over straight, triplet and dotted, then feedback and level; reverb shows plate, giga and free over send, size and damping. Only the chosen effect's controls show. Selecting another pad turns each knob to that drum's setting, and size, damping and the reverb's type stay put.
+- [ ] **16. The sequencer tab under a finger**
+  - **Need:** The same patch's behavior tab, sequencer, and the transport running.
+  - **Do:** Tap M under one pad, S under another, then each again. Tap a pad. Drag the last bar; tap random and drag its bar. Tap rnd pitch twice. Tap sync, then snap.
+  - **Pass if:** M and S light amber while on, and the Launchpad dims what won't play. A pad tap selects it without playing it. While a bar is held every pad shows its own value under its name, last steps or randomness in fives, and only one bar shows at a time. Rnd pitch lights for the selected pad alone. Sync and snap each light until the loop's next step 1.
 
 - [ ] **17. The phone blocking the app shows, and its taps never arrive late**
   - **Need:** The app open with no red bar, Cut It stopped on the performance page, and a patch on rows 1 and 2.

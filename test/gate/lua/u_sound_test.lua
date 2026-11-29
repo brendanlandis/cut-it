@@ -340,4 +340,29 @@ equal("⛔ every patch comes back as it was saved: an old one, a harmony one, a 
       { back.order, back.patches.old.behavior, back.patches["old-2"].knobs, back.patches["kit-patch"].kit },
       { bp.order, nil, { smooth = 20, style = 2 }, { -3, 0, "808" } })
 
+print("\n--- an instrument left and gone back to (Brendan, 2026-11-29) ---")
+st = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
+R.rows(st, rows(3, { [3] = { "saw", 2, "m" } }))
+R.param(st, "3:bright", 0.15)
+R.save(st, false)
+st.dirty_sounds = false
+R.rows(st, rows(3, { [3] = { "sine", 2, "m" } }))
+equal("another instrument starts from its defaults", { next(st.rows[3].values), st.rows[3].patch, st.dirty_sounds },
+      { nil, nil, false })
+R.param(st, "3:bright", 0.6)
+st.dirty_sounds = false
+out = R.rows(st, rows(3, { [3] = { "saw", 2, "m" } }))
+local said
+for _, e in ipairs(out) do if e[3][3] == "bright" then said = e[3][4] end end
+equal("⛔ back on saw: its sound and patch as they were left, said whole, and the section's to save",
+      { st.rows[3].values.bright, st.rows[3].patch, #out, said, st.dirty_sounds }, { 0.15, "saw-patch", 11, 0.15, true })
+R.rows(st, rows(3, { [3] = { "sine", 2, "m" } }))
+equal("⛔ ... and sine's as it was left too", st.rows[3].values.bright, 0.6)
+R.rows(st, rows(3, { [3] = { "saw", 2, "m" } }))
+R.restore_sounds(st, { 3, "-", "saw", 1, "bright", 0.9 })
+equal("⛔ still fresh: a section starting gives it the section's own", st.rows[3].values.bright, 0.9)
+R.rows(st, rows(3, {}))
+R.rows(st, rows(3, { [3] = { "sine", 2, "m" } }))
+equal("⛔ the voice gone, what it kept goes with it", next(st.rows[3].values), nil)
+
 os.exit(T.report() == 0)

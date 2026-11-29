@@ -11,7 +11,9 @@ design is on its card (`cut-it/cut-it-app`). This page is the link Cut It builds
 **The phone controls the Launchpad's current page, and the OLED is not copied to it** (Brendan,
 2026-11-04). The OLED has the alerts and warnings, the levels and the name of a control as it
 moves; the phone shows the page `u_voices` names on `/cutit/voices`: `perform`, the controls in
-play; `drums`, the drum screen; `harmony`, `melody`, `keys` and `sound`, a voice's pages; `songs`,
+play; `drums`, the drum screen; `harmony`, `melody`, `keys` and `sound`, a voice's pages, which the phone shows as one screen of three tabs, its
+behavior, its patch and its instrument, titled with its name, the first and last a dropdown that changes it, and
+both its buttons lit while it's open (Brendan, 2026-11-29), a tab sending `voices show <r> <voice or setup>`; `songs`,
 the songs and the sections, where the tempo, the last step, the time signature, the swing and the
 drunkenness are set; and `diag`, which Setup opens. The Launchpad's two columns run down either
 side of it, headed behaviors and instruments, and a press on either moves both (`cut-it/cut-it-app`). A voice held
@@ -112,7 +114,7 @@ leaves.
 | Address | Carries | Evidence |
 |---|---|---|
 | `/cutit/drums` | `c_steps`' `R.phone`: playing, the global last step, the selected track, pending (0, 1 sync, 2 snap), the sixteen last steps, then 1 for each track with its own, then the time signature's two numbers, the drunkenness and the swing, then the sixteen volumes, pitches and randomnesses, then the selected track's effects, drive, tone, mix, note, feel, feedback, level, send and character, and the reverb's size and damping, then each track's mute and each track's solo, then the reverb's type, 0 to 2, then each track's random pitch, 1 or 0: 148 numbers, then the name of the kit it plays. Sent by the `c_steps` whose voice's page is on show, of the four, when it changes and whole when it comes on show, through `u_root`'s cords into `u_net`'s second inlet ([sequencer.md](../module/sequencer.md), *Four engines, the first the clock*). | unknown |
-| `/cutit/kits` | The first `c_kit`'s kits: the one it plays, then every kit on the Organelle, in order, each one string, which a sequencer voice's setup page lists; the kit a voice plays is the last of `/cutit/drums`. Sent by that `c_kit` after each kit it is told and each `rescan`, through `u_root`'s cord into `u_net`'s third inlet ([sequencer.md](../module/sequencer.md), *Kits*) | verified |
+| `/cutit/kits` | The first `c_kit`'s kits: the one it plays, then every kit on the Organelle, in order, each one string, which a sequencer voice's instrument tab lists; the kit a voice plays is the last of `/cutit/drums`. Sent by that `c_kit` after each kit it is told and each `rescan`, through `u_root`'s cord into `u_net`'s third inlet ([sequencer.md](../module/sequencer.md), *Kits*) | verified |
 | `/cutit/melody` | `c_melody.lua`'s `R.phone`: the chords' controls, the slot sounding, whether each part is on, the key and mode, the grid's length and the pattern's last step, each of the eight slots' name, spelling, numeral and start, the two voices, then the melody's controls, modal or functional and bass only. | unknown |
 
 ⚠️ **The command travels as ARGUMENTS of `/cutit`, not as address components.** `[oscparse]`
@@ -140,7 +142,7 @@ button.
 | `melody` | The harmony, rhythm and melody tabs, passed on whole out `u_net`'s fifth outlet to `c_melody`, which refuses one it does not know as `fail c_melody bad-selector`: `set <control> <value>`, `audition <slot> <1 or 0>`, `move <slot> <start>`, `chord-pin <slot>` from a chord's box held 700 ms, and `roll-chords`, `roll-melody`, `roll-rhythm`, `on-h`, `on-m`, `style` and `bass`, each with a 1 ([synths.md](../module/synths.md), *The generator*). Not answered: the state shows them | unknown | — |
 | `voices` | The app's rails and voice page, passed on out `u_net`'s sixth outlet to `u_voices` ([voices.md](../module/voices.md)) | unknown | — |
 | `perform` | The app's performance page, passed on out `u_net`'s seventh outlet to `u_perform` ([voices.md](../module/voices.md)) | unknown | — |
-| `sound` | The app's voice setup page, passed on out `u_net`'s eighth outlet to `u_sound` ([voices.md](../module/voices.md)) | unknown | — |
+| `sound` | The app's voice screen, its instrument and patch tabs, passed on out `u_net`'s eighth outlet to `u_sound` ([voices.md](../module/voices.md)) | unknown | — |
 
 What the app sends of these, every word in a command's place, `app-assert` reads from its Swift and
 checks against `u_net`'s routes and the tables behind them, so a misspelling fails in the gates
@@ -178,7 +180,7 @@ send `den`: the bottom number changes nothing, so the app has no control for it 
 | `rnd-pitch` | The selected track's random pitch, `rnd-pitch <track> <0 or 1>`, from **rnd pitch** beside sync and snap, lit while it's on and asking for the opposite of what it shows: a hit its randomness rolls takes a pitch of its own (Brendan, 2026-11-05) ([sequencer.md](../module/sequencer.md)) | verified | — |
 | `set-swing` | The swing, `set-swing <50-75>`, as it stands. The swing is the phone's alone since knob 4 became rush (Brendan, 2026-11-05); `swing <0-1>`, a knob position that passes a latch, stays for a map row that wants it | unknown | — |
 | `set-last` | The global last step, `set-last <1-32>`, the same way beside knob 2's `last`, clipped to the time signature's reach ([sequencer.md](../module/sequencer.md)) | unknown | — |
-| `kit` | The kit the drums play, `kit <name>`, from the sequencer voice's setup page: the song's, saved, and every pad changes over at its next hit (Brendan, 2026-11-29) ([sequencer.md](../module/sequencer.md), *Kits*) | verified | — |
+| `kit` | The kit the drums play, `kit <name>`, from a sequencer voice's instrument tab: the song's, saved, and every pad changes over at its next hit (Brendan, 2026-11-29) ([sequencer.md](../module/sequencer.md), *Kits*) | verified | — |
 | `rescan` | Look at the kits again, sent by `tools/kits.py` once it has sent them, not by the app: the list and the kit playing read again | verified | — |
 
 What `sections` carries, each one `u_song`'s own (`R.phone_cmds` in `u_song.lua`); what each does
@@ -299,8 +301,8 @@ a ranged value as anything but its range's; and when a page keeps a list of its 
 words in one literal). After changing one, run `python3 phone/lists.py`, build the app and put it on
 the phone when the patch is deployed. The harmony page's key and mode, the melody page's knobs, the
 rhythm's span, the drum page's effect choices and drags, the notes' pitch names, the sections'
-length and swing, a voice's setup and a setlist's limit all read `Lists.swift`, and `app-assert` reads
-the setup pages' choices from it too.
+length and swing, a voice's screen and a setlist's limit all read `Lists.swift`, and `app-assert` reads
+the voice screens' choices from it too.
 
 ### The phone controls the page, and does not copy the OLED
 
@@ -510,5 +512,5 @@ control for the time signature's bottom number:
 - ⬜ **No choosing the nanoKEY's synth but by a voice's page** (`cut-it/cut-it-app`), outside the
   line check, whose FM and STRINGS send `synth fm` and `synth strings` in test mode: the layout's
   keyboard tab sent them too, which `c_synth` puts in the section, so the choice survived a reload.
-  A voice's page sends `instrument`, which isn't put, and the setup page's instrument changes the voice
+  A voice's page sends `instrument`, which isn't put, and the voice screen's instrument tab changes the voice
   itself. The synths checklist's steps 8 to 10 use the keys page instead.

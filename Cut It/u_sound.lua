@@ -331,7 +331,10 @@ local function saved_patches(st, out)
 end
 
 -- u_voices: the row on show, and each row's instrument, engine and line (- 0 - for none). An instrument a row
--- has just taken up starts from its defaults, and is fresh until it is touched; the rest is as it was.
+-- has just taken up starts from its defaults, and is fresh until it is touched; the rest is as it was. A
+-- voice keeps the sound of each instrument it leaves, and one it goes back to sounds as it left it (Brendan,
+-- 2026-11-29: "if I switch from fm to sine, then back to fm again, my previous fm settings should remain
+-- intact"), still fresh, so a section starting gives it the section's own. The voice gone, they go too.
 function R.rows(st, a)
   st.at_row = math.floor(num(a[1]))
   local out = {}
@@ -343,8 +346,17 @@ function R.rows(st, a)
     else
       local row = st.rows[r]
       if not row or row.instrument ~= instrument then
-        st.rows[r] = { instrument = instrument, engine = engine, line = line, patch = nil, values = {}, base = {},
-                       fresh = true }
+        local kept = row and row.kept or {}
+        if row then
+          kept[row.instrument] = { patch = row.patch, values = row.values, base = row.base, base_patch = row.base_patch }
+        end
+        local k = kept[instrument]
+        kept[instrument] = nil
+        st.rows[r] = { instrument = instrument, engine = engine, line = line, patch = k and k.patch,
+                       values = k and k.values or {}, base = k and k.base or {}, base_patch = k and k.base_patch,
+                       fresh = true, kept = kept }
+        -- What it went back to is the section's sound now, as a tweak is.
+        if k then st.dirty_sounds = true end
         say_all(st, r, out)
       else
         local moved = row.engine ~= engine or row.line ~= line

@@ -30,7 +30,9 @@ A section has up to eight voices, one a row, each with its own color on the Laun
 - The button across from it on the **left** is what the voice does: a drum page, chords, a melody, or the nanoKEY.
 - The phone has the same two columns down its sides: the left says what each voice does, the right its name. Pressing either device's button moves both.
 - A dark row has no voice yet. Its right button starts one.
-- Pressing the lit button again goes back to the performance page.
+- On the phone either button opens the voice's screen, its behavior, patch and instrument as three tabs, and both stay
+  lit while it's open (*The voice's screen*, in *Voices and their sound*).
+- Pressing the lit button again goes back to the performance page; on the phone, the one for the tab on show.
 
 ### The pages
 
@@ -110,8 +112,8 @@ starts. It joins the setlist and loads, at the next bar while playing.
 
 Press an unused row's right button, or its + on the phone. The phone asks what the voice does, its **behavior**, and what
 it plays on, its **instrument**, in two columns: draw a cord from one to the other, as in Pd, or tap one of each, then
-**add voice**. Nothing is made until then, and what's dim can't be chosen. The voice's setup page opens, where it can
-be named: until then it's named for its instrument, and keeps up with it when the instrument changes.
+**add voice**. Nothing is made until then, and what's dim can't be chosen. The voice's screen opens, and its patch tab is
+where it can be named: until then it's named for its instrument, and keeps up with it when the instrument changes.
 Voices are the section's: each section has its own, and a new section starts with a copy of the one it was made from.
 
 | Behavior | Plays on | There can be |
@@ -121,7 +123,7 @@ Voices are the section's: each section has its own, and a new section starts wit
 | melody | FM, strings, sine, saw or square | As many as there are rows |
 | keys | FM, strings, sine, saw or square | As many as there are rows |
 
-The drums play a **kit**, sixteen samples, one a pad, chosen on the sequencer voice's setup page and kept with the song; a
+The drums play a **kit**, sixteen samples, one a pad, chosen on the sequencer voice's instrument tab and kept with the song; a
 new song plays `drums`. Each sequencer voice has its own pattern, page and kit, the same kit or another, and they all keep the
 first one's time: its time signature, swing, drunkenness and last step, set on any of their pages. Choosing another changes each pad at its next hit, with no gap. Kits are folders of samples on the
 Mac, sent to the Organelle over WiFi with `./tools/kits.py` (`samples/README.md`); the phone's list follows at once.
@@ -146,8 +148,8 @@ octave; a sequencer patch its kit and the kit's sound; a keys patch the sound al
 chords, notes or pattern), nor swing, drunk or the time signature, which are the song's.
 
 - **Factory patches** are starting points, outside any song, a sound alone. Choosing one copies it into the song, with your
-  behavior's knobs as they are, and the song depends on nothing after that. They show in the patch dropdown with a +.
-- **Song patches** live with the song. A voice's dropdown lists only those of its own behavior on its own instrument.
+  behavior's knobs as they are, and the song depends on nothing after that. They show on the patch tab with a +.
+- **Song patches** live with the song. A voice's patch tab lists only those of its own behavior on its own instrument.
 - **Save to patch** makes what you hear what the patch holds. **Save as new** makes another.
 
 A synth is only told what you've actually set, so a voice taking up the FM-1 keeps whatever sound it has until you change
@@ -166,11 +168,24 @@ A sine, saw or square voice's patch can hold **distortion** (drive and its type)
 **reverb** (level and room). Each is off until you turn it up. Distortion and echo cost almost nothing. A reverb costs about
 6% of the Organelle's CPU for as long as its level is up, even while stopped. A hardware synth's effects are its own.
 
-### The setup page
+### The voice's screen
 
-- **Phone:** name, behavior, instrument (on the drums, the kit) and patch along the top, and every parameter as a knob.
-- **Launchpad:** the first eight parameters as columns to tap; below, the instrument's song patches; on the bottom row, eight
-  notes to hear it with.
+Either of a voice's buttons on the phone opens its screen, and both stay lit while it's open. It has three tabs:
+
+- **Behavior**, on the left: the behavior's page, as the left button opens it.
+- **Patch**, in the middle: the voice's name, the song's patches and the factory's to tap, **save to patch**, **save as
+  new** and **remove voice**.
+- **Instrument**, on the right, titled with its name (on a sequencer voice, its kit's): every parameter as a knob, and
+  **perform**.
+
+The behavior's tab and the instrument's, while you're on them, are dropdowns that change it: the behaviors that play on
+the instrument and have room for another voice, and the instruments the behavior plays on (on a sequencer voice, the
+kits). A voice keeps what it had on each one it leaves, so changing fm to sine and back again finds fm as you left it, and
+a harmony or melody voice back on its old behavior finds its knobs as they were. That lasts as long as the voice, until
+the Organelle starts again.
+
+On the Launchpad, a voice's right button opens its sound: the first eight parameters as columns to tap; below, the
+instrument's song patches; on the bottom row, eight notes to hear it with.
 
 The kit's sound (each pad's volume, pitch and effects) is on the phone's drum page. Save to patch on a sequencer voice makes that
 what it resets to, and what its patch brings back.
@@ -248,12 +263,12 @@ whatever this section has taken into play, on every page.
 
 ### Taking a control into play
 
-1. Press **REC** on the nanoKONTROL, or **perform** on a voice's setup page.
+1. Press **REC** on the nanoKONTROL, or **perform** on a voice's instrument tab.
 2. Move the control you want, on the phone or the Launchpad.
 3. Move the fader, knob or button that should move it.
 
 That lasts for this section, and a new section copies the list. Tempo, rush, a drum track's volume, pitch and effects, and
-any parameter on a voice's setup page work the same way. To take one back out, tap
+any parameter on a voice's instrument tab work the same way. To take one back out, tap
 its name on the phone's performance page. A button's name is on the button: hold it.
 
 ### What you see

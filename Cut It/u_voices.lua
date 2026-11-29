@@ -154,12 +154,21 @@ function R.drums_of(st, row)
 end
 
 -- The first engine of this behavior no voice but row r's is in, or nil for none.
-local function free_engine(st, behavior, r)
+-- A voice going back to a behavior it left takes the engine it left, while no other voice has, so
+-- that behavior's settings are as it left them (Brendan, 2026-11-29: switching keeps each one's settings
+-- intact); the engine kept its line's state (c_melody's assign off). Any other voice takes the first engine
+-- no voice has or left, else the first no voice has.
+local function free_engine(st, behavior, r, was)
   if not COUNT[behavior] then return nil end
-  local used = {}
+  local used, left = {}, {}
   for x = 1, R.ROWS do
     local v = st.voices[x]
     if x ~= r and v and v.behavior == behavior and v.engine then used[v.engine] = true end
+    if x ~= r and v and v.was and v.was[behavior] then left[v.was[behavior]] = true end
+  end
+  if was and was <= COUNT[behavior] and not used[was] then return was end
+  for e = 1, COUNT[behavior] do
+    if not used[e] and not left[e] then return e end
   end
   for e = 1, COUNT[behavior] do
     if not used[e] then return e end
@@ -333,6 +342,15 @@ local function row_of(a)
   return (r >= 1 and r <= R.ROWS) and r or nil
 end
 
+-- show <row> <voice or setup>: a tab of the phone's screen for a voice (Brendan, 2026-11-29), its behavior's
+-- page or its setup; never the performance page, as a rail's lit button is.
+function R.show_tab(st, a)
+  local r, kind = row_of(a), a[2]
+  if not (r and st.voices[r]) or (kind ~= "voice" and kind ~= "setup") then return {} end
+  if st.kind == kind and st.row == r then return {} end
+  return go(st, kind, r)
+end
+
 -- Whether a behavior has no room for another voice than row r's (R.ROOM).
 local function full(st, m, r)
   if not R.ROOM[m] then return false end
@@ -391,8 +409,11 @@ function R.set_behavior(st, a)
   if v.behavior == m then return {} end
   if full(st, m, r) then return { report("warn", "too-many-" .. m) } end
   local lost = R.drums_of(st, r)
+  v.was = v.was or {}
+  -- A sequencer's kit is cleared as its voice leaves it, so there's nothing to go back to.
+  if v.engine and LINED[v.behavior] then v.was[v.behavior] = v.engine end
   v.behavior = m
-  v.engine = free_engine(st, m, r)
+  v.engine = free_engine(st, m, r, v.was[m])
   if not FOR[m][v.instrument] then
     local before = v.instrument
     v.instrument = first_free(st, m, r)
@@ -494,6 +515,8 @@ function R.restore(st, a)
   local was = st.restored and table.concat(R.line(st), " ") or nil
   local page = shown(st)
   st.restored = true
+  -- What a voice remembers of the behaviors it left goes with it into the next section, where it's the same voice.
+  local before = st.voices
   st.voices = {}
   local stride = #a >= 5 * R.ROWS and 5 or (#a >= 4 * R.ROWS and 4 or 3)
   for r = 1, R.ROWS do
@@ -508,6 +531,8 @@ function R.restore(st, a)
       st.voices[r] = { name = name, behavior = behavior, instrument = instrument,
                        engine = most and e >= 1 and e <= most and e or nil,
                        color = c >= 1 and c <= R.COLORS and c or nil }
+      local o = before[r]
+      if o and o.name == name then st.voices[r].was = o.was end
     end
   end
   -- A voice with no color, saved before a voice kept one (2026-11-29), or one an earlier row's voice has,
@@ -635,6 +660,7 @@ R.controls.setup = function(st) return R.setup(st) end
 R.phone_cmds = {
   left = function(st, a) return R.left(st, a[1]) end,
   right = function(st, a) return R.right(st, a[1]) end,
+  show = function(st, a) return R.show_tab(st, a) end,
   aux = function(st) return R.aux(st) end,
   setup = function(st) return R.setup(st) end,
   name = function(st, a) return R.rename(st, a) end,

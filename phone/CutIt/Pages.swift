@@ -284,71 +284,118 @@ struct KeysView: View {
     }
 }
 
-// MARK: - a voice's setup
+// MARK: - a voice's screen
 
-struct SoundView: View {
+/// A voice's screen (Brendan, 2026-11-29: "a unified single screen that represents the settings for the instrument
+/// and the behavior"), from either of its rail buttons: a tab for its behavior, on the left as its rail is, one for
+/// its patch, and one for its instrument, titled with its name, on the right. The instrument's or the behavior's tab,
+/// on show, is a dropdown that changes it, and a voice keeps each one's settings, so one it goes back to is as it left
+/// it (u_sound.lua, u_voices.lua). The behavior's tab is the voice's page and the other two its setup, as the
+/// Launchpad shows them.
+struct VoiceScreen: View {
+    enum Tab { case instrument, behavior, patch }
     @Environment(Cut.self) private var cut
-    @State private var name = ""
-    @FocusState private var typing: Bool
     @State private var sure: String?
 
+    private var tab: Tab { cut.pageKind == "voice" ? .behavior : (cut.patchTab ? .patch : .instrument) }
+    private var voice: Cut.Voice? { cut.pageVoice }
+    private var drums: Bool { voice?.behavior == "sequencer" }
+
     var body: some View {
-        VStack(spacing: 8) {
-            HStack(alignment: .bottom, spacing: 8) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("name").font(.system(size: 12)).foregroundStyle(Theme.label)
-                    TextField("", text: $name)
-                        .textInputAutocapitalization(.never).autocorrectionDisabled()
-                        .focused($typing).submitLabel(.done)
-                        .padding(.horizontal, 8).frame(width: 130, height: 32)
-                        .background(Theme.field, in: .rect(cornerRadius: 5))
-                        .onSubmit { cut.press("voices", "name", cut.pageRow, name) }
-                }
-                Choice(label: "behavior", value: voice?.behavior ?? "-", options: behaviors, width: 96) { _, m in
-                    cut.press("voices", "behavior", cut.pageRow, m)
-                }
-                if voice?.behavior == "sequencer" {
-                    Choice(label: "kit", value: cut.kit, options: cut.kits, width: 130) { _, k in
-                        cut.press("drums", "kit", k)
-                    }
-                } else {
-                    Choice(label: "instrument", value: voice?.instrument ?? "-", options: instruments, width: 96) { _, m in
-                        choose(m)
-                    }
-                }
-                Choice(label: "patch", value: cut.patch, options: cut.patches + cut.factory.map { "+ \($0)" }, width: 130) { _, p in
-                    if p.hasPrefix("+ ") {
-                        cut.press("sound", "copy", String(p.dropFirst(2)))
-                    } else {
-                        cut.press("sound", "patch", p)
-                    }
-                }
-                Spacer(minLength: 0)
+        VStack(spacing: 6) {
+            HStack(spacing: 4) {
+                tabButton(.behavior)
+                tabButton(.patch)
+                tabButton(.instrument)
             }
-            if let sure {
-                HStack(spacing: 8) {
-                    Text("\(sure) is another voice's").font(.system(size: 14))
-                    Pad(title: "use it", width: 80) { cut.press("voices", "instrument", cut.pageRow, sure); self.sure = nil }
-                    Pad(title: "cancel", width: 80) { self.sure = nil }
-                    Spacer()
-                }
-            }
-            params.frame(maxHeight: .infinity)
-            HStack(spacing: 8) {
-                Pad(title: "save to patch", width: 120) { cut.press("sound", "save") }
-                Pad(title: "save as new", width: 110) { cut.press("sound", "saveas") }
-                Pad(title: "perform", on: cut.armed > 0, width: 90) { cut.press("perform", "arm") }
-                Spacer()
-                Pad(title: "remove voice", width: 110) { cut.press("voices", "remove", cut.pageRow) }
+            switch tab {
+            case .instrument: instrumentTab
+            case .behavior: behaviorTab
+            case .patch: PatchTab()
             }
         }
-        .onAppear { name = voice?.shown ?? "" }
-        .onChange(of: cut.pageRow) { _, _ in name = voice?.shown ?? "" }
-        // Another section's voice on the same row, or the name as the patch took it.
-        .onChange(of: voice?.name) { _, _ in if !typing { name = voice?.shown ?? "" } }
+        .onChange(of: cut.pageRow) { _, _ in sure = nil }
     }
 
-    private var voice: Cut.Voice? { cut.pageVoice }
+    // MARK: the tabs
+
+    /// A sequencer's instrument is its kit, by the kit's name, until the rig has said which.
+    private func title(_ t: Tab) -> String {
+        switch t {
+        case .instrument: return drums && !cut.kit.isEmpty ? cut.kit : (voice?.instrument ?? "")
+        case .behavior: return voice?.behavior ?? ""
+        case .patch: return "patch"
+        }
+    }
+
+    /// What the tab on show changes to, when there is more than what it is.
+    private func choices(_ t: Tab) -> [String] {
+        let list: [String]
+        switch t {
+        case .instrument: list = drums ? cut.kits : instruments
+        case .behavior: list = behaviors
+        case .patch: list = []
+        }
+        return list.count > 1 ? list : []
+    }
+
+    @ViewBuilder private func tabButton(_ t: Tab) -> some View {
+        let on = tab == t
+        let list = choices(t)
+        if on && !list.isEmpty {
+            Menu {
+                ForEach(list, id: \.self) { m in
+                    Button { pick(t, m) } label: {
+                        if m == title(t) { Label(m, systemImage: "checkmark") } else { Text(m) }
+                    }
+                }
+            } label: {
+                face(title(t), on: true, menu: true)
+            }
+        } else {
+            Button { go(t) } label: { face(title(t), on: on, menu: false) }
+                .buttonStyle(.plain)
+        }
+    }
+
+    /// The voice's color for the tab on show, so it reads apart from a page's own tabs below it.
+    private func face(_ title: String, on: Bool, menu: Bool) -> some View {
+        HStack(spacing: 5) {
+            Text(title).font(.system(size: 15, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7)
+            if menu { Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold)) }
+        }
+        .frame(maxWidth: .infinity, minHeight: 32)
+        .foregroundStyle(on ? Theme.ink : Theme.text)
+        .background(on ? cut.color(cut.pageRow) : Theme.field, in: .rect(cornerRadius: 5))
+        .contentShape(.rect)
+    }
+
+    /// Another tab: the behavior's is the voice's page, the others its setup. Shown at once; the patch follows.
+    private func go(_ t: Tab) {
+        Tick.down()
+        let r = cut.pageRow
+        cut.patchTab = t == .patch
+        if t == .behavior {
+            guard cut.pageKind != "voice" else { return }
+            cut.pageKind = "voice"
+            cut.press("voices", "show", r, "voice")
+        } else {
+            guard cut.pageKind != "setup" else { return }
+            cut.pageKind = "setup"
+            cut.press("voices", "show", r, "setup")
+        }
+    }
+
+    private func pick(_ t: Tab, _ m: String) {
+        if t == .behavior {
+            cut.press("voices", "behavior", cut.pageRow, m)
+        } else if drums {
+            cut.press("drums", "kit", m)
+        } else {
+            choose(m)
+        }
+    }
+
     /// The behaviors that play on the voice's instrument and have room for another voice, and its own (Brendan,
     /// 2026-11-29: none that isn't available for it). A kit voice's is the sequencer alone.
     private var behaviors: [String] {
@@ -359,10 +406,43 @@ struct SoundView: View {
             return room && Lists.plays[b]?.contains(v.instrument) == true
         }
     }
+
     /// What the voice's behavior plays on, in the Lua's order of instruments.
     private var instruments: [String] {
         let plays = Lists.plays[voice?.behavior ?? ""] ?? []
         return Lists.instruments.filter { plays.contains($0) }
+    }
+
+    /// Hardware is one voice's: a second voice on it asks first.
+    private func choose(_ m: String) {
+        let taken = cut.voices.enumerated().contains { i, v in
+            i + 1 != cut.pageRow && v?.instrument == m
+        }
+        if taken && Lists.hardware.contains(m) {
+            sure = m
+        } else {
+            cut.press("voices", "instrument", cut.pageRow, m)
+        }
+    }
+
+    // MARK: the instrument
+
+    private var instrumentTab: some View {
+        VStack(spacing: 8) {
+            if let sure {
+                HStack(spacing: 8) {
+                    Text("\(sure) is another voice's").font(.system(size: 14))
+                    Pad(title: "use it", width: 80) { cut.press("voices", "instrument", cut.pageRow, sure); self.sure = nil }
+                    Pad(title: "cancel", width: 80) { self.sure = nil }
+                    Spacer()
+                }
+            }
+            params.frame(maxHeight: .infinity)
+            HStack(spacing: 8) {
+                Pad(title: "perform", on: cut.armed > 0, width: 90) { cut.press("perform", "arm") }
+                Spacer()
+            }
+        }
     }
 
     private var params: some View {
@@ -379,15 +459,76 @@ struct SoundView: View {
         }
     }
 
-    private func choose(_ m: String) {
-        let taken = cut.voices.enumerated().contains { i, v in
-            i + 1 != cut.pageRow && v?.instrument == m
+    // MARK: the behavior
+
+    @ViewBuilder private var behaviorTab: some View {
+        switch voice?.behavior {
+        case "sequencer": DrumsView()
+        case "harmony": HarmonyView()
+        case "melody": MelodyView()
+        default: KeysView()
         }
-        if taken && Lists.hardware.contains(m) {
-            sure = m
-        } else {
-            cut.press("voices", "instrument", cut.pageRow, m)
+    }
+}
+
+/// A voice's patch: its behavior on its instrument, the sound and the playing knobs together (Brendan, 2026-11-29).
+/// The song's patches it can take, and the factory's, a +, to tap; its name, its saves and its removal.
+struct PatchTab: View {
+    @Environment(Cut.self) private var cut
+    @State private var name = ""
+    @FocusState private var typing: Bool
+
+    private var voice: Cut.Voice? { cut.pageVoice }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack(alignment: .bottom, spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("name").font(.system(size: 12)).foregroundStyle(Theme.label)
+                    TextField("", text: $name)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .focused($typing).submitLabel(.done)
+                        .padding(.horizontal, 8).frame(width: 150, height: 32)
+                        .background(Theme.field, in: .rect(cornerRadius: 5))
+                        .onSubmit { cut.press("voices", "name", cut.pageRow, name) }
+                }
+                Spacer(minLength: 0)
+            }
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 6)], spacing: 6) {
+                    ForEach(cut.patches, id: \.self) { p in patch(p, p, factory: false) }
+                    ForEach(cut.factory, id: \.self) { p in patch("+ \(p)", p, factory: true) }
+                }
+                .padding(.vertical, 2)
+            }
+            .frame(maxHeight: .infinity)
+            HStack(spacing: 8) {
+                Pad(title: "save to patch", width: 120) { cut.press("sound", "save") }
+                Pad(title: "save as new", width: 110) { cut.press("sound", "saveas") }
+                Spacer()
+                Pad(title: "remove voice", width: 110) { cut.press("voices", "remove", cut.pageRow) }
+            }
         }
+        .onAppear { name = voice?.shown ?? "" }
+        .onChange(of: cut.pageRow) { _, _ in name = voice?.shown ?? "" }
+        // Another section's voice on the same row, or the name as the patch took it.
+        .onChange(of: voice?.name) { _, _ in if !typing { name = voice?.shown ?? "" } }
+    }
+
+    /// A song patch, recalled, lit while it's the voice's; a factory one, copied into the song and recalled.
+    private func patch(_ title: String, _ p: String, factory: Bool) -> some View {
+        let on = !factory && p == cut.patch
+        return Button {
+            Tick.down()
+            if factory { cut.press("sound", "copy", p) } else { cut.press("sound", "patch", p) }
+        } label: {
+            Text(title).font(.system(size: 15, weight: on ? .medium : .regular)).lineLimit(1).minimumScaleFactor(0.7)
+                .padding(.horizontal, 8)
+                .frame(maxWidth: .infinity, minHeight: 40)
+                .foregroundStyle(on ? Theme.ink : (factory ? Theme.dim : Theme.text))
+                .background(on ? cut.color(cut.pageRow) : Theme.field, in: .rect(cornerRadius: 6))
+        }
+        .buttonStyle(.plain)
     }
 }
 

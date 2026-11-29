@@ -173,13 +173,16 @@ struct RootView: View {
     }
 
     @ViewBuilder private var page: some View {
-        switch cut.pageName {
-        case "drums": DrumsView()
-        case "harmony": HarmonyView()
-        case "melody": MelodyView()
-        case "keys": KeysView()
-        case "sound":
-            if cut.pageVoice == nil { AddVoiceView() } else { SoundView() }
+        switch cut.pageKind {
+        // A voice's page or its setup: its one screen, on the behavior's tab or the instrument's (Brendan, 2026-11-29).
+        case "voice", "setup":
+            if cut.pageVoice != nil {
+                VoiceScreen()
+            } else if cut.pageKind == "setup" {
+                AddVoiceView()
+            } else {
+                PerformView()
+            }
         case "songs": SongsView()
         case "diag": DiagView()
         default: PerformView()
@@ -278,7 +281,8 @@ struct Rail: View {
 
 /// A rail's row: tapped, the voice's page (left) or its setup (right); held and dragged, the voice moves to another
 /// row, the rows between closing up, as a section or a song does in its list (Brendan, 2026-11-28). Both rails show a
-/// drag on either, so a voice's two buttons move as one.
+/// drag on either, so a voice's two buttons move as one, and both are lit while its screen is open, on any of its tabs
+/// (Brendan, 2026-11-29).
 struct RailRow: View {
     let side: Rail.Side
     let row: Int
@@ -289,7 +293,8 @@ struct RailRow: View {
 
     var body: some View {
         let v = cut.voices[row - 1]
-        let lit = cut.pageRow == row && cut.pageKind == (side == .left ? "voice" : "setup")
+        let screen = cut.pageKind == "voice" || cut.pageKind == "setup"
+        let lit = cut.pageRow == row && (v != nil ? screen : side == .right && cut.pageKind == "setup")
         let adding = v == nil && cut.pageRow == row && cut.pageKind == "setup"
         let lifted = cut.railDrag?.from == row
         // An empty row's + larger and brighter (Brendan, 2026-11-28).
@@ -328,6 +333,8 @@ struct RailRow: View {
 
     private func tap() {
         Tick.down()
+        // The voice's screen opens on the tab for the button: its behavior's, or its instrument's.
+        cut.patchTab = false
         cut.press("voices", side == .left ? "left" : "right", row)
     }
 

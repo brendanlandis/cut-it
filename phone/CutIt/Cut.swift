@@ -81,6 +81,8 @@ final class Cut {
     var pageName = "perform"
     var pageKind = "perform"
     var pageRow = 0
+    /// A voice's setup on its screen's patch tab, not its instrument's: the patch knows nothing of it.
+    var patchTab = false
     var voices = [Voice?](repeating: nil, count: 8)
     /// Each row's color, 1 to 8: its voice's, which goes with it when it moves, and on a row with none the one a
     /// voice made there would take (u_voices.lua's R.colors), so the phone and the Launchpad agree.
@@ -376,6 +378,7 @@ final class Cut {
             guard a.count >= VoicesAt.count else { return }
             pageName = a[VoicesAt.page].text
             pageKind = a[VoicesAt.kind].text
+            if a[VoicesAt.row].number != pageRow { patchTab = false }
             pageRow = a[VoicesAt.row].number
             voices = (0..<8).map { r in
                 let b = VoicesAt.voice + r * VoicesAt.Voice.width

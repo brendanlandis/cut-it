@@ -18,7 +18,9 @@ A section has up to eight voices, one a row, each with its own color on the Laun
 - The button across from it on the **left** is what the voice does: a drum page, chords, a melody, or the nanoKEY.
 - The phone has the same two columns down its sides: the left says what each voice does, the right its name. Pressing either device's button moves both.
 - A dark row has no voice yet. Its right button starts one.
-- Pressing the lit button again goes back to the performance page.
+- On the phone either button opens the voice's screen, its behavior, patch and instrument as three tabs, and both stay
+  lit while it's open (*The voice's screen*, in *Voices and their sound*).
+- Pressing the lit button again goes back to the performance page; on the phone, the one for the tab on show.
 
 ## The pages
 

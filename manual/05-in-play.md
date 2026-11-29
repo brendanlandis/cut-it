@@ -5,12 +5,12 @@ whatever this section has taken into play, on every page.
 
 ## Taking a control into play
 
-1. Press **REC** on the nanoKONTROL, or **perform** on a voice's setup page.
+1. Press **REC** on the nanoKONTROL, or **perform** on a voice's instrument tab.
 2. Move the control you want, on the phone or the Launchpad.
 3. Move the fader, knob or button that should move it.
 
 That lasts for this section, and a new section copies the list. Tempo, rush, a drum track's volume, pitch and effects, and
-any parameter on a voice's setup page work the same way. To take one back out, tap
+any parameter on a voice's instrument tab work the same way. To take one back out, tap
 its name on the phone's performance page. A button's name is on the button: hold it.
 
 ## What you see

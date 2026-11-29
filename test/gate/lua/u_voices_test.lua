@@ -510,4 +510,37 @@ sent = T.send(o, 3, "restore", { "page", "voice", 2 })
 equal("restore page on inlet 3", sel(sent, 1), { "harmony" })
 equal("a key not its own is nothing", T.send(o, 3, "restore", { "tempo", 120 }), {})
 
+print("\n--- the phone's tabs, and a behavior left and gone back to (Brendan, 2026-11-29) ---")
+st = seeded()
+R.add(st, { 4, "harmony", "sine" })
+equal("⛔ show <row> voice: its behavior's page", { page(R.phone_cmds.show(st, { 4, "voice" })), st.kind, st.row },
+      { "harmony", "voice", 4 })
+equal("⛔ ... again, nothing: a tab never closes the screen", R.phone_cmds.show(st, { 4, "voice" }), {})
+equal("show <row> setup: its setup", { page(R.phone_cmds.show(st, { 4, "setup" })), st.kind }, { "sound", "setup" })
+equal("a row with no voice, or another kind: nothing",
+      { R.phone_cmds.show(st, { 6, "voice" }), R.phone_cmds.show(st, { 4, "perform" }), st.kind }, { {}, {}, "setup" })
+equal("the seed's harmony voice on engine 1, this one on 2", { st.voices[2].engine, st.voices[4].engine }, { 1, 2 })
+R.set_behavior(st, { 4, "melody" })
+R.add(st, { 5, "harmony", "saw" })
+equal("⛔ a new harmony voice passes over the engine row 4 left", st.voices[5].engine, 3)
+out = R.set_behavior(st, { 4, "harmony" })
+local told
+for _, e in ipairs(of(out, "engine")) do if e[3][1] == 2 and e[3][2] == "h" then told = e[3][3] end end
+equal("⛔ back on harmony, row 4 takes the engine it left, as it left it, its line told the instrument again",
+      { st.voices[4].engine, told }, { 2, "sine" })
+R.set_behavior(st, { 5, "melody" })
+R.remove(st, { 4 })
+R.set_behavior(st, { 5, "harmony" })
+equal("⛔ its own engine even with a lower one free", st.voices[5].engine, 3)
+R.set_behavior(st, { 5, "melody" })
+R.restore(st, R.line(st))
+R.set_behavior(st, { 5, "harmony" })
+equal("⛔ ... and after a section starts with it, the same voice", st.voices[5].engine, 3)
+R.set_behavior(st, { 5, "melody" })
+local line = R.line(st)
+line[5 * 4 + 1] = "another"
+R.restore(st, line)
+R.set_behavior(st, { 5, "harmony" })
+equal("⛔ another voice on the row: the first free", st.voices[5].engine, 2)
+
 os.exit(T.report() == 0)

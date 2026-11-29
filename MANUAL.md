@@ -174,7 +174,7 @@ Either of a voice's buttons on the phone opens its screen, and both stay lit whi
 
 - **Behavior**, on the left: the behavior's page, as the left button opens it.
 - **Patch**, in the middle: the voice's name, the song's patches and the factory's to tap, **save to patch** (the
-  disk), **save as new** (the disk with a +) and **remove voice**.
+  disk), **save as new** (the disk with a +) and **remove voice** (the trash can, which asks first).
 - **Instrument**, on the right, titled with its name (on a sequencer voice, its kit's): every parameter as a knob, and
   **perform**.
 

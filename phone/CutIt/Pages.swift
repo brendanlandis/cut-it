@@ -476,6 +476,7 @@ struct VoiceScreen: View {
 struct PatchTab: View {
     @Environment(Cut.self) private var cut
     @State private var name = ""
+    @State private var removing = false
     @FocusState private var typing: Bool
 
     private var voice: Cut.Voice? { cut.pageVoice }
@@ -506,8 +507,14 @@ struct PatchTab: View {
                 IconPad(label: "save to patch", action: { cut.press("sound", "save") }) { Disk() }
                 IconPad(label: "save as new", action: { cut.press("sound", "saveas") }) { Disk(plus: true) }
                 Spacer()
-                Pad(title: "remove voice", width: 110) { cut.press("voices", "remove", cut.pageRow) }
+                IconPad(label: "remove voice", action: { removing = true }) {
+                    Image(systemName: "trash").font(.system(size: 18, weight: .semibold))
+                }
             }
+        }
+        // Asked first (Brendan, 2026-11-29), as a song's delete is.
+        .confirmationDialog("remove \(voice?.shown ?? "")?", isPresented: $removing, titleVisibility: .visible) {
+            Button("remove", role: .destructive) { cut.press("voices", "remove", cut.pageRow) }
         }
         .onAppear { name = voice?.shown ?? "" }
         .onChange(of: cut.pageRow) { _, _ in name = voice?.shown ?? "" }

@@ -179,10 +179,10 @@ A patch on sine, saw or square can hold **distortion** (drive and its type), **e
 Either of a patch's buttons on the phone opens its screen, and both stay lit while it's open. It has three tabs:
 
 - **Behavior**, on the left: the behavior's page, as the left button opens it.
-- **Patch**, in the middle: the patch's name, with the saved patches in a dropdown at its end, **save to patch** (the
-  disk), **save as new** (the disk with a +) and **remove patch** (the trash can, which asks first).
+- **Patch**, in the middle: the patch's name, with the saved patches in a dropdown at its end, and beside it **save to
+  patch** (the disk), **save as new** (the disk with a +) and **remove patch** (the trash can, which asks first).
 - **Instrument**, on the right, titled with its name (on a sequencer patch, its kit's): every parameter as a knob, and
-  **perform**.
+  **learn**.
 
 The behavior's tab and the instrument's, while you're on them, are dropdowns that change it: the behaviors that play on
 the instrument and have room for another patch, and the instruments the behavior plays on (on a sequencer patch, the
@@ -269,7 +269,7 @@ whatever this section has taken into play, on every page.
 
 ### Taking a control into play
 
-1. Press **REC** on the nanoKONTROL, or **perform** on a patch's instrument tab.
+1. Press **REC** on the nanoKONTROL, or **learn** on a patch's instrument tab.
 2. Move the control you want, on the phone or the Launchpad.
 3. Move the fader, knob or button that should move it.
 

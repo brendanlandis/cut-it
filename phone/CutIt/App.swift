@@ -409,6 +409,8 @@ struct Pad: View {
 /// A pad with a drawing in place of its word: square, as tall as a pad.
 struct IconPad<Face: View>: View {
     let label: String
+    /// 32 beside a field, as tall as it.
+    var size: CGFloat = 40
     /// The button's color for the icon, on the background, outlined: a removal, apart from the saves beside it.
     var inverted = false
     let action: () -> Void
@@ -417,7 +419,7 @@ struct IconPad<Face: View>: View {
     var body: some View {
         Button(action: { Tick.down(); action() }) {
             face()
-                .frame(width: 40, height: 40)
+                .frame(width: size, height: size)
                 .foregroundStyle(inverted ? Theme.button : Theme.ink)
                 .background(inverted ? Theme.back : Theme.button, in: .rect(cornerRadius: 6))
                 .overlay { if inverted { RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.button, lineWidth: 1.5) } }

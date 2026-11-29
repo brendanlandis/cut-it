@@ -435,7 +435,7 @@ struct PatchScreen: View {
             }
             params.frame(maxHeight: .infinity)
             HStack(spacing: 8) {
-                Pad(title: "perform", on: cut.armed > 0, width: 90) { cut.press("perform", "arm") }
+                Pad(title: "learn", on: cut.armed > 0, width: 90) { cut.press("perform", "arm") }
                 Spacer()
             }
         }
@@ -480,11 +480,9 @@ struct PatchTab: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            // The label left of its field (Brendan, 2026-11-29), on the name's baseline: a prefix and its value. The saved
-            // patches drop down from the field's end (Brendan, 2026-11-29, from three mocks), over it, so the name's
-            // baseline is the field's text alone.
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("name").font(.system(size: 12)).foregroundStyle(Theme.label)
+            // The saved patches drop down from the field's end (Brendan, 2026-11-29, from three mocks), its saves and
+            // its removal beside it, the removal's colors inverted, and no label (Brendan, 2026-11-29).
+            HStack(spacing: 8) {
                 TextField("", text: $name)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                     .focused($typing).submitLabel(.done)
@@ -492,18 +490,14 @@ struct PatchTab: View {
                     .background(Theme.field, in: .rect(cornerRadius: 5))
                     .overlay(alignment: .trailing) { saved }
                     .onSubmit { cut.press("patches", "name", cut.pageRow, name) }
+                IconPad(label: "save to patch", size: 32, action: { cut.press("sound", "save") }) { Disk(size: 17) }
+                IconPad(label: "save as new", size: 32, action: { cut.press("sound", "saveas") }) { Disk(plus: true, size: 17) }
+                IconPad(label: "remove patch", size: 32, inverted: true, action: { removing = true }) {
+                    Image(systemName: "trash").font(.system(size: 15, weight: .semibold))
+                }
                 Spacer(minLength: 0)
             }
             Spacer(minLength: 0)
-            // Together on the right, the removal's colors inverted (Brendan, 2026-11-29).
-            HStack(spacing: 8) {
-                Spacer()
-                IconPad(label: "save to patch", action: { cut.press("sound", "save") }) { Disk() }
-                IconPad(label: "save as new", action: { cut.press("sound", "saveas") }) { Disk(plus: true) }
-                IconPad(label: "remove patch", inverted: true, action: { removing = true }) {
-                    Image(systemName: "trash").font(.system(size: 18, weight: .semibold))
-                }
-            }
         }
         // Asked first (Brendan, 2026-11-29), as a song's delete is.
         .confirmationDialog("remove \(patch?.shown ?? "")?", isPresented: $removing, titleVisibility: .visible) {

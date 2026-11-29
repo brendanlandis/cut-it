@@ -5,7 +5,7 @@ whatever this section has taken into play, on every page.
 
 ## Taking a control into play
 
-1. Press **REC** on the nanoKONTROL, or **perform** on a patch's instrument tab.
+1. Press **REC** on the nanoKONTROL, or **learn** on a patch's instrument tab.
 2. Move the control you want, on the phone or the Launchpad.
 3. Move the fader, knob or button that should move it.
 

@@ -21,9 +21,9 @@ struct RhythmView: View {
             HStack(spacing: 8) {
                 Pad(title: "on", on: cut.onChords) { cut.press("melody", "on-h", 1) }
                 Pad(title: "roll rhythm", width: 110) { cut.press("melody", "roll-rhythm", 1) }
-                Pad(title: "\u{2212}", width: 44) { cut.press("melody", "set", "span", max(1, cut.span - 1)) }
+                Pad(title: "\u{2212}", width: 44) { cut.press("melody", "set", "span", Lists.clamp("span", cut.span - 1)) }
                 Text("\u{00d7} last \(cut.span)").font(.system(size: 15, design: .monospaced)).frame(width: 90)
-                Pad(title: "+", width: 44) { cut.press("melody", "set", "span", min(8, cut.span + 1)) }
+                Pad(title: "+", width: 44) { cut.press("melody", "set", "span", Lists.clamp("span", cut.span + 1)) }
                 Spacer()
             }
         }

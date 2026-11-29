@@ -264,20 +264,31 @@ when the patch is deployed: an app built before the change reads the new list at
 
 ### The app's choices come from the Lua
 
-**What the app sends by place, and the ranges it scales to, are the Lua's own lists.** A key, a
-mode, a drum track's character, delay note and feel, and the reverb's type go out as their place in
-a list, and a drum track's volume and pitch, and the generator's loop and range, as a fraction of a
-range. `phone/lists.py` writes those lists and ranges into `phone/CutIt/Lists.swift`, from
-`c_melody.lua` (`R.KEYS`, `R.MODES`, `R.SCALED`), `c_steps.lua` (`R.CHARS`, `R.NOTE_NAMES`,
-`R.FEEL_NAMES`, `R.VERB_TYPES`, the volume's and pitch's ranges), `u_voices.lua` (`R.BEHAVIORS`,
-`R.INSTRUMENTS`, `R.ROOM`, `R.PLAYS`, `R.HARDWARE`) and `u_song.lua` (`R.KEYS`, a setlist's size).
+**What the app sends by place, and the ranges it holds a value to, are the Lua's own lists.** A key,
+a mode, a drum track's character, delay note and feel, and the reverb's type go out as their place
+in a list; a drum track's volume and pitch as a fraction of their range; a track's own last step, the
+swing, a section's length and the generator's span as a number held to theirs; and the generator's
+loop, range and chords show at the scale `c_melody` gives them. `phone/lists.py` writes those lists
+and ranges into `phone/CutIt/Lists.swift`, from `c_melody.lua` (`R.KEYS`, `R.MODES`, `R.SCALED`),
+`c_steps.lua` (`R.CHARS`, `R.NOTE_NAMES`, `R.FEEL_NAMES`, `R.VERB_TYPES`, the volume's, pitch's and
+swing's ranges, `R.STEPS`), `u_voices.lua` (`R.BEHAVIORS`, `R.INSTRUMENTS`, `R.ROOM`, `R.PLAYS`,
+`R.HARDWARE`) and `u_song.lua` (`R.MAX_LENGTH`, and `R.KEYS`, a setlist's size).
+
+A list sent by place is written as `Choices`: its names and its first place, which the Lua decides
+(`c_steps`' `R.FX` range for an effect's choices, 1 for a key or mode, 0 for the reverb's type). The
+app sends a choice only as `Lists.<list>.value(i)` and shows the patch's place only as `.index(v)` or
+`.name(v)` (`App.swift`), so no page counts places itself. `lists.py` fails when a list has more or
+fewer names than the places its rule takes.
 
 ⛔ **A list reordered or grown in the Lua sends the rig another choice, silently**, and the two ends
-deploy apart. So `app-assert` fails while `Lists.swift` is not what the Lua's lists give today. After
-changing one, run `python3 phone/lists.py`, build the app and put it on the phone when the patch is
-deployed. The pages keep no copies: the harmony page's key and mode, the melody page's knobs, the drum
-page's effect choices and drags, the notes' pitch names, a voice's setup and a setlist's limit all
-read `Lists.swift`, and `app-assert` reads the setup pages' choices from it too.
+deploy apart. So `app-assert` fails while `Lists.swift` is not what the Lua's lists give today; when a
+choice goes out as anything but its list's `value`, or from a list on screen that isn't that list's, or
+a ranged value as anything but its range's; and when a page keeps a list of its own (two of one list's
+words in one literal). After changing one, run `python3 phone/lists.py`, build the app and put it on
+the phone when the patch is deployed. The harmony page's key and mode, the melody page's knobs, the
+rhythm's span, the drum page's effect choices and drags, the notes' pitch names, the sections'
+length and swing, a voice's setup and a setlist's limit all read `Lists.swift`, and `app-assert` reads
+the setup pages' choices from it too.
 
 ### The phone controls the page, and does not copy the OLED
 

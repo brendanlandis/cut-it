@@ -51,12 +51,34 @@ extension ClosedRange where Bound == Int {
         let lo = Double(lowerBound), hi = Double(upperBound)
         return (Swift.max(lo, Swift.min(hi, v)) - lo) / (hi - lo)
     }
+
+    /// v held to the range.
+    func clamp(_ v: Int) -> Int { Swift.max(lowerBound, Swift.min(upperBound, v)) }
+}
+
+/// A list of choices the patch takes as a place in a list of its own, which Lists.swift copies: the first goes out
+/// as `first`, the next as one more. The app sends a choice's place only through `value`.
+struct Choices {
+    let first: Int
+    let names: [String]
+
+    /// What the choice at i, 0 the first on screen, goes out as.
+    func value(_ i: Int) -> Int { first + i }
+    /// Where a place the patch sent is on screen, 0 the first: outside the list for one that isn't a choice yet.
+    func index(_ v: Int) -> Int { v - first }
+    /// The name of a place the patch sent, the nearest choice's for one outside the list.
+    func name(_ v: Int) -> String { names[Swift.max(0, Swift.min(names.count - 1, index(v)))] }
 }
 
 extension Lists {
     /// Where a generator control's value sits, 0 to 1, as c_melody scales it: its range in R.SCALED, else 0 to 100.
     static func fraction(_ control: String, _ v: Int) -> Double {
         (scaled[control] ?? 0...100).fraction(Double(v))
+    }
+
+    /// A generator control's value held to its range in R.SCALED, else to 0 to 100: what `melody set` takes it as.
+    static func clamp(_ control: String, _ v: Int) -> Int {
+        (scaled[control] ?? 0...100).clamp(v)
     }
 }
 

@@ -137,12 +137,11 @@ struct HarmonyView: View {
             HStack(spacing: 8) {
                 Pad(title: "on", on: cut.onChords, width: 60, color: Theme.voice(cut.pageRow)) { cut.press("melody", "on-h", 1) }
                 Pad(title: "roll", width: 60) { cut.press("melody", "roll-chords", 1) }
-                Choice(label: "key", value: Lists.keys[max(0, min(Lists.keys.count - 1, cut.key - 1))], options: Lists.keys, width: 66) { i, _ in
-                    cut.press("melody", "set", "key", i + 1)
+                Choice(label: "key", value: Lists.keys.name(cut.key), options: Lists.keys.names, width: 66) { i, _ in
+                    cut.press("melody", "set", "key", Lists.keys.value(i))
                 }
-                Choice(label: "mode", value: Lists.modes[max(0, min(Lists.modes.count - 1, cut.mode - 1))], options: Lists.modes,
-                       width: 112) { i, _ in
-                    cut.press("melody", "set", "mode", i + 1)
+                Choice(label: "mode", value: Lists.modes.name(cut.mode), options: Lists.modes.names, width: 112) { i, _ in
+                    cut.press("melody", "set", "mode", Lists.modes.value(i))
                 }
                 Pad(title: cut.style == 2 ? "functional" : "modal", on: cut.style == 2, width: 84) { cut.press("melody", "style", 1) }
                 Pad(title: "bass", on: cut.bass == 1, width: 54) { cut.press("melody", "bass", 1) }
@@ -163,7 +162,7 @@ struct HarmonyView: View {
     }
 
     private var order: [Int] {
-        (1...max(1, min(8, cut.chordCount))).sorted { cut.chords[$0 - 1].start < cut.chords[$1 - 1].start }
+        (1...Lists.clamp("chords", cut.chordCount)).sorted { cut.chords[$0 - 1].start < cut.chords[$1 - 1].start }
     }
 
     private func knob(_ label: String, _ arg: String, _ v: Double, text: String? = nil) -> some View {
@@ -675,8 +674,8 @@ struct SongsView: View {
     private var detail: some View {
         VStack(spacing: 2) {
             stepper("length", selected?.words ?? "loop",
-                    { cut.press("sections", "length", max(0, length - 1)) },
-                    { cut.press("sections", "length", min(64, length + 1)) })
+                    { cut.press("sections", "length", Lists.sectionLength.clamp(length - 1)) },
+                    { cut.press("sections", "length", Lists.sectionLength.clamp(length + 1)) })
             stepper("tempo", String(format: "%g", cut.tempo),
                     { cut.press("tempo", (cut.tempo - 1).rounded()) },
                     { cut.press("tempo", (cut.tempo + 1).rounded()) })
@@ -686,8 +685,8 @@ struct SongsView: View {
             stepper("time", "\(Int(cut.drum(DrumsAt.num)))/\(Int(cut.drum(DrumsAt.den)))",
                     { cut.press("drums", "num", -1) }, { cut.press("drums", "num", 1) })
             stepper("swing", String(Int(cut.drum(DrumsAt.swing))),
-                    { cut.press("drums", "set-swing", max(50, Int(cut.drum(DrumsAt.swing)) - 1)) },
-                    { cut.press("drums", "set-swing", min(75, Int(cut.drum(DrumsAt.swing)) + 1)) })
+                    { cut.press("drums", "set-swing", Lists.swing.clamp(Int(cut.drum(DrumsAt.swing)) - 1)) },
+                    { cut.press("drums", "set-swing", Lists.swing.clamp(Int(cut.drum(DrumsAt.swing)) + 1)) })
             stepper("drunk", String(Int(cut.drum(DrumsAt.drunk))),
                     { cut.press("drums", "drunk", max(0, Int(cut.drum(DrumsAt.drunk)) - 5)) },
                     { cut.press("drums", "drunk", min(100, Int(cut.drum(DrumsAt.drunk)) + 5)) })

@@ -63,7 +63,8 @@ R.SCALED = { loop = { 1, 32 }, range = { 5, 48 }, chords = { 1, R.SLOTS }, span 
 local SCALE = {}
 for name, r in pairs(R.SCALED) do
   local lo, hi = r[1], r[2]
-  SCALE[name] = function(v) return math.floor(v * (hi - lo) + lo + 0.5) end
+  -- lo + 0.5 summed first, as the hand-written scales were: the same float, so the same rounding.
+  SCALE[name] = function(v) return math.floor(v * (hi - lo) + (lo + 0.5)) end
 end
 
 -- The nearest whole ratios to the twelve semitones. The harmonicity of p/q is

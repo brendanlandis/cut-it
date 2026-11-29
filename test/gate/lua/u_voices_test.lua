@@ -29,6 +29,26 @@ local function seeded()
   return st
 end
 
+print("\n--- the rules' tables, which the phone copies (phone/lists.py) ---")
+local known, plays, room, bad = {}, 0, 0, {}
+for _, b in ipairs(R.BEHAVIORS) do known[b] = true end
+for _, m in ipairs(R.INSTRUMENTS) do known[m] = true end
+for b, list in pairs(R.PLAYS) do
+  for _, m in ipairs(list) do
+    plays = plays + 1
+    if not (known[b] and known[m]) then bad[#bad + 1] = b .. " " .. m end
+  end
+end
+check(string.format("⛔ R.PLAYS names only behaviors and instruments there are (%d)", plays),
+      plays > 0 and #bad == 0, table.concat(bad, ", "))
+bad = {}
+for b in pairs(R.ROOM) do
+  room = room + 1
+  if not known[b] then bad[#bad + 1] = b end
+end
+check(string.format("⛔ R.ROOM names only behaviors there are (%d)", room), room > 0 and #bad == 0,
+      table.concat(bad, ", "))
+
 print("\n--- a section's voices, the first to come ---")
 local st = R.new()
 equal("before anything: the performance page, no voice", { st.kind, st.row, R.page_name(st), R.grid(st)[3] },

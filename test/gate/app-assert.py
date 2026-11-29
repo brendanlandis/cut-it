@@ -15,7 +15,9 @@ on the rig as bad-selector. touchosc-assert did this for the TouchOSC layout unt
 
 The choices it offers too: phone/CutIt/Lists.swift, the keys, modes, drum effects' choices, ranges
 and voices' rules the app sends by place or scales to, is what phone/lists.py writes from the Lua's
-own today, so a list reordered or grown in the Lua fails here until it is written again.
+own today, so a list reordered or grown in the Lua fails here until it is written again; and the app
+sends every choice and every value held to a range through that file (SENDS below), never a place
+or a bound of its own, and keeps no copy of a list in a literal.
 
 What the app reads is checked too, where it reads a state by position (ref/device/phone.md, *The
 app reads each state by name*): phone/CutIt/StateAt.swift is what phone/state-at.py writes from the
@@ -259,12 +261,133 @@ RESOLVE = {
 }
 
 
-# ------------------------------------------------------------------ where the app reads a state
-STATE_AT = os.path.join(ROOT, "phone", "state-at.py")
-AT_FILE = "StateAt.swift"
+# ------------------------------------------------------------------ the app's choices
 # The choices the app offers and the ranges it scales to, which phone/lists.py writes from the Lua.
 LISTS = os.path.join(ROOT, "phone", "lists.py")
 LISTS_FILE = "Lists.swift"
+# Everything the app sends from Lists.swift, and how: the call's kind and first words (a word ending
+# in - is a prefix: vol-\(track)), which argument carries it, counted from 0, and what that argument
+# must start with. A choice goes out as its place, Lists.<name>.value(i); a value the app steps or
+# drags as Lists.<name>.clamp() or .fraction(); never a place or a bound of the app's own. Every list
+# of Choices and every range in Lists.swift must be sent here, and every row match a call.
+SENDS = [
+    ("press", ("melody", "set", "key"), 3, "Lists.keys.value("),
+    ("press", ("melody", "set", "mode"), 3, "Lists.modes.value("),
+    ("press", ("melody", "set", "span"), 3, 'Lists.clamp("span", '),
+    ("press", ("drums", "char"), 3, "Lists.chars.value("),
+    ("press", ("drums", "delay-note"), 3, "Lists.noteNames.value("),
+    ("press", ("drums", "delay-feel"), 3, "Lists.feelNames.value("),
+    ("press", ("drums", "verb-type"), 2, "Lists.verbTypes.value("),
+    ("control", ("drums", "vol-"), 2, "Lists.vol.fraction("),
+    ("control", ("drums", "pitch-"), 2, "Lists.pitch.fraction("),
+    ("send", ("drums", "set-track-last"), 3, "Lists.trackLast.clamp("),
+    ("press", ("drums", "set-swing"), 2, "Lists.swing.clamp("),
+    ("press", ("sections", "length"), 2, "Lists.sectionLength.clamp("),
+]
+# Where the app shows a choice it then sends by place: the call that lists them on screen.
+OFFERS = re.compile(r"(?<![\w.])(segments|Choice)\(")
+
+
+def constants():
+    """{name: (kind, [words])} for each constant in Lists.swift: kind Choices, range, words or other."""
+    out = {}
+    src = open(os.path.join(SWIFT, LISTS_FILE), encoding="utf-8").read()
+    for m in re.finditer(r"static let (\w+)(: [^=]+)? = (.+)", src):
+        name, typed, v = m.groups()
+        # A table, typed (scaled's control names, room's behaviors), is no list of words.
+        kind = ("Choices" if v.startswith("Choices(") else "range" if re.fullmatch(r"-?\d+\.\.\.-?\d+", v)
+                else "words" if v.startswith('["') and not typed else "other")
+        out[name] = (kind, LIT.findall(v) if kind in ("Choices", "words") else [])
+    return out
+
+
+def opens(a, w):
+    """Is the argument a literal that is the word w, or starts with it where w ends in -?"""
+    m = LIT.fullmatch(a)
+    return m is not None and (m.group(1) == w or (w.endswith("-") and m.group(1).startswith(w)))
+
+
+def sends_from_lists():
+    """(rows matched, [a send not from Lists.swift], [a row no call matches], [names sent])."""
+    calls_at = []
+    for f in sorted(os.listdir(SWIFT)):
+        if not f.endswith(".swift"):
+            continue
+        src = open(os.path.join(SWIFT, f), encoding="utf-8").read()
+        for m in CALL.finditer(src):
+            a, _ = args_at(src, m.end() - 1)
+            if a is not None:
+                calls_at.append((f, src, m.start(), m.group(1), a))
+    matched, wrong, unmatched, names = 0, [], [], set()
+    for kind, head, k, must in SENDS:
+        hits = [c for c in calls_at if c[3] == kind and len(c[4]) > k
+                and all(opens(a, w) for a, w in zip(c[4], head))]
+        if not hits:
+            unmatched.append("cut.%s(%s ...)" % (kind, ", ".join('"%s"' % w for w in head)))
+        # The constant a row sends from: Lists.<name>.value(, or Lists.clamp("<scaled's key>", .
+        names.add(next(g for g in re.match(r'Lists\.(?:clamp\("(\w+)"|(\w+)\.)', must).groups() if g))
+        for f, src, at, _, a in hits:
+            matched += 1
+            where = "%s:%d" % (f, src.count("\n", 0, at) + 1)
+            if not a[k].startswith(must):
+                wrong.append("%s sends %s, not %s...)" % (where, a[k], must))
+            elif must.endswith(".value("):
+                # The list on screen around it shows the same list's names, at the same list's place.
+                name = must.split(".")[1]
+                box = None
+                for o in OFFERS.finditer(src, 0, at):
+                    oa, end = args_at(src, o.end() - 1)
+                    # Its trailing closure, where the press is, is the call's too.
+                    after = re.compile(r"\s*\{").match(src, end)
+                    if oa is not None and after:
+                        _, end = args_at(src, after.end() - 1)
+                    if oa is not None and end > at:
+                        box = " ".join(oa)
+                shown = box and "Lists.%s.names" % name in box and \
+                    ("Lists.%s.index(" % name in box or "Lists.%s.name(" % name in box)
+                if not shown:
+                    wrong.append("%s sends Lists.%s's place from %s" % (
+                        where, name, "a list on screen not Lists.%s's" % name if box else "no list on screen"))
+    return matched, wrong, unmatched, names
+
+
+def copies(known):
+    """[a literal of the app's own holding two or more words of one of Lists.swift's lists]: a bracket
+    of them anywhere, or two on one line."""
+    lists = {n: set(ws) for n, (kind, ws) in known.items() if len(ws) > 1}
+    out = []
+    for f in sorted(os.listdir(SWIFT)):
+        if not f.endswith(".swift") or f == LISTS_FILE:
+            continue
+        src = open(os.path.join(SWIFT, f), encoding="utf-8").read()
+        groups = []
+        for i, line in enumerate(src.splitlines(), 1):
+            groups.append((i, LIT.findall(line)))
+        for m in re.finditer(r"\[", src):
+            a, _ = args_at(src, m.start())
+            if a:
+                groups.append((src.count("\n", 0, m.start()) + 1, [LIT.fullmatch(x).group(1) for x in a
+                                                                   if LIT.fullmatch(x)]))
+        for line, ws in groups:
+            for n, words in lists.items():
+                same = sorted(set(ws) & words)
+                if len(same) > 1:
+                    out.append("%s:%d %s (Lists.%s)" % (f, line, " ".join(same), n))
+    return sorted(set(out))
+
+
+def unused(known):
+    """[each constant in Lists.swift the app never names]."""
+    rest = " ".join(open(os.path.join(SWIFT, f), encoding="utf-8").read()
+                    for f in os.listdir(SWIFT) if f.endswith(".swift") and f != LISTS_FILE)
+    # Lists.fraction and Lists.clamp read scaled, in App.swift.
+    return [n for n in known if not re.search(r"\bLists\.%s\b" % n, rest)
+            and not (n == "scaled" and re.search(r"\bscaled\[", rest))]
+
+
+# ------------------------------------------------------------------ where the app reads a state
+STATE_AT = os.path.join(ROOT, "phone", "state-at.py")
+AT_FILE = "StateAt.swift"
 # Each state the app reads by position: its address, and the enum phone/state-at.py writes for it.
 READS = [("/cutit/notes", "NotesAt"), ("/cutit/melody", "MelodyAt"), ("/cutit/drums", "DrumsAt"),
          ("/cutit/voices", "VoicesAt"), ("/cutit/perform", "PerformAt")]
@@ -542,6 +665,28 @@ def main():
     A.check("⛔ %s is what phone/lists.py writes from the Lua's lists and ranges today" % LISTS_FILE,
             want is not None and want == have,
             why or "a list or a range changed in the Lua: run python3 phone/lists.py, and build the app")
+    if have is not None:
+        known = constants()
+        kinds = {}
+        for n, (kind, _) in known.items():
+            kinds[kind] = kinds.get(kind, 0) + 1
+        A.note("%d constants: %s" % (len(known), ", ".join("%d %s" % (v, k) for k, v in sorted(kinds.items()))))
+        matched, wrong, unmatched, names = sends_from_lists()
+        A.note("%d sends from Lists.swift, by %d rows" % (matched, len(SENDS)))
+        A.check("⛔ every choice the app sends by place, and every value it holds to a range, comes from "
+                "Lists.swift, never a number of its own",
+                matched >= len(SENDS) and not wrong and not unmatched,
+                "; ".join(wrong + ["no call matches %s: the button went, or SENDS is behind" % u
+                                   for u in unmatched]) or "%d sends" % matched)
+        owed = sorted(n for n, (kind, _) in known.items() if kind in ("Choices", "range") and n not in names)
+        A.check("⛔ every list of choices and every range in Lists.swift is one SENDS checks",
+                not owed, "not in SENDS: " + (" ".join(owed) or "-"))
+        own = copies(known)
+        A.check("⛔ the app keeps no copy of a Lua list: no two words of one in a literal of its own",
+                not own, "; ".join(own) or "-")
+        idle = unused(known)
+        A.check("⛔ every list and range Lists.swift holds is one the app reads",
+                not idle, "never named: " + (" ".join(idle) or "-"))
 
     print("\n=== where the app reads each state ===")
     want, why = written()

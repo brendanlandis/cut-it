@@ -452,8 +452,14 @@ Xcode says so.
 
 ⛔ **The choices the app sends by place are checked against the Lua's lists**
 ([the phone's page](../ref/device/phone.md), *The app's choices come from the Lua*):
-`phone/CutIt/Lists.swift` must be what `phone/lists.py` writes today. Two characters swapped in
-`c_steps.lua`'s `R.CHARS` failed it.
+`phone/CutIt/Lists.swift` must be what `phone/lists.py` writes today; every choice the app sends by
+place must go out as its list's `Lists.<list>.value(...)`, inside the `segments` or `Choice` that
+shows that list's names, and every value it holds to a range through that range (the gate's `SENDS`
+names each press, and every list of choices and range in the file must have a row); no page may hold
+two of one list's words in one literal; and every constant in the file must be read. Two characters
+swapped in `c_steps.lua`'s `R.CHARS`, a fifth character with `R.FX` still taking four, the swing's
+range changed, `$0 + 1` sent for a character, the delay's feel sent as a note, `min(75, …)` for the
+swing, the reverb's names written out, and a row of `SENDS` taken away each failed it.
 
 ⛔ **A press given up unanswered has to show** ([the phone's page](../ref/device/phone.md), *The app
 can hear and not be heard*): the give-up in `Cut.swift`'s `resend` sets `unheard`, only an answer to a

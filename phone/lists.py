@@ -8,7 +8,9 @@ The app sends a key, a mode, a drum effect's character, note or feel and the rev
 in a list, and a volume, a pitch or a scaled control as a fraction of a range. The Lua that takes them
 names each list and range once (c_melody, c_steps, u_voices, u_song); this writes them into the app as
 Swift constants, so a list reordered or grown in the Lua moves the app with it: run this, and build the
-app. state-at.py does the same for the states the patch sends back. cut-it/phone-lists-from-the-lua.
+app. state-at.py does the same for the states the patch sends back. test/gate/app-assert.py fails while
+the file is behind, and when the app sends a place or offers a list of its own. ref/device/phone.md,
+*The app's choices come from the Lua*.
 """
 import os
 import shutil
@@ -20,31 +22,37 @@ OUT = os.path.join(ROOT, "phone", "CutIt", "Lists.swift")
 # The Lua the gates run, test/gate/lib_scratch.py's: LUA= points a run at another.
 LUA_BIN = os.environ.get("LUA") or shutil.which("lua5.4") or shutil.which("lua") or "lua"
 
-# Each constant: its Swift name, its kind, the Lua module and the expression there that holds it, and
-# what the app's doc comment says of it.
-#   words   a list of words
-#   names   a list of { name, ... } entries: their names
-#   ints    a table of a word to a whole number, in sorted order
-#   ranges  a table of a word to { lowest, highest }, in sorted order
-#   range   two numbers, lowest and highest
-#   lists   a table of a word to a list of words, in sorted order
-#   set     a table of words to true: those words, in the order of the list named after the colon
-#   int     a whole number
+# Each constant: its Swift name, its kind, the Lua module and the expression there that holds it, what
+# the app's doc comment says of it, and for a list of choices, the lowest and highest place the Lua
+# takes, an expression too.
+#   choices  a list of words, or of { name, ... } entries, sent as a place: Choices(first:names:), the
+#            first its lowest place, and its places as many as its words, or lists.py fails
+#   words    a list of words
+#   ints     a table of a word to a whole number, in sorted order
+#   ranges   a table of a word to { lowest, highest }, in sorted order
+#   range    two numbers, lowest and highest
+#   lists    a table of a word to a list of words, in sorted order
+#   set      a table of words to true: those words, in the order of the list named after the colon
+#   int      a whole number
+# A choice's places: its R.FX range where c_steps keeps one (fx), else what the rule that takes it
+# holds it to: c_melody's set_key and set_mode, 1 to the list's length, and c_steps' set_verb_type,
+# 0 to one less.
 CONSTANTS = [
-    ("keys", "words", "c_melody", "R.KEYS", "A song's key, sent as its place, 1 the first."),
-    ("modes", "names", "c_melody", "R.MODES", "A song's mode, sent as its place, 1 the first."),
+    ("keys", "choices", "c_melody", "R.KEYS", "A song's key, and a note's pitch class, C first.",
+     "{ 1, #R.KEYS }"),
+    ("modes", "choices", "c_melody", "R.MODES", "A song's mode.", "{ 1, #R.MODES }"),
     ("scaled", "ranges", "c_melody", "R.SCALED",
      "The generator's controls with a scale of their own, lowest and highest; the rest are 0 to 100."),
-    ("chars", "words", "c_steps", "R.CHARS",
-     "A drum track's distortion character, sent as its place, 1 the first."),
-    ("noteNames", "words", "c_steps", "R.NOTE_NAMES",
-     "A drum track's delay time as a note value, sent as its place, 1 the first."),
-    ("feelNames", "words", "c_steps", "R.FEEL_NAMES",
-     "A drum track's delay feel, sent as its place, 1 the first."),
-    ("verbTypes", "words", "c_steps", "R.VERB_TYPES",
-     "The kit's reverb engine, sent as its place, 0 the first."),
+    ("chars", "choices", "c_steps", "R.CHARS", "A drum track's distortion character.", 'fx("char")'),
+    ("noteNames", "choices", "c_steps", "R.NOTE_NAMES", "A drum track's delay time as a note value.",
+     'fx("note")'),
+    ("feelNames", "choices", "c_steps", "R.FEEL_NAMES", "A drum track's delay feel.", 'fx("feel")'),
+    ("verbTypes", "choices", "c_steps", "R.VERB_TYPES", "The kit's reverb engine.",
+     "{ 0, #R.VERB_TYPES - 1 }"),
     ("vol", "range", "c_steps", "{ R.VOL_MIN, R.VOL_MAX }", "A drum track's volume, in dB."),
     ("pitch", "range", "c_steps", "{ R.PITCH_MIN, R.PITCH_MAX }", "A drum track's pitch, in semitones."),
+    ("trackLast", "range", "c_steps", "{ 1, R.STEPS }", "A drum track's own last step."),
+    ("swing", "range", "c_steps", "{ R.SWING_MIN, R.SWING_MAX }", "The swing, in percent."),
     ("behaviors", "words", "u_voices", "R.BEHAVIORS", "What a voice does."),
     ("instruments", "words", "u_voices", "R.INSTRUMENTS", "What a voice plays on."),
     ("room", "ints", "u_voices", "R.ROOM",
@@ -53,6 +61,7 @@ CONSTANTS = [
      "What each behavior plays on, in the order a new voice starts on them: the first no other voice has."),
     ("hardware", "set", "u_voices", "R.HARDWARE:R.INSTRUMENTS",
      "The instruments that are one voice's: the app asks before a second voice takes one."),
+    ("sectionLength", "range", "u_song", "{ 0, R.MAX_LENGTH }", "A section's length in bars, 0 a loop."),
     ("setlistSize", "int", "u_song", "R.KEYS", "How many songs a setlist holds: one an Organelle key."),
 ]
 
@@ -66,19 +75,29 @@ local function sorted(t)
 end
 local mods = {}
 for spec in string.gmatch(os.getenv("LISTS"), "[^\n]+") do
-  local name, kind, mod, expr = spec:match("^(%S+)\t(%S+)\t(%S+)\t(.+)$")
+  local name, kind, mod, expr, span = (spec .. "\t"):match("^(%S+)\t(%S+)\t(%S+)\t([^\t]+)\t([^\t]*)")
   mods[mod] = mods[mod] or dofile("Cut It/" .. mod .. ".lua")
-  local function get(e) return assert(load("return " .. e, e, "t", { R = mods[mod] }))() end
+  local R = mods[mod]
+  -- An effect's lowest and highest, as c_steps' R.FX holds them.
+  local function fx(field)
+    for _, f in ipairs(R.FX or {}) do if f[1] == field then return { f[2], f[3] } end end
+    error(mod .. ".lua's R.FX has no " .. field)
+  end
+  local function get(e) return assert(load("return " .. e, e, "t", { R = R, fx = fx }))() end
   local order
   if kind == "set" then expr, order = expr:match("^(.-):(.+)$") end
   local v = get(expr)
   if v == nil then error(mod .. ".lua has no " .. expr) end
   if kind == "words" then
     out(name, table.unpack(v))
-  elseif kind == "names" then
+  elseif kind == "choices" then
     local t = {}
-    for i, e in ipairs(v) do t[i] = e[1] end
-    out(name, table.unpack(t))
+    for i, e in ipairs(v) do t[i] = type(e) == "table" and e[1] or e end
+    local lo, hi = table.unpack(get(span))
+    if hi - lo + 1 ~= #t then
+      error(string.format("%s.lua's %s has %d, and %s takes %s to %s", mod, expr, #t, span, lo, hi))
+    end
+    out(name, lo, table.unpack(t))
   elseif kind == "ints" or kind == "lists" or kind == "ranges" then
     for _, k in ipairs(sorted(v)) do
       local e = v[k]
@@ -101,7 +120,8 @@ end
 
 def read():
     """{name: [rows of words]}, from the Lua itself."""
-    specs = "\n".join("\t".join((name, kind, mod, expr)) for name, kind, mod, expr, _ in CONSTANTS)
+    specs = "\n".join("\t".join((name, kind, mod, expr, (span or [""])[0]))
+                      for name, kind, mod, expr, _, *span in CONSTANTS)
     try:
         run = subprocess.run([LUA_BIN, "-e", LUA], cwd=ROOT, capture_output=True, text=True,
                              env=dict(os.environ, LISTS=specs))
@@ -132,9 +152,13 @@ def whole(s, what):
 
 def swift(name, kind, rows):
     """The Swift declaration of one constant."""
-    if kind in ("words", "names", "set"):
+    if kind in ("words", "set"):
         (row,) = rows
         return "static let %s = [%s]" % (name, ", ".join(word(w) for w in row))
+    if kind == "choices":
+        ((first, *names),) = rows
+        return "static let %s = Choices(first: %d, names: [%s])" % (
+            name, whole(first, name), ", ".join(word(w) for w in names))
     if kind == "ints":
         return "static let %s: [String: Int] = [%s]" % (
             name, ", ".join("%s: %d" % (word(k), whole(v, name)) for k, v in rows))
@@ -156,10 +180,11 @@ def swift(name, kind, rows):
 def render():
     got = read()
     lines = ["// Written by phone/lists.py from the Lua that takes each choice: don't edit it.",
-             "// The choices the app offers, in the Lua's own order, and the ranges it scales to.",
+             "// The choices the app offers, in the Lua's own order, and the ranges it scales to. A list of",
+             "// Choices goes out as a place: its first as `first`, the next one more (App.swift's Choices).",
              "",
              "enum Lists {"]
-    for name, kind, mod, expr, doc in CONSTANTS:
+    for name, kind, mod, expr, doc, *span in CONSTANTS:
         rows = got.get(name)
         if not rows:
             sys.exit("lists: %s.lua gave nothing for %s" % (mod, expr))

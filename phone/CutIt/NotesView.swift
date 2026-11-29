@@ -91,7 +91,7 @@ struct NotesView: View {
                                  height: size.height)), with: .color(.white.opacity(0.16)))
         }
         // Pitch names up the side: the keys' names, C first.
-        let names = Lists.keys
+        let names = Lists.keys.names
         for (r, p) in rows.enumerated() {
             let pc = (p % 12 + 12) % 12
             guard c.height >= 11 || pc == cut.tonic else { continue }

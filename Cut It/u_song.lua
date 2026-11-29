@@ -698,6 +698,27 @@ function R.files(id)
 end
 R.INDEX = "cut-it-songs.txt"
 
+-- The entry of the setlist chosen the song loaded is at: the one a key, the arrow or a tap loaded it from,
+-- else the first that names it, so a song in a setlist twice goes on from where it was; nil for a song
+-- not in it.
+local function loaded_entry(st)
+  local es = st.sets[st.set].entries
+  local at = st.at_entry
+  if at and es[at] and es[at].song == st.cur then return at end
+  for i, e in ipairs(es) do
+    if e.song == st.cur then return i end
+  end
+  return nil
+end
+
+-- One kind of selection (Brendan, 2026-11-29: "There should be only one kind of selection here"): the song
+-- selected is the song loaded, and the entry selected the one it's at, 0 for none. Every command on the
+-- songs page, and every load, ends here.
+local function select_loaded(st)
+  st.sel_song = st.cur
+  st.entry = loaded_entry(st) or 0
+end
+
 -- A song left keeps what the lists show of it: whether its draft differs from its saved copy. Its
 -- draft, its saved copy and its files still to write stay on its record, where they always are.
 local function leave(st)
@@ -763,6 +784,7 @@ function R.load(st, draft_text, saved_text, index_text, files)
   st.loaded = true
   st.undo, st.redo, st.mark = {}, {}, nil
   st.selected, st.first = st.cur.song.sections[1], 1
+  select_loaded(st)
   return song_parts(st, begin(st, st.cur.song.sections[1]))
 end
 
@@ -780,22 +802,10 @@ function R.go(st, s)
   return {}
 end
 
--- The entry of the setlist chosen after the song loaded, or nil on its last, or for a song not in
--- it: the entry a key or the arrow loaded it from, else the first that names it, so a song in a
--- setlist twice goes on from where it was.
+-- The entry of the setlist chosen after the song loaded, or nil on its last, or for a song not in it.
 local function next_entry(st)
-  local es = st.sets[st.set].entries
-  local at = st.at_entry
-  if not (at and es[at] and es[at].song == st.cur) then
-    at = nil
-    for i, e in ipairs(es) do
-      if e.song == st.cur then
-        at = i
-        break
-      end
-    end
-  end
-  if not at or not es[at + 1] then return nil end
+  local at = loaded_entry(st)
+  if not at or not st.sets[st.set].entries[at + 1] then return nil end
   return at + 1
 end
 
@@ -1068,10 +1078,12 @@ function R.load_now(st, rec)
     st.cur = rec
     st.index_dirty = true
     st.selected, st.first = st.cur.song.sections[1], 1
+    select_loaded(st)
     local out = song_parts(st, begin(st, st.cur.song.sections[1]))
     table.insert(out, 1, loaded(rec))
     return out
   end
+  select_loaded(st)
   return begin(st, st.cur.song.sections[1])
 end
 
@@ -1100,13 +1112,12 @@ end
 
 -- ---- the songs
 
--- A song's row tapped: selected, for load, name, add to set and delete; and, stopped, loaded at
--- once, as its key would load it (Brendan, 2026-11-28: a tap that only selected looked like it did
--- nothing). Playing, it only selects: load asks for it at the bar. The song loaded, tapped, stays
--- at the section it's at.
+-- A song's row tapped: asked for, as its key would ask (Brendan, 2026-11-28: a tap that only selected
+-- looked like it did nothing): stopped, loaded at once; playing, queued for the bar. It's selected as it
+-- loads, as the song selected is the song loaded (select_loaded). The song loaded, tapped, stays at the section
+-- it's at.
 local function tapped(st, rec)
-  st.sel_song = rec
-  if st.running or rec == st.cur then return {} end
+  if rec == st.cur then return {} end
   return R.ask(st, rec)
 end
 
@@ -1116,18 +1127,18 @@ function R.song_select(st, n)
   return tapped(st, rec)
 end
 
--- load: the selected song.
+-- load: the selected song, which is the song loaded: its section 1 again, at the bar while playing.
 function R.song_load(st)
   return R.ask(st, st.sel_song)
 end
 
 -- new song: one blank section, every part as it starts and no patches (Brendan, 2026-11-25; a copy of
 -- the section playing before, which made the new song's list look like the old one's), after the
--- selected song, named "song 2", the first number from 2 no song has, and selected; saved as it is,
--- so there is nothing to save. It joins the setlist chosen, its last entry, while there is room, so it shows on the list
+-- selected song, named "song 2", the first number from 2 no song has; saved as it is, so there is
+-- nothing to save. It joins the setlist chosen, its last entry, while there is room, so it shows on the list
 -- the phone has up, and it is asked for as its key would ask: loaded at once, or at the bar while
 -- playing (Brendan, 2026-11-25: a new song that was only made, off the setlist and not loaded,
--- looked like a tap that did nothing).
+-- looked like a tap that did nothing), and selected as it loads.
 function R.song_new(st)
   local blank = st.blank or { parts = {}, section = {} }
   local parts = copy_parts(blank.section)
@@ -1141,13 +1152,11 @@ function R.song_new(st)
   st.next_song = st.next_song + 1
   local i = find(st.songs, st.sel_song) + 1
   table.insert(st.songs, i, rec)
-  st.sel_song = rec
   st.index_dirty = true
   local set = st.sets[st.set]
   if #set.entries < R.KEYS then
     set.entries[#set.entries + 1] = { song = rec }
-    st.entry = #set.entries
-    st.at_entry = st.entry
+    st.at_entry = #set.entries
   end
   return R.ask(st, rec)
 end
@@ -1166,15 +1175,14 @@ function R.song_rename(st, atoms)
 end
 
 -- add to set: song <n> of all songs, picked from those not in the setlist (Brendan, 2026-11-28),
--- or with none the selected song, the setlist's last entry, and selected. A setlist holds as many
--- songs as there are keys.
+-- or with none the selected song, the setlist's last entry. A setlist holds as many songs as there
+-- are keys.
 function R.song_add(st, n)
   local set = st.sets[st.set]
   local rec = n and st.songs[math.floor(num(n))] or st.sel_song
   if not rec then return {} end
   if #set.entries >= R.KEYS then return { report("warn", "set-full") } end
   set.entries[#set.entries + 1] = { song = rec }
-  st.entry = #set.entries
   st.index_dirty = true
   return {}
 end
@@ -1206,14 +1214,14 @@ end
 
 -- ---- the setlists
 
--- An entry's row tapped: selected, for move up, move down and remove, its song selected for the
--- rest, and loaded as a song's row is (above), from this entry, so the next arrow goes on from it.
+-- An entry's row tapped: its song asked for as a song's row is (above), from this entry, so the next
+-- arrow goes on from it, and selected with it. The song loaded's other entry, in a setlist twice, is
+-- selected at once.
 function R.entry_select(st, n)
   local k = math.floor(num(n))
   local e = st.sets[st.set].entries[k]
   if not e then return {} end
-  st.entry = k
-  if not st.running and e.song ~= st.cur then st.at_entry = k end
+  st.at_entry = k
   return tapped(st, e.song)
 end
 
@@ -1224,13 +1232,13 @@ local function move_entry(st, d)
   local j = i + d
   if not es[i] or j < 1 or j > #es then return {} end
   es[i], es[j] = es[j], es[i]
-  st.entry = j
+  st.entry, st.at_entry = j, j
   st.index_dirty = true
   return {}
 end
 
--- An entry's row dragged on the phone: the entry at <from> goes to <to>, its key with it, and is
--- selected; the entry a song was loaded from stays that entry, so the next arrow goes on from it.
+-- An entry's row dragged on the phone: the entry at <from> goes to <to>, its key with it; the entry a
+-- song was loaded from stays that entry, so the next arrow goes on from it, and stays selected.
 function R.entry_move(st, from, to)
   local es = st.sets[st.set].entries
   local i, j = math.floor(num(from)), math.floor(num(to))
@@ -1619,6 +1627,7 @@ local function restore(st, left, want)
   local out = {}
   restore_sections(st, left, want, out)
   restore_songs(st, left, want, out)
+  select_loaded(st)
   return out
 end
 
@@ -1656,6 +1665,7 @@ local function edit(key, rule)
     local rec = st.cur
     local before = snap(st, rec)
     local out = rule(st, a or {})
+    select_loaded(st)
     local after = snap(st, rec)
     if same(before, after) then return out end
     local top = st.undo[#st.undo]
@@ -1724,7 +1734,11 @@ R.songs_cmds = {
   save = function(st) return R.save(st) end,
   revert = edit("revert", function(st) return R.revert(st) end),
   delete = edit("song-delete", function(st) return R.song_delete(st) end),
-  entry = function(st, a) return R.entry_select(st, a[1]) end,
+  entry = function(st, a)
+    local out = R.entry_select(st, a[1])
+    select_loaded(st)
+    return out
+  end,
   up = edit("entry-up", function(st) return move_entry(st, -1) end),
   down = edit("entry-down", function(st) return move_entry(st, 1) end),
   move = edit("entry-move", function(st, a) return R.entry_move(st, a[1], a[2]) end),
@@ -1734,9 +1748,9 @@ R.songs_cmds = {
   choose = function(st, a)
     local n = math.floor(num(a[1]))
     if not st.sets[n] then return {} end
-    st.set, st.entry = n, #st.sets[n].entries > 0 and 1 or 0
-    st.at_entry = nil
+    st.set, st.at_entry = n, nil
     st.index_dirty = true
+    select_loaded(st)
     return {}
   end,
 }

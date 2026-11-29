@@ -574,16 +574,12 @@ equal("an index whose songs all have no files: the one song before there were se
 
 print("\n--- the songs tab: new, name, add to set, delete ---")
 st = load3()
--- Playing, a tap only selects; the checks that want a song selected and not loaded tap it so.
-local function pick(s, n)
-  local was = s.running
-  s.running = true
-  R.song_select(s, n)
-  s.running = was
-end
-pick(st, 3)
-equal("a row tapped while playing selects that song, and loads nothing",
-      { st.sel_song.song.name, st.cur.id }, { "lantern", 3 })
+st.running = true
+R.song_select(st, 3)
+st.running = false
+equal("⛔ a row tapped while playing queues that song for the bar; the song selected is still the one loaded "
+      .. "(Brendan, 2026-11-29: one kind of selection)",
+      { st.sel_song.song.name, st.cur.id, st.pending.rec.song.name }, { "night drive", 3, "lantern" })
 R.song_select(st, 3)
 equal("... stopped, it loads it at once too, as its key would", { st.sel_song.song.name, st.cur.id },
       { "lantern", 7 })
@@ -629,7 +625,7 @@ equal("... saved as it is, both its files to write, its id the next, and the ind
       { false, true, 9, 10, true })
 R.song_new(st)
 equal("another is song 3", st.sel_song.song.name, "song 3")
-pick(st, 2)
+R.song_select(st, 2)
 R.song_rename(st, { "Hollow", "Bell" })
 equal("the name tab's done renames the selected song, its draft and its save at once",
       { snames(st)[2], new.song.name, new.saved.name, R.differs(new.song, new.saved),
@@ -645,8 +641,8 @@ equal("... a name with nothing in it changes nothing", { R.song_rename(st, { "!"
       st.cur.song.name }, { {}, "night ride" })
 R.song_select(st, 2)
 st.set = 1
-R.song_add(st)
-equal("add to set: the selected song the setlist's last, and selected",
+R.songs_cmds.add(st, {})
+equal("add to set: the selected song the setlist's last, and selected, as the song loaded",
       { entries(st), st.entry }, { { "lantern", "song 1", "night ride",
       "hollow bell" }, 4 })
 for _ = 1, 21 do R.song_add(st) end
@@ -654,12 +650,13 @@ equal("a setlist holds 25, a song a key", { #st.sets[1].entries, R.song_add(st) 
       { 25, { { "err", "warn", { "u_song", "set-full" } } } })
 for _ = 1, 21 do st.entry = 5; R.entry_remove(st) end
 st.removed = {}
-pick(st, 4)
+R.song_select(st, 4)
+st.removed = {}
 out = R.song_delete(st)
 equal("delete: the selected song goes, from the list and every setlist, and the one in its "
-      .. "place is selected", { out, snames(st), entries(st), st.sel_song.song.name },
-      { {}, { "night ride", "hollow bell", "song 3", "lantern" }, { "lantern",
-      "night ride", "hollow bell" }, "lantern" })
+      .. "place loads, selected", { out[1], snames(st), entries(st), st.sel_song.song.name },
+      { { "err", "info", { "u_song", "loaded-lantern" } }, { "night ride", "hollow bell", "song 3", "lantern" },
+        { "lantern", "night ride", "hollow bell" }, "lantern" })
 equal("... its files to go", st.removed, { 1 })
 R.song_select(st, 1)
 out = R.song_delete(st)
@@ -950,9 +947,8 @@ print("\n--- the songs tab's load ---")
 st = load3()
 st.set = 1
 R.start(st)
-R.song_select(st, 3)
-equal("load: the selected song, queued for the bar", { R.song_load(st), st.pending.rec.id },
-      { {}, 7 })
+equal("load: the selected song, the one loaded, its section 1 queued for the bar",
+      { R.song_load(st), st.pending.rec.id }, { {}, 3 })
 
 print("\n--- the setlists tab ---")
 st = load3()
@@ -979,17 +975,19 @@ equal("... the keys play nothing from it", R.key(st, 1), {})
 R.set_rename(st, { "Saturday" })
 equal("its name from the name tab", st.sets[2].name, "saturday")
 for _, id in ipairs({ 3, 1, 7, 3, 1, 7, 3 }) do
-  st.sel_song = (function() for _, r in ipairs(st.songs) do if r.id == id then return r end end end)()
-  R.song_add(st)
+  R.songs_cmds.add(st, { (function() for i, r in ipairs(st.songs) do if r.id == id then return i end end end)() })
 end
-equal("seven entries, the last added selected", { #st.sets[2].entries, st.entry }, { 7, 7 })
+equal("seven entries, the one selected the song loaded's first", { #st.sets[2].entries, st.entry,
+      st.sets[2].entries[st.entry].song == st.cur }, { 7, 2, true })
 R.songs_cmds.choose(st, { 3 })
-equal("choose: the setlist chosen, its first entry selected",
+equal("choose: the setlist chosen, the song loaded's entry selected",
       { st.set, st.entry, st.sets[st.set].name }, { 3, 1, "set 1" })
 equal("... a setlist that isn't there changes nothing", { R.songs_cmds.choose(st, { 9 }), st.set },
       { {}, 3 })
 R.songs_cmds.choose(st, { 2 })
-equal("... and back, the first entry again", { st.set, st.entry }, { 2, 1 })
+equal("... and back, the song loaded's first entry again", { st.set, st.sets[2].entries[st.entry].song == st.cur,
+      st.entry == (function() for i, e in ipairs(st.sets[2].entries) do if e.song == st.cur then return i end end end)() },
+      { 2, true, true })
 
 print("\n--- the lists: the setlists and the songs ---")
 st = load3()
@@ -997,7 +995,7 @@ st.set = 1
 R.start(st)
 R.put(st, { "tempo", 91 })
 R.key(st, 2)
-R.entry_select(st, 3)
+R.songs_cmds.entry(st, { 3 })
 local ph = R.lists(st)
 equal("the setlist chosen and how many, their names, the entry selected and how many",
       { table.unpack(ph, 1, 6) }, { 1, 2, "friday at the bell", "set 1", 3, 3 })
@@ -1009,10 +1007,10 @@ equal("the song selected and how many, each its name and words",
       "next bar", "lantern", "unsaved" })
 for _ = 1, 5 do R.song_new(st) end
 ph = R.lists(st)
-equal("eight songs, every one in the lists, each new one after the one selected, selected, and "
-      .. "the setlist's last entry, playing, none loaded",
+equal("eight songs, every one in the lists, each new one after the one selected and the setlist's last entry, "
+      .. "playing, none loaded: the song selected is still the one loaded, at its entry",
       { ph[24], ph[23], ph[6], ph[5], st.cur.song.name, #ph },
-      { 8, 6, 8, 8, "night drive", 22 + 2 + 16 + 6 + 11 * #st.cur.song.sections + 2 })
+      { 8, 1, 8, 3, "night drive", 22 + 2 + 16 + 6 + 11 * #st.cur.song.sections + 2 })
 
 print("\n--- the record, the one place a song lives ---")
 -- A song's draft, saved copy, next section id and files to write are its record's, loaded or not

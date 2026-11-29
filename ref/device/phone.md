@@ -208,14 +208,14 @@ What `songs` carries, each one `u_song`'s own (`R.songs_cmds` in `u_song.lua`).
 
 | Action | Is | Evidence | Item |
 |--------|----|----------|------|
-| `select <n>` | A song's row tapped: song *n* selected, and loaded while stopped | unknown | — |
-| `load` | Load the selected song; the app no longer sends it | unknown | — |
+| `select <n>` | A song's row tapped: song *n* loaded, or queued for the bar while playing, and selected as it loads | unknown | — |
+| `load` | The selected song, the one loaded, from its section 1; the app no longer sends it | unknown | — |
 | `new` | A new song | unknown | — |
 | `add [<n>]` | Song *n*, or with none the selected song, added to the setlist | unknown | — |
 | `delete` | Delete it | unknown | — |
 | `name <name>` | The song's new name | unknown | — |
-| `choose <n>` | Setlist *n* chosen, its first entry selected | unknown | — |
-| `entry <n>` | An entry's row tapped: entry *n* and its song selected, and loaded while stopped | unknown | — |
+| `choose <n>` | Setlist *n* chosen, the song loaded's entry in it selected | unknown | — |
+| `entry <n>` | An entry's row tapped: its song loaded from it, or queued for the bar while playing, and selected as it loads | unknown | — |
 | `up` | Move the selected entry up; the app sends `move` instead | unknown | — |
 | `down` | Move it down; the same | unknown | — |
 | `move <from> <to>` | An entry's row held and dragged: entry *from* to place *to* | unknown | — |

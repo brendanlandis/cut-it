@@ -87,11 +87,11 @@ The arrows under the right column undo and redo what you've done on this page: n
 songs and sections, the setlists, and the section's bars. Patterns and sounds aren't undone. They go back as far as
 the last time Cut It started.
 
-Tap a song to load it. While playing, a tap only selects it: the arrow and the keys play the next song. Hold a song or
+Tap a song to load it. While playing, it's queued for the next bar, and loads there. The song lit is always the one loaded. Hold a song or
 a section, then drag it by its grip to move it; a song takes its Organelle key with it.
 
-Under the songs, **+** in a setlist offers a new song, then the songs that aren't in it; **−** takes the selected one
-off. In all songs, **+** makes a new song and **−** deletes the selected one, after asking. **Rename** names it.
+Under the songs, **+** in a setlist offers a new song, then the songs that aren't in it; **−** takes the lit one
+off. In all songs, **+** makes a new song and **−** deletes the lit one, after asking. **Rename** names it.
 
 Under the sections, **+** adds one after the selected section: **blank**, with nothing in it; **copy**, the section as
 it was saved; or **copy with changes**, the section as it stands, and it goes back to how it was saved; the new one

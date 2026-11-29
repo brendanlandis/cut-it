@@ -1,6 +1,6 @@
 // Written by phone/state-at.py from the Lua that sends each state: don't edit it.
 // Where each field of a state begins in its list, 0 the first atom. A field of groups (a slot, a
-// voice) has an enum of its own: where each part is within a group, and a group's width.
+// patch) has an enum of its own: where each part is within a group, and a group's width.
 
 /// /cutit/drums, from c_steps.lua's R.PHONE_FIELDS.
 enum DrumsAt {
@@ -111,13 +111,13 @@ enum PerformAt {
     static let count = 113
 }
 
-/// /cutit/voices, from u_voices.lua's R.PHONE_FIELDS.
-enum VoicesAt {
+/// /cutit/patches, from u_patches.lua's R.PHONE_FIELDS.
+enum PatchesAt {
     static let page = 0
     static let kind = 1
     static let row = 2
-    static let voice = 3
-    enum Voice {
+    static let patch = 3
+    enum Patch {
         static let name = 0
         static let behavior = 1
         static let instrument = 2

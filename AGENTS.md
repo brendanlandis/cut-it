@@ -67,7 +67,7 @@ printed by `robot fetch page <slug>`; `robot` is `~/Sites/app.regularnotebook.co
 | How the modules compose — the diagram, the buses, `u_err`, the `m_` boundary | [ref/architecture.md](ref/architecture.md) |
 | What a device **is** — its MIDI, specs, behavior, measured quirks | **Reference**, not this repo — `novation-launchpad-pro-mk3` `korg-nanokontrol-mk1` `korg-nanokey` `critter-guitari-organelle-s2` `critter-guitari-organelle-1` `m-vave-fm-1` `waldorf-streichfett` `pure-data` (and `meeblip-cubit` `arturia-beatstep` `roland-sp-404mkii` `korg-volca-fm` `behringer-xenyx-q802usb`). List Cut It's with `robot pages --used-by cut-it` |
 | How Cut It **uses** one physical device | [ref/device/](ref/device/) — `fm1` `launchpad` `nanokey` `nanokontrol` `organelle` `phone` `streichfett` |
-| One instrument concern | [ref/module/](ref/module/) — `audio` `boot` `debug` `display` `error` `map` `presence` `sequencer` `songs` `state` `synths` `tempo` `voices` |
+| One instrument concern | [ref/module/](ref/module/) — `audio` `boot` `debug` `display` `error` `map` `patches` `presence` `sequencer` `songs` `state` `synths` `tempo` |
 | Boxes, cables, jacks, power | [ref/rig.md](ref/rig.md) |
 | How Cut It lives on the Organelle as a **computer** — its data, measuring, deploying (the Organelle itself: Reference) | [ref/device-os.md](ref/device-os.md) ✅ verified 2026-08-07 |
 | The wifi fault — Cut It's watchers and the stage procedure (the fault itself: Reference) | [ref/wifi.md](ref/wifi.md) ⚠️ background, not blocking |
@@ -85,6 +85,11 @@ printed by `robot fetch page <slug>`; `robot` is `~/Sites/app.regularnotebook.co
 **There are TWO deployable folders**, and a folder's name is what appears in the Organelle menu. An
 Organelle patch is a folder containing `main.pd` plus its abstractions.
 
+⛔ **"Patch" means three things here** (Brendan, 2026-11-29): a row of the Launchpad, a behavior on an
+instrument ([ref/module/patches.md](ref/module/patches.md); a "voice" until then); a song's or the
+factory's saved sound to start a row from, a **saved patch**; and a Pd file. Write "saved patch" or
+"Pd file" wherever a bare "patch" could be read as another.
+
 `Cut It/` is the instrument. ⛔ **`Cut It Debug/` is the second one** — six screens steered from the
 keyboard that answer, from the front panel, the questions that otherwise need a laptop and a network.
 It deploys to `/sdcard/Patches/! debug/` with `./tools/deploy.sh --debug`, and ⚠️ **selecting it
@@ -95,13 +100,13 @@ stops the instrument**, because loading any patch restarts Pd. See
 |---|---|---|
 | `main` | Entry points. `main.pd` is the device's, `main-dev.pd` the Mac's | `main.pd` `main-dev.pd` `u_root.pd` |
 | `m_` | One physical device, publishing named controls, or told what to play | `m_nano` `m_launchpad` `m_organelle` `m_fm1` `m_streich` `m_nanokey` |
-| `u_` | One instrument-wide utility | `u_init` `u_map` `u_tempo` `u_state` `u_store` `u_song` `u_voices` `u_perform` `u_sound` `u_once` `u_err` `u_net` `u_present` `u_nolua` `u_mother-stub` |
+| `u_` | One instrument-wide utility | `u_init` `u_map` `u_tempo` `u_state` `u_store` `u_song` `u_patches` `u_perform` `u_sound` `u_once` `u_err` `u_net` `u_present` `u_nolua` `u_mother-stub` |
 | `g_` | One display surface, and its sole owner | `g_oled` `g_grid` `g_led` |
 | `c_` | **Instantiable** — there is more than one | `c_clock` `c_presence` `c_devid` `c_mapped` `c_steps` `c_kit` `c_voice` `c_synth` |
 | `e_` | An effect stage: the drums' three, inside `c_kit` (2026-11-05), the reverb's three engines and the switch they share inside `e_verb`, what a held repeat loops of them, and what knob 4 loops of the whole kit; v0.4's filter stages to come | `e_drive` `e_delay` `e_verb` `e_plate` `e_gigaverb` `e_freeverb` `e_tail` `e_tape` `e_rec` `e_rush` |
 | `.sh` | Run through `[shell]` — the first five once at load, `recover.sh` only when panic's second tier fires | `wire.sh` `state-dir.sh` `logroll.sh` `phone-ip.sh` `codec-gain.sh` `recover.sh` |
 | `.txt` | Read by Pd or its Lua, so space-separated | `cut-it-map.txt` `cut-it-drum-page.txt` `cut-it-arrangement-page.txt` `cut-it-controls.txt` `cut-it-instruments.txt` `cut-it-factory.txt` `cut-it-dx7.txt` |
-| `.lua` `.pd_lua` | An abstraction's rules in plain Lua, and the pdlua class that carries them into Pd, under its name ([ref/conventions.md](ref/conventions.md), *File naming*) | `c_steps.lua` `c_steps-lua.pd_lua` `c_synth.lua` `c_synth-lua.pd_lua` `g_grid.lua` `g_grid-lua.pd_lua` `u_map.lua` `u_map-lua.pd_lua` `u_tempo.lua` `u_tempo-lua.pd_lua` `u_song.lua` `u_song-lua.pd_lua` `u_voices.lua` `u_voices-lua.pd_lua` `u_perform.lua` `u_perform-lua.pd_lua` `u_sound.lua` `u_sound-lua.pd_lua` `u_once.lua` `u_once-lua.pd_lua` `m_nano.lua` `m_nano-lua.pd_lua` `m_organelle.lua` `m_organelle-lua.pd_lua`, and `lua-face.lua`, what every one of those classes shares, and `lua-rules.lua`, what every one of those rule files shares |
+| `.lua` `.pd_lua` | An abstraction's rules in plain Lua, and the pdlua class that carries them into Pd, under its name ([ref/conventions.md](ref/conventions.md), *File naming*) | `c_steps.lua` `c_steps-lua.pd_lua` `c_synth.lua` `c_synth-lua.pd_lua` `g_grid.lua` `g_grid-lua.pd_lua` `u_map.lua` `u_map-lua.pd_lua` `u_tempo.lua` `u_tempo-lua.pd_lua` `u_song.lua` `u_song-lua.pd_lua` `u_patches.lua` `u_patches-lua.pd_lua` `u_perform.lua` `u_perform-lua.pd_lua` `u_sound.lua` `u_sound-lua.pd_lua` `u_once.lua` `u_once-lua.pd_lua` `m_nano.lua` `m_nano-lua.pd_lua` `m_organelle.lua` `m_organelle-lua.pd_lua`, and `lua-face.lua`, what every one of those classes shares, and `lua-rules.lua`, what every one of those rule files shares |
 
 **The prefix table above is `Cut It/`'s.** `Cut It Debug/` is flat and has no prefixes — one
 `main.pd` and three scripts — because it is one screen deep and nothing in it is reused.
@@ -118,7 +123,7 @@ beside the songs, which `tools/deploy.sh` runs too ([ref/module/sequencer.md](re
 
 **Nor are the DX7 voice library's banks**, which are Yamaha's: `Cut It/dx7/` holds the 32 files
 `cut-it-dx7.txt` lists, and `tools/deploy.sh` copies them with the patch
-([ref/module/voices.md](ref/module/voices.md), *The DX7 library*).
+([ref/module/patches.md](ref/module/patches.md), *The DX7 library*).
 
 `device/` backs up config that lives only on hardware; `device-state/` backs up what the *instrument*
 wrote. Neither is deployed.
@@ -175,9 +180,9 @@ lua test/gate/lua/c_melody_test.lua      # and the generator's
 lua test/gate/lua/u_tempo_test.lua       # and tap tempo's
 lua test/gate/lua/u_song_test.lua        # and the song store's
 lua test/gate/lua/g_grid_test.lua        # and the Launchpad's painter
-lua test/gate/lua/u_voices_test.lua      # and the voices and the page
+lua test/gate/lua/u_patches_test.lua     # and the patches and the page
 lua test/gate/lua/u_perform_test.lua     # and the controls in play
-lua test/gate/lua/u_sound_test.lua       # and each voice's sound
+lua test/gate/lua/u_sound_test.lua       # and each patch's sound
 lua test/gate/lua/u_once_test.lua        # and the phone's presses, acted on once
 ./tools/deploy.sh              # syntax check -> scp BOTH patches -> reload -> load Cut It
 ./tools/deploy.sh --debug      # the same push, but loads Cut It Debug instead

@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Whether each voice's knobs reset as each section starts (Brendan, 2026-11-28: "per voice, per section", and one
-/// setting for them all; this grid, from three drafts). A row a section, a column a voice, a cell lit in its voice's
-/// color where its knobs reset, dark where they're kept. "all" sets every voice in every section, with a dash when
+/// Whether each patch's knobs reset as each section starts (Brendan, 2026-11-28: "per voice, per section", and one
+/// setting for them all; this grid, from three drafts). A row a section, a column a patch, a cell lit in its patch's
+/// color where its knobs reset, dark where they're kept. "all" sets every patch in every section, with a dash when
 /// they differ. A cell sends sections tweaks <section> <row> <0 to reset, 1 to keep>, and "all" 0 0 for every one
 /// (u_song's R.set_keeps).
 struct ResetsGrid: View {
@@ -12,8 +12,8 @@ struct ResetsGrid: View {
     private let gap: CGFloat = 6
     private let widest: CGFloat = 580
 
-    /// The rows with a voice, as the rails show them.
-    private var rows: [Int] { (1...8).filter { cut.voices[$0 - 1] != nil } }
+    /// The rows with a patch, as the rails show them.
+    private var rows: [Int] { (1...8).filter { cut.patches[$0 - 1] != nil } }
 
     private var cell: CGFloat {
         let n = CGFloat(max(1, rows.count))
@@ -56,7 +56,7 @@ struct ResetsGrid: View {
                 }
                 .buttonStyle(.plain)
                 ForEach(rows, id: \.self) { r in
-                    Text(cut.voices[r - 1]?.shown ?? "").font(.system(size: 13, weight: .semibold))
+                    Text(cut.patches[r - 1]?.shown ?? "").font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(cut.color(r)).lineLimit(1).minimumScaleFactor(0.7)
                         .frame(width: cell)
                 }

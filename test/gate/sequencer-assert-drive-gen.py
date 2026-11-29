@@ -45,7 +45,7 @@ PLAY = "\\; param xport-2 1 \\; param lp-cc-80 127 \\; param lp-cc-80 0"
 
 SEQ = [
     # Before the restore, and before anything else in the run: the drum page's name on the
-    # mode bus, as u_voices will say it once there's a song, then a pad plays now.
+    # mode bus, as u_patches will say it once there's a song, then a pad plays now.
     (300, "EARLY", ["\\; pd dsp 1", "\\; mode drums", P("pad-11", 90)], GAP),
     (2500, "RESTORE", [], GAP),
     # The time signature over OSC, as the phone sends it, on the seed's pattern: 7/8 up two to

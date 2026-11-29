@@ -1,4 +1,4 @@
--- The rules of a voice's sound, run with no Pd.
+-- The rules of a patch's sound, run with no Pd.
 package.path = "test/gate/lua/?.lua;" .. package.path
 local T = require("lib_test")
 local equal = T.equal
@@ -30,7 +30,7 @@ equal("... the phone shows the defaults all the same", R.phone(st)[1], "-")
 print("\n--- a parameter moved ---")
 equal("<row>:<param> <value> says its CC", R.param(st, "2:reverb", 1), { { "strings", "cc", { 94, 127 } } })
 equal("... a parameter it doesn't have warns", R.param(st, "2:nope", 1)[1][2], "warn")
-equal("... a row with no voice does nothing", R.param(st, "5:reverb", 1), {})
+equal("... a row with no patch does nothing", R.param(st, "5:reverb", 1), {})
 
 print("\n--- save, patches and the factory ---")
 out = R.save(st, false)
@@ -47,7 +47,7 @@ equal("copied again it's a second song patch", st.rows[2].patch, "wide-2")
 R.save(st, true)
 equal("save as new takes a new name", st.rows[2].patch, "wide-2-2")
 
-print("\n--- a section: each voice's knobs reset or kept ---")
+print("\n--- a section: each patch's knobs reset or kept ---")
 -- Every row's keep the same, as u_song's tweaks line has them.
 local function all(v) local t = {} for r = 1, R.ROWS do t[r] = v end return t end
 R.recall(st, "wide")
@@ -59,14 +59,14 @@ out = R.internal.restore(st, { "tweaks", 1, 0, 1, 1, 1, 1, 1, 1 })
 equal("⛔ reset takes it back to the patch, said out; the line's second is row 2's",
       { st.rows[2].values.reverb, out[1] }, { 0.5, { "strings", "cc", { 94, 64 } } })
 
-print("\n--- a Pd voice ---")
+print("\n--- a patch on a Pd instrument ---")
 st = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
 R.rows(st, rows(3, { [3] = { "saw", 2, "m" } }))
 equal("its parameter goes to its engine and line", R.param(st, "3:bright", 0.5),
       { { "engine", "tone", { 2, "m", "bright", 0.5 } } })
 
-print("\n--- a voice moved ---")
--- u_voices' R.move: the voice on row 3 dragged to row 6, the rows between closing up behind it.
+print("\n--- a patch moved ---")
+-- u_patches' R.move: the patch on row 3 dragged to row 6, the rows between closing up behind it.
 local sm = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
 R.rows(sm, rows(3, { [3] = { "saw", 2, "m" }, [5] = { "sine", 1, "h" } }))
 R.param(sm, "3:bright", 0.8)
@@ -74,7 +74,7 @@ out = R.internal.move(sm, { 3, 6 })
 equal("⛔ move 3 6: its sound goes with it, and the section keeps it on row 6", { sm.rows[6].values.bright,
       sm.rows[4].instrument, sm.rows[3], out[1][1], out[1][3][1], out[1][3][2], out[1][3][4] },
       { 0.8, "sine", nil, "save", "sounds", 4, "sine" })
-equal("⛔ ... and the rows that follow, from u_voices, say nothing again: each finds its own instrument",
+equal("⛔ ... and the rows that follow, from u_patches, say nothing again: each finds its own instrument",
       R.rows(sm, rows(6, { [6] = { "saw", 2, "m" }, [4] = { "sine", 1, "h" } })), {})
 equal("... nor lose what was set", sm.rows[6].values.bright, 0.8)
 equal("to the same row, or off the eight, nothing", { R.internal.move(sm, { 6, 6 }), R.internal.move(sm, { 6, 9 }) },
@@ -92,14 +92,14 @@ equal("⛔ the sounds are the section's, and the patches the song's", (function(
     if e[1] == "save" then t[#t + 1] = e[2] .. " " .. e[3][1] end
   end
   return t
-end)(), { "section sounds", "song patches", "section sounds" })
+end)(), { "section sounds", "song song-patches", "section sounds" })
 out = R.restore_sounds(s2, { table.unpack(line, 2) })
-equal("a section's sounds restored to a voice fresh on its instrument: the same values, the same patch",
+equal("a section's sounds restored to a patch fresh on its instrument: the same values, the same saved patch",
       { s2.rows[3].patch, s2.rows[3].values.bright }, { "pad", 0.15 })
 equal("... said out to the instrument", out[1][1], "engine")
 
 print("\n--- a section's sounds ---")
-equal("⛔ a section starting on the same voice says nothing yet: what it holds waits for snap back or carry on",
+equal("⛔ a section starting on the same patch says nothing yet: what it holds waits for snap back or carry on",
       { R.restore_sounds(s2, { 3, "-", "saw", 2, "bright", 0.8, "level", 0.6 }), s2.rows[3].values.bright },
       { {}, 0.15 })
 equal("carry on: the sound and its patch stay as they stand",
@@ -111,7 +111,7 @@ equal("⛔ snap back: what differs is said, what the section doesn't hold goes b
           { "engine", "tone", { 2, "m", "release", 0.21 } } } })
 R.rows(s2, rows(3, { [3] = { "sine", 2, "m" } }))
 R.restore_sounds(s2, { 3, "-", "sine", 1, "bright", 0.3 })
-equal("⛔ a voice fresh on its instrument takes the section's sound at once, carry on or not",
+equal("⛔ a patch fresh on its instrument takes the section's sound at once, carry on or not",
       { R.tweaks(s2, all(1)), s2.rows[3].values.bright }, { {}, 0.3 })
 R.restore_sounds(s2, { 3, "-", "saw", 1, "bright", 0.9 })
 R.tweaks(s2, all(0))
@@ -123,12 +123,12 @@ local ph = R.phone(st)
 equal("the patch, the song's patches for this instrument, the factory's, the parameters",
       { ph[1], ph[2], ph[3], ph[4] }, { "pad", 1, "pad", 3 })
 
-print("\n--- a Pd voice's default is said ---")
+print("\n--- a Pd instrument's default is said ---")
 st = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
 out = R.rows(st, rows(3, { [3] = { "saw", 2, "m" } }))
 equal("⛔ taken up, its parameters go to its engine, so another patch's don't linger", #out, 11)
 
-print("\n--- a keys voice on a Pd instrument ---")
+print("\n--- a keys patch on a Pd instrument ---")
 st = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
 R.rows(st, rows(4, { [4] = { "saw", 0, "-" } }))
 equal("⛔ its parameter goes to c_keys", R.param(st, "4:reverb", 0.5), { { "keys", "tone", { "reverb", 0.5 } } })
@@ -273,7 +273,7 @@ R.save(st, false)
 R.param(st, "3:program", 0.5)
 equal("... a DX7 voice the same, sent whole", kinds(R.tweaks(st, all(0))), { "byte", "cc 4 1", "cc 7 100" })
 
-print("\n--- a section with the fm voice on another row ---")
+print("\n--- a section with fm on another row ---")
 local moved = { table.unpack(R.save_line(st), 2) }
 moved[1] = 4
 R.rows(st, rows(4, { [4] = { "fm", 1, "h" } }))
@@ -290,45 +290,45 @@ R.internal.knobs(bp, { 2, "m", "lock", 10 })
 R.recall(bp, "old")
 R.param(bp, "2:reverb", 1)
 R.save(bp, true)
-equal("⛔ saved, the patch holds the sound, the voice's behavior and its line's knobs as its c_melody told them",
+equal("⛔ saved, the song patch holds the sound, the behavior and the line's knobs as its c_melody told them",
       { bp.patches["old-2"].behavior, bp.patches["old-2"].values.reverb, bp.patches["old-2"].knobs },
       { "harmony", 1, { smooth = 20, style = 2 } })
 local hn = { table.unpack(R.phone(bp), 2, 4) }
 bp.at_row = 3
-equal("⛔ a voice lists its own pair's patches, and those saved before patches had a behavior: harmony's here, "
+equal("⛔ a patch lists its own pair's song patches, and those saved before they had a behavior: harmony's here, "
       .. "not melody's on the same instrument", { hn, { table.unpack(R.phone(bp), 2, 3) } },
       { { 2, "old", "old-2" }, { 1, "old" } })
 equal("... the Launchpad's patch row the same", R.grid(bp)[9], 1)
-equal("⛔ nor does it take another's: recalling harmony's on the melody voice does nothing", R.recall(bp, "old-2"), {})
+equal("⛔ nor does it take another's: recalling harmony's on the melody patch does nothing", R.recall(bp, "old-2"), {})
 R.save(bp, true)
-equal("⛔ the knobs of another engine's line are not this voice's: none saved", bp.patches["strings-patch"].knobs, nil)
+equal("⛔ the knobs of another engine's line are not this patch's: none saved", bp.patches["strings-patch"].knobs, nil)
 bp.at_row = 2
 R.internal.knobs(bp, { 1, "h", "smooth", 70, "style", 1 })
 out = R.recall(bp, "old-2")
-equal("⛔ recalled, its knobs go to its voice's engine and line, after its sound", out[#out - 1],
+equal("⛔ recalled, its knobs go to the row's engine and line, after its sound", out[#out - 1],
       { "engine", "knobs", { 1, "h", "smooth", 20, "style", 2 } })
 equal("an old patch recalled is the sound alone", (function()
   for _, e in ipairs(R.recall(bp, "old")) do if e[2] == "knobs" then return true end end
   return false
 end)(), false)
 R.copy_factory(bp, "wide")
-equal("⛔ a factory patch copied in is this voice's behavior's, with its knobs as they stand",
+equal("⛔ a factory patch copied in is this row's behavior's, with its knobs as they stand",
       { bp.patches.wide.behavior, bp.patches.wide.knobs }, { "harmony", { smooth = 70, style = 1 } })
 bp.at_row = 4
 R.save(bp, false)
-equal("a keys voice's patch is the instrument's sound alone", { bp.patches["sine-patch"].behavior,
+equal("a keys patch saves the instrument's sound alone", { bp.patches["sine-patch"].behavior,
       bp.patches["sine-patch"].knobs, bp.patches["sine-patch"].kit }, { "keys", nil, nil })
 
 print("\n--- a kit patch ---")
 bp.at_row = 1
 R.internal.kit(bp, { 1, -3, 0, "808" })
 out = R.save(bp, false)
-equal("⛔ saved, a sequencer voice's patch holds its kit as its c_steps told it, which snaps back to it",
+equal("⛔ saved, a song patch from a sequencer patch holds its kit as its c_steps told it, which snaps back to it",
       { bp.patches["kit-patch"].behavior, bp.patches["kit-patch"].kit, out[1] },
       { "sequencer", { -3, 0, "808" }, { "kit", "kit-save", { "save" } } })
 R.internal.kit(bp, { 1, 9, 9, "drums" })
 equal("⛔ recalled, the kit goes to c_steps", R.recall(bp, "kit-patch")[1], { "kit", "kit-save", { "take", -3, 0, "808" } })
-equal("... and the section keeps which patch the kit voice is on", { table.unpack(R.save_line(bp), 1, 5) },
+equal("... and the section keeps which saved patch the kit's row is on", { table.unpack(R.save_line(bp), 1, 5) },
       { "sounds", 1, "kit-patch", "kit", 0 })
 
 print("\n--- the song's patches line ---")
@@ -339,6 +339,9 @@ R.restore_patches(back, { table.unpack(pl, 2) })
 equal("⛔ every patch comes back as it was saved: an old one, a harmony one, a kit one",
       { back.order, back.patches.old.behavior, back.patches["old-2"].knobs, back.patches["kit-patch"].kit },
       { bp.order, nil, { smooth = 20, style = 2 }, { -3, 0, "808" } })
+local again = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
+R.internal.restore(again, pl)
+equal("⛔ saved and restored as song-patches, the song's part since 2026-11-29", { pl[1], again.order }, { "song-patches", bp.order })
 
 print("\n--- an instrument left and gone back to (Brendan, 2026-11-29) ---")
 st = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
@@ -363,6 +366,6 @@ R.restore_sounds(st, { 3, "-", "saw", 1, "bright", 0.9 })
 equal("⛔ still fresh: a section starting gives it the section's own", st.rows[3].values.bright, 0.9)
 R.rows(st, rows(3, {}))
 R.rows(st, rows(3, { [3] = { "sine", 2, "m" } }))
-equal("⛔ the voice gone, what it kept goes with it", next(st.rows[3].values), nil)
+equal("⛔ the patch gone, what it kept goes with it", next(st.rows[3].values), nil)
 
 os.exit(T.report() == 0)

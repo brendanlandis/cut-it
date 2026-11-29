@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""The voices' and the controls in play's analyzer -- ref/module/voices.md. Reads a capture on stdin.
+"""The patches' and the controls in play's analyzer -- ref/module/patches.md. Reads a capture on stdin.
 
-    python3 test/gate/voices-assert.py [-v] --state <dir> < capture.txt
+    python3 test/gate/patches-assert.py [-v] --state <dir> < capture.txt
 
-What each rule answers is u_voices_test.lua's and u_perform_test.lua's. Here, that the cords carry it:
-a press through the map to the page on the mode bus, the voices to the song's draft and to the
+What each rule answers is u_patches_test.lua's and u_perform_test.lua's. Here, that the cords carry it:
+a press through the map to the page on the mode bus, the patches to the song's draft and to the
 engines, the phone's commands through u_net, a physical control in play through the map's route to
 its destination and to the engine it belongs to, and a section's list to its start and to the Launchpad.
 """
@@ -15,13 +15,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib_assert as A                                         # noqa: E402
 import lib_grid as G                                           # noqa: E402
 
-TAG = "VOICES"
+TAG = "PATCHES"
 WINDOWS = ["LOADED", "LEFT-2", "LEFT-2-AGAIN", "LEFT-EMPTY", "RIGHT-5", "RIGHT-5-AGAIN", "AUX", "AUX-AGAIN",
            "SETUP", "SETUP-AGAIN", "BEHAVIOR", "FILL", "TOO-MANY", "UNFILL", "ON-PAGE", "PLAY", "PLAY-AGAIN", "STOP",
            "BACK-PERFORM", "ARM", "HEARD", "BIND", "BOUND", "MOVE", "ON-ROW-2", "ARM-2", "HEARD-2",
            "BIND-2", "ON-ROW-5", "ACTIVE-2", "ON-PERFORM", "PLAYED-2", "LAMP-2", "NEW", "SECTION-2",
-           "HELD", "CAUGHT", "TAP", "SECTION-NONE", "KEEP-5", "VOICE-MOVED", "FLUSHED"]
-# Five atoms a row, its engine then its color: 0 for none (u_voices' R.line).
+           "HELD", "CAUGHT", "TAP", "SECTION-NONE", "KEEP-5", "PATCH-MOVED", "FLUSHED"]
+# Five atoms a row, its engine then its color: 0 for none (u_patches' R.line).
 SEED = ["drums", "sequencer", "kit", "1", "1", "chords", "harmony", "strings", "1", "2", "melody", "melody", "fm", "1", "3"]
 NONE = ["-", "-", "-", "0", "0"]
 BLANK = NONE * 5
@@ -45,25 +45,25 @@ def run_asserts(cap, state):
         fs = [f for f in frames if f.whole and f.mark in marks]
         return fs[-1] if fs else None
 
-    print("\n--- the song's voices, and the page ---")
+    print("\n--- the song's patches, and the page ---")
     pre = W("PRE") + W("LOADED")
-    seeds = [e[1] for e in pre if e[0] == "STATE" and e[1][:3] == ["put", "seed-section", "voices"]]
+    seeds = [e[1] for e in pre if e[0] == "STATE" and e[1][:3] == ["put", "seed-section", "patches"]]
     A.check("⛔ a section with none is seeded, as a seed, once, with the song store's load",
-            seeds == [["put", "seed-section", "voices"] + SEED + BLANK], seeds)
+            seeds == [["put", "seed-section", "patches"] + SEED + BLANK], seeds)
     A.check("⛔ ... and the page says so: the performance page",
             [e[1] for e in pre if e[0] == "MODE"] == [["perform"]],
             [e[1] for e in pre if e[0] == "MODE"])
     A.check("⛔ a left button, through the table: its behavior's page, once for a press and release",
             pages("LEFT-2") == [["harmony"]], pages("LEFT-2"))
     A.check("... and the page is saved in the auto file's key, its kind and row",
-            puts("LEFT-2", "put", "auto", "page") == [["put", "auto", "page", "voice", "2"]],
+            puts("LEFT-2", "put", "auto", "page") == [["put", "auto", "page", "behavior", "2"]],
             puts("LEFT-2", "put", "auto", "page"))
     A.check("⛔ the lit one again: the performance page", pages("LEFT-2-AGAIN") == [["perform"]],
             pages("LEFT-2-AGAIN"))
-    A.check("⛔ a left button with no voice does nothing", not pages("LEFT-EMPTY"), pages("LEFT-EMPTY"))
-    A.check("⛔ an unused right button: its setup page, and no voice for the section to hold yet",
-            pages("RIGHT-5") == [["sound"]] and not puts("RIGHT-5", "put", "section", "voices"),
-            "%s, %s" % (pages("RIGHT-5"), puts("RIGHT-5", "put", "section", "voices")))
+    A.check("⛔ a left button with no patch does nothing", not pages("LEFT-EMPTY"), pages("LEFT-EMPTY"))
+    A.check("⛔ an unused right button: its setup page, and no patch for the section to hold yet",
+            pages("RIGHT-5") == [["sound"]] and not puts("RIGHT-5", "put", "section", "patches"),
+            "%s, %s" % (pages("RIGHT-5"), puts("RIGHT-5", "put", "section", "patches")))
     A.check("the lit one again: back", pages("RIGHT-5-AGAIN") == [["perform"]], pages("RIGHT-5-AGAIN"))
     A.check("⛔ the phone's songs button: the songs page, and again back, the Organelle's aux before it "
             "doing nothing",
@@ -74,32 +74,32 @@ def run_asserts(cap, state):
             "%s %s" % (pages("SETUP"), pages("SETUP-AGAIN")))
 
     print("\n--- from the phone ---")
-    v = puts("BEHAVIOR", "put", "section", "voices")
-    A.check("⛔ a voice added, through u_net: row 5 as the phone chose it, named for what it plays on, and its setup page",
-            v[:1] == [["put", "section", "voices"] + SEED + NONE + ["sine", "keys", "sine", "0", "5"] + NONE * 3]
+    v = puts("BEHAVIOR", "put", "section", "patches")
+    A.check("⛔ a patch added, through u_net: row 5 as the phone chose it, named for what it plays on, and its setup page",
+            v[:1] == [["put", "section", "patches"] + SEED + NONE + ["sine", "keys", "sine", "0", "5"] + NONE * 3]
             and pages("BEHAVIOR")[:1] == [["sound"]], "%s, %s" % (v[:1], pages("BEHAVIOR")))
-    A.check("⛔ a voice's behavior and name, through u_net: row 5 a harmony voice, second_chords, on the "
+    A.check("⛔ a patch's behavior and name, through u_net: row 5 a harmony patch, second_chords, on the "
             "second engine",
-            v[-1:] == [["put", "section", "voices"] + SEED + NONE + ["second_chords", "harmony", "sine", "2", "5"]
+            v[-1:] == [["put", "section", "patches"] + SEED + NONE + ["second_chords", "harmony", "sine", "2", "5"]
                        + NONE * 3], v)
-    fill = puts("FILL", "put", "section", "voices")
-    A.check("⛔ rows 6 to 8 given sequencer voices: the second, third and fourth engines",
-            fill[-1:] == [["put", "section", "voices"] + SEED + NONE
+    fill = puts("FILL", "put", "section", "patches")
+    A.check("⛔ rows 6 to 8 given sequencer patches: the second, third and fourth engines",
+            fill[-1:] == [["put", "section", "patches"] + SEED + NONE
                           + ["second_chords", "harmony", "sine", "2", "5"]
                           + ["kit", "sequencer", "kit", "2", "6", "kit_2", "sequencer", "kit", "3", "7",
                              "kit_3", "sequencer", "kit", "4", "8"]], fill)
-    A.check("⛔ a fifth sequencer voice warns, and changes nothing",
-            [e for e in errs("TOO-MANY") if e[:2] == ["warn", "u_voices"]]
-            == [["warn", "u_voices", "too-many-sequencer"]]
-            and not puts("TOO-MANY", "put", "section", "voices"), errs("TOO-MANY"))
-    unfill = puts("UNFILL", "put", "section", "voices")
-    A.check("... and the three taken away, the voices are as they were",
-            unfill[-1:] == [["put", "section", "voices"] + SEED + NONE
+    A.check("⛔ a fifth sequencer patch warns, and changes nothing",
+            [e for e in errs("TOO-MANY") if e[:2] == ["warn", "u_patches"]]
+            == [["warn", "u_patches", "too-many-sequencer"]]
+            and not puts("TOO-MANY", "put", "section", "patches"), errs("TOO-MANY"))
+    unfill = puts("UNFILL", "put", "section", "patches")
+    A.check("... and the three taken away, the patches are as they were",
+            unfill[-1:] == [["put", "section", "patches"] + SEED + NONE
                             + ["second_chords", "harmony", "sine", "2", "5"] + NONE * 3], unfill)
 
     print("\n--- PLAY ---")
-    A.check("⛔ PLAY, on a voice's page: the performance page", pages("PLAY") == [["perform"]], pages("PLAY"))
-    A.check("⛔ a start while it runs is no PLAY: the page stays on a voice's",
+    A.check("⛔ PLAY, on a patch's page: the performance page", pages("PLAY") == [["perform"]], pages("PLAY"))
+    A.check("⛔ a start while it runs is no PLAY: the page stays on a patch's",
             pages("PLAY-AGAIN") == [["harmony"]], pages("PLAY-AGAIN"))
 
     print("\n--- a control into play ---")
@@ -135,8 +135,8 @@ def run_asserts(cap, state):
                 [f.color(10 * r + 1) for r in range(1, 7)])
     f = last_frame("PLAYED-2", "LAMP-2")
     if f:
-        A.check("⛔ a button in play lights in its voice's color, row 2's cyan: dim off, bright on",
-                f.color(101) in (G.VOICE_DIM[1], G.VOICE_FULL[1]), f.color(101))
+        A.check("⛔ a button in play lights in its patch's color, row 2's cyan: dim off, bright on",
+                f.color(101) in (G.PATCH_DIM[1], G.PATCH_FULL[1]), f.color(101))
 
     print("\n--- a new section ---")
     start = [s for s in states("SECTION-2") if s[:2] == ["restore", "perform"]]
@@ -149,33 +149,33 @@ def run_asserts(cap, state):
     A.check("⛔ turned through its value, it's caught", tempos("CAUGHT") == [250.0], tempos("CAUGHT"))
     A.check("⛔ a tap on its column sets it too, row 4 of 8: 145 BPM", tempos("TAP") == [145.0], tempos("TAP"))
 
-    print("\n--- a voice moved on the phone's rails ---")
-    A.check("⛔ voices move 5 4: u_song told, put rows 5 4, through u_voices.pd's own route",
-            puts("VOICE-MOVED", "put", "rows") == [["put", "rows", "5", "4"]], puts("VOICE-MOVED", "put", "rows"))
-    v = puts("VOICE-MOVED", "put", "section", "voices")
-    A.check("⛔ ... the section's voices saved with second_chords on row 4, still the second engine's",
-            v == [["put", "section", "voices"] + SEED + ["second_chords", "harmony", "sine", "2", "5"] + NONE * 4], v)
-    snd = puts("VOICE-MOVED", "put", "section", "sounds")
+    print("\n--- a patch moved on the phone's rails ---")
+    A.check("⛔ patches move 5 4: u_song told, put rows 5 4, through u_patches.pd's own route",
+            puts("PATCH-MOVED", "put", "rows") == [["put", "rows", "5", "4"]], puts("PATCH-MOVED", "put", "rows"))
+    v = puts("PATCH-MOVED", "put", "section", "patches")
+    A.check("⛔ ... the section's patches saved with second_chords on row 4, still the second engine's",
+            v == [["put", "section", "patches"] + SEED + ["second_chords", "harmony", "sine", "2", "5"] + NONE * 4], v)
+    snd = puts("PATCH-MOVED", "put", "section", "sounds")
     at = lambda line, r: next((i for i in range(3, len(line) - 2) if line[i] == r and line[i + 2] == "sine"), None)
-    A.check("⛔ ... its sound with it: u_sound, by voices-sound, saves the sine on row 4 and none on row 5",
+    A.check("⛔ ... its sound with it: u_sound, by patches-sound, saves the sine on row 4 and none on row 5",
             len(snd) == 1 and at(snd[0], "4") is not None and at(snd[0], "5") is None, snd)
     A.check("... and nothing assigned: it plays on its own engine as it did",
-            not [s for s in states("VOICE-MOVED") if s[:1] == ["assign"]], states("VOICE-MOVED"))
+            not [s for s in states("PATCH-MOVED") if s[:1] == ["assign"]], states("PATCH-MOVED"))
 
     print("\n--- what the song holds ---")
     path = os.path.join(state, "cut-it-song-draft.txt")
     lines = open(path).read().splitlines() if os.path.exists(path) else []
     first = next((i for i, ln in enumerate(lines) if ln.startswith("section ")), len(lines))
     heads = [ln.split()[0] for ln in lines[1:first] if ln.split()]
-    voices = [ln.split() for ln in lines[first:] if ln.split()[:1] == ["voices"]]
-    A.check("⛔ each section's voices, in the section, as the phone left them: the new section's a copy",
-            len(voices) == 2 and all("second_chords" in v for v in voices) and "voices" not in heads,
-            "%s, before the first section %s" % ([v[:4] for v in voices], heads))
+    patches = [ln.split() for ln in lines[first:] if ln.split()[:1] == ["patches"]]
+    A.check("⛔ each section's patches, in the section, as the phone left them: the new section's a copy",
+            len(patches) == 2 and all("second_chords" in v for v in patches) and "patches" not in heads,
+            "%s, before the first section %s" % ([v[:4] for v in patches], heads))
     at4 = lambda v: v[1 + 3 * 5] if len(v) > 16 else None
     at5 = lambda v: v[1 + 4 * 5] if len(v) > 21 else None
     A.check("⛔ ... the section playing holds second_chords on row 4, where it moved; the other on row 5",
-            sorted((at4(v), at5(v)) for v in voices) == [("-", "second_chords"), ("second_chords", "-")],
-            [v[16:22] for v in voices])
+            sorted((at4(v), at5(v)) for v in patches) == [("-", "second_chords"), ("second_chords", "-")],
+            [v[16:22] for v in patches])
     tweaks = sorted(" ".join(ln.split()[1:]) for ln in lines[first:] if ln.split()[:1] == ["tweaks"])
     A.check("⛔ ... and whether its knobs reset moved with it there, by put rows into u_song: row 5's kept "
             "knobs are row 4's in that section alone",
@@ -190,6 +190,6 @@ def run_asserts(cap, state):
 if __name__ == "__main__":
     state = arg("--state")
     if not state:
-        sys.exit("usage: voices-assert.py [-v] --state <dir> < capture.txt")
+        sys.exit("usage: patches-assert.py [-v] --state <dir> < capture.txt")
     run_asserts(A.require_capture(sys.stdin.read()), state)
     sys.exit(1 if A.report() else 0)

@@ -80,7 +80,7 @@ EDITS = ["ROW-PRESS", "ROW-DARK", "VEL-2", "STEPS-T1", "PAD-2", "STEP-T2", "VEL-
 MARK = re.compile(r"^SEQ:\s+MARK\s+(\S+)$")
 # t_kit, c_kit's stand-in, prints each hit c_steps sends: track n plays pad n.
 NOTE = re.compile(r"^KITOUT:\s+(-?[\d.]+)\s+(-?[\d.]+)$")
-# The second engine's kit, t_kit2 (scratch-gates.py): a second sequencer voice, row 4.
+# The second engine's kit, t_kit2 (scratch-gates.py): a second sequencer patch, row 4.
 NOTE2 = re.compile(r"^KIT2OUT:\s+(-?[\d.]+)\s+(-?[\d.]+)$")
 
 
@@ -413,7 +413,7 @@ def main():
             "steps %s" % walk)
     # Four engines, the first the clock (Brendan, 2026-11-29): the second steps on its place and time.
     run2 = [r for r in played(evs, {"PLAY", "STOP"}, lay, "NOTE2") if r[1]]
-    A.check("⛔ a second sequencer voice steps with the first: its track 3 on the first's steps 1, 9 "
+    A.check("⛔ a second sequencer patch steps with the first: its track 3 on the first's steps 1, 9 "
             "and 1 again, in its own kit, though its own section says 4/4 and a last step of 12",
             run2 == [(1, [(3, 64)]), (9, [(3, 64)]), (1, [(3, 64)])], "its hits: %s" % run2)
     # A frame before the first step has no playhead yet; every other frame has

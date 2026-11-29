@@ -13,7 +13,7 @@ the loaded song's sections, and the phone's sections page makes, orders, names a
 saves and reverts the song; **the Organelle's keys load songs** from the setlist
 chosen, and the next arrow goes on to the next, and the phone's songs page makes, loads, names and arranges songs
 into setlists (`cut-it/songs-and-sections`). **A song also holds what all its sections share, under each part's key**:
-its voices ([voices.md](voices.md)).
+its saved patches and its kit ([patches.md](patches.md)).
 
 **The one decision this page turns on: the store knows nothing about what a part's key means**,
 as `u_state` knows nothing ([state.md](state.md)). A part stores itself per section by putting
@@ -44,7 +44,7 @@ there, unsaved.
 | a part → `u_song` | `put section <key> <atoms…>` | A part put back during its restore, as `u_tempo` puts the tempo: it lands in the section now starting | unknown |
 | a part → `u_song` | `put song <key> <atoms…>` | The part as it is now, into the song itself: every section shares it. It shows as unsaved, and save and revert keep it, as they do a section's. Restored as `restore <key> <atoms…>` when the song loads or reverts | unknown |
 | a part → `u_song` | `put seed <key> <atoms…>` | What a song that holds none starts as: into the song and what's saved of it together, so it shows as nothing unsaved | unknown |
-| a part → `u_song` | `put seed-section <key> <atoms…>` | What a section that holds none starts as, its voices: into the section playing and what's saved of that section together, so it shows as nothing unsaved (`test/gate/lua/u_song_test.lua`) | verified |
+| a part → `u_song` | `put seed-section <key> <atoms…>` | What a section that holds none starts as, its patches: into the section playing and what's saved of that section together, so it shows as nothing unsaved (`test/gate/lua/u_song_test.lua`) | verified |
 
 ### The parts a section holds
 
@@ -52,15 +52,15 @@ Each part puts at load and on every change, and takes its restore.
 
 | Key | Part | Atoms | Evidence |
 |-----|------|-------|----------|
-| `perform` | `u_perform` | The controls in play: each one's physical control, destination, arg, row and value, five atoms ([voices.md](voices.md)). A section with none is told so, `restore perform` with nothing after it, first of all, or the last section's would stay | unknown |
-| `drums` | `c_steps` | The pattern, 581 numbers, 743 with a track muted or soloed: 512 velocities, each track's own last step and randomness, the time signature, the drunkenness, the swing and the global last step ([sequencer.md](sequencer.md), *The pattern in a section*). The kit's sound is the song's, `put song kit`. Unheard while the section has no sequencer voice, and cleared when its sequencer voice goes ([voices.md](voices.md)) | unknown |
+| `perform` | `u_perform` | The controls in play: each one's physical control, destination, arg, row and value, five atoms ([patches.md](patches.md)). A section with none is told so, `restore perform` with nothing after it, first of all, or the last section's would stay | unknown |
+| `drums` | `c_steps` | The pattern, 581 numbers, 743 with a track muted or soloed: 512 velocities, each track's own last step and randomness, the time signature, the drunkenness, the swing and the global last step ([sequencer.md](sequencer.md), *The pattern in a section*). The kit's sound is the song's, `put song kit`. Unheard while the section has no sequencer patch, and cleared when its sequencer patch goes ([patches.md](patches.md)) | unknown |
 | `melody`, `melody-2` … `melody-8` | `c_melody`, each engine's | The generator, `R.save`'s numbers: its controls, the 32 steps, the 8 chords and the fields added later ([synths.md](synths.md), *The generator*). Put at load as it starts, so a blank section holds it. Its restore waits for step 1, as the tempo's does | unknown |
 | `synth` | `c_synth` | `fm` or `strings` | unknown |
 | `tempo` | `u_tempo` | The BPM, as the tempo bus carries it ([tempo.md](tempo.md)) | unknown |
 | A part asked back | `recall <key>` on the third inlet, from `c_steps`, `pad-38`'s `recall tempo` (Brendan, 2026-11-05): the part as the saved song holds it in the section playing, or for a section never saved, or a part its save didn't hold, the draft's, back out as `restore <key> <atoms...>`, the way a section starting sends it. It still knows nothing of what a key means. The part puts back what it restores, so the draft takes it like any change. A part nobody holds sends nothing | verified |
 | `velocity` | `c_synth` | `on` or `off` | unknown |
-| `voices` | `u_voices` | The eight rows, name, behavior, instrument, engine and color each, `- - - 0 0` for one with none, 40 atoms; a section saved before 2026-11-29 has four a row, and before 2026-11-28 three ([voices.md](voices.md)). Said first of a section's parts, with nothing after it for a section that holds no line, which is then given the seed's; a line of eight `- - - 0 0` is a section with no voices, and stays one. Its restore waits for step 1 while the transport runs | verified |
-| `sounds` | `u_sound` | Each voice's sound as it stands: its row, its patch or `-`, its instrument, how many values, then each parameter and its value ([voices.md](voices.md), *Instruments and patches*). Said second, after the voices it is for, though the section holds none; waits for step 1 too | verified |
+| `patches` | `u_patches` | The eight rows, name, behavior, instrument, engine and color each, `- - - 0 0` for one with none, 40 atoms; a section saved before 2026-11-29 holds it as `voices`, read as `patches`, with four a row, and before 2026-11-28 three ([patches.md](patches.md)). Said first of a section's parts, with nothing after it for a section that holds no line, which is then given the seed's; a line of eight `- - - 0 0` is a section with no patches, and stays one. Its restore waits for step 1 while the transport runs | verified |
+| `sounds` | `u_sound` | Each patch's sound as it stands: its row, its saved patch or `-`, its instrument, how many values, then each parameter and its value ([patches.md](patches.md), *Instruments and saved patches*). Said second, after the patches it is for, though the section holds none; waits for step 1 too | verified |
 
 ### The parts a song holds
 
@@ -68,9 +68,9 @@ Lines between `song` and the first `section` in its file. Sent on load and on re
 
 | Key | Part | Atoms | Evidence |
 |-----|------|-------|----------|
-| `patches` | `u_sound` | The song's patches: each one's name, its instrument, its behavior or `-`, how many values, then each parameter and its value, how many knobs, then each knob and its value, and how many kit atoms, then the kit line ([voices.md](voices.md), *Instruments and patches*). A line saved before 2026-11-29 has no behavior, knobs or kit, and still loads. A song with none is told so (`test/gate/lua/u_sound_test.lua`) | verified |
+| `song-patches` | `u_sound` | The song's saved patches: each one's name, its instrument, its behavior or `-`, how many values, then each parameter and its value, how many knobs, then each knob and its value, and how many kit atoms, then the kit line ([patches.md](patches.md), *Instruments and saved patches*). A song saved before 2026-11-29 holds it as `patches`, read as `song-patches`, and a line from before then has no behavior, knobs or kit, and still loads. A song with none is told so (`test/gate/lua/u_sound_test.lua`) | verified |
 | `kit` | `c_steps` | The kit's sound, 195 numbers and the name of the kit it plays ([sequencer.md](sequencer.md)). A song with none is told so, and takes its first section's (`put seed kit`) | unknown |
-| A song from before a section held its voices | Its own `voices` and `sounds` are given, at the read, to every section that holds none, and both its files are written without them (`test/gate/lua/u_song_test.lua`) | verified |
+| A song from before a section held its patches | Its own `voices`, read as `patches`, and `sounds` are given, at the read, to every section that holds none, and both its files are written without them (`test/gate/lua/u_song_test.lua`) | verified |
 
 ### The interface
 
@@ -182,14 +182,14 @@ page (`R.lists` in `u_song.lua`).
 | | | Evidence |
 |---|---|---|
 | The selection | The phone's, held here: what `blank`, `copy`, `up`, `down`, `length`, `delete` and `name` act on. Playing a section stays the top row's | unknown |
-| `blank` | The **+** menu's blank: a section after the selected, "section 1", or the first "section 2" up the song does not have, of nothing: no length, each part as it was put before any song loaded, and no voices; selected (Brendan, 2026-11-28) (`test/gate/lua/u_song_test.lua`) | verified |
+| `blank` | The **+** menu's blank: a section after the selected, "section 1", or the first "section 2" up the song does not have, of nothing: no length, each part as it was put before any song loaded, and no patches; selected (Brendan, 2026-11-28) (`test/gate/lua/u_song_test.lua`) | verified |
 | `copy` | The **+** menu's copy: the selected section as saved, after it, named after it, "verse" to "verse 2", the first number from 2 the song does not have, and selected. Its changes since the save stay with it, not the copy; one never saved is copied as it stands (Brendan, 2026-11-28) (`test/gate/lua/u_song_test.lua`) | verified |
 | `saveas` | The **+** menu's copy with changes: the selected section, as it stands, becomes a new section after it, named after it, and selected; if it was playing, the new one plays, and nothing heard changes. The section it was goes back to what it holds as saved, so playing around leaves it as it was; one never saved keeps what it has (Brendan, 2026-11-06; the selected section, not the one playing, since 2026-11-28) (`test/gate/lua/u_song_test.lua`) | verified |
 | `up` and `down` | The selected section a place earlier or later; the one playing and the one queued keep playing and queued | unknown |
 | `move` | `move <from> <to>`, a row dragged on the phone: the section at *from* goes to *to*, and is selected; the one playing and the one queued keep playing and queued (Brendan, 2026-11-28) | unknown |
 | `delete` | The selected section goes and the one now in its place is selected; a song keeps one section, so the last is `warn u_song last-section`; deleting the one playing starts the one now in its place, at once | unknown |
 | `name` | The name tab's done: the selected section renamed. A name is lowercase, A to Z, 0 to 9, space, - and ', single spaces, at most 20 characters | unknown |
-| `tweaks` | `tweaks <section> <row> <0 or 1>`: whether the voice on that row keeps its knobs as that section starts, 1, or resets them, 0, each by its place, 0 for every one (Brendan, 2026-11-28: "per voice, per section", and one setting for them all). A voice moved takes its own with it in the section playing, `put rows <from> <to>` from `u_voices`, the rows between closing up. A section that holds none resets every voice, and one saved with one for all its voices has it for each. A section starting says `tweaks <the kit's> <row 1> … <row 8>`, the kit's its sequencer voice's ([voices.md](voices.md)) | unknown |
+| `tweaks` | `tweaks <section> <row> <0 or 1>`: whether the patch on that row keeps its knobs as that section starts, 1, or resets them, 0, each by its place, 0 for every one (Brendan, 2026-11-28: "per voice, per section", and one setting for them all). A patch moved takes its own with it in the section playing, `put rows <from> <to>` from `u_patches`, the rows between closing up. A section that holds none resets every patch, and one saved with one for all its patches has it for each. A section starting says `tweaks <the kit's> <row 1> … <row 8>`, the kit's its sequencer patch's ([patches.md](patches.md)) | unknown |
 
 ### Songs and setlists
 
@@ -212,9 +212,9 @@ page (`R.lists` in `u_song.lua`).
 | The selections | The phone's, held here: the song selected for `name` and `delete`, the entry selected for `remove`. An entry tapped selects its song too | unknown |
 | `select` and `entry` | A row tapped: stopped, it loads that song at once, as its key would, an entry's from that entry, so the next arrow goes on from it; playing, it only selects. The song loaded, tapped, stays at the section it's at (Brendan, 2026-11-28: a tap that only selected looked like it did nothing; the songs page is for setting up and writing, so it has no load) | unknown |
 | `load` | The selected song, as a key asks for it. The phone no longer sends it | unknown |
-| `new` | **+** in all songs, or its new song in a setlist: a song after the selected, "song 2", the first number from 2 no song has, of one blank section: "section 1", no length, each part as it was put before any song loaded, and no voices; its song parts the same way. Nothing of the song it was made from. Saved as it is and selected; the setlist chosen's last entry, and selected there, while it has room; and asked for as its key would ask, so loaded at once, or at the bar while playing (Brendan, 2026-11-25) (`test/gate/lua/u_song_test.lua`) | verified |
+| `new` | **+** in all songs, or its new song in a setlist: a song after the selected, "song 2", the first number from 2 no song has, of one blank section: "section 1", no length, each part as it was put before any song loaded, and no patches; its song parts the same way. Nothing of the song it was made from. Saved as it is and selected; the setlist chosen's last entry, and selected there, while it has room; and asked for as its key would ask, so loaded at once, or at the bar while playing (Brendan, 2026-11-25) (`test/gate/lua/u_song_test.lua`) | verified |
 | `add` | `add <n>`, song *n*, or with none the selected song, the setlist chosen's last entry, from silence, and selected; past 25, `warn u_song set-full`. A setlist's **+** offers the songs not in it, after new song (Brendan, 2026-11-28) | unknown |
-| `delete` | **−** in all songs (Brendan, 2026-11-28). The selected song goes, from every setlist too, its files with it, and the one now in its place is selected; the last song is `warn u_song last-song`; deleting the song loaded loads the one now in its place, at once, its patches and kit before its section's parts (`test/gate/lua/u_song_test.lua`). The phone asks first (*Delete asks first*, below) | unknown |
+| `delete` | **−** in all songs (Brendan, 2026-11-28). The selected song goes, from every setlist too, its files with it, and the one now in its place is selected; the last song is `warn u_song last-song`; deleting the song loaded loads the one now in its place, at once, its saved patches and kit before its section's parts (`test/gate/lua/u_song_test.lua`). The phone asks first (*Delete asks first*, below) | unknown |
 | `up`, `down`, `move`, `remove` | Up and down, which the phone no longer sends, move the selected entry and its key a place; `move <from> <to>`, a row dragged on the phone, the entry at *from* to *to*, its key with it, and selected, the entry a song was loaded from staying that entry; remove, a setlist's **−**, takes it out, the one now in its place selected | unknown |
 | `choose` | `choose <n>`: setlist *n* chosen, its first entry selected, none in an empty one; a number with no setlist does nothing | unknown |
 | `new-set` | An empty setlist after the one chosen, "set 2" the same way as songs, and chosen | unknown |
@@ -226,7 +226,7 @@ The arrows under the phone's right column, on the songs page (Brendan, 2026-11-2
 
 | | | Evidence |
 |---|---|---|
-| What is undone | The songs page's edits: a section's blank, copy, copy with changes, move, cycles, delete, name and reset knob positions; a song's new, name, add, delete and discard changes; an entry's move and remove, a new setlist and its name; and the section's settings bars, time, last step, tempo, swing and drunk. Not a pattern, a sound or a voice, nor a tap, a load, save or choose (`test/gate/lua/u_song_test.lua`) | verified |
+| What is undone | The songs page's edits: a section's blank, copy, copy with changes, move, cycles, delete, name and reset knob positions; a song's new, name, add, delete and discard changes; an entry's move and remove, a new setlist and its name; and the section's settings bars, time, last step, tempo, swing and drunk. Not a pattern, a sound or a patch, nor a tap, a load, save or choose (`test/gate/lua/u_song_test.lua`) | verified |
 | `undo`, `redo` | On `sections`, from either list. Each puts back only what its edit changed: a name, a length, the order, and a part atom by atom where its length is the same, so a pattern changed since stays (*An undo puts back only what the edit changed*, below). A section or song taken away comes back, the same one; a song with its files kept and written again, and loaded again when the edit had loaded another in its place (`test/gate/lua/u_song_test.lua`) | verified |
 | `mark`, `mark-end` | A bar held and let go: what its owner puts between, `c_steps` or `u_tempo` into the section playing, is one edit. Another edit or an undo ends one too; one with nothing put is none. Cycles, the store's own, needs neither: dragged on one section, it is one edit | verified |
 | The section playing | Taken away by an undo or a redo, the one in its place starts, as a delete starts it; brought back, the one playing plays on | verified |
@@ -343,8 +343,8 @@ beat already makes, so the blink keeps time with the music at no cost.
 A part nothing puts any more stays in the song files saved before it went. `u_song` leaves it out as
 a file loads (`R.RETIRED`), so nothing restores it, the song reads as saved, and the next write
 drops the line. One so far: `programs`, each synth's program, `c_synth`'s from 2026-11-04 until
-2026-11-28 (Brendan), when a voice's patch had held its synth's program for three weeks and nothing
-set the section's; restored after the sounds, it would have overruled the patch
+2026-11-28 (Brendan), when a saved patch had held its synth's program for three weeks and nothing
+set the section's; restored after the sounds, it would have overruled the patches' own
 (`test/gate/lua/u_song_test.lua`, `song-assert`).
 
 ### The auto keys before sections are read once
@@ -384,12 +384,12 @@ still part of the draft, as the song's sections are.
 
 ### A new song is one blank section
 
-"section 1", with every setting as Cut It starts and no voices (Brendan, 2026-11-25: "A new song should have one
+"section 1", with every setting as Cut It starts and no patches (Brendan, 2026-11-25: "A new song should have one
 blank section with default settings and no voices"). It was a copy of the section playing, name and all (judgment
 call, 2026-11-05), and the new song's list then read as the old song's. **Blank is what every part put before any
 song loaded**, kept at the load: the store still knows nothing of what a part's key means, so no default is written
-here twice, and a part added later is in a blank section from the day it puts at load. The voices are the one part
-named, as 24 `-`, since a section with no line would be given the seed's ([voices.md](voices.md)).
+here twice, and a part added later is in a blank section from the day it puts at load. The patches are the one part
+named, as 24 `-`, since a section with no line would be given the seed's ([patches.md](patches.md)).
 
 **It joins the setlist chosen and loads** (Brendan, 2026-11-25): made and left off the setlist the
 phone had up, not loaded, it looked like a tap that did nothing, and he took the song's unsaved changes for the

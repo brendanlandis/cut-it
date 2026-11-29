@@ -2,7 +2,7 @@
 -- messages into calls on the rules and the rules' answers into outlets, and nothing else: what
 -- the sequencer does is in c_steps.lua. ref/module/sequencer.md.
 --
--- creation arg: its engine, 1 to 4, one a sequencer voice (Brendan, 2026-11-29). The first is the
+-- creation arg: its engine, 1 to 4, one a sequencer patch (Brendan, 2026-11-29). The first is the
 -- clock, and the others follow it through their third inlet (c_steps.lua's R.takes). Its bank, vestigial
 -- since the SP-404 left the rig, is always 1, as c_kit plays pads 1 to 16.
 -- inlet 1: the presses and releases, from u_map -- step <n> <vel>, vel <level> <vel>, pad <n>
@@ -15,9 +15,9 @@
 -- size, damping and verb-type, and each track's mute, solo and rnd-pitch, from u_net.
 -- inlet 2: c_steps.pd's own -- tick <bpm>, start, stop, restore <the saved line>, restore-old <the
 -- line the auto key held before sections>, init, and sync off the state bus: put the pattern now if
--- it is being held; and u_voices', off voices-drums: voiced <engine> <row>, the row of an engine's
--- sequencer voice, 0 for none, clear <engine>, its voice gone or new, and active <engine>, the
--- engine whose voice's page is on show.
+-- it is being held; and u_patches', off patches-drums: seq-row <engine> <row>, the row of an engine's
+-- sequencer patch, 0 for none, clear <engine>, its patch gone or new, and active <engine>, the
+-- engine whose patch's page is on show.
 -- inlet 3: the first engine's thirteenth outlet, to the others: step <place> <bpm>, timing <num>
 -- <den> <swing> <drunk> <last>, and rush's rush, rush-rate, rush-mix, rush-back and rush-off, which
 -- go to its kit as they are.
@@ -181,7 +181,7 @@ function StepsLua:in_2(sel, atoms)
   if sel == "tick" and self.state.engine > 1 then return end
   -- What waits for step 1 goes, and is answered, before the step is decided (R.one_waits).
   if sel == "tick" and R.one_waits(self.state) then self:answer(sel, R.take_one, self.state) end
-  -- What the patch says may change the kit's sound: a song's kit, a section's tweaks, a patch recalled.
+  -- What the Pd patch says may change the kit's sound: a song's kit, a section's tweaks, a song patch recalled.
   if sel ~= "tick" and sel ~= "start" and sel ~= "stop" then self.kit_moved = true end
   if sel == "restore" or sel == "restore-old" then
     -- the pattern is replaced: what was held is the old one's, and u_song's sync put it already

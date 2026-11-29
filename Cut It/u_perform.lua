@@ -1,9 +1,9 @@
--- u_perform.lua -- the controls in play: which of a voice's controls each of the nanoKONTROL's faders,
+-- u_perform.lua -- the controls in play: which of a patch's controls each of the nanoKONTROL's faders,
 -- knobs and buttons moves, for this section, and where each stands (Brendan, 2026-11-06). Plain Lua
 -- with no Pd in it, so test/gate/lua/u_perform_test.lua runs it on the Mac with lua.org's interpreter.
--- u_perform-lua.pd_lua is its Pd face, and u_perform.pd keeps the cords. ref/module/voices.md.
+-- u_perform-lua.pd_lua is its Pd face, and u_perform.pd keeps the cords. ref/module/patches.md.
 --
--- Taking a control into play: arm (REC, or the phone), move the control on the voice's page, then
+-- Taking a control into play: arm (REC, or the phone), move the control on the patch's page, then
 -- move the physical one. It lasts for the section, whose list this is, and a new section copies it.
 --
 -- The state is a plain table and every rule a function of it. Every rule returns what leaves, in
@@ -68,7 +68,7 @@ end
 -- kit is on show, and every kit keeps its time (c_steps' R.CLOCK_PRESSES, which holds each of these).
 R.CLOCK = { last = true, ["kit-swing"] = true, ["kit-drunk"] = true }
 
--- Whether a control is a voice's own, so its row tells it apart from another voice's.
+-- Whether a control is a patch's own, so its row tells it apart from another patch's.
 local function owned(dest, arg)
   return not (dest == "tempo" or dest == "rush" or (dest == "drums" and R.CLOCK[arg]))
 end
@@ -316,7 +316,7 @@ function R.mapped(st, sel, a)
   return R.control(st, sel, a[1])
 end
 
--- From the phone: ctl <row> <dest> <arg> <value>, any of the voice pages' controls; arm; remove.
+-- From the phone: ctl <row> <dest> <arg> <value>, any of the patch pages' controls; arm; remove.
 R.phone_cmds = {
   ctl = function(st, a)
     local row, dest, arg, value = math.floor(num(a[1])), a[2], a[3], num(a[4])
@@ -332,7 +332,7 @@ R.phone_cmds = {
 R.internal = {
   init = function() return {} end,
   restore = function(st, a) return R.restore(st, a) end,
-  -- move <from> <to>, from u_voices: a voice moved to another row (its R.move), and its controls in play with
+  -- move <from> <to>, from u_patches: a patch moved to another row (its R.move), and its controls in play with
   -- it, which the section keeps so.
   move = function(st, a)
     local from, to = math.floor(num(a[1])), math.floor(num(a[2]))
@@ -343,7 +343,7 @@ R.internal = {
     st.dirty = true
     return {}
   end,
-  -- rows <the row on show> <8 engines>, from u_voices.
+  -- rows <the row on show> <8 engines>, from u_patches.
   rows = function(st, a)
     st.at_row = math.floor(num(a[1]))
     for r = 1, 8 do st.rows[r] = math.floor(num(a[r + 1])) end

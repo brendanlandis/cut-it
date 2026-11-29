@@ -1,8 +1,8 @@
 # Launchpad checklist
 
-The grid, the grid arbiter's layers and their timeouts, the voices' lamps, the ring map, hot-swap, panic keeping the surface, and a tap on SETUP. `display-assert` and `launchpad-assert` prove the bytes the patch sends; this is what the surface shows.
+The grid, the grid arbiter's layers and their timeouts, the patches' lamps, the ring map, hot-swap, panic keeping the surface, and a tap on SETUP. `display-assert` and `launchpad-assert` prove the bytes the patch sends; this is what the surface shows.
 
-Steps 22 to 24 are the three hot-swap cases, as on the [nanoKONTROL](nanokontrol.md). Every step sets up its own preconditions, a page among them. The rows are the playing section's voices: with nothing saved, the seed's, row 1 the drums, row 2 harmony, row 3 melody.
+Steps 22 to 24 are the three hot-swap cases, as on the [nanoKONTROL](nanokontrol.md). Every step sets up its own preconditions, a page among them. The rows are the playing section's patches: with nothing saved, the seed's, row 1 the drums, row 2 harmony, row 3 melody.
 
 28 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md). Why each thing behaves as it does: [launchpad](../../ref/device/launchpad.md), [display](../../ref/module/display.md), [presence](../../ref/module/presence.md).
 
@@ -11,26 +11,26 @@ Steps 22 to 24 are the three hot-swap cases, as on the [nanoKONTROL](nanokontrol
   - **Send:** `tempo 120; stop bang`
   - **Pass if:** The top three rows' two buttons each are dim, in three colors, pink, cyan and amber, a color a row, the same on both columns. The rest of the two columns is dark. Dim means faint and not off. Nothing on the grid is lit but what the top row and the performance page's controls in play show.
 
-- [ ] **2. A voice's left button**
+- [ ] **2. A patch's left button**
   - **Do:** Press the top button of the left column.
   - **Pass if:** It goes bright pink, and the drum page comes up on the grid. The rest of the lamps stay dim. The OLED does not change.
 
-- [ ] **3. Another voice's**
+- [ ] **3. Another patch's**
   - **Do:** Press the second button down the left column.
   - **Pass if:** It goes bright cyan and the first goes dim. The grid is the harmony page: its top row's chords in cyan.
 
-- [ ] **4. A voice's right button**
+- [ ] **4. A patch's right button**
   - **Do:** Press the second button down the right column.
   - **Pass if:** It goes bright cyan, and the left button across from it dim. The grid goes dark but for the lamps and the edges: its setup is the phone's.
 
 - [ ] **5. An unused row**
   - **Do:** Press the fifth button down the left column. Then the fifth down the right column.
-  - **Pass if:** The left one does nothing. The right one goes bright violet, alone: the left stays dark, and the grid goes dark but for the lamps and the edges. The phone asks what the voice does and what it plays on. On the songs page no name goes into italics: no voice has been made.
+  - **Pass if:** The left one does nothing. The right one goes bright violet, alone: the left stays dark, and the grid goes dark but for the lamps and the edges. The phone asks what the patch does and what it plays on. On the songs page no name goes into italics: no patch has been made.
 
 - [ ] **6. The lit button again**
   - **Do:** Press the bright button.
-  - **Pass if:** It goes dark, and the grid goes back to the performance page. The row is as it was, with no voice: both its buttons dark.
-  - **Note:** That a release selects nothing is `voices-assert`'s, since a doubled selection would undo itself.
+  - **Pass if:** It goes dark, and the grid goes back to the performance page. The row is as it was, with no patch: both its buttons dark.
+  - **Note:** That a release selects nothing is `patches-assert`'s, since a doubled selection would undo itself.
 
 - [ ] **7. Grid vocabulary stays off the OLED**
   - **Send:** `disp grid no-such-thing`
@@ -94,11 +94,11 @@ Steps 22 to 24 are the three hot-swap cases, as on the [nanoKONTROL](nanokontrol
 - [ ] **20. Ring buttons**
   - **Do:** Press the ring buttons, including the top left corner and the bottom row. Leave SETUP, the bottom left corner, for step 28.
   - **Pass if:** No ring button draws a row on the OLED. The top left corner raises panic, the two columns move the page, and the top row plays sections. SETUP stays dark.
-  - **Note:** Only a control the map binds names itself, and these bound ones are buttons, which draw nothing: CC 90 is `recover`, and the columns `u_voices`' (item 317).
+  - **Note:** Only a control the map binds names itself, and these bound ones are buttons, which draw nothing: CC 90 is `recover`, and the columns `u_patches`' (item 317).
 
 - [ ] **21. Every row of the left column**
   - **Do:** Press each of the eight buttons of the left column, top to bottom. Then press the top row.
-  - **Pass if:** A button with a voice brightens its own lamp and changes the page. One with none does nothing. The top row moves nothing here.
+  - **Pass if:** A button with a patch brightens its own lamp and changes the page. One with none does nothing. The top row moves nothing here.
 
 - [ ] **22. Hot-swap — unplugged mid-session**
   - **Do:** Unplug the Launchpad USB and leave it out.
@@ -108,12 +108,12 @@ Steps 22 to 24 are the three hot-swap cases, as on the [nanoKONTROL](nanokontrol
 - [ ] **23. Hot-swap — absent at load**
   - **Need:** The Launchpad still unplugged from the last step.
   - **Do:** Load Cut It again from the Organelle menu, with the Launchpad still unplugged, and let it boot. Plug the Launchpad back in and wait up to 60 seconds without touching anything.
-  - **Pass if:** The grid ends up lit, with the voices' lamps on both columns. Only where it settles is the test — what the Launchpad does on the way back is its own. The phone's tempo reads the tempo restored from knobs.txt rather than the one the earlier steps set.
+  - **Pass if:** The grid ends up lit, with the patches' lamps on both columns. Only where it settles is the test — what the Launchpad does on the way back is its own. The phone's tempo reads the tempo restored from knobs.txt rather than the one the earlier steps set.
   - **Note:** 60 seconds: a replug often misses the first re-wires while the device enumerates — the Launchpad once used six of its eight, spread over seventy seconds (item 277). Under about 50 seconds fails intermittently on correct code.
 
 - [ ] **24. Hot-swap — unplugged and plugged back in**
   - **Do:** Unplug the Launchpad USB and count to fifteen, then plug it back in and wait up to 60 seconds without touching anything.
-  - **Pass if:** The grid lights again and the columns show the voices' lamps.
+  - **Pass if:** The grid lights again and the columns show the patches' lamps.
   - **Note:** A lit grid is the oracle: the surface paints only while `m_launchpad` owns it and the device is in Programmer Mode, so it proves the re-wire and the mode both came back (item 276).
 
 - [ ] **25. Panic keeps the surface**

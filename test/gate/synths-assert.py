@@ -4,7 +4,7 @@
     python3 test/gate/synths-assert.py [-v] --state <dir> < capture.txt
 
 The nanoKEY plays the chosen synth and only that one, whichever page is up; a switch while a
-key is held releases the key on the synth that started it; a voice's button and the phone's
+key is held releases the key on the synth that started it; a patch's button and the phone's
 command both switch; the phone's velocity switch, off, sends every note-on at 127 on either
 synth and leaves releases at 0; the choice and the switch come back from the song store, section 1's,
 and go into it; and panic reaches the Streichfett's channel. The run boots with strings and velocity
@@ -61,9 +61,9 @@ def run_asserts(cap, state):
             and not notes("PHONE-VEL-ON") and not errs("PHONE-VEL-ON"),
             "state %s noteout %s err %s" % (vputs("PHONE-VEL-ON"), notes("PHONE-VEL-ON"),
                                             errs("PHONE-VEL-ON")))
-    A.check("⛔ a voice's button chooses its instrument, and looking at its page changes nothing in the "
-            "song: no put, and nothing said", not puts("VOICE-FM") and not errs("VOICE-FM"),
-            "state %s err %s" % (puts("VOICE-FM"), errs("VOICE-FM")))
+    A.check("⛔ a patch's button chooses its instrument, and looking at its page changes nothing in the "
+            "song: no put, and nothing said", not puts("PATCH-FM") and not errs("PATCH-FM"),
+            "state %s err %s" % (puts("PATCH-FM"), errs("PATCH-FM")))
     A.check("a key on any channel of the nanoKEY's port, 50, plays the FM-1 alone",
             notes("KEY-FM") == [(62, 100, FM)], notes("KEY-FM"))
     A.check("... and its release", notes("KEY-FM-OFF") == [(62, 0, FM)], notes("KEY-FM-OFF"))
@@ -84,14 +84,14 @@ def run_asserts(cap, state):
     A.check("the phone's velocity off is put", vputs("PHONE-VEL-OFF") ==
             [["put", "section", "velocity", "off"]] and not notes("PHONE-VEL-OFF"),
             "state %s noteout %s" % (vputs("PHONE-VEL-OFF"), notes("PHONE-VEL-OFF")))
-    A.check("a voice on strings with strings chosen changes nothing and says nothing",
-            not puts("VOICE-SAME") and not notes("VOICE-SAME") and not errs("VOICE-SAME"),
-            W("VOICE-SAME"))
+    A.check("a patch on strings with strings chosen changes nothing and says nothing",
+            not puts("PATCH-SAME") and not notes("PATCH-SAME") and not errs("PATCH-SAME"),
+            W("PATCH-SAME"))
     A.check("⛔ notes on the nano's port, the Streichfett's own, port 3's last channel and a "
             "fifth port's first play nothing", not notes("OTHER-PORTS"), notes("OTHER-PORTS"))
 
     A.check("⛔ only a press chooses: row 3 down, row 2 down, row 3 up, row 2 up ends on strings, and "
-            "on the performance page the nanoKEY still plays the last voice's, a soft key at 127 with "
+            "on the performance page the nanoKEY still plays the last patch's, a soft key at 127 with "
             "the velocity switch off, and its release at 0",
             notes("KEY-OFF-PAGE") == [(69, 127, STRINGS), (69, 0, STRINGS)],
             "wanted 69 127 then 69 0 on %d, got %s -- 69 20 is the key's own velocity, the "

@@ -5,9 +5,9 @@ local equal = T.equal
 local R = dofile("Cut It/u_once.lua")
 
 local st = R.new()
-equal("⛔ the first time: answered, and through", R.once(st, { 7, "voices", "left", 2 }),
-      { { "answer", "list", { 7 } }, { "forward", "list", { "voices", "left", 2 } } })
-equal("⛔ sent again: answered, and not through", R.once(st, { 7, "voices", "left", 2 }),
+equal("⛔ the first time: answered, and through", R.once(st, { 7, "patches", "left", 2 }),
+      { { "answer", "list", { 7 } }, { "forward", "list", { "patches", "left", 2 } } })
+equal("⛔ sent again: answered, and not through", R.once(st, { 7, "patches", "left", 2 }),
       { { "answer", "list", { 7 } } })
 equal("no words is a failure", R.once(st, { 8 }), { { "err", "fail", { "u_once", "bad-once" } } })
 for i = 100, 100 + R.REMEMBER do R.once(st, { i, "x" }) end

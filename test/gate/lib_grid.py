@@ -24,14 +24,14 @@ FIRST_INDEX = 1
 FRAME_LEN = len(HEADER) + NSPEC * 3 + 1          # 332, every cell a palette color
 SPEC_LEN = {0: 3, 1: 4, 2: 3, 3: 5}              # by type: static, flash, pulse, RGB
 
-# The voices' lamps, read out of g_grid.lua: a row's left button and its right, row 1 at the top.
-# LEFT[r - 1] and RIGHT[r - 1] are row r's. Each is its voice's color, full where the page is, dim
-# elsewhere, and dark with no voice (g_grid.pd's RGB entries 28 to 43).
+# The patches' lamps, read out of g_grid.lua: a row's left button and its right, row 1 at the top.
+# LEFT[r - 1] and RIGHT[r - 1] are row r's. Each is its patch's color, full where the page is, dim
+# elsewhere, and dark with no patch (g_grid.pd's RGB entries 28 to 43).
 LEFT = (80, 70, 60, 50, 40, 30, 20, 10)
 RIGHT = (89, 79, 69, 59, 49, 39, 29, 19)
-VOICE_FULL = ((127, 20, 72), (0, 96, 127), (127, 56, 0), (0, 127, 32),
+PATCH_FULL = ((127, 20, 72), (0, 96, 127), (127, 56, 0), (0, 127, 32),
               (64, 20, 127), (127, 110, 0), (127, 24, 8), (90, 90, 90))
-VOICE_DIM = ((31, 5, 18), (0, 24, 31), (31, 14, 0), (0, 31, 8),
+PATCH_DIM = ((31, 5, 18), (0, 24, 31), (31, 14, 0), (0, 31, 8),
              (16, 5, 31), (31, 27, 0), (31, 6, 2), (22, 22, 22))
 DIM, ALERT_RED = 1, 5
 
@@ -145,13 +145,13 @@ def parse(stream, tag):
 def lamp_problem(idx, color):
     """None if a cell of the two columns is a color its row's lamp can take, else what is wrong."""
     row = (LEFT + RIGHT).index(idx) % 8
-    if color in (0, VOICE_FULL[row], VOICE_DIM[row]):
+    if color in (0, PATCH_FULL[row], PATCH_DIM[row]):
         return None
     return "row %d's lamp at %d is color %s" % (row + 1, idx, color)
 
 
 def page_shape(frame, lit=()):
-    """-> (problem_or_None, lit_lamp_index) for a frame: the lamps as voices have them, the edges a
+    """-> (problem_or_None, lit_lamp_index) for a frame: the lamps as patches have them, the edges a
     color each can take, the cells in `lit` free, and everything else dark. An off-by-one that
     lights a stray cell is the problem this returns. The lamp is the one lit at full, which is
     where the page is, or None."""
@@ -164,7 +164,7 @@ def page_shape(frame, lit=()):
             problem = lamp_problem(idx, color)
             if problem:
                 return problem, lamp
-            if color and color in VOICE_FULL:
+            if color and color in PATCH_FULL:
                 if lamp is not None:
                     return "two lamps lit: %d and %d" % (lamp, idx), lamp
                 lamp = idx
@@ -253,7 +253,7 @@ def drum_page(frame, lay, row=ROW):
 
     page is {"step": {step: color}, "vel": {n: color}, "pad": {n: color}, "rep": {n:
     color}, "fast": {1: color}, "recall": {1: color}}, a step cell keyed by the step
-    it shows (cell_step). The page is: the voices' lamps, every layout cell in a color
+    it shows (cell_step). The page is: the patches' lamps, every layout cell in a color
     its role can take, a step cell past its row dark, and everything else dark -- the
     two cells between pad-35 and pad-38 among them, which no row names.
     """
@@ -269,7 +269,7 @@ def drum_page(frame, lay, row=ROW):
             problem = lamp_problem(idx, color)
             if problem:
                 return problem, lamp, page
-            if color and color in VOICE_FULL:
+            if color and color in PATCH_FULL:
                 if lamp is not None:
                     return ("two lamps lit: %d and %d" % (lamp, idx)), lamp, page
                 lamp = idx

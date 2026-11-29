@@ -24,11 +24,11 @@ WINDOWS = ["BOOTED", "DONE"]
 # Every module with rules in Lua, which is every module with a face (C-12), and how many copies
 # of it the patch runs: c_melody eight times, melody and melody-2 to melody-8, one an engine (H.ENGINES,
 # 2026-11-28: every row can be a line of its own), and c_steps four times, drums to drums-4, one a
-# sequencer voice (H.KITS, 2026-11-29), each with its own alarm. Exact, as the MIDI
+# sequencer patch (H.KITS, 2026-11-29), each with its own alarm. Exact, as the MIDI
 # inventory's counts are: grown deliberately, never to make a red run green.
 COPIES = {"c_melody": 8, "c_steps": 4, "c_synth": 1, "g_grid": 1, "m_nano": 1, "m_organelle": 1,
-          "u_map": 1, "u_once": 1, "u_perform": 1, "u_song": 1, "u_sound": 1, "u_tempo": 1,
-          "u_voices": 1}
+          "u_map": 1, "u_once": 1, "u_patches": 1, "u_perform": 1, "u_song": 1, "u_sound": 1,
+          "u_tempo": 1}
 MODULES = sorted(COPIES)
 PATCH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Cut It")
 

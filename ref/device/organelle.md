@@ -105,7 +105,7 @@ control does.** Same layer and the same silence about meaning as `m_nano`.
 
 **No row of the table uses `og-aux`, so its press does nothing** (Brendan, 2026-11-28: "let's free it up"). It
 opened the songs and sections page from 2026-11-06, and lit the aux LED white while it was open; the phone's songs
-button does that now, without the LED ([voices.md](../module/voices.md)). It is no shift: a key under it is the same
+button does that now, without the LED ([patches.md](../module/patches.md)). It is no shift: a key under it is the same
 key. The transport is the
 nano's PLAY and STOP, [nanokontrol.md](nanokontrol.md); the diagnostics and test mode are one place, the Launchpad's
 Setup, [launchpad.md](launchpad.md); and recover is CC 90 there.

@@ -42,10 +42,10 @@ SONGS_WINDOWS = ["LOADED", "KEY-STOPPED", "EDIT", "KEY-BACK", "PLAY", "KEY-BAR",
 SONGS_RELOAD_WINDOWS = ["LOADED", "KEY-2", "DONE"]
 FM, STRINGS = 49, 33            # the FM-1's and the Streichfett's Pd channels, args 5 and 4
 PARTS = ["drums", "synth", "tempo", "velocity"]
-# What a section started with no voices is given: the starting three, the other five rows empty. Five atoms
-# a row, the last two the voice's engine and its color, 0 for none (u_voices' R.line).
-SEEDED_VOICES = ("drums sequencer kit 1 1 chords harmony strings 1 2 melody melody fm 1 3".split()
-                 + ["-", "-", "-", "0", "0"] * 5)
+# What a section started with no patches is given: the starting three, the other five rows empty. Five atoms
+# a row, the last two the patch's engine and its color, 0 for none (u_patches' R.line).
+SEEDED_PATCHES = ("drums sequencer kit 1 1 chords harmony strings 1 2 melody melody fm 1 3".split()
+                  + ["-", "-", "-", "0", "0"] * 5)
 # While the transport runs the tempo waits for step 1, so it comes after the rest.
 PARTS_RUNNING = ["drums", "synth", "velocity", "tempo"]
 # The top row's eight, as g_grid paints them: dark, an arrow (palette 1), a section, the one
@@ -147,12 +147,12 @@ def main():
     bad = [f for f in page2 if G.drum_page(f, lay)[0]]
     A.check("every frame from the first window is the drum page with the edges' colors, nothing "
             "else lit", page2 and not bad, bad and G.drum_page(bad[0], lay)[0])
-    # The seed's voices go on the section as what it holds, not as a change to the song.
-    voices = [ln.split() for ln in open(os.path.join(opt.after, "cut-it-song.txt"), encoding="utf-8")
-              if ln.split()[:1] == ["voices"]]
-    A.check("⛔ a section with no voices is seeded, and saved so: the seed's three, in the saved "
-            "file, not as a change", voices and voices[0][1:16] == SEEDED_VOICES[:15],
-            voices)
+    # The seed's patches go on the section as what it holds, not as a change to the song.
+    patches = [ln.split() for ln in open(os.path.join(opt.after, "cut-it-song.txt"), encoding="utf-8")
+               if ln.split()[:1] == ["patches"]]
+    A.check("⛔ a section with no patches is seeded, and saved so: the seed's three, in the saved "
+            "file, not as a change", patches and patches[0][1:16] == SEEDED_PATCHES[:15],
+            patches)
 
     print("\n--- stopped, a section starts at once ---")
     A.check("⛔ button 4, stopped: verse starts at once, every part restored",
@@ -237,7 +237,7 @@ def main():
     print("\n--- the files ---")
     saved = song(os.path.join(opt.after, "cut-it-song.txt"))
     draft = song(os.path.join(opt.after, "cut-it-song-draft.txt"))
-    # Each section started with no voices was seeded with the starting three, in both files, and the
+    # Each section started with no patches was seeded with the starting three, in both files, and the
     # seed's programs, retired, are gone from both once they're written again.
     kept = [(n, l, {k: v for k, v in ps.items() if k != "programs"}) for n, l, ps in seed]
     A.check("⛔ written again, neither file holds the retired programs, which the seed's every section "
@@ -246,9 +246,9 @@ def main():
             "seed %s, saved %s, draft %s" % ([sorted(ps) for _n, _l, ps in seed or []],
                                             [sorted(ps) for _n, _l, ps in saved or []],
                                             [sorted(ps) for _n, _l, ps in draft or []]))
-    want = [(n, l, dict(ps, voices=SEEDED_VOICES)) for n, l, ps in kept]
+    want = [(n, l, dict(ps, patches=SEEDED_PATCHES)) for n, l, ps in kept]
     want[1][2]["tempo"] = ["160"]
-    A.check("⛔ the saved song is the save's: the three sections, verse at 160, each with its seeded voices",
+    A.check("⛔ the saved song is the save's: the three sections, verse at 160, each with its seeded patches",
             saved == want, "%s" % [(n, l, ps.get("tempo")) for n, l, ps in saved or []])
     want_d = [(n, l, dict(ps)) for n, l, ps in want]
     want_d[0][2]["tempo"] = ["170"]

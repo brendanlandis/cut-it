@@ -80,7 +80,7 @@ tap_t = obj(560, 880, "s \\$0-tap-tempo")
 con(unet, 2, tap_t, 0)
 tap_n = obj(820, 880, "s \\$0-tap-sections")
 con(unet, 3, tap_n, 0)
-tap_v = obj(1080, 880, "s \\$0-tap-voices")
+tap_v = obj(1080, 880, "s \\$0-tap-patches")
 con(unet, 5, tap_v, 0)
 tap_p = obj(1340, 880, "s \\$0-tap-perform")
 con(unet, 6, tap_p, 0)
@@ -101,7 +101,7 @@ tm_r = obj(20, 720, "r \\$0-tm")
 con(tm_r, 0, unet, 0)
 txt(560, 600,
     "The abstraction under test. Args: the phone's host and port \\, then this end's "
-    "inbound port. Its outlets are c_steps \\, c_synth \\, u_tempo \\, u_song \\, c_melody \\, u_voices and "
+    "inbound port. Its outlets are c_steps \\, c_synth \\, u_tempo \\, u_song \\, c_melody \\, u_patches and "
     "u_perform \\, all but c_melody's sent on by name so no cord runs the length of the canvas.", 40)
 
 # the mark path, and the driver's own socket
@@ -182,11 +182,11 @@ probe(400, 2700, "err", "r err")
 probe(700, 2700, "drums", "r \\$0-tap-drums")
 probe(1000, 2700, "synth", "r \\$0-tap-synth")
 probe(1300, 2700, "sections", "r \\$0-tap-sections")
-probe(1600, 2700, "voices", "r \\$0-tap-voices")
+probe(1600, 2700, "patches", "r \\$0-tap-patches")
 probe(1900, 2700, "perform", "r \\$0-tap-perform")
 txt(20, 2180,
     "u_net is the only abstraction in this run \\, so anything seen on presence came from the "
-    "inbound path. The cords are c_steps \\, c_synth \\, u_tempo \\, u_song \\, u_voices and u_perform \\, hence the "
+    "inbound path. The cords are c_steps \\, c_synth \\, u_tempo \\, u_song \\, u_patches and u_perform \\, hence the "
     "taps.", 70)
 
 # ------------------------------------------------------------------- the windows
@@ -317,13 +317,13 @@ SEQ = [
     #    not the heartbeat's repeat.
     (61600, "cmdsongs", [("cmd", ("cutit", "songs " + c)) for c in SONGS_CMDS]),
     (62250, "liststate", [("ss", LISTS_STATE)]),
-    # -- the app's voices and controls in play: each out its own outlet, and each state back
-    (63100, "cmdvoices", [("cmd", ("cutit", "voices left 2"))]),
+    # -- the app's patches and controls in play: each out its own outlet, and each state back
+    (63100, "cmdpatches", [("cmd", ("cutit", "patches left 2"))]),
     (63600, "cmdperform", [("cmd", ("cutit", "perform ctl 2 melody smooth 0.5"))]),
     # A press sent once, and sent again as the app does until it hears: answered twice, through once.
     (63750, "cmdonce", [("cmd", ("cutit", "once 7 perform ctl 2 melody smooth 0.25"))]),
     (63900, "cmdonce2", [("cmd", ("cutit", "once 7 perform ctl 2 melody smooth 0.25"))]),
-    (64100, "voicestate", [("sy", "voices drums voice 1"), ("sy", "perform 1"),
+    (64100, "patchstate", [("sy", "patches drums behavior 1"), ("sy", "perform 1"),
                            ("sy", "kits drums 808x drums")]),
     (65600, "done",     []),
 ]

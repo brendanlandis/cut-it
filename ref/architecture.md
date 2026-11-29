@@ -67,23 +67,23 @@ file decides what that means; and nothing below that file knows what hardware ex
   is its clock** — Cut It runs poly-tempo. See [tempo.md](module/tempo.md).
 - **`c_steps`, the drums page's machine, hangs off `u_map` by a cord** — its second outlet, carrying
   what a drum-page press means — and its own two outlets reach `c_kit`, which plays the drums,
-  and `g_grid` with the page. There are four, one a sequencer voice, each beside its own `c_kit`: the
+  and `g_grid` with the page. There are four, one a sequencer patch, each beside its own `c_kit`: the
   first is the section's clock, and the others step on its place by a cord from it. Its rules are Lua, in
   `c_steps.lua`, behind one pdlua object; its clock and cords are Pd. See [sequencer.md](module/sequencer.md).
 - **`c_synth` holds the synth choice on every page**, and the nanoKEY's keys reach it by a cord
   from `m_nanokey`, not on `param`: a key means the chosen synth's note whichever page is up. It
   sends each key to `m_fm1` or `m_streich`, a release to the synth its press went to, and the
-  choice and its velocity switch to `u_net`, by cords. `u_voices` chooses, with the voice on show's instrument.
+  choice and its velocity switch to `u_net`, by cords. `u_patches` chooses, with the patch on show's instrument.
   See [synths.md](module/synths.md).
-- **`u_voices` holds the playing section's voices and writes the page on the `mode` bus**, told by `u_map` and `u_net`, and `u_perform`
+- **`u_patches` holds the playing section's patches and writes the page on the `mode` bus**, told by `u_map` and `u_net`, and `u_perform`
   is what the nanoKONTROL means this section, its moves going back into `u_map`'s route on `map-route`; each hands its
-  state to `g_grid` and `u_net` by cords. See [voices.md](module/voices.md).
+  state to `g_grid` and `u_net` by cords. See [patches.md](module/patches.md).
 - **`c_melody` generates chords and a melody**, eight times over, one per engine, on `c_steps`' clock, by cords from `c_steps`, `u_map`
   and `u_net`, and plays them on `m_fm1`, `m_streich` or its own Pd voices, whose signal goes up to
   `u_root`. See [synths.md](module/synths.md), *The generator*.
 - **The phone reads nothing on `disp`** (Brendan, 2026-11-04): `u_net` takes each module's state on
   a cord — `c_steps`', `c_synth`'s, `c_melody`'s, `u_tempo`'s BPM and `u_song`'s sections — and hands the phone's
-  commands back out by cords to `c_steps`, `c_synth`, `c_melody`, `u_tempo`, `u_song`, `u_voices` and `u_perform`. The tap
+  commands back out by cords to `c_steps`, `c_synth`, `c_melody`, `u_tempo`, `u_song`, `u_patches` and `u_perform`. The tap
   button reaches `u_tempo` from `u_map` by a cord too. See [phone.md](device/phone.md) and
   [tempo.md](module/tempo.md).
 - **`u_inject` takes the checklists' Send lines** and puts them on eight buses, so a rig check can
@@ -113,7 +113,7 @@ where it goes** — which is why `m_fm1` sits under `u_map` rather than in the `
 carries a sounding note (C-2). `m_launchpad` hands surface ownership to `g_grid`.
 `c_clock` feeds `g_grid`'s beat. `c_steps` sits between `u_map` and both `c_kit` and
 `g_grid`: told what a press means, it plays the drums and says what the drum page shows. And
-`c_synth` sits between `m_nanokey`, `u_voices` and `u_net` on one side and the two synths and `u_net`
+`c_synth` sits between `m_nanokey`, `u_patches` and `u_net` on one side and the two synths and `u_net`
 on the other: it plays the nanoKEY's keys on the chosen synth and says which that is. And
 `u_tempo` sits between `u_map`'s tap button and `u_net`'s tempo on one side and `u_net` and
 `u_map` on the other: it turns taps and the phone's drag into the tempo, says what it is, and hands
@@ -242,7 +242,7 @@ The four that shape everything else.
 | **Grain timing must be audio-domain** | Pd's message clock is quantized to a 64-sample block (~1.45 ms), ~20% of a 256th note at 120 BPM. `phasor~` and `vline~`, never `metro`/`line~` at grain rate (C-11). Built that way from the first line — see [tempo.md](module/tempo.md) |
 | **Pd sequences everything** | Timing rides in note events, not MIDI clock. No external device runs its own sequencer during a performance |
 | **Two independent input channels** | `inL` = the tip, `inR` = the ring of the one input jack: the mic on the tip since 2026-11-04 — see [audio.md](module/audio.md) |
-| **Pages, not a compose and perform split** | `u_voices` chooses a page, from a voice's two buttons, PLAY, aux or Setup, and `u_map` looks every control up per page, so one surface serves a different role on each ([voices.md](module/voices.md), [map.md](module/map.md)) |
+| **Pages, not a compose and perform split** | `u_patches` chooses a page, from a patch's two buttons, PLAY, aux or Setup, and `u_map` looks every control up per page, so one surface serves a different role on each ([patches.md](module/patches.md), [map.md](module/map.md)) |
 
 ### Why the infrastructure was built before any DSP
 
@@ -262,7 +262,7 @@ Nothing overlaps, and that is deliberate:
 
 | Surface | Role |
 |---|---|
-| **Launchpad** | Move and hit: a row is a voice, and the grid is the page's: the drums, harmony and melody pages, and the performance page's columns. Anything needing state you can *see* |
+| **Launchpad** | Move and hit: a row is a patch, and the grid is the page's: the drums, harmony and melody pages, and the performance page's columns. Anything needing state you can *see* |
 | **nanoKONTROL** | In play: the same on every page, whatever this section assigned. Momentary buttons only |
 | **Organelle keyboard** | Choosing songs: key N the Nth song of the setlist chosen. Its knobs the same on every page; aux free |
 | **nanoKEY** | Playing the chosen synth, the FM-1 or the Streichfett, on every page (Brendan, 2026-11-04) |

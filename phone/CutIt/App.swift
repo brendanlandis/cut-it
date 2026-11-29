@@ -64,13 +64,13 @@ enum Theme {
     /// A grid's lines between steps.
     static let line = field
 
-    /// The voices' colors: eight neons.
-    static let voices: [Color] = [
+    /// The patches' colors: eight neons.
+    static let patches: [Color] = [
         hex(0xFF2BD6), hex(0x00F0FF), hex(0xFF9500), hex(0x39FF14),
         hex(0x8F6BFF), hex(0xFFF200), hex(0xFF3355), hex(0x4DA6FF),
     ]
-    /// One of the eight voice colors, 1 to 8; a row's is `cut.color(row)`, its voice's own.
-    static func voice(_ c: Int) -> Color { (1...8).contains(c) ? voices[c - 1] : text }
+    /// One of the eight patch colors, 1 to 8; a row's is `cut.color(row)`, its patch's own.
+    static func patch(_ c: Int) -> Color { (1...8).contains(c) ? patches[c - 1] : text }
 
     private static func hex(_ v: UInt32) -> Color {
         Color(.sRGB, red: Double(v >> 16 & 0xFF) / 255, green: Double(v >> 8 & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
@@ -90,8 +90,8 @@ extension ClosedRange where Bound == Int {
 }
 
 extension Cut {
-    /// A row's color: its voice's own, kept through a move (Brendan, 2026-11-29).
-    func color(_ row: Int) -> Color { Theme.voice(hue(row)) }
+    /// A row's color: its patch's own, kept through a move (Brendan, 2026-11-29).
+    func color(_ row: Int) -> Color { Theme.patch(hue(row)) }
 }
 
 /// A list of choices the patch takes as a place in a list of its own, which Lists.swift copies: the first goes out
@@ -174,12 +174,13 @@ struct RootView: View {
 
     @ViewBuilder private var page: some View {
         switch cut.pageKind {
-        // A voice's page or its setup: its one screen, on the behavior's tab or the instrument's (Brendan, 2026-11-29).
-        case "voice", "setup":
-            if cut.pageVoice != nil {
-                VoiceScreen()
+        // A patch's behavior page or its setup: its one screen, on the behavior's tab or the instrument's (Brendan,
+        // 2026-11-29).
+        case "behavior", "setup":
+            if cut.pagePatch != nil {
+                PatchScreen()
             } else if cut.pageKind == "setup" {
-                AddVoiceView()
+                AddPatchView()
             } else {
                 PerformView()
             }
@@ -190,8 +191,8 @@ struct RootView: View {
     }
 }
 
-/// A column: eight buttons, in each voice's color; dark for a row with none, but for the row being given one, whose
-/// right button is lit as a voice's setup is. Over each, what its buttons are for; under the left one, songs.
+/// A column: eight buttons, in each patch's color; dark for a row with none, but for the row being given one, whose
+/// right button is lit as a patch's setup is. Over each, what its buttons are for; under the left one, songs.
 struct Rail: View {
     enum Side { case left, right }
     let side: Side
@@ -205,7 +206,7 @@ struct Rail: View {
         }
     }
 
-    /// What the column's buttons are for: a voice's behavior on the left, its instrument on the right
+    /// What the column's buttons are for: a patch's behavior on the left, its instrument on the right
     /// (Brendan, 2026-11-24: "the left and right columns are easy to forget about the functionality of. Can they
     /// have small labels on top?"; short, white and larger, 2026-11-28; each as wide as its column, the same day).
     /// Both heads the same height, so each row stays across from its own.
@@ -233,7 +234,7 @@ struct Rail: View {
             let open = cut.pageKind == "songs"
             Button {
                 Tick.down()
-                cut.press("voices", "aux")
+                cut.press("patches", "aux")
             } label: {
                 Text("songs").font(.system(size: 12, weight: open ? .semibold : .regular))
                     .frame(width: 58, height: 34)
@@ -279,10 +280,10 @@ struct Rail: View {
     }
 }
 
-/// A rail's row: tapped, the voice's page (left) or its setup (right); held and dragged, the voice moves to another
-/// row, the rows between closing up, as a section or a song does in its list (Brendan, 2026-11-28). Both rails show a
-/// drag on either, so a voice's two buttons move as one, and both are lit while its screen is open, on any of its tabs
-/// (Brendan, 2026-11-29).
+/// A rail's row: tapped, the patch's behavior page (left) or its setup (right); held and dragged, the patch moves to
+/// another row, the rows between closing up, as a section or a song does in its list (Brendan, 2026-11-28). Both rails
+/// show a drag on either, so a patch's two buttons move as one, and both are lit while its screen is open, on any of
+/// its tabs (Brendan, 2026-11-29).
 struct RailRow: View {
     let side: Rail.Side
     let row: Int
@@ -292,8 +293,8 @@ struct RailRow: View {
     @GestureState private var held: CGFloat?
 
     var body: some View {
-        let v = cut.voices[row - 1]
-        let screen = cut.pageKind == "voice" || cut.pageKind == "setup"
+        let v = cut.patches[row - 1]
+        let screen = cut.pageKind == "behavior" || cut.pageKind == "setup"
         let lit = cut.pageRow == row && (v != nil ? screen : side == .right && cut.pageKind == "setup")
         let adding = v == nil && cut.pageRow == row && cut.pageKind == "setup"
         let lifted = cut.railDrag?.from == row
@@ -333,9 +334,9 @@ struct RailRow: View {
 
     private func tap() {
         Tick.down()
-        // The voice's screen opens on the tab for the button: its behavior's, or its instrument's.
+        // The patch's screen opens on the tab for the button: its behavior's, or its instrument's.
         cut.patchTab = false
-        cut.press("voices", side == .left ? "left" : "right", row)
+        cut.press("patches", side == .left ? "left" : "right", row)
     }
 
     /// Held a moment, then dragged up or down, kept to the rows.
@@ -351,11 +352,11 @@ struct RailRow: View {
                 guard case .second(true, let d?) = value else { return }
                 let to = Cut.RailDrag(from: row, offset: d.translation.height, pitch: pitch).to
                 cut.railDrag = nil
-                cut.moveVoice(from: row, to: to)
+                cut.movePatch(from: row, to: to)
             }
     }
 
-    /// Where the row sits while a voice is dragged: the one held under the finger, the rows it has passed a row
+    /// Where the row sits while a patch is dragged: the one held under the finger, the rows it has passed a row
     /// over, closing up behind it.
     private var offset: CGFloat {
         guard let d = cut.railDrag else { return 0 }
@@ -366,14 +367,14 @@ struct RailRow: View {
         return 0
     }
 
-    private func title(_ v: Cut.Voice?, _ adding: Bool) -> String {
+    private func title(_ v: Cut.Patch?, _ adding: Bool) -> String {
         guard let v else { return side == .right ? "+" : (adding ? "new" : "") }
-        // Both columns show the voice's name (Brendan, 2026-11-29: "The row in INST currently displays
+        // Both columns show the patch's name (Brendan, 2026-11-29: "The row in INST currently displays
         // the name of the patch. The row in BHVR should do the same.").
         return v.shown
     }
 
-    private func fill(_ v: Cut.Voice?, _ lit: Bool, _ adding: Bool) -> Color {
+    private func fill(_ v: Cut.Patch?, _ lit: Bool, _ adding: Bool) -> Color {
         // An empty row stands off the background (Brendan, 2026-11-28).
         guard v != nil || adding else { return Theme.field }
         return lit ? cut.color(row) : cut.color(row).opacity(0.14)
@@ -381,7 +382,7 @@ struct RailRow: View {
 }
 
 /// A button lit from Cut It's state, or just a press: Crwth's button, pressed while it's on, or a color of its own
-/// (a voice's), dim until it's on.
+/// (a patch's), dim until it's on.
 struct Pad: View {
     let title: String
     var on = false

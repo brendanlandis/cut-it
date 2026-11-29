@@ -6,7 +6,7 @@
 
 The app sends a key, a mode, a drum effect's character, note or feel and the reverb's type as its place
 in a list, and a volume, a pitch or a scaled control as a fraction of a range. The Lua that takes them
-names each list and range once (c_melody, c_steps, u_voices, u_song); this writes them into the app as
+names each list and range once (c_melody, c_steps, u_patches, u_song); this writes them into the app as
 Swift constants, so a list reordered or grown in the Lua moves the app with it: run this, and build the
 app. state-at.py does the same for the states the patch sends back. test/gate/app-assert.py fails while
 the file is behind, and when the app sends a place or offers a list of its own. ref/device/phone.md,
@@ -55,14 +55,14 @@ CONSTANTS = [
     ("swing", "range", "c_steps", "{ R.SWING_MIN, R.SWING_MAX }", "The swing, in percent."),
     ("timeTop", "range", "c_steps", "{ 1, R.MAX_NUM }", "The time signature's top number."),
     ("tempo", "range", "u_tempo", "{ R.MIN, R.MAX }", "The tempo, in BPM, as u_tempo holds it."),
-    ("behaviors", "words", "u_voices", "R.BEHAVIORS", "What a voice does."),
-    ("instruments", "words", "u_voices", "R.INSTRUMENTS", "What a voice plays on."),
-    ("room", "ints", "u_voices", "R.ROOM",
-     "How many voices a behavior takes; one not here takes any number."),
-    ("plays", "lists", "u_voices", "R.PLAYS",
-     "What each behavior plays on, in the order a new voice starts on them: the first no other voice has."),
-    ("hardware", "set", "u_voices", "R.HARDWARE:R.INSTRUMENTS",
-     "The instruments that are one voice's: the app asks before a second voice takes one."),
+    ("behaviors", "words", "u_patches", "R.BEHAVIORS", "What a patch does."),
+    ("instruments", "words", "u_patches", "R.INSTRUMENTS", "What a patch plays on."),
+    ("room", "ints", "u_patches", "R.ROOM",
+     "How many patches a behavior takes; one not here takes any number."),
+    ("plays", "lists", "u_patches", "R.PLAYS",
+     "What each behavior plays on, in the order a new patch starts on them: the first no other patch has."),
+    ("hardware", "set", "u_patches", "R.HARDWARE:R.INSTRUMENTS",
+     "The instruments that are one patch's: the app asks before a second patch takes one."),
     ("sectionLength", "range", "u_song", "{ 0, R.MAX_LENGTH }", "A section's cycles, each one pass from its first step to its last, 0 a loop."),
     ("setlistSize", "int", "u_song", "R.KEYS", "How many songs a setlist holds: one an Organelle key."),
 ]

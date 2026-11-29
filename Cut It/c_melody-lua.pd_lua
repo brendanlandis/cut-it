@@ -14,7 +14,7 @@
 -- outlet 12: <3 or 4> <param> <value>, a Pd voice's parameter, to c_mono. outlet 13: knobs <engine> <h or m>
 -- <name> <value> ..., each line's playing knobs, to u_sound, when they change, from the engine on show.
 --
--- There are as many of these as u_voices.lua's R.ENGINES. Only the one whose voice is on show hears the
+-- There are as many of these as u_patches.lua's R.ENGINES. Only the one whose patch is on show hears the
 -- Launchpad, the phone and the nanoKEY, and speaks to them; a message e<n>-<name>, from u_perform, is for
 -- engine n, on show or not.
 

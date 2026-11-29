@@ -23,7 +23,7 @@ def run_asserts(cap):
     disp = lambda k: [v for kind, v in W(k) if kind == "DISP"]
 
     print("\n--- before the boot sequence has finished ---")
-    A.check("⛔ aux is a press from the start: og-aux, the name the table gives to u_voices",
+    A.check("⛔ aux is a press from the start: og-aux, the name the table gives to u_patches",
             param("EARLY") == [["og-aux", "1"]],
             "aux reached param as %s" % param("EARLY"))
 

@@ -79,7 +79,7 @@ def part_of(dest, arg):
 
 def controls_table():
     lines = ['## What can be taken into play', '',
-             "Besides these, every parameter of a voice's instrument.", '',
+             "Besides these, every parameter of a patch's instrument.", '',
              '| Control | Part | Kind |', '|---|---|---|']
     for dest, arg, kind, label in (r[:4] for r in rows('cut-it-controls.txt')):
         lines.append(f'| {label} | {part_of(dest, arg)} | {kind} |')
@@ -140,8 +140,8 @@ MEANS = {
     'arrangement 21': 'tap tempo',
     'perform arm': 'arm: take a control into play',
     'recover 0': 'recover',
-    'voices setup': 'the diagnostics page',
-    'voices aux': 'the songs and sections page',
+    'patches setup': 'the diagnostics page',
+    'patches aux': 'the songs and sections page',
     'save 0': 'save',
     'revert 0': 'revert',
     'section 1': 'back a section',
@@ -159,7 +159,7 @@ MEANS = {
     'melody h': 'chords on the top row, the rhythm below',
     'melody m': "32 steps above, the mode's notes below",
     'perform pad-': 'tap a column to set its fader',
-    'instrument p': 'parameters above, patches on row 2, notes on row 1',
+    'instrument p': 'parameters above, saved patches on row 2, notes on row 1',
 }
 
 
@@ -171,7 +171,7 @@ def meaning(dest, arg):
         return 'the section it shows'
     if dest == 'song':
         return 'that song of the setlist'
-    if dest == 'voices':
+    if dest == 'patches':
         if m := re.fullmatch(r'(left|right)-(\d)', arg):
             return f"that row's {'behavior' if m[1] == 'left' else 'setup'}"
     if dest == 'perform':
@@ -187,7 +187,7 @@ PAGE_NAMES = {
     'drums': 'On the drum page',
     'harmony': 'On the harmony page',
     'melody': 'On the melody page',
-    'sound': "On a voice's setup page",
+    'sound': "On a patch's setup page",
     'diag': 'On the diagnostics page',
 }
 

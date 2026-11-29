@@ -4,7 +4,7 @@
 
 - [The rig](#the-rig)
 - [Songs and sections](#songs-and-sections)
-- [Voices and their sound](#voices-and-their-sound)
+- [Patches and their sound](#patches-and-their-sound)
 - [Writing parts](#writing-parts)
 - [In play](#in-play)
 - [When something's wrong](#when-somethings-wrong)
@@ -20,18 +20,18 @@ Five surfaces, each with one job. The same control does the same thing on every 
 | **Launchpad** | Move and hit: color only, no words. |
 | **nanoKONTROL** | What's in play in this section. The same on every page. |
 | **Organelle** | The master: tempo, last step, track last step and rush on its knobs. Its keys load songs. Its screen says what just moved. An on/off foot pedal in its pedal jack is heard, but has no job yet. |
-| **nanoKEY** | Notes, on whichever voice is on show. |
+| **nanoKEY** | Notes, on whichever patch is on show. |
 
-### A row is a voice
+### A row is a patch
 
-A section has up to eight voices, one a row, each with its own color on the Launchpad and another on the phone.
+A section has up to eight patches, one a row, each with its own color on the Launchpad and another on the phone.
 
-- The button on the **right** is the voice's setup: what instrument it plays, its name, and its sound.
-- The button across from it on the **left** is what the voice does: a drum page, chords, a melody, or the nanoKEY.
-- The phone has the same two columns down its sides: the left says what each voice does, the right its name. Pressing either device's button moves both.
-- A dark row has no voice yet. Its right button starts one.
-- On the phone either button opens the voice's screen, its behavior, patch and instrument as three tabs, and both stay
-  lit while it's open (*The voice's screen*, in *Voices and their sound*).
+- The button on the **right** is the patch's setup: what instrument it plays, its name, and its sound.
+- The button across from it on the **left** is what the patch does: a drum page, chords, a melody, or the nanoKEY.
+- The phone has the same two columns down its sides: the left says what each patch does, the right its name. Pressing either device's button moves both.
+- A dark row has no patch yet. Its right button starts one.
+- On the phone either button opens the patch's screen, with three tabs, behavior, patch and instrument, and both stay
+  lit while it's open (*The patch's screen*, in *Patches and their sound*).
 - Pressing the lit button again goes back to the performance page; on the phone, the one for the tab on show.
 
 ### The pages
@@ -39,8 +39,8 @@ A section has up to eight voices, one a row, each with its own color on the Laun
 | Page | How you get there |
 |---|---|
 | Performance | PLAY brings it up, or the lit button again |
-| A voice's behavior | Its left button |
-| A voice's setup | Its right button |
+| A patch's behavior | Its left button |
+| A patch's setup | Its right button |
 | Songs and sections | Songs, under the phone's left column; again closes it |
 | Diagnostics | Setup, on the Launchpad; Setup again closes it |
 
@@ -49,8 +49,8 @@ whole song.
 
 ## Songs and sections
 
-A song is any number of sections. A section holds its voices and their sounds, its patterns, its tempo, and what's in
-play. The song holds its patches and the kit's sound, which every section shares.
+A song is any number of sections. A section holds its patches and their sounds, its patterns, its tempo, and what's in
+play. The song holds its saved patches and the kit's sound, which every section shares.
 
 ### Moving through a song
 
@@ -98,23 +98,23 @@ it was saved; or **copy with changes**, the section as it stands, and it goes ba
 plays on if it was playing. Play around with a section until you like it, then copy it with changes. **Rename** names
 the section. The **…** deletes it, and has **save** and **discard changes**, for the whole song.
 
-**Reset knob positions** is what happens to the knobs you've turned when a section starts, for each voice in each
-section: a grid of the song's sections by its voices. Lit, that voice goes back to the sound that section saved for it.
-Dark, its knobs stay where you left them. **All** sets every voice in every section; it shows a dash when they differ. A
-new blank section resets every voice.
+**Reset knob positions** is what happens to the knobs you've turned when a section starts, for each patch in each
+section: a grid of the song's sections by its patches. Lit, that patch goes back to the sound that section saved for it.
+Dark, its knobs stay where you left them. **All** sets every patch in every section; it shows a dash when they differ. A
+new blank section resets every patch.
 
-A new song has one blank section, section 1: no voices yet, and every setting as Cut It
+A new song has one blank section, section 1: no patches yet, and every setting as Cut It
 starts. It joins the setlist and loads, at the next bar while playing.
 
-## Voices and their sound
+## Patches and their sound
 
-### Starting a voice
+### Starting a patch
 
-Press an unused row's right button, or its + on the phone. The phone asks what the voice does, its **behavior**, and what
+Press an unused row's right button, or its + on the phone. The phone asks what the patch does, its **behavior**, and what
 it plays on, its **instrument**, in two columns: draw a cord from one to the other, as in Pd, or tap one of each, then
-**add voice**. Nothing is made until then, and what's dim can't be chosen. The voice's screen opens, and its patch tab is
+**add patch**. Nothing is made until then, and what's dim can't be chosen. The patch's screen opens, and its middle tab is
 where it can be named: until then it's named for its instrument, and keeps up with it when the instrument changes.
-Voices are the section's: each section has its own, and a new section starts with a copy of the one it was made from.
+Patches are the section's: each section has its own, and a new section starts with a copy of the one it was made from.
 
 | Behavior | Plays on | There can be |
 |---|---|---|
@@ -123,72 +123,73 @@ Voices are the section's: each section has its own, and a new section starts wit
 | melody | FM, strings, sine, saw or square | As many as there are rows |
 | keys | FM, strings, sine, saw or square | As many as there are rows |
 
-The drums play a **kit**, sixteen samples, one a pad, chosen on the sequencer voice's instrument tab and kept with the song; a
-new song plays `drums`. Each sequencer voice has its own pattern, page and kit, the same kit or another, and they all keep the
+The drums play a **kit**, sixteen samples, one a pad, chosen on the sequencer patch's instrument tab and kept with the song; a
+new song plays `drums`. Each sequencer patch has its own pattern, page and kit, the same kit or another, and they all keep the
 first one's time: its time signature, swing, drunkenness and last step, set on any of their pages. Choosing another changes each pad at its next hit, with no gap. Kits are folders of samples on the
 Mac, sent to the Organelle over WiFi with `./tools/kits.py` (`samples/README.md`); the phone's list follows at once.
 
-A section with no sequencer voice plays no drums. Removing a sequencer voice, or giving it another behavior, clears its
-pattern in the section, so a sequencer voice added back starts from an empty one; discard changes brings the pattern back until you save.
+A section with no sequencer patch plays no drums. Removing a sequencer patch, or giving it another behavior, clears its
+pattern in the section, so a sequencer patch added back starts from an empty one; discard changes brings the pattern back until you save.
 
-Each harmony and melody voice has a place of its own, and a melody follows the chords of the harmony in the same place. A
-new voice takes the first free place, so the first melody follows the first harmony, the second the second. Choosing a synth
-another voice has asks first, since it can only play one part.
+Each harmony and melody patch has a place of its own, and a melody follows the chords of the harmony in the same place. A
+new patch takes the first free place, so the first melody follows the first harmony, the second the second. Choosing a synth
+another patch has asks first, since it can only play one part.
 
-### Moving a voice
+### Moving a patch
 
-Hold a voice's button in either column on the phone, then drag it up or down: the rows between close up, as sections do in
+Hold a patch's button in either column on the phone, then drag it up or down: the rows between close up, as sections do in
 their list. Its sound, its color, its place, what it has in play and whether its knobs reset in this section all go with it.
 
-### Patches
+### Saved patches
 
-A patch is a behavior on an instrument: the instrument's sound and how the behavior plays. A harmony patch holds its chord
-lock, smooth, tension, home, style and bass; a melody patch its lock, fit, leap, notes, length, echo, range, arrive and
-octave; a sequencer patch its kit and the kit's sound; a keys patch the sound alone. None holds what the voice wrote (its
-chords, notes or pattern), nor swing, drunk or the time signature, which are the song's.
+A saved patch is a behavior on an instrument: the instrument's sound and how the behavior plays. Saved from a harmony
+patch, it holds its chord lock, smooth, tension, home, style and bass; from a melody patch, its lock, fit, leap, notes,
+length, echo, range, arrive and octave; from a sequencer patch, its kit and the kit's sound; from a keys patch, the sound
+alone. None holds what the patch wrote (its chords, notes or pattern), nor swing, drunk or the time signature, which are
+the song's.
 
 - **Factory patches** are starting points, outside any song, a sound alone. Choosing one copies it into the song, with your
   behavior's knobs as they are, and the song depends on nothing after that. They show on the patch tab with a +.
-- **Song patches** live with the song. A voice's patch tab lists only those of its own behavior on its own instrument.
-- **Save to patch** makes what you hear what the patch holds. **Save as new** makes another.
+- **Song patches** live with the song. The patch tab lists only those of the patch's own behavior on its own instrument.
+- **Save to patch** makes what you hear what the saved patch holds. **Save as new** makes another.
 
-A synth is only told what you've actually set, so a voice taking up the FM-1 keeps whatever sound it has until you change
-something. Its own knobs still work, but Cut It can't see them, so they can't be saved.
+A synth is only told what you've actually set, so the FM-1, taken up by a patch, keeps whatever sound it has until you
+change something. Its own knobs still work, but Cut It can't see them, so they can't be saved.
 
 ### DX7 voices on the FM-1
 
-An FM voice has two knobs past its effects, **dx7-bank** and **dx7-voice**: 32 banks of 32, the DX7's factory voices and
+An FM patch has two knobs past its effects, **dx7-bank** and **dx7-voice**: 32 banks of 32, the DX7's factory voices and
 Yamaha's cartridges. Turn either and that voice is sent to the FM-1, whose screen shows its name. It lands in the FM-1's
-voice 128, which Cut It keeps for this, so the other 127 stay as they are. A voice is its program or a DX7 voice, whichever
-you chose last, and a patch saves whichever it is.
+voice 128, which Cut It keeps for this, so the other 127 stay as they are. An FM patch plays its program or a DX7 voice,
+whichever you chose last, and a saved patch keeps whichever it is.
 
-### Effects on a Pd voice
+### Effects on a Pd instrument
 
-A sine, saw or square voice's patch can hold **distortion** (drive and its type), **echo** (level, time and feedback) and
+A patch on sine, saw or square can hold **distortion** (drive and its type), **echo** (level, time and feedback) and
 **reverb** (level and room). Each is off until you turn it up. Distortion and echo cost almost nothing. A reverb costs about
 6% of the Organelle's CPU for as long as its level is up, even while stopped. A hardware synth's effects are its own.
 
-### The voice's screen
+### The patch's screen
 
-Either of a voice's buttons on the phone opens its screen, and both stay lit while it's open. It has three tabs:
+Either of a patch's buttons on the phone opens its screen, and both stay lit while it's open. It has three tabs:
 
 - **Behavior**, on the left: the behavior's page, as the left button opens it.
-- **Patch**, in the middle: the voice's name, the song's patches and the factory's to tap, **save to patch** (the
-  disk), **save as new** (the disk with a +) and **remove voice** (the trash can, which asks first).
-- **Instrument**, on the right, titled with its name (on a sequencer voice, its kit's): every parameter as a knob, and
+- **Patch**, in the middle: the patch's name, the song's saved patches and the factory's to tap, **save to patch** (the
+  disk), **save as new** (the disk with a +) and **remove patch** (the trash can, which asks first).
+- **Instrument**, on the right, titled with its name (on a sequencer patch, its kit's): every parameter as a knob, and
   **perform**.
 
 The behavior's tab and the instrument's, while you're on them, are dropdowns that change it: the behaviors that play on
-the instrument and have room for another voice, and the instruments the behavior plays on (on a sequencer voice, the
-kits). A voice keeps what it had on each one it leaves, so changing fm to sine and back again finds fm as you left it, and
-a harmony or melody voice back on its old behavior finds its knobs as they were. That lasts as long as the voice, until
+the instrument and have room for another patch, and the instruments the behavior plays on (on a sequencer patch, the
+kits). A patch keeps what it had on each one it leaves, so changing fm to sine and back again finds fm as you left it, and
+a harmony or melody patch back on its old behavior finds its knobs as they were. That lasts as long as the patch, until
 the Organelle starts again.
 
-On the Launchpad, a voice's right button opens its sound: the first eight parameters as columns to tap; below, the
+On the Launchpad, a patch's right button opens its sound: the first eight parameters as columns to tap; below, the
 instrument's song patches; on the bottom row, eight notes to hear it with.
 
-The kit's sound (each pad's volume, pitch and effects) is on the phone's drum page. Save to patch on a sequencer voice makes that
-what it resets to, and what its patch brings back.
+The kit's sound (each pad's volume, pitch and effects) is on the phone's drum page. Save to patch on a sequencer patch makes that
+what it resets to, and what its saved patch brings back.
 
 ### Each instrument's parameters
 
@@ -254,7 +255,7 @@ A note or chord you edit by hand is **pinned**: rolls and drift leave it alone u
 
 ### Keys
 
-The nanoKEY plays the voice on show. A voice that does keys has nothing else: choose its instrument and play.
+The nanoKEY plays the patch on show. A patch that does keys has nothing else: choose its instrument and play.
 
 ## In play
 
@@ -263,12 +264,12 @@ whatever this section has taken into play, on every page.
 
 ### Taking a control into play
 
-1. Press **REC** on the nanoKONTROL, or **perform** on a voice's instrument tab.
+1. Press **REC** on the nanoKONTROL, or **perform** on a patch's instrument tab.
 2. Move the control you want, on the phone or the Launchpad.
 3. Move the fader, knob or button that should move it.
 
 That lasts for this section, and a new section copies the list. Tempo, rush, a drum track's volume, pitch and effects, and
-any parameter on a voice's instrument tab work the same way. To take one back out, tap
+any parameter on a patch's instrument tab work the same way. To take one back out, tap
 its name on the phone's performance page. A button's name is on the button: hold it.
 
 ### What you see
@@ -282,7 +283,7 @@ physical control until you've turned that to the value or through it. So nothing
 Tapping a column sets its fader to that height, and the physical fader then has to catch up.
 
 **The two bottom rows,** the small buttons under the pads, are the nanoKONTROL's sixteen buttons, which can't light themselves: dim off, bright on, in their
-voices' colors. Pressing one does the same as its button.
+patches' colors. Pressing one does the same as its button.
 
 **Phone:** the same eight groups, each naming its knob, fader and two buttons, and whose they are.
 
@@ -290,7 +291,7 @@ The nanoKONTROL's ninth group isn't used.
 
 ### What can be taken into play
 
-Besides these, every parameter of a voice's instrument.
+Besides these, every parameter of a patch's instrument.
 
 | Control | Part | Kind |
 |---|---|---|
@@ -350,13 +351,13 @@ Besides these, every parameter of a voice's instrument.
 - **The phone says "not heard"** when a press got no answer from the Organelle, though its heartbeat still arrives. If
   it stays, the phone is blocking what the app sends: in the phone's Settings, Privacy & Security, Local Network, switch
   Cut It off and on, then quit the app and open it.
-- **The aux LED** is green while running and blue while stopped, so a stopped patch can't look like a dead one.
+- **The aux LED** is green while running and blue while stopped, so a stopped instrument can't look like a dead one.
 - **A warning or failure** draws on the Organelle's screen, on every page.
 
 ### Trying a whole voice on the FM-1
 
 The diagnostics page has two amber pads, and the phone has two buttons, that each send the FM-1 a whole DX7 voice: a glassy
-bell and a growling bass. Play the nanoKEY on an FM voice after each. Each lands in the FM-1's voice 128, the one Cut It
+bell and a growling bass. Play the nanoKEY on an FM patch after each. Each lands in the FM-1's voice 128, the one Cut It
 keeps for DX7 voices, and the FM-1 switches to it.
 
 ## Every control
@@ -418,11 +419,11 @@ Generated from the tables the instrument reads, so nothing can go unlisted.
 | Launchpad upper bottom row 2 | roll the melody |
 | Launchpad upper bottom row 3 | clear pins |
 
-### On a voice's setup page
+### On a patch's setup page
 
 | Control | Does |
 |---|---|
-| Launchpad's pads | parameters above, patches on row 2, notes on row 1 |
+| Launchpad's pads | parameters above, saved patches on row 2, notes on row 1 |
 
 ### On the diagnostics page
 

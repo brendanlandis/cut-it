@@ -316,14 +316,14 @@ check("every input answers nothing: the page is painted, not sent", (function()
   return true
 end)())
 
-print("\n--- the voices' colors ---")
-local VOICES = { { 127, 20, 72 }, { 0, 96, 127 }, { 127, 56, 0 }, { 0, 127, 32 }, { 64, 20, 127 },
+print("\n--- the patches' colors ---")
+local PATCHES = { { 127, 20, 72 }, { 0, 96, 127 }, { 127, 56, 0 }, { 0, 127, 32 }, { 64, 20, 127 },
                  { 127, 110, 0 }, { 127, 24, 8 }, { 90, 90, 90 } }
 local function quarter(c) return { c[1] // 4, c[2] // 4, c[3] // 4 } end
 local full, dim, want_full, want_dim = {}, {}, {}, {}
 for r = 1, 8 do
-  full[r], dim[r] = rgb(R.VOICE + 2 * (r - 1)), rgb(R.VOICE + 2 * (r - 1) + 1)
-  want_full[r], want_dim[r] = VOICES[r], quarter(VOICES[r])
+  full[r], dim[r] = rgb(R.PATCH + 2 * (r - 1)), rgb(R.PATCH + 2 * (r - 1) + 1)
+  want_full[r], want_dim[r] = PATCHES[r], quarter(PATCHES[r])
 end
 equal("⛔ a color per row, the same on both columns, full", full, want_full)
 equal("... and at a quarter", dim, want_dim)
@@ -335,46 +335,46 @@ equal("... and at a quarter while held", { fader_dim[1], fader_dim[8] }, { { 0, 
 equal("a knob blue, and dim while held", { rgb(R.KNOB), rgb(R.KNOB_DIM) }, { BLUE, { 4, 10, 32 } })
 
 print("\n--- the edges, on every page ---")
-local function voices(row, kind, ...)
+local function patches(row, kind, ...)
   local a = { row, kind, ... }
   for k = #a + 1, 10 do a[k] = "-" end
   return a
 end
 st = R.new(LAYOUT)
-equal("before any page or voice: the performance page, nothing lit", { st.page, painted(st) },
+equal("before any page or patch: the performance page, nothing lit", { st.page, painted(st) },
       { "perform", {} })
-R.inputs.voices(st, voices(0, "perform", "drums", "harmony", "melody"))
+R.inputs.patches(st, patches(0, "perform", "drums", "harmony", "melody"))
 f = frame(st)
-equal("⛔ a row with a voice lights its two buttons dim, in its color, CC 80 and 89 at the top",
+equal("⛔ a row with a patch lights its two buttons dim, in its color, CC 80 and 89 at the top",
       { f[80], f[89], f[70], f[79], f[60], f[69] },
       { dim[1], dim[1], dim[2], dim[2], dim[3], dim[3] })
 equal("⛔ ... and a row with none is dark", { f[50], f[59], f[10], f[19] }, { DARK, DARK, DARK, DARK })
-R.inputs.voices(st, voices(2, "voice", "drums", "harmony", "melody"))
+R.inputs.patches(st, patches(2, "behavior", "drums", "harmony", "melody"))
 f = frame(st)
-equal("⛔ a voice's page: its left button full, and only it", { f[70], f[79], f[80] },
+equal("⛔ a patch's page: its left button full, and only it", { f[70], f[79], f[80] },
       { full[2], dim[2], dim[1] })
-R.inputs.voices(st, voices(2, "setup", "drums", "harmony", "melody"))
+R.inputs.patches(st, patches(2, "setup", "drums", "harmony", "melody"))
 f = frame(st)
 equal("⛔ its setup page: its right button full, and only it", { f[70], f[79] }, { dim[2], full[2] })
-R.inputs.voices(st, voices(5, "setup", "drums", "harmony", "melody"))
+R.inputs.patches(st, patches(5, "setup", "drums", "harmony", "melody"))
 R.inputs.page(st, { "sound" })
 f = frame(st)
-equal("⛔ a row being given a voice: its right button full, its left dark, and no notes to play on row 1",
+equal("⛔ a row being given a patch: its right button full, its left dark, and no notes to play on row 1",
       { f[49], f[40], f[11], f[18] }, { full[5], DARK, DARK, DARK })
-R.inputs.voices(st, voices(2, "setup", "drums", "harmony", "melody"))
-equal("... which a voice's own sound page has", frame(st)[11] ~= DARK, true)
--- Each voice's own color, wherever it moves (Brendan, 2026-11-29): the drums moved to row 3, the others
+R.inputs.patches(st, patches(2, "setup", "drums", "harmony", "melody"))
+equal("... which a patch's own sound page has", frame(st)[11] ~= DARK, true)
+-- Each patch's own color, wherever it moves (Brendan, 2026-11-29): the drums moved to row 3, the others
 -- closed up behind it.
-local moved = voices(3, "voice", "harmony", "melody", "drums")
+local moved = patches(3, "behavior", "harmony", "melody", "drums")
 for k, c in ipairs({ 2, 3, 1, 4, 5, 6, 7, 8 }) do moved[10 + k] = c end
-R.inputs.voices(st, moved)
+R.inputs.patches(st, moved)
 f = frame(st)
-equal("⛔ a row lights in its voice's own color, not its row's: a voice moved keeps it",
+equal("⛔ a row lights in its patch's own color, not its row's: a patch moved keeps it",
       { f[80], f[70], f[60], f[69] }, { dim[2], dim[3], full[1], dim[1] })
 R.inputs.page(st, { "harmony" })
-R.inputs.voices(st, (function() local a = { table.unpack(moved) }; a[1] = 1; return a end)())
+R.inputs.patches(st, (function() local a = { table.unpack(moved) }; a[1] = 1; return a end)())
 st.chords = 2
-equal("⛔ ... and so does its page: row 1's harmony voice's chords in its own color", frame(st)[81], dim[2])
+equal("⛔ ... and so does its page: row 1's harmony patch's chords in its own color", frame(st)[81], dim[2])
 st.chords = 0
 R.inputs.page(st, { "perform" })
 st = R.new(LAYOUT)
@@ -410,14 +410,14 @@ end
 local function harmony(row, t)
   st = R.new(LAYOUT)
   R.inputs.page(st, { "harmony" })
-  R.inputs.voices(st, voices(row, "voice", "drums", "harmony"))
+  R.inputs.patches(st, patches(row, "behavior", "drums", "harmony"))
   R.inputs.melody(st, melody_state(t))
   R.inputs.bar(st, { 4, 8 })
   return st
 end
 st = harmony(2, { chords = 3, sounding = 2, total = 16, starts = { 0, 6, 12 } })
 f = frame(st)
-equal("⛔ the chords on the top row, in the voice's color, dim, and full on the one sounding",
+equal("⛔ the chords on the top row, in the patch's color, dim, and full on the one sounding",
       { f[81], f[82], f[83], f[84] }, { dim[2], full[2], dim[2], DARK })
 equal("⛔ under them the rhythm from the top left, a chord full where it starts, a blue step every N, the "
       .. "rest dim", { f[71], f[72], f[75], f[77], f[61], f[65] }, { full[2], DIM, BLUE, full[2], BLUE, full[2] })
@@ -456,25 +456,25 @@ end
 local function melody(row, t)
   st = R.new(LAYOUT)
   R.inputs.page(st, { "melody" })
-  R.inputs.voices(st, voices(row, "voice", "drums", "harmony", "melody"))
+  R.inputs.patches(st, patches(row, "behavior", "drums", "harmony", "melody"))
   R.inputs.melody(st, melody_state(t))
   R.inputs.notes(st, notes_state(t))
   return st
 end
 st = melody(3, { loop = 12, notes = { 62, 0, -1, 60 }, codes = { 0, 0, 0, 4 } })
 f = frame(st)
-equal("⛔ the steps on the top four rows, a note in the voice's color, a rest or one not rolled dim, a pinned "
+equal("⛔ the steps on the top four rows, a note in the patch's color, a rest or one not rolled dim, a pinned "
       .. "note white", { f[81], f[82], f[83], f[84] }, { full[3], DIM, DIM, LEVEL[1] })
 equal("⛔ ... and past the loop, dark, the second row's fifth step the 13th", { f[74], f[75], f[61] },
       { DIM, DARK, DARK })
 local list = R.pitches(0, { 0, 2, 4, 5, 7, 9, 11 })
 equal("⛔ below, the mode's notes low to high from the bottom left, from the lowest tonic at or above "
       .. R.PITCH_LOW, { list[1], list[2], list[8], list[32] }, { 48, 50, 60, 101 })
-equal("... the tonic marked in the voice's dim color, the rest dim", { f[11], f[12], f[18], f[21] },
+equal("... the tonic marked in the patch's dim color, the rest dim", { f[11], f[12], f[18], f[21] },
       { dim[3], DIM, dim[3], DIM })
 R.inputs.here(st, { -1, 1 })
 f = frame(st)
-equal("⛔ the step playing is green, and its note lights, in the voice's color",
+equal("⛔ the step playing is green, and its note lights, in the patch's color",
       { f[81], f[21] }, { GREEN, full[3] })
 R.inputs.held(st, { 0, 4, 0 })
 f = frame(st)
@@ -514,7 +514,7 @@ equal("⛔ a knob's blue, in its own column, dim while held",
       { f[12], f[22], f[32], f[14], f[24] }, { BLUE, BLUE, DARK, rgb(R.KNOB_DIM), DARK })
 st = perform(nil, { 3, 0, 0, 0, 2, 1 })
 f = frame(st)
-equal("⛔ the buttons, top row CC 101 on: in their voices' colors, dim off and bright on, and dark with none",
+equal("⛔ the buttons, top row CC 101 on: in their patches' colors, dim off and bright on, and dark with none",
       { f[101], f[102], f[103] }, { dim[3], DARK, full[2] })
 local b = {}
 for k = 1, 32 do b[k] = 0 end

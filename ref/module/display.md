@@ -146,7 +146,7 @@ at y = 8, 17, 26, 35, 44, 53**, one per source, under the info bar.
 | ⛔ **The loop is bounded at SIX rows, not at the roster size.** The sixth ends at y=60; a seventh would run off the bottom of the screen | unknown | 301 |
 | ⚠️ **`m_launchpad unchecked` is 21 characters** — the whole width of an 8px row. A longer state word or a longer abstraction name clips silently | verified | 301 |
 | Summoned by `disp` → `diag`, which carries nothing. Cleared by a retriggered `[del 8000]`, so pressing again while it is up buys another eight seconds | verified | 301 |
-| The control is **`pad-81` on the diagnostics page**, which the Launchpad's Setup opens from any page ([voices.md](voices.md)). One row of `cut-it-map.txt` | unknown | 304 |
+| The control is **`pad-81` on the diagnostics page**, which the Launchpad's Setup opens from any page ([patches.md](patches.md)). One row of `cut-it-map.txt` | unknown | 304 |
 | The state lives in a `[text define $0-diag]` as `<src> <code>` — **numbers, not words**, so every transition is a comparison and the words are chosen once, where they are drawn | verified | 301 |
 
 ⚠️ **Presence is *last heard*, not *alive*, and the labels are chosen to say so.** A nanoKONTROL
@@ -161,7 +161,7 @@ the same question from the Organelle's keys ([debug.md](debug.md)).
 
 | Layer | Pri | Raised by | Cleared by | Draws | Evidence | Item |
 |-------|-----|-----------|------------|-------|----------|------|
-| `home` | 0 | Always active | Never | **Every page's cells and the edges**, all `g_grid-lua`'s: the voices' lamps down both columns, the top row's sections, and the page on show's own, on the `drums`, `harmony`, `melody`, `perform` and `diag` pages | unknown | — |
+| `home` | 0 | Always active | Never | **Every page's cells and the edges**, all `g_grid-lua`'s: the patches' lamps down both columns, the top row's sections, and the page on show's own, on the `drums`, `harmony`, `melody`, `perform` and `diag` pages | unknown | — |
 | `modal` | 1 | `disp` → `grid modal <palette>` | `grid modal-off`, or a 30 s safety TTL | The whole surface, one color | verified | — |
 | `alert` | 2 | `disp` → `alert …`, **`fail` only** | 2 s | The whole surface, red | verified | — |
 
@@ -184,21 +184,21 @@ addressed at all, so panic still never hands the surface back.
 
 **`g_grid` has three inlets: ownership, from `m_launchpad`; the beat, from `c_clock`; and the state, meaning and
 never a cell (C-5).** The state inlet takes `c_steps`' drum page, below; `u_song`'s `top`;
-`u_voices`' `voices`; the voice on show's `melody`, `notes`, `here` and `held`, from its `c_melody`; and
+`u_patches`' `patches`; the patch on show's `melody`, `notes`, `here` and `held`, from its `c_melody`; and
 `u_perform`'s `cols` and `btns`. `page <name>` comes off the `mode` bus. Each sets the dirty flag and goes to
 `g_grid.lua`'s `R.inputs`, which keep what the next frame shows; anything else is `fail g_grid bad-selector`.
 
-### The voices' lamps, on every page
+### The patches' lamps, on every page
 
-**A row of the Launchpad is a voice, and its two buttons are that voice's lamps** ([voices.md](voices.md)): the
+**A row of the Launchpad is a patch, and its two buttons are that patch's lamps** ([patches.md](patches.md)): the
 left column's CC 80 down to 10, and the right's CC 89 down to 19.
 
 | A cell | Paints | Evidence |
 |---|---|---|
-| A row with a voice | Its voice's color, which goes with it when it moves ([voices.md](voices.md)), at a quarter, on both columns | unknown |
-| The button whose page is on show | The same color, full: the left for what the voice does, the right for its setup | unknown |
+| A row with a patch | Its patch's color, which goes with it when it moves ([patches.md](patches.md)), at a quarter, on both columns | unknown |
+| The button whose page is on show | The same color, full: the left for what the patch does, the right for its setup | unknown |
 | A row with none | Dark | unknown |
-| A row with none, its setup on show | Its right button full, in the color a voice made there would take, and its left dark: a voice being added, on the phone ([voices.md](voices.md)) (`test/gate/lua/g_grid_test.lua`) | verified |
+| A row with none, its setup on show | Its right button full, in the color a patch made there would take, and its left dark: a patch being added, on the phone ([patches.md](patches.md)) (`test/gate/lua/g_grid_test.lua`) | verified |
 
 ⚠️ **They are RGB specs, 156 to 171 on the surface**: entries 28 to 43 of the RGB table, each color's full then its
 quarter: pink, cyan, amber, green, violet, yellow, orange and gray, colors 1 to 8.
@@ -281,16 +281,16 @@ won't play and the same selected, entries 24 and 25, 152 and 153 on the surface;
 
 ### `g_grid`'s harmony page
 
-**The chords on the top row, and up to 56 steps of rhythm under them** (Brendan, 2026-11-06). The caller is the voice
+**The chords on the top row, and up to 56 steps of rhythm under them** (Brendan, 2026-11-06). The caller is the patch
 on show's `c_melody`, with its `melody` state: how many chords, the one sounding, each one's start, the rhythm's length,
 `on`, bass and style; `here <t> <step>`, the loops' places; and `held <chord> <step> <note>`, what a finger holds.
 
 | A cell | Paints | Evidence |
 |---|---|---|
-| CC 81 to 88, a chord, in its playing order | The voice's color, dim; full while it sounds; white while held | unknown |
+| CC 81 to 88, a chord, in its playing order | The patch's color, dim; full while it sounds; white while held | unknown |
 | A step of the rhythm, seven rows of eight from CC 71 | Full on a chord's start, white while that chord is held; a blue step every *N*, the time signature's top number; dim otherwise; green where the loop is; dark past the rhythm's length | unknown |
 | A rhythm over 56 steps | The 56 the loop is in | unknown |
-| CC 101 to 105, on, roll chords, roll rhythm, bass, modal | The voice's color, on full and off dim; roll chords dim, roll rhythm blue | unknown |
+| CC 101 to 105, on, roll chords, roll rhythm, bass, modal | The patch's color, on full and off dim; roll chords dim, roll rhythm blue | unknown |
 
 ### `g_grid`'s melody page
 
@@ -301,18 +301,18 @@ holds the two to the same list.
 
 | A cell | Paints | Evidence |
 |---|---|---|
-| A step, CC 81 down the rows | The voice's color with a note; white pinned or held; dim for a rest; green where the loop is; dark past the loop | unknown |
-| A note of the mode, CC 11 up the rows | Dim, the tonic in the voice's dim color; the voice's color, full, on the note held, the held step's, or the one playing, in that order | unknown |
-| CC 101 to 103, on, roll, clear pins | The voice's color, on full and off dim; the other two dim | unknown |
+| A step, CC 81 down the rows | The patch's color with a note; white pinned or held; dim for a rest; green where the loop is; dark past the loop | unknown |
+| A note of the mode, CC 11 up the rows | Dim, the tonic in the patch's dim color; the patch's color, full, on the note held, the held step's, or the one playing, in that order | unknown |
+| CC 101 to 103, on, roll, clear pins | The patch's color, on full and off dim; the other two dim | unknown |
 
 ### `g_grid`'s performance page
 
-**The caller is `u_perform`** ([voices.md](voices.md)): `cols <8 of kind, level, held>` and `btns <16 of row, on>`.
+**The caller is `u_perform`** ([patches.md](patches.md)): `cols <8 of kind, level, held>` and `btns <16 of row, on>`.
 
 | A cell | Paints | Evidence |
 |---|---|---|
 | A column, CC 11 up to 8*k*, the *k*th group's control | A fader's level from the bottom, green to red; a knob's blue. Dimmer while it's held at a value its physical control hasn't reached. Whichever of the two moved last | unknown |
-| CC 101 to 108, the group's top button, and CC 1 to 8, its bottom one | In its voice's color, dim off and bright on, dark with nothing in play | unknown |
+| CC 101 to 108, the group's top button, and CC 1 to 8, its bottom one | In its patch's color, dim off and bright on, dark with nothing in play | unknown |
 
 ⚠️ **They are RGB specs, 172 to 189 on the surface**: entries 44 to 61, a fader's eight levels, full then
 at a quarter, and a knob's blue, full then at a quarter.
@@ -528,7 +528,7 @@ below it**, so a panic or a `fail` still takes the whole surface over any page.
 
 ### The home is painted in Lua
 
-The page changes with the voice on show, and every page's cells depend on a state its message carries: too much to
+The page changes with the patch on show, and every page's cells depend on a state its message carries: too much to
 hand-edit box by box. The `pd` skill's reasons to keep a thing Pd do not hold here: the painter runs at most 50 times
 a second, not on a dense stream, and the instrument is dead without Lua anyway. What stays Pd is what must run when it
 isn't: the frame clock, the layers, and so a `fail`'s red.

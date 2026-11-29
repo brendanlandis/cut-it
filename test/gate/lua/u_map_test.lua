@@ -56,7 +56,7 @@ equal("an empty table is 0 rows", { R.parse("") }, { {}, 0 })
 local fh = assert(io.open(DIR .. "cut-it-map.txt"))
 local shipped = R.new(fh:read("a"))
 fh:close()
--- The pages u_voices can put on the mode bus (ref/module/voices.md), which the rows are keyed on.
+-- The pages u_patches can put on the mode bus (ref/module/patches.md), which the rows are keyed on.
 local PAGE_NAMES = { "perform", "drums", "harmony", "melody", "keys", "sound", "songs", "diag" }
 local knobs, want_knobs = {}, {}
 for _, page in ipairs(PAGE_NAMES) do
@@ -69,13 +69,13 @@ end
 equal("⛔ the shipped table parses: the Organelle's four knobs are the same on every page, tempo, last "
       .. "step, track last step and rush (Brendan, 2026-11-06)", knobs, want_knobs)
 for name in pairs(shipped.map) do
-  check("a shipped row's page is one u_voices can put on the bus, or all: " .. name,
+  check("a shipped row's page is one u_patches can put on the bus, or all: " .. name,
         name == "all" or R.PAGES[name])
 end
 
 -- What a row names, read by the file it reaches: a misspelt one is a press that says bad-selector, or
 -- nothing at all, on the rig.
-local Melody, Voices, Steps = dofile(DIR .. "c_melody.lua"), dofile(DIR .. "u_voices.lua"), dofile(DIR .. "c_steps.lua")
+local Melody, Patches, Steps = dofile(DIR .. "c_melody.lua"), dofile(DIR .. "u_patches.lua"), dofile(DIR .. "c_steps.lua")
 local wrong = {}
 for page, rows_of in pairs(shipped.map) do
   for control, row in pairs(rows_of) do
@@ -83,8 +83,8 @@ for page, rows_of in pairs(shipped.map) do
     local takes = true
     if row.dest == "melody" then
       takes = Melody.inputs[control == "pad-*" and arg .. "71" or arg] ~= nil
-    elseif row.dest == "voices" then
-      takes = Voices.controls[arg] ~= nil
+    elseif row.dest == "patches" then
+      takes = Patches.controls[arg] ~= nil
     elseif row.dest == "perform" then
       takes = control == "pad-*" and arg == "pad-" or arg == "arm" or arg:match("^slider%-%d$") ~= nil
               or arg:match("^knob%-%d$") ~= nil or arg:match("^btn%-[ab]%-%d$") ~= nil
@@ -92,7 +92,7 @@ for page, rows_of in pairs(shipped.map) do
     if not takes then wrong[#wrong + 1] = page .. " " .. control .. " " .. tostring(arg) end
   end
 end
-equal("⛔ every melody row's arg is an input of c_melody's, a voices row's a control of u_voices', a perform "
+equal("⛔ every melody row's arg is an input of c_melody's, a patches row's a control of u_patches', a perform "
       .. "row's one of u_perform's", wrong, {})
 -- Every address a control can be taken into play by, cut-it-controls.txt's, is one its destination takes.
 fh = assert(io.open(DIR .. "cut-it-controls.txt"))
@@ -154,7 +154,7 @@ equal("anything else is 0-127 and is divided -- og-aux included, it is no knob",
 
 print("\n--- the mode bus ---")
 st = R.new(MAP)
-equal("drums: the key takes it, and nothing leaves: the page is u_voices' to keep",
+equal("drums: the key takes it, and nothing leaves: the page is u_patches' to keep",
       { R.mode(st, "drums", {}), st.mode }, { {}, "drums" })
 for _, m in ipairs({ { "compose", {}, "compose alone, the name lost (item 294)" },
                      { "compose", { "perform" }, "the old two-atom form" },
@@ -175,13 +175,13 @@ end
 
 print("\n--- what u_perform hears ---")
 -- A control moved that could be taken into play, by way of the table, the phone's being its own.
-st = R.new("all a melody smooth\nall b tempo 0\nall c perform slider-1\nall d voices left-1\n"
+st = R.new("all a melody smooth\nall b tempo 0\nall c perform slider-1\nall d patches left-1\n"
            .. "all e section 1\nall f melody h71\nall g melody m11\n")
-equal("a voice's control on the table: its route, then heard <dest> <arg> <value>",
+equal("a patch's control on the table: its route, then heard <dest> <arg> <value>",
       R.control(st, "a", { 127 }), { { "route", "list", { "melody", "smooth", 1, 1, 1 } },
                                      { "heard", "list", { "melody", "smooth", 1 } } })
 equal("the master's too", R.control(st, "b", { 127 })[2], { "heard", "list", { "tempo", 0, 1 } })
-equal("⛔ a perform, voices or section row is no voice's control: nothing heard",
+equal("⛔ a perform, patches or section row is no patch's control: nothing heard",
       { #R.control(st, "c", { 127 }), #R.control(st, "d", { 127 }), #R.control(st, "e", { 127 }) },
       { 1, 1, 1 })
 equal("⛔ nor is a harmony or melody page's pad", { #R.control(st, "f", { 127 }), #R.control(st, "g", { 127 }) },

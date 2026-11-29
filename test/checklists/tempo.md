@@ -7,7 +7,7 @@ No beat-count steps: the `c_clock` ratio and the clock running on after a stop a
 14 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md). Why each thing behaves as it does: [tempo](../../ref/module/tempo.md).
 
 - [ ] **1. Resting display at 120 BPM**
-  - **Need:** The phone linked, on the performance page: if a voice's page is on show, press its lit button on the Launchpad again. A Send line's `mode` doesn't turn the phone's page.
+  - **Need:** The phone linked, on the performance page: if a patch's page is on show, press its lit button on the Launchpad again. A Send line's `mode` doesn't turn the phone's page.
   - **Send:** `mode perform; tempo 120; stop bang`
   - **Pass if:** The OLED shows the info bar and nothing under it: no tempo anywhere on it. The tempo at the top of the phone's page reads 120. The aux LED is dark blue.
 

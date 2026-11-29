@@ -1,11 +1,11 @@
 -- u_sound-lua -- u_sound.lua's Pd face, made inside u_sound.pd as [u_sound-lua]. It reads the instruments'
 -- and the factory's tables and the DX7 library, turns messages into calls on the rules and the rules' answers into outlets,
--- and nothing else. ref/module/voices.md.
+-- and nothing else. ref/module/patches.md.
 --
 -- inlet 1: u_map's <row>:<param> <value>. inlet 2: the phone's sound <cmd> ..., through u_net. inlet 3:
 -- u_sound.pd's own -- restore <key> <atoms...>, rows, init. outlet 1: to m_fm1. outlet 2: to m_streich.
 -- outlet 3: tone, to the c_melody engines. outlet 4: sound <atoms>, to u_net. outlet 5: section sounds <atoms> or
--- song patches <atoms>, to put on the state bus. outlet 6: err. outlet 7: a bang on init, the proof the Lua loaded. outlet 8: heard, to u_perform.
+-- song song-patches <atoms>, to put on the state bus. outlet 6: err. outlet 7: a bang on init, the proof the Lua loaded. outlet 8: heard, to u_perform.
 -- outlet 9: a bang when the kit's sound is saved, to c_steps. outlet 10: sound <11 atoms>, to g_grid. outlet 11: to c_keys.
 
 local SoundLua = pd.Class:new():register("u_sound-lua")
@@ -24,7 +24,7 @@ function SoundLua:initialize()
   self.inlets, self.outlets = 3, 11
   self.state = R.new(F.read(self, "cut-it-instruments.txt"), F.read(self, "cut-it-factory.txt"))
   -- The DX7 library's banks, in cut-it-dx7.txt's order. One that isn't there is no error: the files are
-  -- outside git, and its voices just aren't sent (ref/module/voices.md).
+  -- outside git, and its voices just aren't sent (ref/module/patches.md).
   for i, name in ipairs(R.parse_library(F.read(self, "cut-it-dx7.txt"))) do
     local bank = F.read(self, "dx7/" .. name, true)
     if bank and not R.bank(self.state, i, bank) then self:error("u_sound-lua: not a DX7 bank: " .. name) end

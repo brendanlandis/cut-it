@@ -5,7 +5,7 @@
 --
 -- creation arg: the frame buffer's name, g_grid's $0-surface.
 -- inlet 1: what the home shows: c_steps' drum page, u_song's top, the mode bus as page,
--- the beat, u_voices' voices, the generator's melody, notes, here and held, and u_perform's cols and
+-- the beat, u_patches' patches, the generator's melody, notes, here and held, and u_perform's cols and
 -- btns (g_grid.lua's R.inputs).
 -- inlet 2: g_grid.pd's own -- init at load, and paint, from pd regions, before each frame's SysEx.
 -- outlet 1: err. outlet 2: a bang on init, the proof the Lua loaded.

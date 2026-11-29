@@ -7,7 +7,7 @@
 
 **`c_synth` holds which synth the nanoKEY plays, and holds it on every page.** There are two:
 `fm`, the M-VAVE FM-1, and `strings`, the Waldorf Streichfett, and `fm` at a first load (Brendan,
-2026-11-04). A voice's page chooses its instrument, if that's one of these ([voices.md](voices.md)), and the
+2026-11-04). A patch's page chooses its instrument, if that's one of these ([patches.md](patches.md)), and the
 phone with two buttons, and the choice stays put through a page with none, so the nanoKEY plays the chosen synth
 everywhere ([nanokey.md](../device/nanokey.md)).
 
@@ -20,10 +20,10 @@ off, every note-on goes out at 127, on either synth, and a release stays 0. The 
 flips it; the Launchpad has no control for it.
 
 **The choice and the switch are parts of every section of the song** ([songs.md](songs.md)). A
-synth's sound is its voice's: a voice's patch holds its program ([voices.md](voices.md)). A section
+synth's sound is that of the patch playing it, and a saved patch holds its program ([patches.md](patches.md)). A section
 held each synth's program here too from 2026-11-04 until 2026-11-28, when it went (Brendan): nothing
-set it once the voices held their sounds, and restored after them, it would have overruled the
-patch. A song saved before still holds the part, which `u_song` leaves out as it loads.
+set it once the patches held their sounds, and restored after them, it would have overruled the
+patches' own. A song saved before still holds the part, which `u_song` leaves out as it loads.
 
 **Its rules are Lua, and its cords are Pd**, as the sequencer's are: `c_synth.lua` holds the choice
 and which synth each held key went to, as plain Lua that runs on the Mac without Pd, and
@@ -36,7 +36,7 @@ and which synth each held key went to, as plain Lua that runs on the Mac without
 
 | | Is | Evidence |
 |---|---|---|
-| Inlet | `<note> <velocity>` from `m_nanokey`, 0 a release; `instrument <choice>` from `u_voices`, the voice on show's; `synth <choice>` from `u_net` (the phone's `/cutit synth <choice>`); `velocity <on or off>` from `u_net` (the phone's `/cutit velocity <on or off>`) | unknown |
+| Inlet | `<note> <velocity>` from `m_nanokey`, 0 a release; `instrument <choice>` from `u_patches`, the patch on show's; `synth <choice>` from `u_net` (the phone's `/cutit synth <choice>`); `velocity <on or off>` from `u_net` (the phone's `/cutit velocity <on or off>`) | unknown |
 | Outlet 1 | `note <n> <v>` to `m_fm1` | unknown |
 | Outlet 2 | `note <n> <v>` to `m_streich` | unknown |
 | Outlet 3 | `synth <choice>` to `u_net`'s third inlet, which sends `/cutit/synth <choice>` to the phone at once and on every heartbeat ([phone.md](../device/phone.md)) | unknown |
@@ -55,13 +55,13 @@ every change, never on a change that changes nothing.
 | Its release | Goes to the synth its press went to, whatever is chosen by then | unknown |
 | A press of a key held on the other synth | Releases it there first, then plays it on the choice: a nanoKEY never does this, a stray note-on can | unknown |
 | A release with no press on record | Goes to the synth chosen now: a note-off nothing holds is harmless, and one sent nowhere could leave a note hanging | unknown |
-| `synth <choice>` | Changes the choice, says so and puts it, and takes the nanoKEY off a Pd voice, so the line check's FM and STRINGS are heard whatever page was shown last; the same choice again, with no Pd voice to leave, changes nothing and says nothing; a choice it does not know is `bad-synth` and changes nothing | unknown |
-| `instrument <choice>` | Changes the choice and tells the phone, and isn't put: looking at a voice's page changes nothing in the song, so it isn't unsaved. From then the choice is the voice's and the section keeps its own, the one it last restored or `synth` last chose. Otherwise as `synth` | unknown |
+| `synth <choice>` | Changes the choice, says so and puts it, and takes the nanoKEY off a Pd instrument, so the line check's FM and STRINGS are heard whatever page was shown last; the same choice again, with no Pd instrument to leave, changes nothing and says nothing; a choice it does not know is `bad-synth` and changes nothing | unknown |
+| `instrument <choice>` | Changes the choice and tells the phone, and isn't put: looking at a patch's page changes nothing in the song, so it isn't unsaved. From then the choice is the patch's and the section keeps its own, the one it last restored or `synth` last chose. Otherwise as `synth` | unknown |
 | A value of 0 after the choice | A release, ignored; the phone sends no value | unknown |
 | `velocity off` | Every note-on from then goes out at 127, on either synth; a release stays 0, so a key held through the switch still lets go (Brendan, 2026-11-04) | unknown |
 | `velocity on` | A key's own velocity reaches the synth again. The same setting twice says nothing; anything else is `bad-velocity` | unknown |
 | At load | `fm` and velocity `on`, sent to the phone and the store | unknown |
-| The restore | The saved choice and switch come back at ~3.5 s and are put straight back, as they came: once a voice's page has said which synth plays, the section's choice doesn't overrule it and still goes back unchanged. Putting back the voice's instead changed the song at every restore, so save and revert lit at a load and stayed lit after a revert (on the rig, 2026-11-24). One that names no synth, or neither on nor off, keeps the one the section held and is repaired by the same put ([state.md](state.md), *A contributor must put back what it restores*) | verified |
+| The restore | The saved choice and switch come back at ~3.5 s and are put straight back, as they came: once a patch's page has said which synth plays, the section's choice doesn't overrule it and still goes back unchanged. Putting back the patch's instead changed the song at every restore, so save and revert lit at a load and stayed lit after a revert (on the rig, 2026-11-24). One that names no synth, or neither on nor off, keeps the one the section held and is repaired by the same put ([state.md](state.md), *A contributor must put back what it restores*) | verified |
 | Panic | Not heard here: each synth's layer sends its own All Notes Off, CC 123, on its own channel | unknown |
 | A section's programs | None: `restore programs` is not taken, and a song file's `programs` line is left out as it loads (`u_song`'s `R.RETIRED`), so a section sends neither synth a program of its own (`test/gate/lua/c_synth_test.lua`, `song-assert`) | verified |
 
@@ -80,7 +80,7 @@ at once, pinned, and named if the mode knows it. A finger left on a box for 700 
 chord's box outlined, and its words amber on the rhythm tab. Roll leaves pinned chords, but with a box held rolls
 just that one, unpinned.
 
-**On the Launchpad** (Brendan, 2026-11-06), a voice's own page ([display.md](display.md)). The harmony page: a chord on
+**On the Launchpad** (Brendan, 2026-11-06), a patch's own page ([display.md](display.md)). The harmony page: a chord on
 the top row, held, sounds, the nanoKEY writes it and roll rolls just it; below, pressing a step with a chord held moves
 it there, and a step a chord starts on holds that chord. Its commands: on, roll chords, roll rhythm, bass only and modal
 or functional. The melody page: a step on the top four rows, held, takes its pitch from the four rows below, and
@@ -88,16 +88,16 @@ tapped alone turns on or off; a note there alone sounds. Its commands: on, roll 
 `h<NN>` and `m<NN>`, from one `pad-*` row each ([map.md](map.md)).
 
 **There are eight engines**, `[c_melody 1 melody]` to `[c_melody 8 melody-8]`, a row's worth, each a harmony line and a
-melody line (Brendan, 2026-11-28: any number of any voice but hardware). Each harmony and melody voice keeps one of its
-own ([voices.md](voices.md)), and `u_voices` says what each plays on: `assign <e> <h or m> <instrument or off>`, `off` silencing that line. **Only the
-engine whose voice is on show hears the Launchpad, the phone and the nanoKEY and speaks to them**, told by `active
+melody line (Brendan, 2026-11-28: any number of any patch but hardware). Each harmony and melody patch keeps one of its
+own ([patches.md](patches.md)), and `u_patches` says what each plays on: `assign <e> <h or m> <instrument or off>`, `off` silencing that line. **Only the
+engine whose patch is on show hears the Launchpad, the phone and the nanoKEY and speaks to them**, told by `active
 <e>`; a message `e<n>-<name>`, from `u_perform`, is for engine n, on show or not. A section holds each under its own
-key, `melody`, then `melody-2` to `melody-8`. An engine with no voice costs next to nothing: its Pd voices are off by
-`switch~` until they sound. The section's own word for an instrument is overruled by the voice's.
+key, `melody`, then `melody-2` to `melody-8`. An engine with no patch costs next to nothing: its Pd voices are off by
+`switch~` until they sound. The section's own word for an instrument is overruled by the patch's.
 
 **`c_melody` rolls a loop of up to 8 chords and a loop of up to 32 notes in a key and mode, by
 weighted dice, and a lock on each keeps or drifts what it rolled** (Brendan, 2026-11-05). `c_steps`'
-clock drives it, each part plays on its own instrument, and the phone's tabs and the voices' pages in the
+clock drives it, each part plays on its own instrument, and the phone's tabs and the patches' pages in the
 map control it. `c_melody.lua` holds the rules, and `c_melody.pd` the cords, the note timing and the
 state bus, as `c_synth`'s are.
 
@@ -114,7 +114,7 @@ state bus, as `c_synth`'s are.
 | On | A part's on button, a press; on, it starts a stopped transport, the one thing here that does | unknown |
 | A step seen before | A repeat pad replaying it: what played plays again, nothing moves on and nothing rolls | unknown |
 | A saved line | One without the later fields, `R.LATER`, still loads, those as they stand; any other length keeps what plays and puts that back | unknown |
-| A song patch's knobs | Each line's playing knobs, `R.KNOBS` (harmony: chord-lock, smooth, tension, home, style, bass; melody: lock, fit, leap, notes, length, echo, range, arrive, octave), go to `u_sound` on `sound-behavior` as `knobs <engine> <h or m> <knob value>...` when one changes, for a patch saved on that voice. A patch recalled sends them back on the inlet, and only the engine named takes its line's, style and bass as their own presses, saved once (`test/gate/lua/c_melody_test.lua`) | verified |
+| A song patch's knobs | Each line's playing knobs, `R.KNOBS` (harmony: chord-lock, smooth, tension, home, style, bass; melody: lock, fit, leap, notes, length, echo, range, arrive, octave), go to `u_sound` on `sound-behavior` as `knobs <engine> <h or m> <knob value>...` when one changes, for a song patch saved from that line. A song patch recalled sends them back on the inlet, and only the engine named takes its line's, style and bass as their own presses, saved once (`test/gate/lua/c_melody_test.lua`) | verified |
 
 **`c_mono` is the Pd voice**, one note at a time: `note <n> <v>`, 0 a release only the note sounding
 answers, and `wave <0 sine, 1 saw, 2 square>`, -1 off, through a `vcf~` that opens with the envelope.
@@ -153,10 +153,10 @@ channel.
 
 ### Only a press chooses
 
-⛔ With two voices' buttons held, the first one let go would undo the choice the second one made, if
+⛔ With two patches' buttons held, the first one let go would undo the choice the second one made, if
 a release chose.
 
-**Fix:** `u_voices` takes a press alone. `synths-assert` presses row 3's, row 2's, lets row 3's go and requires
+**Fix:** `u_patches` takes a press alone. `synths-assert` presses row 3's, row 2's, lets row 3's go and requires
 strings.
 
 ### A Lua that never loads leaves the nanoKEY playing nothing
@@ -185,7 +185,7 @@ the character.
 A device publishes on `param` and `u_map` decides what each control means per page
 ([architecture.md](../architecture.md)). The nanoKEY's keys mean one thing on every page, the
 chosen synth's note (Brendan, 2026-11-04), so `m_nanokey` hands them to `c_synth` by a cord. What
-the choice is follows the voice on show ([voices.md](voices.md)).
+the choice is follows the patch on show ([patches.md](patches.md)).
 
 ### Lua, as the sequencer's rules are
 
@@ -221,6 +221,6 @@ second `c_synth` with its own cords. Not `u_`: nothing about it is one per instr
 
 ## Open
 
-- ⬜ **Not played on the rig**: each synth from the nanoKEY, a switch mid-chord, the voices' buttons,
+- ⬜ **Not played on the rig**: each synth from the nanoKEY, a switch mid-chord, the patches' buttons,
   the phone's keyboard tab, its velocity switch, and the line check's FM and STRINGS.
   `test/checklists/synths.md`, `cut-it/pages-and-displays`.

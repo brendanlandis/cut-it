@@ -50,8 +50,8 @@ function R.new()
 end
 
 -- The choice, out to the phone, and what the section playing holds, st.kept, to the song store. The
--- two are one until a voice's page says which synth plays (R.instrument): from then the choice is the
--- voice's, and the section keeps its own.
+-- two are one until a patch's page says which synth plays (R.instrument): from then the choice is the
+-- patch's, and the section keeps its own.
 local function tell(st)
   return { { "choice", "synth", { st.choice } }, { "save", "synth", { st.kept or st.choice } } }
 end
@@ -61,7 +61,7 @@ local function tell_velocity(st)
   return { { "phone", "velocity", { st.velocity } }, { "save", "velocity", { st.velocity } } }
 end
 
--- The nanoKEY on a Pd voice (Brendan, 2026-11-06), which c_keys plays, four notes at once: a wave for each
+-- The nanoKEY on a Pd instrument (Brendan, 2026-11-06), which c_keys plays, four notes at once: a wave for each
 -- instrument, and which of its four each key is on. A press with all four down takes the oldest's.
 R.PD = { sine = 0, saw = 1, square = 2 }
 R.PD_SLOTS = 4
@@ -124,8 +124,8 @@ function R.set_velocity(st, atoms)
 end
 
 -- synth <choice> [<value>], from the phone's line check. A value of 0 is a release and does nothing,
--- and the phone sends none. It takes the nanoKEY off a Pd voice, so the synth tapped is the one
--- heard, whatever page was shown last. The same choice again, with no Pd voice to leave, changes
+-- and the phone sends none. It takes the nanoKEY off a Pd instrument, so the synth tapped is the one
+-- heard, whatever page was shown last. The same choice again, with no Pd instrument to leave, changes
 -- nothing and says nothing.
 function R.choose(st, atoms)
   local choice = atoms[1]
@@ -141,17 +141,17 @@ function R.choose(st, atoms)
   return tell(st)
 end
 
--- instrument <choice>, from u_voices: the voice on show's instrument, which the nanoKEY plays. The phone
--- hears, and it isn't put: looking at a voice's page changes nothing in the song.
+-- instrument <choice>, from u_patches: the patch on show's instrument, which the nanoKEY plays. The phone
+-- hears, and it isn't put: looking at a patch's page changes nothing in the song.
 function R.instrument(st, atoms)
   local choice = atoms[1]
   if R.PD[choice] then
-    st.by_voice = true
+    st.by_patch = true
     st.pd_wave = R.PD[choice]
     return { { "pd", "wave", { st.pd_wave } } }
   end
   if not KNOWN[choice] then return { R.fail("bad-synth") } end
-  st.by_voice = true
+  st.by_patch = true
   if st.pd_wave then
     st.pd_wave = nil
     st.pd_slots = {}
@@ -163,13 +163,13 @@ end
 
 -- A section's restore of synth: the choice saved, put straight back (ref/module/state.md). One
 -- that names no synth keeps the one the section held and puts that back, so the file is repaired.
--- Once a voice's page has said which synth plays, the saved choice doesn't overrule it, and still
--- goes back as it came: putting back the voice's instead changed the song at every restore, so
+-- Once a patch's page has said which synth plays, the saved choice doesn't overrule it, and still
+-- goes back as it came: putting back the patch's instead changed the song at every restore, so
 -- save and revert lit at a load and stayed lit after a revert (on the rig, 2026-11-24).
 function R.restore(st, atoms)
   if KNOWN[atoms[1]] then
     st.kept = atoms[1]
-    if not st.by_voice then st.choice = atoms[1] end
+    if not st.by_patch then st.choice = atoms[1] end
   end
   return tell(st)
 end
@@ -189,7 +189,7 @@ function R.boot(st)
   return out
 end
 
--- What reaches the inlet: a key from m_nanokey, instrument <choice> from u_voices, synth <choice> or
+-- What reaches the inlet: a key from m_nanokey, instrument <choice> from u_patches, synth <choice> or
 -- velocity <on or off> from u_net.
 R.inputs = {
   list = function(st, a) return R.key(st, a[1], a[2]) end,

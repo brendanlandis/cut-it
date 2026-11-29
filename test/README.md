@@ -41,7 +41,7 @@ were false.
 | `recover-assert.sh` | `module/map` and `module/boot` — panic's second tier |
 | `state-assert.sh` | `module/state` |
 | `song-assert.sh` | `module/songs` — the songs, the setlists, the keys and the next arrow, the sections, the top row, the phone's save and revert, the files |
-| `voices-assert.sh` | `module/voices` — a section's voices, the page, and the controls in play |
+| `patches-assert.sh` | `module/patches` — a section's patches, the page, and the controls in play |
 | `presence-assert.sh` | `module/presence` |
 | `launchpad-assert.sh` | `device/launchpad` |
 | `nano-assert.sh` | `device/nanokontrol` |
@@ -135,7 +135,7 @@ see `test/runner/gates.py`.
 Layout and graph structure, the documentation, all three entry points loading in silence, the MIDI
 inventory, and one gate per module — the boot sequence, the audio path, the error bus, the display
 arbiter, the OLED, the aux LED, the tempo reference, the clock, the map, panic's second tier, the
-data store, the songs, the voices, the Launchpad, the nanoKONTROL, the Organelle's own panel, the phone, the
+data store, the songs, the patches, the Launchpad, the nanoKONTROL, the Organelle's own panel, the phone, the
 FM-1 and the debug patch. **Mac
 only — it touches no device**, so it is safe to run at any time, including with the Organelle
 switched off.
@@ -194,7 +194,7 @@ rewriting the box. **`Cut It/` is never touched**; the scratch copy is thrown aw
 The script counts the boxes it rewrote and **refuses to run if it found none** — otherwise every
 assertion would pass vacuously, which is worse than failing.
 
-**It checks:** frame shape and the 1–108 span, a page saved at power-off being the first painted, the voices' lamps,
+**It checks:** frame shape and the 1–108 span, a page saved at power-off being the first painted, the patches' lamps,
 each page through a press, the columns', aux's and Setup's, the modal claiming all 108 specs, `fail` painting red and
 `warn` painting nothing, the alert expiring back underneath, PLAY bringing up the performance page, the grid SURVIVING a panic, and
 `m_launchpad`'s Programmer and Live SysEx.
@@ -443,7 +443,7 @@ smaller count. `cut.control` is inlined from `Cut.swift`'s own body, and the gat
 ⛔ **What the app reads by position is checked against the Lua's field tables**
 ([the phone's page](../ref/device/phone.md), *The app reads each state by name*):
 `phone/CutIt/StateAt.swift` must be what `phone/state-at.py` writes today; every `a[...]` in
-`Cut.swift`'s cases for `/cutit/notes`, `/cutit/melody`, `/cutit/drums`, `/cutit/voices` and
+`Cut.swift`'s cases for `/cutit/notes`, `/cutit/melody`, `/cutit/drums`, `/cutit/patches` and
 `/cutit/perform`, each case's guard and every `cut.drum(...)` must be at a place that file names for
 that state, with no number in it; and every place named must be one the file has. A field added
 mid-list in `c_melody.lua` failed the first, `a[4]` and `cut.drum(DrumsAt.muted + track - 1)` the
@@ -544,11 +544,11 @@ Pd's floats, a line saved before the later fields, the locks at 100 and 0, a cho
 step its start says, the loop's last chord before the first start, move and swap, a new span,
 bass only and a Pd voice per note. How a loop sounds is the ear's. Then a running copy of the
 instrument, with a song whose one section holds `synth strings` and `velocity off`: the nanoKEY's keys go in through
-`t-notein`, the voices' buttons as `param lp-cc-NN`, and the phone's `/cutit synth <choice>` as a datagram
+`t-notein`, the patches' buttons as `param lp-cc-NN`, and the phone's `/cutit synth <choice>` as a datagram
 into `u_net`'s own port, from a socket the driver builds with `lib_drive`'s `extra`.
 
 **It checks:** the saved choice and switch restored and put back, the first key on the
-Streichfett's channel alone, at 127, the phone's `velocity on` and `off` put, a voice's button choosing its instrument and putting nothing, any channel of the nanoKEY's port playing, a key held through the
+Streichfett's channel alone, at 127, the phone's `velocity on` and `off` put, a patch's button choosing its instrument and putting nothing, any channel of the nanoKEY's port playing, a key held through the
 phone's switch releasing on the FM-1, only a press choosing (two buttons held), notes on four other
 ports playing nothing, the choice holding on the performance page, `bad-synth` from
 the phone, and `bad-velocity`, a soft key at 127 with the switch off and its release at 0, panic's
@@ -615,13 +615,13 @@ them all:
 ⚠️ **The driver turns DSP on**: the steps are cut from a `phasor~`, and the queued lamp blinks on
 the grid's own clock, which is one too. Without it the transport plays nothing and no bar comes.
 
-## `voices-assert.sh` — the voices and the controls in play
+## `patches-assert.sh` — the patches and the controls in play
 
-**It runs the rules' Lua tests first**, with lua.org's Lua 5.4 and no Pd: `test/gate/lua/u_voices_test.lua` the seed,
-every button's page, aux and Setup over each other, PLAY, the engines, too many of a behavior, the phone's voice page and a
+**It runs the rules' Lua tests first**, with lua.org's Lua 5.4 and no Pd: `test/gate/lua/u_patches_test.lua` the seed,
+every button's page, aux and Setup over each other, PLAY, the engines, too many of a behavior, the phone's patch page and a
 page waiting for its song; `test/gate/lua/u_perform_test.lua` arm, heard and bind, pickup, a section's list, toggle and hit,
 what a lane shows and the phone. Then **a scratch copy of the instrument with no song saved**, driven on `param` and over
-OSC, which proves the cords: a press through the map to the page on the `mode` bus, a section's voices into the song's draft,
+OSC, which proves the cords: a press through the map to the page on the `mode` bus, a section's patches into the song's draft,
 tempo taken into play and moved through `map-route`, a roll reaching its own engine by name from the performance page,
 the columns' colors, and a new section's list waiting, then caught.
 

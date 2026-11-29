@@ -8,13 +8,13 @@ The rate limit and what `u_net` takes are `phone-assert`'s: what is left is the 
 
 - [ ] **1. The link is up, on the performance page**
   - **Need:** The Cut It app open on the phone, on the same network. A red no link bar along the top here means nothing below can be judged.
-  - **Do:** If a voice's page is on show, press its lit button on the Launchpad again.
-  - **Pass if:** No red no link bar tops the page. The phone shows the performance page: along the top the song's name, the section playing, the tempo and take into play; under them eight strips, each a knob, a fader and two buttons. Down each side runs a column of eight buttons, the Launchpad's, each voice's in its color and a row with none dark, the left one headed behaviors and the right instruments, and under the left one songs. Nothing sits close to the notch.
+  - **Do:** If a patch's page is on show, press its lit button on the Launchpad again.
+  - **Pass if:** No red no link bar tops the page. The phone shows the performance page: along the top the song's name, the section playing, the tempo and take into play; under them eight strips, each a knob, a fader and two buttons. Down each side runs a column of eight buttons, the Launchpad's, each patch's in its color and a row with none dark, the left one headed behaviors and the right instruments, and under the left one songs. Nothing sits close to the notch.
 
 - [ ] **2. The phone and the Launchpad turn each other's page**
-  - **Need:** The performance page, and a voice on row 1.
+  - **Need:** The performance page, and a patch on row 1.
   - **Do:** Press the Launchpad's top left-column button, then its top right-column button. Tap songs on the phone, then songs again. Press the top right-column button again. Then tap the top button of the phone's left column, and tap it again. Then tap songs, under the phone's left column, and tap it again.
-  - **Pass if:** At each press the phone turns at once: row 1's voice's page, its left button lit in the voice's color; its setup page, with its name, instrument and patch along the top, the right button lit; the songs page; the setup page again; the performance page. The phone's two taps turn the Launchpad the same way: row 1's page, then the performance page. Songs opens the songs page, the button going white with the aux LED, and closes it, back to the performance page.
+  - **Pass if:** At each press the phone turns at once: row 1's patch's page, its left button lit in the patch's color; its setup page, with its name, instrument and patch along the top, the right button lit; the songs page; the setup page again; the performance page. The phone's two taps turn the Launchpad the same way: row 1's page, then the performance page. Songs opens the songs page, the button going white with the aux LED, and closes it, back to the performance page.
 
 - [ ] **3. The OLED's rows and alerts stay on the OLED**
   - **Need:** The performance page.
@@ -90,7 +90,7 @@ The rate limit and what `u_net` takes are `phone-assert`'s: what is left is the 
   - **Pass if:** The tab tapped turns white. Distortion shows soft, hard, fold and crush over drive, tone and mix; delay shows 1/2 to 1/32 over straight, triplet and dotted, then feedback and level; reverb shows plate, giga and free over send, size and damping. Only the chosen effect's controls show. Selecting another pad turns each knob to that drum's setting, and size, damping and the reverb's type stay put.
 
 - [ ] **17. The phone blocking the app shows, and its taps never arrive late**
-  - **Need:** The app open with no red bar, Cut It stopped on the performance page, and a voice on rows 1 and 2.
+  - **Need:** The app open with no red bar, Cut It stopped on the performance page, and a patch on rows 1 and 2.
   - **Do:** In the phone's Settings, Privacy & Security, Local Network, switch Cut It off. Back in the app, tap the top button of the left column and wait for the red bar. In Settings, switch Cut It on again, come back to the app and touch nothing for five seconds, watching the phone and the Launchpad. Then tap the left column's second button.
-  - **Pass if:** With the switch off the tap turns no page, and a red not heard bar tops the page within about a second. With it on again and nothing touched, neither the phone nor the Launchpad turns a page: the tap made while blocked never arrives. The last tap turns both to row 2's voice's page, and the bar goes.
+  - **Pass if:** With the switch off the tap turns no page, and a red not heard bar tops the page within about a second. With it on again and nothing touched, neither the phone nor the Launchpad turns a page: the tap made while blocked never arrives. The last tap turns both to row 2's patch's page, and the bar goes.
   - **Note:** A blocked app still hears the heartbeat, so the bar is not heard and never no link. What a blocked app hands iOS is sent when the block lifts, which is why the app hands it nothing ([phone](../../ref/device/phone.md), *A socket that can't send keeps what it's given*). If taps still do nothing with the switch on, quit the app and open it.

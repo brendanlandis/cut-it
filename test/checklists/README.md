@@ -31,7 +31,7 @@ is sent from anywhere.
    **Back** and **Next** move without logging. **FM** and **STRINGS** choose the synth the nanoKEY
    plays, for steps 5 and 6.
 4. **Tap Setup again when it's done.** Choosing a page also turns test mode off and brings the
-   phone's page back, as does every load of Cut It, so no step presses a voice's button.
+   phone's page back, as does every load of Cut It, so no step presses a patch's button.
 
 The app carries `linecheck.md` as it is (`phone/project.yml`), so an edit to it reaches the phone with
 the app's next build (`phone/install.sh`, or TestFlight's).
@@ -46,7 +46,7 @@ session means opening one.
 | [display](display.md) | 19 | the OLED's layers under the info bar, its meters, the map's rows, the error bus and the Organelle's screen saver |
 | [nanokontrol](nanokontrol.md) | 7 | every control, and hot-swap |
 | [tempo](tempo.md) | 14 | the transport, knob 1's pickup, the clamp |
-| [launchpad](launchpad.md) | 28 | the grid, its layers, the voices' lamps, hot-swap, panic |
+| [launchpad](launchpad.md) | 28 | the grid, its layers, the patches' lamps, hot-swap, panic |
 | [phone](phone.md) | 16 | the phone and the Launchpad turning each other's page, the tempo, last step and swing set on the phone, the tap button, the link dropping and coming back, Setup and test mode, the drum screen's pads and its effect controls |
 | [state](state.md) | 5 | the front-panel Save, a power cycle, the page surviving it |
 | [recover](recover.md) | 7 | panic's second tier: the reload, and a reload that cannot land |
@@ -55,7 +55,7 @@ session means opening one.
 | [sequencer](sequencer.md) | 55 | the drum page and the drums it plays, the time signature's rows, each drum's distortion, delay and reverb send, each drum's mute and solo, its distortion's drive and four characters, and the reverb's three types |
 | [sections](sections.md) | 12 | the song's sections: the Launchpad's top row, a queue landing as the pattern comes round, a length handing over, the phone's save and discard, a power cut, the phone's sections, on its songs page, and naming one |
 | [songs](songs.md) | 13 | several songs and the setlists: the phone's songs page, its setlists and naming, the Organelle's keys loading songs, the next arrow, a song's own draft, delete asking first, a power cut |
-| [synths](synths.md) | 13 | the nanoKEY and the two synths it plays, the voices' pages, the phone's keys page and its velocity switch, a switch mid-chord, the Streichfett on the roster |
+| [synths](synths.md) | 13 | the nanoKEY and the two synths it plays, the patches' pages, the phone's keys page and its velocity switch, a switch mid-chord, the Streichfett on the roster |
 
 ⚠️ **The Mac is not the device.** The Phase 6 gate passed 25/25 on the Mac twice and shipped three
 bugs; a checklist on the rig is the last word.
@@ -120,7 +120,7 @@ can be done by hand instead:
 
 | Send | On the rig |
 |---|---|
-| `mode perform` · `mode drums`, `harmony`, `melody` | a lit left button again · that voice's left button, on the Launchpad. A line goes straight onto the bus, so the lamps don't move |
+| `mode perform` · `mode drums`, `harmony`, `melody` | a lit left button again · that patch's left button, on the Launchpad. A line goes straight onto the bus, so the lamps don't move |
 | `start bang` · `stop bang` | PLAY · STOP on the nanoKONTROL |
 | `panic bang` | a short tap on the Launchpad's top-left corner button |
 
@@ -130,7 +130,7 @@ A step is a promise about one thing a person can see, hear or read, so the rules
 it honest:
 
 - **A step belongs to one suite.** The line check's judge a connection, a device or a setting, with
-  no code under test; they send nothing and press no voice's button, since a page ends test mode and
+  no code under test; they send nothing and press no patch's button, since a page ends test mode and
   takes the line check away. Whether Cut It does what it should goes in a development checklist.
 - **A step belongs to whatever it touches.** Before adding one, ask: could it run with the named
   device unplugged? Then it is not that device's step. The nanoKONTROL's checklist once carried

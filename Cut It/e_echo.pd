@@ -1,5 +1,5 @@
 #N canvas 20 20 1500 1000 12;
-#X text 20 20 e_echo -- a Pd voice's echo: its sound again after a time \, with feedback and a level \, and off costing nothing until the level comes up. ref/module/voices.md, f 58;
+#X text 20 20 e_echo -- a Pd instrument's echo: its sound again after a time \, with feedback and a level \, and off costing nothing until the level comes up. ref/module/patches.md, f 58;
 #X text 700 20 inlet~: the sound. inlet: level \, time and fb \, each 0 to 1. outlet~: the echoes alone., f 58;
 #X obj 20 200 inlet~;
 #X obj 400 200 inlet;

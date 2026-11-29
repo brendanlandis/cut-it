@@ -1,6 +1,6 @@
 # Synths checklist
 
-The nanoKEY, the two synths it plays and the choice between them: the voices' pages, the phone's
+The nanoKEY, the two synths it plays and the choice between them: the patches' pages, the phone's
 keys page and its velocity switch, and the Streichfett's place on the roster. `synths-assert` proves where every note
 and every release goes, the choice's store and panic's channel; `phone-assert` the phone's side.
 What is left is two synths you can hear and a chord under real fingers.
@@ -9,15 +9,15 @@ What is left is two synths you can hear and a chord under real fingers.
 
 - The FM-1 and the Streichfett on, the mixer's channels 3 and 4 (the FM-1) and 5 and 6 (the
   Streichfett) up, and the PA on.
-- The section's voices the seed's: row 2 harmony on the Streichfett, row 3 melody on the FM-1.
+- The section's patches the seed's: row 2 harmony on the Streichfett, row 3 melody on the FM-1.
 
 13 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md). Why
 each thing behaves as it does: [synths](../../ref/module/synths.md),
 [streichfett](../../ref/device/streichfett.md), [nanokey](../../ref/device/nanokey.md).
 
-- [ ] **1. A voice's page chooses its instrument**
+- [ ] **1. A patch's page chooses its instrument**
   - **Do:** Press the second button down the Launchpad's left column.
-  - **Pass if:** It goes bright, and the phone turns to row 2's harmony page, its left button lit in the voice's color and the button across from it reading strings. On the songs page no name goes into italics: looking at a voice's page changes nothing in the song.
+  - **Pass if:** It goes bright, and the phone turns to row 2's harmony page, its left button lit in the patch's color and the button across from it reading strings. On the songs page no name goes into italics: looking at a patch's page changes nothing in the song.
 
 - [ ] **2. The right column's the same**
   - **Do:** Press the third button down the right column, and then the second.
@@ -28,7 +28,7 @@ each thing behaves as it does: [synths](../../ref/module/synths.md),
   - **Do:** Play a few keys and a chord on the nanoKEY, all over its range.
   - **Pass if:** The Streichfett plays every key and the FM-1 nothing. Each note stops when you let its key go.
 
-- [ ] **4. Row 3's voice, and the nanoKEY plays the FM-1**
+- [ ] **4. Row 3's patch, and the nanoKEY plays the FM-1**
   - **Do:** Press the third button down the left column, then play a few keys and a chord on the nanoKEY.
   - **Pass if:** The FM-1 plays every key and the Streichfett nothing.
 
@@ -51,8 +51,8 @@ each thing behaves as it does: [synths](../../ref/module/synths.md),
 - [ ] **8. The phone's keys page**
   - **Need:** Row 3's setup page on show, the third button down the right column, the song as saved.
   - **Do:** On the phone choose keys under does. Then press row 3's left button, look at the phone, and play the nanoKEY.
-  - **Pass if:** The section's name goes into italics on the songs page at the choice: a voice's behavior is the section's, in the song's draft. Row 3's left page on the phone is the keys page: the voice's name in its color, fm beside it, and the velocity switch under them, lit, its word black. The FM-1 plays every key.
-  - **Note:** The layout's keyboard tab chose the synth with two buttons, FM and STRINGS; the app chooses it only by the voice on show ([phone](../../ref/device/phone.md), *Open*).
+  - **Pass if:** The section's name goes into italics on the songs page at the choice: a patch's behavior is the section's, in the song's draft. Row 3's left page on the phone is the keys page: the patch's name in its color, fm beside it, and the velocity switch under them, lit, its word black. The FM-1 plays every key.
+  - **Note:** The layout's keyboard tab chose the synth with two buttons, FM and STRINGS; the app chooses it only by the patch on show ([phone](../../ref/device/phone.md), *Open*).
 
 - [ ] **9. The velocity switch**
   - **Need:** Row 3's keys page on show, as step 8 left it, the switch lit.
@@ -64,7 +64,7 @@ each thing behaves as it does: [synths](../../ref/module/synths.md),
   - **Need:** Row 3's keys page on show, as step 9 left it.
   - **Do:** Turn the phone's velocity switch off, wait three seconds, then load Cut It again from the Organelle menu. When it has booted, press row 3's left button if its keys page isn't on show, and play the nanoKEY, softly and hard.
   - **Pass if:** The FM-1 plays, soft and hard keys the same, and the phone's switch is out. Turn it back on, then press revert, the rightmost small button in the lower row under the pads, which puts row 3 back to melody.
-  - **Note:** The switch is the section's part velocity, in the song's draft, flushed within two seconds of a change ([songs](../../ref/module/songs.md)). The choice a voice's page makes isn't put, so it isn't this step's: the layout's FM and STRINGS buttons were what put one.
+  - **Note:** The switch is the section's part velocity, in the song's draft, flushed within two seconds of a change ([songs](../../ref/module/songs.md)). The choice a patch's page makes isn't put, so it isn't this step's: the layout's FM and STRINGS buttons were what put one.
 
 - [ ] **11. Panic silences a held note**
   - **Need:** Row 2's page on show, so strings is chosen.

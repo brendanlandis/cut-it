@@ -12,7 +12,7 @@ final class Cut {
         var pinned = false
     }
 
-    struct Voice: Equatable {
+    struct Patch: Equatable {
         var name: String, behavior: String, instrument: String
         var shown: String { name.replacingOccurrences(of: "_", with: " ") }
     }
@@ -65,7 +65,7 @@ final class Cut {
     var testMode = false
     /// The synth the nanoKEY plays, c_synth's choice.
     var synth = "fm"
-    /// The kit the sequencer voice on show plays, each of the four its own, and every kit on the Organelle, c_kit's
+    /// The kit the sequencer patch on show plays, each of the four its own, and every kit on the Organelle, c_kit's
     /// (ref/module/sequencer.md, Kits).
     var kit = ""
     var kits: [String] = []
@@ -77,19 +77,19 @@ final class Cut {
     var lastVerdict = ""
     var verdictsHeard = 0
 
-    // The page and the voices.
+    // The page and the patches.
     var pageName = "perform"
     var pageKind = "perform"
     var pageRow = 0
-    /// A voice's setup on its screen's patch tab, not its instrument's: the patch knows nothing of it.
+    /// A patch's setup on its screen's patch tab, not its instrument's: the Organelle knows nothing of it.
     var patchTab = false
-    var voices = [Voice?](repeating: nil, count: 8)
-    /// Each row's color, 1 to 8: its voice's, which goes with it when it moves, and on a row with none the one a
-    /// voice made there would take (u_voices.lua's R.colors), so the phone and the Launchpad agree.
+    var patches = [Patch?](repeating: nil, count: 8)
+    /// Each row's color, 1 to 8: its patch's, which goes with it when it moves, and on a row with none the one a
+    /// patch made there would take (u_patches.lua's R.colors), so the phone and the Launchpad agree.
     var colors = Array(1...8)
     func hue(_ row: Int) -> Int { (1...8).contains(row) ? colors[row - 1] : 0 }
-    /// The voice whose page is on show; none on a page of its own, or on the setup of a row not given one yet.
-    var pageVoice: Voice? { (1...8).contains(pageRow) ? voices[pageRow - 1] : nil }
+    /// The patch whose page is on show; none on a page of its own, or on the setup of a row not given one yet.
+    var pagePatch: Patch? { (1...8).contains(pageRow) ? patches[pageRow - 1] : nil }
 
     // The controls in play.
     var armed = 0
@@ -143,7 +143,7 @@ final class Cut {
     var sectionQueued = 0
     var sectionSelected = 0
     var sectionLengths: [Int] = []
-    /// Each section's rows, 1 where its voice keeps its knobs as the section starts, 0 where they reset (u_song's
+    /// Each section's rows, 1 where its patch keeps its knobs as the section starts, 0 where they reset (u_song's
     /// R.keeps).
     var sectionKeeps: [[Int]] = []
     /// Whether the songs page's undo and redo have an edit to take back or do again (u_song's R.undo, R.redo).
@@ -154,10 +154,10 @@ final class Cut {
     // The keys.
     var velocityOn = true
 
-    // An instrument's parameters, and a voice's patches.
+    // An instrument's parameters, and the saved patches: the song's, the factory's, the one the patch came from.
     var params: [Param] = []
-    var patches: [String] = []
-    var patch = "-"
+    var songPatches: [String] = []
+    var songPatch = "-"
     var factory: [String] = []
 
     struct Param: Identifiable, Equatable {
@@ -249,17 +249,17 @@ final class Cut {
         }
     }
 
-    /// A voice held and dragged on the rails (Brendan, 2026-11-28: "hold and drag voices to reorder them, just as
-    /// with songs and sections"): the Organelle moves it with `voices move <from> <to>`, the rows between closing
-    /// up, and its sound, its engine and what it has in play go with it (u_voices' R.move). The rails move now.
-    func moveVoice(from: Int, to: Int) {
-        guard from != to, (1...8).contains(from), (1...8).contains(to), voices[from - 1] != nil else { return }
-        voices.insert(voices.remove(at: from - 1), at: to - 1)
+    /// A patch held and dragged on the rails (Brendan, 2026-11-28: "hold and drag voices to reorder them, just as
+    /// with songs and sections"): the Organelle moves it with `patches move <from> <to>`, the rows between closing
+    /// up, and its sound, its engine and what it has in play go with it (u_patches' R.move). The rails move now.
+    func movePatch(from: Int, to: Int) {
+        guard from != to, (1...8).contains(from), (1...8).contains(to), patches[from - 1] != nil else { return }
+        patches.insert(patches.remove(at: from - 1), at: to - 1)
         if (1...8).contains(pageRow) { pageRow = Cut.shifted(pageRow, from: from, to: to) }
-        press("voices", "move", from, to)
+        press("patches", "move", from, to)
     }
 
-    /// A voice being dragged on either rail, so both move together: its row, how far the finger has gone, and the
+    /// A patch being dragged on either rail, so both move together: its row, how far the finger has gone, and the
     /// rows' pitch, top to top.
     struct RailDrag: Equatable {
         var from: Int, offset: CGFloat, pitch: CGFloat
@@ -289,7 +289,7 @@ final class Cut {
         }
     }
 
-    /// A voice's control moved: through u_perform, so it can be taken into play.
+    /// A patch's control moved: through u_perform, so it can be taken into play.
     func control(_ dest: String, _ arg: String, _ value: Double) {
         send("perform", "ctl", pageRow, dest, arg, value)
     }
@@ -368,25 +368,25 @@ final class Cut {
             drumTrack = a[DrumsAt.track].number
             every = max(1, a[DrumsAt.num].number)
             drumRaw = a.map(\.value)
-            // The kit of the sequencer voice on show: each of the four plays its own (Brendan, 2026-11-29).
+            // The kit of the sequencer patch on show: each of the four plays its own (Brendan, 2026-11-29).
             if a.count > DrumsAt.kit { set(\.kit, a[DrumsAt.kit].text) }
         case "/cutit/tempo":
             if let v = a.first { tempo = v.value }
         case "/cutit/velocity":
             velocityOn = a.first?.text == "on"
-        case "/cutit/voices":
-            guard a.count >= VoicesAt.count else { return }
-            pageName = a[VoicesAt.page].text
-            pageKind = a[VoicesAt.kind].text
-            if a[VoicesAt.row].number != pageRow { patchTab = false }
-            pageRow = a[VoicesAt.row].number
-            voices = (0..<8).map { r in
-                let b = VoicesAt.voice + r * VoicesAt.Voice.width
-                let name = a[b + VoicesAt.Voice.name].text
-                return name == "-" ? nil : Voice(name: name, behavior: a[b + VoicesAt.Voice.behavior].text,
-                                                 instrument: a[b + VoicesAt.Voice.instrument].text)
+        case "/cutit/patches":
+            guard a.count >= PatchesAt.count else { return }
+            pageName = a[PatchesAt.page].text
+            pageKind = a[PatchesAt.kind].text
+            if a[PatchesAt.row].number != pageRow { patchTab = false }
+            pageRow = a[PatchesAt.row].number
+            patches = (0..<8).map { r in
+                let b = PatchesAt.patch + r * PatchesAt.Patch.width
+                let name = a[b + PatchesAt.Patch.name].text
+                return name == "-" ? nil : Patch(name: name, behavior: a[b + PatchesAt.Patch.behavior].text,
+                                                 instrument: a[b + PatchesAt.Patch.instrument].text)
             }
-            colors = (0..<8).map { a[VoicesAt.color + $0].number }
+            colors = (0..<8).map { a[PatchesAt.color + $0].number }
         case "/cutit/perform":
             guard a.count >= PerformAt.count else { return }
             armed = a[PerformAt.armed].number
@@ -409,7 +409,7 @@ final class Cut {
         case "/cutit/sound":
             sound(a)
         case "/cutit/kits":
-            // The kit the first kit plays, then every kit there is; which one a voice plays comes with its drums.
+            // The kit the first kit plays, then every kit there is; which one a patch plays comes with its drums.
             guard !a.isEmpty else { return }
             set(\.kits, a.dropFirst().map(\.text))
         default: break
@@ -462,12 +462,12 @@ final class Cut {
         Row(id: i + 1, name: name, words: words, unsaved: words.split(separator: " ").contains("unsaved"))
     }
 
-    /// The voice on show's patch and its instrument's parameters.
+    /// The saved patch the patch on show came from, the song's and the factory's, and its instrument's parameters.
     private func sound(_ a: [OSCValue]) {
         var at = 0
         func next() -> OSCValue { defer { at += 1 }; return at < a.count ? a[at] : .number(0) }
-        patch = next().text
-        patches = (0..<max(0, next().number)).map { _ in next().text }
+        songPatch = next().text
+        songPatches = (0..<max(0, next().number)).map { _ in next().text }
         factory = (0..<max(0, next().number)).map { _ in next().text }
         let n = next().number
         params = (0..<max(0, n)).map { _ in
@@ -491,26 +491,26 @@ final class Cut {
     }
 }
 
-// MARK: - what a voice can be
+// MARK: - what a patch can be
 
-/// u_voices.lua's rules for a voice's behavior and instrument, from what Lists.swift mirrors, for the voice's screen
-/// and a voice not made yet alike; the Lua checks what it's sent again. The voice on `row` doesn't count against
-/// itself, so a voice can stay what it is.
+/// u_patches.lua's rules for a patch's behavior and instrument, from what Lists.swift mirrors, for the patch's screen
+/// and a patch not made yet alike; the Lua checks what it's sent again. The patch on `row` doesn't count against
+/// itself, so a patch can stay what it is.
 extension Cut {
-    /// Whether a behavior has room for another voice.
+    /// Whether a behavior has room for another patch.
     func hasRoom(_ b: String, besides row: Int = 0) -> Bool {
         guard let most = Lists.room[b] else { return true }
-        return voices.enumerated().filter { i, v in i + 1 != row && v?.behavior == b }.count < most
+        return patches.enumerated().filter { i, v in i + 1 != row && v?.behavior == b }.count < most
     }
 
     /// Whether a behavior plays on an instrument.
     static func plays(_ b: String, _ m: String) -> Bool { Lists.plays[b]?.contains(m) ?? false }
 
-    /// Whether another voice is on an instrument.
+    /// Whether another patch is on an instrument.
     func taken(_ m: String, besides row: Int = 0) -> Bool {
-        voices.enumerated().contains { i, v in i + 1 != row && v?.instrument == m }
+        patches.enumerated().contains { i, v in i + 1 != row && v?.instrument == m }
     }
 
-    /// Hardware is one voice's: a second voice on it asks first.
+    /// Hardware is one patch's: a second patch on it asks first.
     func asks(_ m: String, besides row: Int = 0) -> Bool { Lists.hardware.contains(m) && taken(m, besides: row) }
 }

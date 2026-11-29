@@ -85,11 +85,11 @@ def main():
                 "cells 45 48 35 38 36 37: %s" % [fs[-1].color(i) for i in (45, 48, 35, 38, 36, 37)])
         A.check("⛔ home-restored: its left button full, the seed's three rows dim, the others dark",
                 [fs[-1].color(i) for i in G.LEFT + G.RIGHT] == [
-                    G.VOICE_FULL[0], G.VOICE_DIM[1], G.VOICE_DIM[2], 0, 0, 0, 0, 0,
-                    G.VOICE_DIM[0], G.VOICE_DIM[1], G.VOICE_DIM[2], 0, 0, 0, 0, 0],
+                    G.PATCH_FULL[0], G.PATCH_DIM[1], G.PATCH_DIM[2], 0, 0, 0, 0, 0,
+                    G.PATCH_DIM[0], G.PATCH_DIM[1], G.PATCH_DIM[2], 0, 0, 0, 0, 0],
                 [fs[-1].color(i) for i in G.LEFT + G.RIGHT])
 
-    # The other pages through the map, the voices and the frame clock, from a press. What each
+    # The other pages through the map, the patches and the frame clock, from a press. What each
     # cell shows is g_grid_test.lua's; here, that the page came, and from where.
     def last(mark):
         fs = window(mark)
@@ -103,8 +103,8 @@ def main():
         A.check("⛔ harmony: row 2's left button full, nothing lit but the page and the edges",
                 problem is None and lamp == G.LEFT[1], problem or "lamp %s" % lamp)
         rows = [f.color(80 + c) for c in range(1, 9)]
-        A.check("⛔ harmony: the top row its chords, c_melody's, in the voice's color",
-                rows[0] in (G.VOICE_FULL[1], G.VOICE_DIM[1]) and f.color(101) in (G.VOICE_FULL[1], G.VOICE_DIM[1]),
+        A.check("⛔ harmony: the top row its chords, c_melody's, in the patch's color",
+                rows[0] in (G.PATCH_FULL[1], G.PATCH_DIM[1]) and f.color(101) in (G.PATCH_FULL[1], G.PATCH_DIM[1]),
                 rows)
     # The lit one again: back to the performance page, with nothing in play yet.
     f = last("harmony-again")
@@ -122,19 +122,19 @@ def main():
         A.check("⛔ melody: the rows of pitch lit, from the generator's notes",
                 all(f.color(10 * r + c) != 0 for r in range(1, 5) for c in range(1, 9)),
                 [f.color(10 + c) for c in range(1, 9)])
-    # Row 3's right button: its setup page: its parameters on rows 3 to 8, its patches on 2, notes on 1.
+    # Row 3's right button: its setup page: its parameters on rows 3 to 8, its song patches on 2, notes on 1.
     SOUND_CELLS = [10 * r + c for r in range(1, 9) for c in range(1, 9)]
     f = last("sound")
     if f:
         problem, lamp = G.page_shape(f, lit=SOUND_CELLS)
         A.check("⛔ sound: row 3's right button full, and nothing else lit",
                 problem is None and lamp == G.RIGHT[2], problem or "lamp %s" % lamp)
-    # An unused row's right button: the setup of a voice not made yet, which the phone makes.
-    f = last("new-voice")
+    # An unused row's right button: the setup of a patch not made yet, which the phone makes.
+    f = last("new-patch")
     if f:
         problem, lamp = G.page_shape(f, lit=SOUND_CELLS)
-        A.check("⛔ new-voice: an unused row's right button lights, full, its left stays dark, and no cell is lit: "
-                "no voice yet",
+        A.check("⛔ new-patch: an unused row's right button lights, full, its left stays dark, and no cell is lit: "
+                "no patch yet",
                 problem is None and lamp == G.RIGHT[4] and f.color(G.LEFT[4]) == 0
                 and not any(f.color(c) for c in SOUND_CELLS),
                 problem or "lamp %s, left %s, cells %s"

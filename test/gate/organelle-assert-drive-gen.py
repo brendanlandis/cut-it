@@ -63,7 +63,7 @@ NOTES = [
 
     "⛔ The knobs do not report to disp (item 242): a raw 0-to-1 position is not a "
     "readable row \\, so u_map reports the mapped value. aux is a press \\, og-aux \\, "
-    "which the table gives to u_voices.",
+    "which the table gives to u_patches.",
 ]
 
 if __name__ == "__main__":

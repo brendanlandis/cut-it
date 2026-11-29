@@ -39,14 +39,14 @@ EVERY_PAGE = [("og-knob-1", "tempo", "0"), ("og-knob-2", "drums", "last"),
               ("og-knob-3", "drums", "track-last"), ("og-knob-4", "rush", "0"),
               ("xport-2", "start", "0"), ("xport-5", "stop", "0"), ("xport-4", "arrangement", "21"),
               ("xport-6", "perform", "arm"), ("lp-cc-90", "recover", "0"),
-              ("lp-setup", "voices", "setup")] + [
+              ("lp-setup", "patches", "setup")] + [
               # the top row, the two arrows then the six section buttons (ref/module/songs.md)
               ("lp-cc-%d" % (90 + n), "section", "%d" % n) for n in range(1, 9)] + [
               # the Organelle's keys choose songs, key 1 the lowest (Brendan, 2026-11-05)
               ("og-key-%d" % (59 + k), "song", "%d" % k) for k in range(1, 26)] + [
-              # a row of the Launchpad is a voice (ref/module/voices.md)
-              ("lp-cc-%d" % (90 - 10 * r), "voices", "left-%d" % r) for r in range(1, 9)] + [
-              ("lp-cc-%d" % (99 - 10 * r), "voices", "right-%d" % r) for r in range(1, 9)] + [
+              # a row of the Launchpad is a patch (ref/module/patches.md)
+              ("lp-cc-%d" % (90 - 10 * r), "patches", "left-%d" % r) for r in range(1, 9)] + [
+              ("lp-cc-%d" % (99 - 10 * r), "patches", "right-%d" % r) for r in range(1, 9)] + [
               # the nanoKONTROL's eight groups are what this section assigned
               (c % g, "perform", c % g) for g in range(1, 9)
               for c in ("slider-%d", "knob-%d", "btn-a-%d", "btn-b-%d")]
@@ -117,7 +117,7 @@ def static_lint():
     # The pages the table can name are the ones the Lua takes off the bus: a row for any other is a
     # row nothing can ever reach. all is every page's.
     names = pages()
-    A.check("u_map.lua's R.PAGES names the eight pages u_voices can show",
+    A.check("u_map.lua's R.PAGES names the eight pages u_patches can show",
             names is not None and sorted(names) == sorted(["perform", "drums", "harmony", "melody", "keys",
                                                            "sound", "songs", "diag"]),
             "R.PAGES: %s" % names)
@@ -439,7 +439,7 @@ def run_asserts(cap):
             % cc("RAIL-BACK", 44))
 
     # The Launchpad's left column publishes both edges, so the release has to be
-    # gated out before u_voices' rule, which has no test of its own.
+    # gated out before u_patches' rule, which has no test of its own.
     modes = lambda k: [e[1] for e in W(k) if e[0] == "MODE"]
     A.check("⛔ a left-column button selects its page, alone on the bus",
             modes("LEFT-2") == [["harmony"]],

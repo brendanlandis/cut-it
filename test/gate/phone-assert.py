@@ -43,24 +43,24 @@ HB_HZ = 2.0
 ADDRS = {"/cutit/hb", "/cutit/ack", "/mark",
          # what the phone shows: c_steps' state, c_synth's choice and velocity switch, the
          # tempo, u_song's lists, c_melody's state and its loop's place, the one state with
-         # no repeat, u_voices' page and voices, u_perform's controls in play, u_sound's
+         # no repeat, u_patches' page and patches, u_perform's controls in play, u_sound's
          # sounds and c_kit's kits
          "/cutit/drums", "/cutit/synth", "/cutit/velocity", "/cutit/tempo",
          "/cutit/melody", "/cutit/here", "/cutit/notes",
-         "/cutit/voices", "/cutit/perform", "/cutit/lists", "/cutit/sound", "/cutit/kits",
+         "/cutit/patches", "/cutit/perform", "/cutit/lists", "/cutit/sound", "/cutit/kits",
          "/cutit/once",
          # the driver's taps for the inbound half: u_net's outlets, err, and the presence
          # bus, which re-wire once wrote and must not now
          "/probe/drums", "/probe/synth", "/probe/tempo", "/probe/sections", "/probe/err",
-         "/probe/presence", "/probe/voices", "/probe/perform"}
+         "/probe/presence", "/probe/patches", "/probe/perform"}
 # The state addresses, each sent on a change and again on every heartbeat.
 STATE = ("/cutit/drums", "/cutit/synth", "/cutit/velocity", "/cutit/tempo",
-         "/cutit/melody", "/cutit/notes", "/cutit/voices",
+         "/cutit/melody", "/cutit/notes", "/cutit/patches",
          "/cutit/perform", "/cutit/lists", "/cutit/sound", "/cutit/kits")
 # The OLED's mirror, gone (Brendan, 2026-11-04): u_net reads nothing on disp, so
 # none of these may ever leave it.
 GONE = ["/cutit/param", "/cutit/status", "/cutit/alert"]
-# The TouchOSC layout's pages, gone with it: the app reads the page from /cutit/voices and the
+# The TouchOSC layout's pages, gone with it: the app reads the page from /cutit/patches and the
 # songs and sections from /cutit/lists, so none of these may leave either.
 OLD_PAGES = ["/cutit/mode", "/cutit/sections", "/cutit/songs"]
 WINDOWS = ["idle", "dispsweep", "dispother", "tempo", "tpsweep", "idle2", "cmdwire",
@@ -71,7 +71,7 @@ WINDOWS = ["idle", "dispsweep", "dispother", "tempo", "tpsweep", "idle2", "cmdwi
            "cmddrumsnew", "cmdverbtype", "cmdrolled", "cmdsynth", "cmdsynthnew", "cmdtempo", "cmdtemponew", "cmdvel",
            "cmdvelnew", "tmmodeon", "tmmode", "drumstate", "cmdsecsel", "cmdsecnew",
            "cmdsecup", "cmdsecdown", "cmdseclen", "cmdsecdel", "cmdsecname", "cmdsecnew2",
-           "cmdsongs", "liststate", "cmdvoices", "cmdperform", "cmdonce", "cmdonce2", "voicestate", "done"]
+           "cmdsongs", "liststate", "cmdpatches", "cmdperform", "cmdonce", "cmdonce2", "patchstate", "done"]
 
 
 # ------------------------------------------------------------------- collection
@@ -350,9 +350,9 @@ def main():
     A.check("drumstate: c_steps' 88 numbers leave as /cutit/drums, at once and on the heartbeat",
             len(sent) >= 2 and all(g == state for g in sent),
             "%d sent: %s" % (len(sent), sent[:1]))
-    # The app's voices and controls in play: each command out its own outlet, whole, and each
+    # The app's patches and controls in play: each command out its own outlet, whole, and each
     # state back, at once and on the heartbeat, as every other.
-    one("cmdvoices", "/probe/voices", ["left", 2.0], "voices left 2 goes to u_voices, whole")
+    one("cmdpatches", "/probe/patches", ["left", 2.0], "patches left 2 goes to u_patches, whole")
     print("\n--- a press, once ---")
     said = args("cmdonce", "/cutit/once")
     A.check("⛔ a press sent as once: answered with its number", said == [[7.0]], said)
@@ -363,11 +363,11 @@ def main():
                                                          args("cmdonce2", "/probe/perform")))
     one("cmdperform", "/probe/perform", ["ctl", 2.0, "melody", "smooth", 0.5],
         "perform ctl goes to u_perform, whole")
-    sent = args("voicestate", "/cutit/voices")
-    A.check("⛔ voicestate: u_voices' state leaves as /cutit/voices, at once and on the heartbeat",
-            len(sent) >= 2 and all(g == ["drums", "voice", 1.0] for g in sent), sent[:3])
-    sent = args("voicestate", "/cutit/perform")
-    A.check("⛔ voicestate: u_perform's leaves as /cutit/perform, at once and on the heartbeat",
+    sent = args("patchstate", "/cutit/patches")
+    A.check("⛔ patchstate: u_patches' state leaves as /cutit/patches, at once and on the heartbeat",
+            len(sent) >= 2 and all(g == ["drums", "behavior", 1.0] for g in sent), sent[:3])
+    sent = args("patchstate", "/cutit/perform")
+    A.check("⛔ patchstate: u_perform's leaves as /cutit/perform, at once and on the heartbeat",
             len(sent) >= 2 and all(g == [1.0] for g in sent), sent[:3])
     sent = args("drumstate", "/cutit/synth")
     A.check("⛔ drumstate: c_synth's choice leaves as /cutit/synth fm, at once and on the heartbeat",
@@ -375,8 +375,8 @@ def main():
     sent = args("drumstate", "/cutit/velocity")
     A.check("⛔ drumstate: its velocity switch leaves as /cutit/velocity off, at once and on the "
             "heartbeat", len(sent) >= 2 and all(g == ["off"] for g in sent), sent[:3])
-    sent = args("voicestate", "/cutit/kits")
-    A.check("⛔ voicestate: c_kit's kits leave as /cutit/kits, the one playing first, at once and "
+    sent = args("patchstate", "/cutit/kits")
+    A.check("⛔ patchstate: c_kit's kits leave as /cutit/kits, the one playing first, at once and "
             "on the heartbeat", len(sent) >= 2
             and all(g == ["drums", "808x", "drums"] for g in sent), sent[:3])
     early = [g for w in ("idle", "cmdwire", "liststate") for g in args(w, "/cutit/kits")]

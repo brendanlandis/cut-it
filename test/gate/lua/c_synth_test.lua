@@ -127,7 +127,7 @@ equal("a saved velocity naming neither keeps the one in force and puts that back
       R.internal["restore-velocity"](st, { 3 }), vel("off"))
 
 print("\n--- no programs of a section's ---")
--- A voice's patch holds its synth's program since 2026-11-06, so the section's own went (Brendan,
+-- A patch's sound holds its synth's program since 2026-11-06, so the section's own went (Brendan,
 -- 2026-11-28): restored after the sounds, it would have overridden the patch.
 st = R.new()
 check("⛔ a section's programs are gone: no restore of them, and the state holds none",
@@ -152,7 +152,7 @@ equal("a key on inlet 1 leaves outlet 1, the FM-1's, as note <n> <v>",
       T.send(o, 1, "list", { 60, 100 }), { { 1, "note", { 60, 100 } } })
 equal("synth strings leaves outlets 3 and 4", T.send(o, 1, "synth", { "strings" }),
       { { 3, "synth", { "strings" } }, { 4, "synth", { "strings" } } })
-equal("⛔ instrument fm, from u_voices: outlet 3 alone, the phone's, since looking at a voice's page changes "
+equal("⛔ instrument fm, from u_patches: outlet 3 alone, the phone's, since looking at a patch's page changes "
       .. "nothing in the song", T.send(o, 1, "instrument", { "fm" }), { { 3, "synth", { "fm" } } })
 equal("... the same instrument again says nothing", T.send(o, 1, "instrument", { "fm" }), {})
 equal("... one it doesn't know is bad-synth", T.send(o, 1, "instrument", { "organ" }),
@@ -162,7 +162,7 @@ equal("the held key releases on outlet 1", T.send(o, 1, "list", { 60, 0 }),
       { { 1, "note", { 60, 0 } } })
 equal("a new key leaves outlet 2, the Streichfett's", T.send(o, 1, "list", { 62, 90 }),
       { { 2, "note", { 62, 90 } } })
-equal("⛔ once a voice says, a section's saved choice doesn't overrule it, and goes back to the store as "
+equal("⛔ once a patch says, a section's saved choice doesn't overrule it, and goes back to the store as "
       .. "it came, so a restore leaves the song as saved",
       T.send(o, 2, "restore", { "fm" }), { { 3, "synth", { "strings" } }, { 4, "synth", { "fm" } } })
 equal("... one that names no synth puts back the one the section held",
@@ -212,7 +212,7 @@ equal("... and the object carries on: init still answers", T.send(broken, 2, "in
 equal("a report is one symbol of 21 characters or fewer",
       R.fail("lua-" .. string.rep("x", 30))[3][2], "lua-" .. string.rep("x", 17))
 
-print("\n--- the nanoKEY on a Pd voice ---")
+print("\n--- the nanoKEY on a Pd instrument ---")
 do
   local st = R.new()
   equal("⛔ a Pd instrument: c_keys told its wave", R.instrument(st, { "saw" }), { { "pd", "wave", { 1 } } })
@@ -225,10 +225,10 @@ do
   equal("⛔ back on a hardware instrument, keys go to it", R.key(st, 70, 90)[1][1], "fm")
   R.key(st, 70, 0)
   R.instrument(st, { "square" })
-  equal("⛔ the phone's synth takes the nanoKEY off a Pd voice, the choice it already holds too, "
+  equal("⛔ the phone's synth takes the nanoKEY off a Pd instrument, the choice it already holds too, "
         .. "and says so", R.choose(st, { "fm" }), told("fm"))
   equal("... keys go to that synth", R.key(st, 72, 90), { note("fm", 72, 90) })
-  equal("... and the same choice again, with no Pd voice to leave, says nothing",
+  equal("... and the same choice again, with no Pd instrument to leave, says nothing",
         R.choose(st, { "fm" }), {})
 end
 

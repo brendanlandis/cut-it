@@ -5,10 +5,10 @@
 -- is its Pd face, which reads and writes the files, and u_song.pd keeps the cords, the state bus,
 -- the transport and the draft's timer. ref/module/songs.md.
 --
--- A song holds what all its sections share, under each part's key, its patches and each kit's sound
--- (put song <key>). A section is its name, its length in bars (0 loops until another is queued) and
--- its parts: what each part of the instrument put while it played, under the part's own key (voices,
--- sounds, drums to drums-4, tempo, synth, velocity), as the atoms it put. The store knows nothing about what a key means, as
+-- A song holds what all its sections share, under each part's key, its saved patches (song-patches) and
+-- each kit's sound (put song <key>). A section is its name, its length in bars (0 loops until another is
+-- queued) and its parts: what each part of the instrument put while it played, under the part's own key
+-- (patches, sounds, drums to drums-4, tempo, synth, velocity), as the atoms it put. The store knows nothing about what a key means, as
 -- u_state knows nothing (ref/module/state.md): a part puts `put section <key> <atoms...>` on the
 -- state bus, which lands in the playing section, and a section starting sends every part it holds
 -- back as `restore <key> <atoms...>`.
@@ -47,11 +47,11 @@ R.MAX_LENGTH = 64
 R.MAX_NAME = 20
 -- With no song saved yet: one section, named so a copy of it is "section 2".
 R.SONG, R.FIRST = "song 1", "section 1"
--- A section with no voices, in u_voices' words: eight rows, each no name, no behavior, no instrument.
--- A section that holds no voices line at all is given the seed's instead.
+-- A section with no patches, in u_patches' words: eight rows, each no name, no behavior, no instrument.
+-- A section that holds no patches line at all is given the seed's instead.
 R.ROWS = 8
-R.NO_VOICES = {}
-for i = 1, R.ROWS * 3 do R.NO_VOICES[i] = "-" end
+R.NO_PATCHES = {}
+for i = 1, R.ROWS * 3 do R.NO_PATCHES[i] = "-" end
 -- A new setlist is "set 2", and the first "set 1".
 R.SET = "set 1"
 -- The Organelle's keys, og-key-60 to og-key-84: key N loads the Nth song of the setlist chosen,
@@ -190,22 +190,22 @@ local function follow(st)
 end
 
 -- A section starting: it plays, nothing is queued, its bars count from 0, and every part it
--- holds goes back out, so each part plays what the section saved. Its voices go first, then their
--- sounds, since what follows plays on them (Brendan, 2026-11-25: a section holds its own voices, a
+-- holds goes back out, so each part plays what the section saved. Its patches go first, then their
+-- sounds, since what follows plays on them (Brendan, 2026-11-25: a section holds its own patches, a
 -- behavior on an instrument a row, where the song held one set for all its sections); each of the
 -- two always, so a section that holds none says so, and is given some. The rest follow in the keys'
 -- order. A part puts straight back what it restores (ref/module/state.md), and that put lands here,
 -- in the section now playing.
 -- A part in R.ON_THE_ONE, while the transport runs, waits for the next step 1 (R.one), so it lands
 -- on the beat and the old section's last step plays out at its own tempo (Brendan, 2026-11-05), on
--- its own voices.
-R.ON_THE_ONE = { tempo = true, tweaks = true, voices = true, sounds = true }
+-- its own patches.
+R.ON_THE_ONE = { tempo = true, tweaks = true, patches = true, sounds = true }
 for e = 1, H.ENGINES do R.ON_THE_ONE[H.engine_part(e)] = true end
-R.FIRST_PARTS = { "voices", "sounds" }
+R.FIRST_PARTS = { "patches", "sounds" }
 
--- Whether each voice's knobs reset as a section starts, a row's place in its voices: 0 resets them to the sound
+-- Whether each patch's knobs reset as a section starts, a row's place in its patches: 0 resets them to the sound
 -- the section saved for it, 1 keeps them as they are (Brendan, 2026-11-28: "per voice, per section", where a
--- section held one for all its voices from 2026-11-06). A section that holds none resets every voice, and one
+-- section held one for all its patches from 2026-11-06). A section that holds none resets every patch, and one
 -- saved with one for all has it for each.
 function R.keeps(s)
   local t = s.parts.tweaks or {}
@@ -231,7 +231,7 @@ local function begin(st, s)
   end
   -- A section with no controls in play says so, or the last section's would stay.
   if not s.parts.perform then send("perform") end
-  -- And whether each voice's knobs reset as it starts, or are kept (R.keeps), always.
+  -- And whether each patch's knobs reset as it starts, or are kept (R.keeps), always.
   send("tweaks", R.keeps(s))
   first.tweaks = true
   local keys = {}
@@ -245,9 +245,9 @@ local function begin(st, s)
 end
 
 -- What the song holds for all its sections, as begin sends a section's, and before it, so a section
--- starts on its song's patches: each of these always, so a song that has none says so. Each of the four
--- kits' sound is its own (H.kit_key: kit, kit-2, kit-3, kit-4).
-R.SONG_PARTS = { "patches" }
+-- starts on its song's saved patches, song-patches: each of these always, so a song that has none says so.
+-- Each of the four kits' sound is its own (H.kit_key: kit, kit-2, kit-3, kit-4).
+R.SONG_PARTS = { "song-patches" }
 for e = 1, H.KITS do R.SONG_PARTS[#R.SONG_PARTS + 1] = H.kit_key(e) end
 local function song_parts(st, after)
   local parts = st.cur.song.parts or {}
@@ -370,7 +370,7 @@ function R.seed_song(st, atoms)
   return {}
 end
 
--- `put seed-section <key> <atoms...>`: what a section that holds none starts as (its voices), into
+-- `put seed-section <key> <atoms...>`: what a section that holds none starts as (its patches), into
 -- the section playing and what's saved of it together, so it shows as nothing unsaved, as put seed
 -- does for the song.
 function R.seed_section(st, atoms)
@@ -508,13 +508,28 @@ function R.text(song)
 end
 
 -- Parts nothing puts any more, left in song files saved before they went, dropped as one loads, so
--- nothing restores them and the song reads as saved: programs, c_synth's, whose program a voice's
--- patch has held since 2026-11-06 (Brendan, 2026-11-28).
+-- nothing restores them and the song reads as saved: programs, c_synth's, whose program a row's
+-- sound has held since 2026-11-06 (Brendan, 2026-11-28).
 R.RETIRED = { programs = true }
+
+-- Parts saved under an old name, read under the new one, the song's and a section's: a row's patches were
+-- voices until 2026-11-29, when the song's saved patches, patches until then, became song-patches to make
+-- room (a song-level voices line is from before a section held its own, and to_sections moves it). A part
+-- under its new name beats one under its old.
+R.RENAMED = { song = { patches = "song-patches", voices = "patches" }, section = { voices = "patches" } }
+local function keep(parts, renamed, k, a)
+  local new = renamed[k]
+  if not new then
+    parts[k] = a
+  elseif not parts[new] then
+    parts[new] = a
+  end
+end
 
 -- A file's text as a song, or nil when there is none in it: no song line, or no section. A
 -- section with no id, or one another section has, takes a new one; a length off 0 to 64 is
--- clipped; a name with nothing in it is the first section's; a retired part is left out.
+-- clipped; a name with nothing in it is the first section's; a retired part is left out; a renamed
+-- part is read under its new name (R.RENAMED).
 function R.parse(text)
   if type(text) ~= "string" then return nil end
   local song, cur = nil, nil
@@ -534,11 +549,11 @@ function R.parse(text)
     elseif k and cur then
       local a = {}
       for i = 2, #words do a[#a + 1] = tonumber(words[i]) or words[i] end
-      cur.parts[k] = a
+      keep(cur.parts, R.RENAMED.section, k, a)
     elseif k and song then
       local a = {}
       for i = 2, #words do a[#a + 1] = tonumber(words[i]) or words[i] end
-      song.parts[k] = a
+      keep(song.parts, R.RENAMED.song, k, a)
     end
   end
   if not song or #song.sections == 0 then return nil end
@@ -586,7 +601,7 @@ local function share(song, saved)
   end
 end
 
--- A song saved while it held one set of voices, and their sounds, for all its sections: each
+-- A song saved while it held one set of patches, and their sounds, for all its sections: each
 -- section that has none takes the song's, and the song lets go of them. True if it held any.
 local function to_sections(song)
   local moved = false
@@ -606,7 +621,7 @@ end
 -- One song's two files as a record: the draft and the saved song, either missing made from the
 -- other, its sections numbered across both, and their equal parts one table. nil when neither
 -- holds a song. A draft missing is to be written, and with the saved song missing both are, as
--- both are for a song whose voices went to its sections.
+-- both are for a song whose patches went to its sections.
 local function read_song(id, draft_text, saved_text)
   local draft, saved = R.parse(draft_text), R.parse(saved_text)
   if not draft and not saved then return nil end
@@ -916,12 +931,12 @@ function R.add(st)
   return {}
 end
 
--- blank: a section of every part as it starts and no voices, as a new song's, after the selected
+-- blank: a section of every part as it starts and no patches, as a new song's, after the selected
 -- one, named "section 1", or the first number on from it the song doesn't have, and selected.
 function R.blank(st)
   local b = st.blank or { parts = {}, section = {} }
   local parts = copy_parts(b.section)
-  parts.voices = R.NO_VOICES
+  parts.patches = R.NO_PATCHES
   local names, has = {}, false
   for k, s in ipairs(st.cur.song.sections) do
     names[k] = s.name
@@ -1106,7 +1121,7 @@ function R.song_load(st)
   return R.ask(st, st.sel_song)
 end
 
--- new song: one blank section, every part as it starts and no voices (Brendan, 2026-11-25; a copy of
+-- new song: one blank section, every part as it starts and no patches (Brendan, 2026-11-25; a copy of
 -- the section playing before, which made the new song's list look like the old one's), after the
 -- selected song, named "song 2", the first number from 2 no song has, and selected; saved as it is,
 -- so there is nothing to save. It joins the setlist chosen, its last entry, while there is room, so it shows on the list
@@ -1116,7 +1131,7 @@ end
 function R.song_new(st)
   local blank = st.blank or { parts = {}, section = {} }
   local parts = copy_parts(blank.section)
-  parts.voices = R.NO_VOICES
+  parts.patches = R.NO_PATCHES
   local s = { id = 1, name = R.FIRST, length = 0, parts = parts }
   local names = {}
   for i, rec in ipairs(st.songs) do names[i] = rec.song.name end
@@ -1280,7 +1295,7 @@ end
 -- selected and how many, each its song's name and words; the song selected and how many, each its name
 -- and words; then the song loaded: its name, whether it's unsaved, the section playing, queued (0 for
 -- none) and selected, and how many, each its name, its length, 1 while it's unsaved, and each row's 1 to keep
--- its voice's knobs or 0 to reset them (R.keeps); last, how many edits undo and redo have.
+-- its patch's knobs or 0 to reset them (R.keeps); last, how many edits undo and redo have.
 function R.lists(st, unsaved_now)
   if unsaved_now == nil then unsaved_now = R.unsaved(st) end
   local a = { st.set, #st.sets }
@@ -1316,7 +1331,7 @@ function R.lists(st, unsaved_now)
   return a
 end
 
--- tweaks <section> <row> <0 or 1>, from the phone: whether that row's voice keeps its knobs as that section
+-- tweaks <section> <row> <0 or 1>, from the phone: whether that row's patch keeps its knobs as that section
 -- starts (1) or resets them (0), a section and a row by place, 0 for every one.
 function R.set_keeps(st, section, row, keep)
   local secs = st.cur.song.sections
@@ -1336,8 +1351,8 @@ function R.set_keeps(st, section, row, keep)
   return {}
 end
 
--- rows <from> <to>, from u_voices: a voice of the section playing moved to another row (its R.move), and
--- whether each voice's knobs reset as the section starts moves with it. A section that holds none resets
+-- rows <from> <to>, from u_patches: a patch of the section playing moved to another row (its R.move), and
+-- whether each patch's knobs reset as the section starts moves with it. A section that holds none resets
 -- them all, which a move doesn't change.
 function R.move_rows(st, from, to)
   local f, t = math.floor(num(from)), math.floor(num(to))
@@ -1470,7 +1485,7 @@ local function merge_parts(cur, want, left, heard)
 end
 
 -- The parts that changed in the section playing, back out to their owners as a section starting sends
--- them, its voices and sounds first. Not tweaks, which a section starting sends as R.keeps, and
+-- them, its patches and sounds first. Not tweaks, which a section starting sends as R.keeps, and
 -- which the grid changes without saying (R.set_keeps).
 local function resend(parts, keys, out)
   local order = {}

@@ -13,7 +13,7 @@ that keeps that true.
 The map is **table-driven, by page**. `Cut It/cut-it-map.txt` sits beside the patch, one row per
 mapping, and a control means whatever the row for the page on show says it means, or an `all` row
 says on every page. Telling the instrument "on the drum page, this fader plays the FM-1" is one row
-of a text file. `u_voices` chooses the page and writes it on the `mode` bus ([voices.md](voices.md)).
+of a text file. `u_patches` chooses the page and writes it on the `mode` bus ([patches.md](patches.md)).
 
 **Its lookup is Lua, and its destinations are Pd.** `u_map.lua` reads the table and holds the
 lookup key's page, the lookup, the divisor and parameter pickup, as plain Lua that runs on the Mac
@@ -32,7 +32,7 @@ then one to `c_steps`, for what a press on the drum page means ([sequencer.md](s
 one to `u_net`, which flips test mode, one to `u_tempo`, for the tap button and knob 4
 ([tempo.md](tempo.md)), one to `u_song`, for the top row and the Organelle's
 keys ([songs.md](songs.md)), one to `c_melody`, for the generator's controls
-([synths.md](synths.md)), and one each to `u_voices` and `u_perform` ([voices.md](voices.md)).
+([synths.md](synths.md)), and one each to `u_patches` and `u_perform` ([patches.md](patches.md)).
 
 ## Facts
 
@@ -72,7 +72,7 @@ file and rejects it before Pd ever does, and the Lua skips it.
 | `fm1-prog` | The program number | A **gate only** — it decides whether the press counts | verified | — |
 | `fm1-key` | The note number | **Velocity, and 0 is a real note-off.** No fixed duration — the release comes from the key. ⚠️ **No shipped row names it** since the Organelle's keys left the map (2026-11-04) | verified | 293 |
 | `recover` | unused | **Two tiers on one control.** Non-zero raises `panic` at once; held for **2000 ms** it also raises `recover` | verified | 298 |
-| `diag` | unused | Non-zero summons `g_oled`'s diagnostic layer. **`pad-81` on the diagnostics page**, which Setup opens ([voices.md](voices.md)) | unknown | 301 |
+| `diag` | unused | Non-zero summons `g_oled`'s diagnostic layer. **`pad-81` on the diagnostics page**, which Setup opens ([patches.md](patches.md)) | unknown | 301 |
 | `drum-page` | The **grid index**, looked up in `cut-it-drum-page.txt` | `<role> <n> <velocity>` to `c_steps`, the pad's own velocity, and a release as velocity 0, which `c_steps` acts on only for a repeat pad, the 500 BPM repeat and the saved tempo's lamp; `pad-35` and `pad-38` are two of them (Brendan, 2026-11-05), and `pad-36` and `pad-37` between them no row at all; an index the layout lacks is `fail u_map layout-miss` | verified | — |
 | `test-mode` | unused | Non-zero flips `u_net`'s test mode, which puts the phone's line check up ([phone.md](../device/phone.md)). **`pad-82` on the diagnostics page**; out `u_map`'s third outlet, a cord to `u_net`. Choosing a page turns test mode off, in `u_net` | unknown | — |
 | `drums` | What the control is to `c_steps`: `last`, `track-last` or `swing` | The knob's 0–1, as it is, held or not: `<arg> <0-1>` to `c_steps` on the drum page's outlet, which scales it, latches it and draws its row. `last` is the global last step, **1 to the time signature's reach**, 32 at 4/4 ([sequencer.md](sequencer.md)), **`og-knob-2`**, and `swing` the sequencer's, 50% to 75%, which no shipped row names since knob 4 became `rush` (the phone's stays), and `track-last` the selected track's own, **`og-knob-3`**, all on every page (Brendan, 2026-11-06). A new drum control is a map row: `c_steps` refuses an arg it does not know as `bad-selector` (Brendan, 2026-11-04) | verified | — |
@@ -80,10 +80,10 @@ file and rejects it before Pd ever does, and the Lua skips it.
 | `section` | The top-row button, 1 and 2 the arrows, 3 to 8 the six section buttons | Non-zero sends `top <arg>` to `u_song` out `u_map`'s fifth outlet; a release nothing. `lp-cc-91` to `lp-cc-98`, buttons 1 to 8, on every page ([songs.md](songs.md)) | unknown | — |
 | `song` | The Organelle's key, 1 the lowest | Non-zero sends `key <arg>` to `u_song`, the fifth outlet, which loads the setlist's song at that place; a release nothing. `og-key-60` to `og-key-84`, keys 1 to 25, on every page (Brendan, 2026-11-05; [songs.md](songs.md)) | unknown | — |
 | `rush` | unused | The knob's 0–1 and its live flag, held or not, `rush <0-1> <live>` to `u_tempo` out `u_map`'s fourth outlet, which draws its row: an absolute rate, 10 BPM at the bottom, the tempo up to 1000 and then a loop of what is being repeated, climbing and thinning to silence at 22 kHz ([sequencer.md](sequencer.md), *Rush*); `rush -1 1` says knob 1 has gone live, which ends it. **`og-knob-4`, on every page** (Brendan, 2026-11-05) | unknown | — |
-| `melody` | What the control is to `c_melody`, one of `c_melody.lua`'s `R.ORDER`, or a page's `h<NN>` and `m<NN>` pads, `roll-melody`, `roll-chords`, `roll-rhythm`, `on-h`, `on-m`, `bass`, `style` or `pins-clear`, or any of those as `e<n>-<name>` for engine n | The control's 0–1, as it is, or the pad's velocity, `<arg> <value>` to the `c_melody`s out `u_map`'s sixth outlet: the one whose voice is on show takes it, or the one its `e<n>` names. It scales a control, draws its row and puts it, and takes a pad's press and leaves its release. The harmony and melody pages' pads and upper bottom rows ([synths.md](synths.md), *The generator*) | unknown | — |
-| `voices` | `left-<r>`, `right-<r>` or `setup` | `<arg> <value>` to `u_voices` out `u_map`'s seventh outlet, which takes a press and leaves a release: the page ([voices.md](voices.md)). `lp-cc-80` to `lp-cc-10`, `lp-cc-89` to `lp-cc-19`, `og-aux` and `lp-setup`, on every page | unknown | — |
-| `perform` | A physical control's own name, `slider-<n>`, `knob-<n>`, `btn-a-<n>`, `btn-b-<n>`; `arm`; or a pad, `pad-<NN>` | `<arg> <value>` to `u_perform` out `u_map`'s eighth outlet: whatever this section has that control move ([voices.md](voices.md)). The nanoKONTROL's eight groups and REC on every page, the grid and the bottom rows on the performance page | unknown | — |
-| `instrument` | `<row>:<param>`, or on the sound page a pad, `p<NN>` | `<arg> <value>` to `u_sound` out `u_map`'s ninth outlet ([voices.md](voices.md)) | unknown | — |
+| `melody` | What the control is to `c_melody`, one of `c_melody.lua`'s `R.ORDER`, or a page's `h<NN>` and `m<NN>` pads, `roll-melody`, `roll-chords`, `roll-rhythm`, `on-h`, `on-m`, `bass`, `style` or `pins-clear`, or any of those as `e<n>-<name>` for engine n | The control's 0–1, as it is, or the pad's velocity, `<arg> <value>` to the `c_melody`s out `u_map`'s sixth outlet: the one whose patch is on show takes it, or the one its `e<n>` names. It scales a control, draws its row and puts it, and takes a pad's press and leaves its release. The harmony and melody pages' pads and upper bottom rows ([synths.md](synths.md), *The generator*) | unknown | — |
+| `patches` | `left-<r>`, `right-<r>` or `setup` | `<arg> <value>` to `u_patches` out `u_map`'s seventh outlet, which takes a press and leaves a release: the page ([patches.md](patches.md)). `lp-cc-80` to `lp-cc-10`, `lp-cc-89` to `lp-cc-19`, `og-aux` and `lp-setup`, on every page | unknown | — |
+| `perform` | A physical control's own name, `slider-<n>`, `knob-<n>`, `btn-a-<n>`, `btn-b-<n>`; `arm`; or a pad, `pad-<NN>` | `<arg> <value>` to `u_perform` out `u_map`'s eighth outlet: whatever this section has that control move ([patches.md](patches.md)). The nanoKONTROL's eight groups and REC on every page, the grid and the bottom rows on the performance page | unknown | — |
+| `instrument` | `<row>:<param>`, or on the sound page a pad, `p<NN>` | `<arg> <value>` to `u_sound` out `u_map`'s ninth outlet ([patches.md](patches.md)) | unknown | — |
 
 This table is checked against the literal `route` box, so a destination added to the patch and not
 to this page fails the doc gate. `map-assert.py` checks the same box against the map's rows.
@@ -120,9 +120,9 @@ there and nowhere else.
 | `fm1-key` | **nothing** — 25 keys reporting both edges would evict the five-row screen twice per note | none | verified | 293 |
 | `drum-page` | **nothing** — the grid is the feedback, and 62 pads in use would bury the screen | none | unknown | — |
 | `arrangement` | **nothing** — the phone shows the tempo | none | unknown | — |
-| `voices` | **nothing** — the columns' lamps say it | none | unknown | — |
+| `patches` | **nothing** — the columns' lamps say it | none | unknown | — |
 | `instrument` | **nothing** — the sound page and the phone say it | none | unknown | — |
-| `perform` | **nothing of its own**: a control in play draws its destination's row ([voices.md](voices.md)) | as its destination | unknown | — |
+| `perform` | **nothing of its own**: a control in play draws its destination's row ([patches.md](patches.md)) | as its destination | unknown | — |
 | `section` `song` | **nothing** — the top row's lamps say it, and the phone's songs page | none | unknown | — |
 | the buttons — `start` `stop` `transport` `panic` `recover` `diag` | **nothing** — the aux LED, the grid and the diag layer already say what happened | none | verified | 316 |
 
@@ -158,7 +158,7 @@ table in `u_map.lua`, `R.KNOBS`, which also names the controls pickup holds.
 |------|--------|----------|------|
 | Key | The key's page and the control's name: `perform` and `og-knob-1` | verified | — |
 | Table | `u_map.lua`'s, by page and then control, read from `cut-it-map.txt` when `[u_map-lua]` is made, before any `loadbang`. Relative to the folder of the patch that holds it, so the same on the Mac, on the device and inside the gate's scratch copy | verified | 234 |
-| Hit | The page's own row, an `all` row, then the page's `pad-*` for a pad: `<dest> <arg>`, which leaves for the destination route as `<dest> <arg> <value> <target> <live>`. A live control that could be taken into play goes to `u_perform` too, on `perform-heard` ([voices.md](voices.md)) | unknown | — |
+| Hit | The page's own row, an `all` row, then the page's `pad-*` for a pad: `<dest> <arg>`, which leaves for the destination route as `<dest> <arg> <value> <target> <live>`. A live control that could be taken into play goes to `u_perform` too, on `perform-heard` ([patches.md](patches.md)) | unknown | — |
 | Miss | Nothing: no bus and no row (Brendan, 2026-11-04; *Design*) | verified | — |
 | A duplicate row | The first for a page and control wins; the rest are dead | verified | — |
 | Empty table | `fail u_map map-empty` on `err` at load; a missing file is an error on the console too, which fails a deploy | verified | 234 |
@@ -193,7 +193,7 @@ so no page strands you without a stop or a recover but the Launchpad's own.
 | before 500 ms | mother pushes `knobs.txt`, if a Save has ever happened | verified | 139, 200 |
 | 1000 ms | `window-shut`: from now on a knob's first value is a hand, not a restore | verified | 236 |
 | 2000 ms | The recover breadcrumb, which may say `live` | verified | 299 |
-| ~3500 ms | The song loads, and `u_voices` says the page on the `mode` bus ([voices.md](voices.md)) | unknown | — |
+| ~3500 ms | The song loads, and `u_patches` says the page on the `mode` bus ([patches.md](patches.md)) | unknown | — |
 
 ⛔ **Both the read and the key's page have to be there before mother's push.** See *Traps*.
 
@@ -208,7 +208,7 @@ then hands it authority.
 |---|---|---|---|
 | The jump it replaces | 443 BPM on knob 1, which is master tempo | verified | 236 |
 | Applies to | `og-knob-1`…`og-knob-4` only | verified | 236 |
-| Never applies to | any control that is not an Organelle knob — the keys included. The nanoKONTROL's in play are `u_perform`'s ([voices.md](voices.md)) | verified | 236 |
+| Never applies to | any control that is not an Organelle knob — the keys included. The nanoKONTROL's in play are `u_perform`'s ([patches.md](patches.md)) | verified | 236 |
 | Boot window | 1000 ms. A first value inside it is a restore and **arms**; after it, a hand, and goes straight to live | verified | 236 |
 | Whether the push is a restore at all | `[u_map-lua]` **asks whether `knobs.txt` is there** as it is made, before mother's push, beside the table it reads | verified | 239 |
 | With **no** `knobs.txt` | **Knob 1 is held at 120 BPM**, `u_tempo`'s own, until it is turned through 0.38, where its line puts 120 (Brendan, 2026-11-04): its first push draws `bpm 120 (60)` and moves nothing. Every other knob is live from its first value | verified | — |
@@ -429,17 +429,17 @@ the gate's Pd half* ([sequencer.md](sequencer.md)).
 ### The pages
 
 **A page is a set of rows in the map and, on the grid, a painter of `g_grid`'s** ([display.md](display.md)).
-`u_voices` says which is on show ([voices.md](voices.md)); every page draws every warning
+`u_patches` says which is on show ([patches.md](patches.md)); every page draws every warning
 ([error.md](error.md)).
 
 | Page | Is | Rows, beside the 94 `all` rows |
 |------|----|------------|
 | `perform` | The controls in play: the boot's, and PLAY's | The grid's columns and the bottom rows' sixteen buttons, for `u_perform` |
-| `drums` | A sequencer voice's behavior | The drum page's 62 pads, for `c_steps` |
-| `harmony` | A harmony voice's | Its pads and five commands, for `c_melody` |
-| `melody` | A melody voice's | Its pads and three commands, for `c_melody` |
-| `keys` | A voice that's only played from the nanoKEY | None |
-| `sound` | A voice's setup, on the phone | None |
+| `drums` | A sequencer patch's behavior | The drum page's 62 pads, for `c_steps` |
+| `harmony` | A harmony patch's | Its pads and five commands, for `c_melody` |
+| `melody` | A melody patch's | Its pads and three commands, for `c_melody` |
+| `keys` | A patch that's only played from the nanoKEY | None |
+| `sound` | A patch's setup, on the phone | None |
 | `songs` | The songs and sections, on the phone, opened by its songs button | None |
 | `diag` | The diagnostics, opened by Setup | Its two pads, diag and test mode |
 
@@ -471,7 +471,7 @@ and the docs gate would have to read the Lua instead of the box.
 
 ⛔ A Launchpad CC button sends **127 on the press and 0 on the release**, where a nanoKONTROL button
 sends only the press. Each button destination's handler opens on non-zero, or every press would fire
-**twice** — idempotent often enough that nothing on screen would look wrong. `voices` and `perform`
+**twice** — idempotent often enough that nothing on screen would look wrong. `patches` and `perform`
 carry the release to their Lua, which ignores it the same way.
 
 ⛔ **The gate cannot go above the route.** `og-key-*` releases are **real note-offs** `fm1-key` must
@@ -543,7 +543,7 @@ A nano button sends 1, a pad sends 127 and an Organelle aux sends 1 —
 passes through it: one test, not a different threshold per surface.
 
 `fm1-prog` uses the value as a gate rather than as data, because a program number is the *arg* —
-so a fader release cannot select a patch.
+so a fader release cannot select a program.
 
 ### A file, not a table in the code
 
@@ -558,10 +558,10 @@ the device and inside the gate's scratch copy (item 229).
 Without it `m_fm1`'s `route` would reject every one straight to `err` — loudly, at least, which is
 why that reject exists. See [fm1.md](../device/fm1.md).
 
-### The page is `u_voices'`; the table is not state
+### The page is `u_patches'`; the table is not state
 
 `u_map` writes nothing about the page: it hears the `mode` bus as `g_grid` and `u_net` do, and
-`u_voices` keeps the page across a power cycle ([voices.md](voices.md)).
+`u_patches` keeps the page across a power cycle ([patches.md](patches.md)).
 
 ⚠️ **The table is code, not state.** Nothing rewrites it at runtime, so persisting it would store a
 constant, and a restore could silently override the shipped file.

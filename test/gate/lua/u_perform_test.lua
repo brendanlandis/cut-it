@@ -1,11 +1,11 @@
 -- The controls in play, without Pd: "Cut It/u_perform.lua", and the Pd face that carries it,
--- "Cut It/u_perform-lua.pd_lua", loaded through lib_test's stand-in for pdlua. The voices gate runs
+-- "Cut It/u_perform-lua.pd_lua", loaded through lib_test's stand-in for pdlua. The patches gate runs
 -- this before its Pd half (test/gate/scratch-gates.py); by hand, from the repo root:
 --
 --   lua test/gate/lua/u_perform_test.lua [-v]
 --
--- What a control does once it reaches the map's route is voices-assert.py's, on a running copy of
--- the instrument. ref/module/voices.md.
+-- What a control does once it reaches the map's route is patches-assert.py's, on a running copy of
+-- the instrument. ref/module/patches.md.
 
 local T = dofile("test/gate/lua/lib_test.lua")
 local DIR = "Cut It/"
@@ -105,13 +105,13 @@ end)(), { nil, { dest = "rush", arg = 0, row = 0, value = 0.25, live = false },
 R.arm(st, 1)
 equal("⛔ one with none: none in play, and not armed", { R.restore(st, {}), next(st.list), st.armed }, { {}, nil, 0 })
 
-print("\n--- a voice moved ---")
--- u_voices' R.move: the voice on row 2 dragged to row 4, the rows between closing up behind it.
+print("\n--- a patch moved ---")
+-- u_patches' R.move: the patch on row 2 dragged to row 4, the rows between closing up behind it.
 st = bound("btn-a-3", "melody", "on-h", 2, 1)
 R.restore(st, { "btn-a-3", "melody", "on-h", 2, 1, "knob-1", "instrument", "bright", 3, 0.4, "slider-1", "tempo", 0, 0, 0.5 })
 st.dirty = false
 R.internal.move(st, { 2, 4 })
-equal("⛔ move 2 4: its controls in play go with it, the row below closes up, and one in no voice stays",
+equal("⛔ move 2 4: its controls in play go with it, the row below closes up, and one in no patch stays",
       { st.list["btn-a-3"].row, st.list["knob-1"].row, st.list["slider-1"].row, st.dirty }, { 4, 2, 0, true })
 R.internal.rows(st, { 0, 0, 0, 0, 1, 0, 0, 0, 0 })
 equal("⛔ ... and with the rows that follow, it plays its own engine still", R.control(st, "btn-a-3", 1),
@@ -181,7 +181,7 @@ equal("⛔ a tap on a hit's column hits it", R.pad(st, 31, 1), route("melody", "
 print("\n--- the lights, and the phone ---")
 st = bound("btn-a-2", "melody", "on-h", 3, 1)
 local b = R.btns(st)
-equal("⛔ a button's light: the top row's second, its voice's row, on above a half", { b[3], b[4], b[1], b[2] },
+equal("⛔ a button's light: the top row's second, its patch's row, on above a half", { b[3], b[4], b[1], b[2] },
       { 3, 1, 0, 0 })
 R.arm(st, 1)
 R.heard(st, 0, "tempo", 0, 0.25)
@@ -201,7 +201,7 @@ print("\n--- from the phone ---")
 st = R.new(TABLE)
 R.phone_cmds.arm(st)
 equal("arm", st.armed, 1)
-equal("⛔ ctl: any of a voice's controls goes to the route, heard as it passes",
+equal("⛔ ctl: any of a patch's controls goes to the route, heard as it passes",
       { R.phone_cmds.ctl(st, { 2, "melody", "smooth", 0.25 }), st.armed },
       { route("melody", "e1-smooth", 0.25), 2 })
 equal("a ctl with no dest fails", R.phone_cmds.ctl(st, { 2 }), { { "err", "fail", { "u_perform", "bad-ctl" } } })
@@ -246,11 +246,11 @@ do
   equal("⛔ the phone names it with its track", R.phone(st)[1 + 14 + 4 + 1], "drive-3")
 end
 
-print("\n--- two sequencer voices' controls in play ---")
+print("\n--- two sequencer patches' controls in play ---")
 do
   local text = assert(io.open("Cut It/cut-it-controls.txt")):read("a")
   local st = R.new(text)
-  -- Row 1 a sequencer voice in c_steps 1, row 3 one in c_steps 2, as u_voices tells it.
+  -- Row 1 a sequencer patch in c_steps 1, row 3 one in c_steps 2, as u_patches tells it.
   R.internal.rows(st, { 3, 1, 0, 2, 0, 0, 0, 0, 0 })
   local function take(row, arg, name)
     R.arm(st, 1)
@@ -259,18 +259,18 @@ do
   end
   take(1, "drive-3", "slider-1")
   take(3, "drive-3", "slider-2")
-  equal("⛔ each voice's kit takes its own, the same control both in play at once",
+  equal("⛔ each patch's kit takes its own, the same control both in play at once",
         { R.control(st, "slider-1", 0.6), R.control(st, "slider-2", 0.7) },
         { { { "route", "list", { "drums", "e1-drive-3", 0.6, 0.6, 1 } } },
           { { "route", "list", { "drums", "e2-drive-3", 0.7, 0.7, 1 } } } })
   R.heard(st, 3, "drums", "drive-3", 0.1)
-  equal("⛔ ... and moved on one voice's page, only that voice's follows",
+  equal("⛔ ... and moved on one patch's page, only that patch's follows",
         { st.list["slider-1"].value, st.list["slider-2"].value }, { 0.6, 0.1 })
   take(3, "last", "slider-3")
   equal("⛔ the section's time is no kit's: last goes as it is, for the first c_steps",
         R.control(st, "slider-3", 0.8), { { "route", "list", { "drums", "last", 0.8, 0.8, 1 } } })
   R.heard(st, 1, "drums", "last", 0.2)
-  equal("... and follows a move on any voice's page", st.list["slider-3"].value, 0.2)
+  equal("... and follows a move on any patch's page", st.list["slider-3"].value, 0.2)
   local S = dofile("Cut It/c_steps.lua")
   local missing = {}
   for arg in pairs(R.CLOCK) do if not S.CLOCK_PRESSES[arg] then missing[#missing + 1] = arg end end

@@ -46,13 +46,13 @@ with nothing in the patch to say so.
 So the `fm` instrument's parameters are its program, its effects and a DX7 voice of the library, sent
 whole (below, *`byte` is a whole voice*); nothing of a voice's own parameters. Each effect's
 amount carries that effect's own on-off, on above 0 and off at 0, and stops at the FM-1's top for
-it: 100, the cutoff's 107, the Q's 10, a type's 2 ([voices.md](../module/voices.md), *Instruments and
-patches*).
+it: 100, the cutoff's 107, the Q's 10, a type's 2 ([patches.md](../module/patches.md), *Instruments and
+saved patches*).
 
 `u_sound` says an instrument's parameters in `cut-it-instruments.txt`'s order, the program first: a
 program change brings that voice's own effect settings with it (Reference), so what's set after it
 is what stands, and a program or a DX7 voice moved on its own says what's been set again behind it
-([voices.md](../module/voices.md), *Instruments and patches*).
+([patches.md](../module/patches.md), *Instruments and saved patches*).
 
 ### Presence: `none`, and that is a fact rather than a gap
 
@@ -160,7 +160,7 @@ to inlet 1 it sets the controller instead, and panic's sustain off silently does
 ### `byte` is a whole voice, into the one voice kept for it
 
 `byte <b>` sends one raw byte out the FM-1's own port. `u_sound` sends a DX7 voice that way, a byte
-at a time: one of the library's ([voices.md](../module/voices.md), *The DX7 library*) or one of the
+at a time: one of the library's ([patches.md](../module/patches.md), *The DX7 library*) or one of the
 diagnostics page's two test voices.
 
 ⛔ **A voice sent this way is written into the FM-1 for good**, over the voice it is on, and is
@@ -190,4 +190,4 @@ on the Organelle where these boxes cost a few microseconds.
 ## Open
 
 **Nothing.** A section's own program, which reached the FM-1 without its effects said again,
-went with c_synth's programs part (2026-11-28): a voice's patch holds its program, through `u_sound`.
+went with c_synth's programs part (2026-11-28): a saved patch holds its program, through `u_sound`.

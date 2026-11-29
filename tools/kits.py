@@ -38,7 +38,7 @@ MAC_KITS, MAC_PORT = "/tmp/kits", 9002
 # them, since a resize would stop the audio while Pd rebuilds its graph.
 MAX_SECONDS = 6
 MAX_SAMPLES = MAX_SECONDS * 44100
-# A kit's name, as a song saves it: one lowercase symbol, this long at most, as a voice's is.
+# A kit's name, as a song saves it: one lowercase symbol, this long at most, as a patch's is.
 MAX_NAME = 16
 PADS = ["%02d" % n for n in range(1, 17)]
 

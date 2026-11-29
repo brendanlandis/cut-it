@@ -7,14 +7,14 @@ Everything the app's Swift sends the patch, every cut.press, cut.send and cut.co
 phone/CutIt/, is read from the source and checked, word by word, against what takes it: u_net's
 route of commands, then the Lua tables behind each outlet -- c_steps'
 presses, c_synth's synths and velocity, u_tempo's number, u_song's sections and songs, c_melody's
-inputs, u_voices', u_perform's and u_sound's phone commands -- and, for a control the app moves
+inputs, u_patches', u_perform's and u_sound's phone commands -- and, for a control the app moves
 through u_perform, u_map's route of destinations and the destination's own table. The two ends
 deploy by different routes (TestFlight, tools/deploy.sh), so a misspelled command fails here, not
 on the rig as bad-selector. touchosc-assert did this for the TouchOSC layout until it went
 (2026-11-19).
 
 The choices it offers too: phone/CutIt/Lists.swift, the keys, modes, drum effects' choices, ranges
-and voices' rules the app sends by place or scales to, is what phone/lists.py writes from the Lua's
+and patches' rules the app sends by place or scales to, is what phone/lists.py writes from the Lua's
 own today, so a list reordered or grown in the Lua fails here until it is written again; and the app
 sends every choice and every value held to a range through that file (SENDS below), never a place
 or a bound of its own, and keeps no copy of a list in a literal.
@@ -61,7 +61,7 @@ end
 local wanted = {
   { "c_steps", { "presses" } }, { "c_synth", { "inputs", "VELOCITY", SYNTHS = true } },
   { "u_tempo", { "inputs" } }, { "u_song", { "phone_cmds", "songs_cmds" } },
-  { "c_melody", { "inputs", ORDER = true } }, { "u_voices", { "phone_cmds", BEHAVIORS = true, INSTRUMENTS = true } },
+  { "c_melody", { "inputs", ORDER = true } }, { "u_patches", { "phone_cmds", BEHAVIORS = true, INSTRUMENTS = true } },
   { "u_perform", { "phone_cmds" } }, { "u_sound", { "phone_cmds" } },
 }
 for _, w in ipairs(wanted) do
@@ -252,12 +252,12 @@ RESOLVE = {
     # The melody page's rows of knobs: row([<control>, ...]).
     ("Pages.swift", "perform ctl", "n"): lambda: swift_list("Pages.swift", r"\brow\(\[([^\]]*)\]\)"),
     # The setup page's choices, from the Lua's lists (phone/lists.py).
-    ("Pages.swift", "voices behavior", "m"): lambda: swift_list("Lists.swift", r"static let behaviors = \[([^\]]*)\]"),
-    ("Pages.swift", "voices instrument", "m"): lambda: swift_list("Lists.swift", r"static let instruments = \[([^\]]*)\]"),
-    ("Pages.swift", "voices instrument", "sure"): lambda: swift_list("Lists.swift", r"static let instruments = \[([^\]]*)\]"),
-    # A voice not made yet: its two columns' choices, from the same lists.
-    ("Pages.swift", "voices add", "behavior"): lambda: swift_list("Lists.swift", r"static let behaviors = \[([^\]]*)\]"),
-    ("Pages.swift", "voices add", "instrument"): lambda: swift_list("Lists.swift", r"static let instruments = \[([^\]]*)\]"),
+    ("Pages.swift", "patches behavior", "m"): lambda: swift_list("Lists.swift", r"static let behaviors = \[([^\]]*)\]"),
+    ("Pages.swift", "patches instrument", "m"): lambda: swift_list("Lists.swift", r"static let instruments = \[([^\]]*)\]"),
+    ("Pages.swift", "patches instrument", "sure"): lambda: swift_list("Lists.swift", r"static let instruments = \[([^\]]*)\]"),
+    # A patch not made yet: its two columns' choices, from the same lists.
+    ("Pages.swift", "patches add", "behavior"): lambda: swift_list("Lists.swift", r"static let behaviors = \[([^\]]*)\]"),
+    ("Pages.swift", "patches add", "instrument"): lambda: swift_list("Lists.swift", r"static let instruments = \[([^\]]*)\]"),
 }
 
 
@@ -418,7 +418,7 @@ STATE_AT = os.path.join(ROOT, "phone", "state-at.py")
 AT_FILE = "StateAt.swift"
 # Each state the app reads by position: its address, and the enum phone/state-at.py writes for it.
 READS = [("/cutit/notes", "NotesAt"), ("/cutit/melody", "MelodyAt"), ("/cutit/drums", "DrumsAt"),
-         ("/cutit/voices", "VoicesAt"), ("/cutit/perform", "PerformAt")]
+         ("/cutit/patches", "PatchesAt"), ("/cutit/perform", "PerformAt")]
 ENUMS = [e for _, e in READS]
 NUMBER = re.compile(r"(?<![\w$.])\d")
 NAMED = re.compile(r"\b(%s)((?:\.[A-Za-z]\w*)+)" % "|".join(ENUMS))
@@ -633,15 +633,15 @@ def main():
             sub = takes("melody", f, line, words, 1, keys("c_melody", "inputs"))
             if sub == ["set"]:
                 takes("melody set", f, line, words, 2, keys("c_melody", "ORDER") | {"arrive", "octave"})
-        elif c == "voices":
-            sub = takes("voices", f, line, words, 1, keys("u_voices", "phone_cmds"))
+        elif c == "patches":
+            sub = takes("patches", f, line, words, 1, keys("u_patches", "phone_cmds"))
             if sub == ["behavior"]:
-                takes("voices behavior", f, line, words, 3, keys("u_voices", "BEHAVIORS"))
+                takes("patches behavior", f, line, words, 3, keys("u_patches", "BEHAVIORS"))
             elif sub == ["instrument"]:
-                takes("voices instrument", f, line, words, 3, keys("u_voices", "INSTRUMENTS"))
+                takes("patches instrument", f, line, words, 3, keys("u_patches", "INSTRUMENTS"))
             elif sub == ["add"]:
-                takes("voices add", f, line, words, 3, keys("u_voices", "BEHAVIORS"))
-                takes("voices add", f, line, words, 4, keys("u_voices", "INSTRUMENTS"))
+                takes("patches add", f, line, words, 3, keys("u_patches", "BEHAVIORS"))
+                takes("patches add", f, line, words, 4, keys("u_patches", "INSTRUMENTS"))
         elif c == "perform":
             sub = takes("perform", f, line, words, 1, keys("u_perform", "phone_cmds"))
             if sub == ["ctl"]:
@@ -672,10 +672,10 @@ def main():
             ("songs", "u_song takes after songs (R.songs_cmds)"),
             ("melody", "c_melody takes (R.inputs)"),
             ("melody set", "c_melody's set knows (R.ORDER, arrive and octave)"),
-            ("voices", "u_voices takes (R.phone_cmds)"),
-            ("voices behavior", "u_voices has (R.BEHAVIORS)"),
-            ("voices instrument", "u_voices has (R.INSTRUMENTS)"),
-            ("voices add", "u_voices has (R.BEHAVIORS, then R.INSTRUMENTS)"),
+            ("patches", "u_patches takes (R.phone_cmds)"),
+            ("patches behavior", "u_patches has (R.BEHAVIORS)"),
+            ("patches instrument", "u_patches has (R.INSTRUMENTS)"),
+            ("patches add", "u_patches has (R.BEHAVIORS, then R.INSTRUMENTS)"),
             ("perform", "u_perform takes (R.phone_cmds)"),
             ("perform ctl", "u_map routes (its destination route)"),
             ("perform ctl drums", "c_steps takes (R.presses)"),

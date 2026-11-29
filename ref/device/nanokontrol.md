@@ -18,7 +18,7 @@ destination's row when the page maps it, and nothing when nothing does (Brendan,
 **The faders, knobs and buttons are the same on every page: whatever this section has taken into play**
 (Brendan, 2026-11-06). The table gives the first eight groups to `u_perform`, and a moved control draws its
 destination's row. It can't show anything, so the Launchpad's columns and the phone do; a control waits to be turned
-through its value after a section changes ([voices.md](../module/voices.md)). **The ninth group is unused**, for now.
+through its value after a section changes ([patches.md](../module/patches.md)). **The ninth group is unused**, for now.
 
 ## Design
 
@@ -42,7 +42,7 @@ toggle — and names them by physical position, because what a control *means* i
 
 ✅ `xport-2` is **PLAY** and drives `start`; `xport-5` is **STOP** and drives `stop`, on every
 page. `xport-4` is **LOOP**, which taps the tempo ([tempo.md](../module/tempo.md)), and `xport-6` **REC**, which arms a
-control to take into play ([voices.md](../module/voices.md)).
+control to take into play ([patches.md](../module/patches.md)).
 
 ⚠️ **The other two, REW and FF, draw nothing**, because they fall through to the table and miss it, and only a
 mapped control names itself (Brendan, 2026-11-04; [map.md](../module/map.md)). Which name each

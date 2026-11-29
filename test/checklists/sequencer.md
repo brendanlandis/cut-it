@@ -5,9 +5,9 @@ Page 2's drum page on the Launchpad, the sequencer playing the drum samples from
 56 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md). Why each thing behaves as it does: [sequencer](../../ref/module/sequencer.md).
 
 - [ ] **1. The drum page**
-  - **Need:** A fresh load of the patch with no saved pattern — the selection resets at every load and a saved step would be lit.
+  - **Need:** A fresh load of Cut It with no saved pattern — the selection resets at every load and a saved step would be lit.
   - **Send:** `stop bang`
-  - **Do:** Press the top button of the left column so it is bright, row 1's voice, the drums.
+  - **Do:** Press the top button of the left column so it is bright, row 1's patch, the drums.
   - **Pass if:** That button is bright pink. The top four rows of pads are the steps: the top two dim but their first and fifth pads, which are blue, every fourth step at 4/4, and the two under them dark, since the last step is 16. The bottom-left four by four is bright pink, with its bottom-left pad red. The right halves of the bottom two rows are the eight velocity buttons — white at the top left to red at the bottom right, with the second one on the bottom row brighter than the rest. The top row of the right four by four is dim purple and the row under it dark, and nothing walks along the bottom row.
   - **Note:** Level 6 is the bottom row's second velocity button; track 1 is the bottom-left drum pad. Both reset at every load ([sequencer](../../ref/module/sequencer.md)).
 

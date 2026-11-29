@@ -945,7 +945,7 @@ end
 -- Added after the first lines were saved: a line without them still loads, with these as they stand.
 R.LATER = { "style", "v-main", "v-color", "pedal", "bass", "arrive", "octave" }
 
--- Each line's playing knobs, what a song patch of its voice holds with the instrument's sound (u_sound,
+-- Each line's playing knobs, what a song patch saved from its patch holds with the instrument's sound (u_sound,
 -- Brendan, 2026-11-29): how it plays, never what it wrote, so not the loop's length, the key or mode, or the
 -- chords and notes.
 R.KNOBS = { h = { "chord-lock", "smooth", "tension", "home", "style", "bass" },
@@ -1394,7 +1394,7 @@ local function flip_style(st, atoms)
   return out
 end
 
--- knobs <engine> <h or m> <name> <value> ...: a song patch recalled on this engine's voice of that line
+-- knobs <engine> <h or m> <name> <value> ...: a song patch recalled on the patch playing that line of this engine
 -- (u_sound), each of its knobs set as the phone sets it, style and bass pressed when they differ. The line
 -- is put once.
 local function set_knobs(st, a)
@@ -1427,8 +1427,8 @@ local function set_knobs(st, a)
   return out
 end
 
--- What the voices say this engine plays (Brendan, 2026-11-06): assign <engine> <h or m> <instrument or
--- off>. A section's own word for the instrument is overruled: a voice's instrument is the song's.
+-- What the patches say this engine plays (Brendan, 2026-11-06): assign <engine> <h or m> <instrument or
+-- off>. A section's own word for the instrument is overruled: a patch's instrument is the song's.
 local function assign_line(st, a)
   if num(a[1]) ~= st.engine then return {} end
   local line, instrument = a[2], a[3]

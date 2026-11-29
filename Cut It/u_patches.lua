@@ -1,28 +1,28 @@
--- u_voices.lua -- a section's voices and the page on show. A row of the Launchpad is a voice: its
--- right button chooses the voice's instrument, names it and sets it, and the button across from it, on
+-- u_patches.lua -- a section's patches and the page on show. A row of the Launchpad is a patch: its
+-- right button chooses the patch's instrument, names it and sets it, and the button across from it, on
 -- the left, is what it does (Brendan, 2026-11-06). Plain Lua with no Pd in it, so
--- test/gate/lua/u_voices_test.lua runs it on the Mac with lua.org's interpreter. u_voices-lua.pd_lua
--- is its Pd face, and u_voices.pd keeps the cords. ref/module/voices.md.
+-- test/gate/lua/u_patches_test.lua runs it on the Mac with lua.org's interpreter. u_patches-lua.pd_lua
+-- is its Pd face, and u_patches.pd keeps the cords. ref/module/patches.md.
 --
 -- The state is a plain table and every rule a function of it. Every rule returns what leaves, in
 -- order, as {outlet, selector, atoms}:
 --   {"mode", <page>, {}}                     the mode bus: the page, the map's key and g_grid's
---   {"grid", "voices", {row, kind, 8 kinds, 8 colors}} g_grid: the row on show, each row's behavior and color
---   {"save", "voices", {atoms}}              the state bus: put section voices, with the section
---   {"save", "rows", {from, to}}             the state bus: put rows, a voice moved, to u_song
---   {"seed", "seed", {atoms}}                the state bus: put seed-section voices, what it starts as
+--   {"grid", "patches", {row, kind, 8 kinds, 8 colors}} g_grid: the row on show, each row's behavior and color
+--   {"save", "patches", {atoms}}             the state bus: put section patches, with the section
+--   {"save", "rows", {from, to}}             the state bus: put rows, a patch moved, to u_song
+--   {"seed", "seed", {atoms}}                the state bus: put seed-section patches, what it starts as
 --   {"page", "page", {kind, row}}            the state bus: put auto page, across a power cycle
 --   {"engine", "assign", {e, line, instrument}}   c_melody <e>: this line plays on this instrument, or off
---   {"engine", "active", {e}}                the c_melody the page's voice is in, 0 for neither
+--   {"engine", "active", {e}}                the c_melody the page's patch is in, 0 for neither
 --   {"synth", "instrument", {instrument}}    c_synth: the instrument the nanoKEY plays
 --   {"perform", "rows", {row, 8 engines}}    u_perform: the row on show and each row's engine, its line's or its kit's
 --   {"sound", "rows", {row, 8 of instrument, engine, line}}   u_sound: the same, and each row's instrument
---   {"perform" | "sound", "move", {from, to}}   u_perform, u_sound: a voice moved, and what they keep of it
---   {"phone", "voices", {atoms}}             u_net: /cutit/voices
---   {"drums", "voiced", {e, row}}            c_steps <e>: the row of its sequencer voice, 0 for none, so its kit plays
---   {"drums", "clear", {e}}                  c_steps <e>: its sequencer voice went or came, and its pattern
---   {"drums", "active", {e}}                 c_steps <e>: the sequencer voice's page on show is its
---   {"err", "fail" | "warn", {"u_voices", text}}   err (C-12)
+--   {"perform" | "sound", "move", {from, to}}   u_perform, u_sound: a patch moved, and what they keep of it
+--   {"phone", "patches", {atoms}}            u_net: /cutit/patches
+--   {"drums", "seq-row", {e, row}}           c_steps <e>: the row of its sequencer patch, 0 for none, so its kit plays
+--   {"drums", "clear", {e}}                  c_steps <e>: its sequencer patch went or came, and its pattern
+--   {"drums", "active", {e}}                 c_steps <e>: the sequencer patch's page on show is its
+--   {"err", "fail" | "warn", {"u_patches", text}}   err (C-12)
 
 local R = {}
 -- The rules' shared helpers, from beside this file (lua-rules.lua).
@@ -32,12 +32,12 @@ R.ROWS = 8
 -- How many of each generator line there are: c_melody is built this many times, a harmony line and
 -- a melody line in each (u_root.pd), as many as there are rows.
 R.ENGINES = H.ENGINES
--- What a voice does, and what it can do that on. Harmony, melody and the drum page are ways of doing
--- that, not voices. There are four drum sequencers, c_steps' engines, each its own kit (Brendan,
--- 2026-11-29: "4, sounds up to 6 s"), and so four voices of it.
+-- What a patch does, and what it can do that on. Harmony, melody and the drum page are ways of doing
+-- that, not patches. There are four drum sequencers, c_steps' engines, each its own kit (Brendan,
+-- 2026-11-29: "4, sounds up to 6 s"), and so four patches of it.
 R.BEHAVIORS = { "sequencer", "harmony", "melody", "keys" }
 R.INSTRUMENTS = { H.KIT, table.unpack(H.melodic()) }
--- What each behavior plays on, in the order a voice starts on them: the first one no other voice has.
+-- What each behavior plays on, in the order a patch starts on them: the first one no other patch has.
 R.PLAYS = { sequencer = { H.KIT }, harmony = { "strings", "fm", "sine", "saw", "square" },
             melody = { "fm", "strings", "saw", "square", "sine" },
             keys = { "fm", "strings", "sine", "saw", "square" } }
@@ -46,19 +46,19 @@ for behavior, list in pairs(R.PLAYS) do
   FOR[behavior] = {}
   for _, m in ipairs(list) do FOR[behavior][m] = true end
 end
--- The engines each behavior's voices are in: c_steps' four, and c_melody's, a line of each a row's worth.
+-- The engines each behavior's patches are in: c_steps' four, and c_melody's, a line of each a row's worth.
 local COUNT = { sequencer = H.KITS, harmony = R.ENGINES, melody = R.ENGINES }
--- How many voices a behavior takes: one an engine, and any number of keys, which have none here
--- (Brendan, 2026-11-28: as many as like of any voice but hardware).
+-- How many patches a behavior takes: one an engine, and any number of keys, which have none here
+-- (Brendan, 2026-11-28: as many as like of any patch but hardware).
 R.ROOM = { sequencer = H.KITS, harmony = R.ENGINES, melody = R.ENGINES }
 -- The sequencer's behavior was drums until 2026-11-29: a section saved then, or a phone not yet
 -- reinstalled, still says it.
 local function renamed(m)
   return m == "drums" and "sequencer" or m
 end
--- The behaviors that play a generator line, each voice of them on an engine of its own.
+-- The behaviors that play a generator line, each patch of them on an engine of its own.
 local LINED = { harmony = true, melody = true }
--- Hardware is one voice's; the phone warns before a second voice takes it (Brendan, 2026-11-06).
+-- Hardware is one patch's; the phone warns before a second patch takes it (Brendan, 2026-11-06).
 R.HARDWARE = H.HARDWARE
 
 -- A name, as a song's: lowercase, one symbol, spaces as _, this long at most.
@@ -66,7 +66,7 @@ R.MAX_NAME = 16
 
 local num = H.num
 
-local function report(level, text) return H.report("u_voices", level, text) end
+local function report(level, text) return H.report("u_patches", level, text) end
 function R.fail(text) return report("fail", text) end
 
 local function clean(words)
@@ -80,16 +80,17 @@ local function clean(words)
   return s ~= "" and s or nil
 end
 
--- The page on show: perform, a voice's left page, its right page, the songs page or the diagnostics.
+-- The page on show: perform, a patch's behavior page (its left button's) or its setup (its right's),
+-- the songs page or the diagnostics.
 function R.new()
-  return { voices = {}, kind = "perform", row = 0, back = {} }
+  return { patches = {}, kind = "perform", row = 0, back = {} }
 end
 
 -- The map's name for a page: perform, drums, harmony, melody, keys, sound, songs, diag. A sequencer
--- voice's page is the map's drums page, which kept its name when the behavior was renamed (2026-11-29).
+-- patch's page is the map's drums page, which kept its name when the behavior was renamed (2026-11-29).
 function R.page_name(st)
-  if st.kind == "voice" then
-    local v = st.voices[st.row]
+  if st.kind == "behavior" then
+    local v = st.patches[st.row]
     if v and v.behavior == "sequencer" then return "drums" end
     return v and v.behavior or "perform"
   elseif st.kind == "setup" then
@@ -98,12 +99,12 @@ function R.page_name(st)
   return st.kind
 end
 
--- The voices as a section saves them: name, behavior, instrument, engine and color a row, - - - 0 0 for
--- one with none, and 0 for a voice in no engine.
+-- The patches as a section saves them: name, behavior, instrument, engine and color a row, - - - 0 0 for
+-- one with none, and 0 for a patch in no engine.
 function R.line(st)
   local a = {}
   for r = 1, R.ROWS do
-    local v = st.voices[r]
+    local v = st.patches[r]
     a[#a + 1] = v and v.name or "-"
     a[#a + 1] = v and v.behavior or "-"
     a[#a + 1] = v and v.instrument or "-"
@@ -113,14 +114,14 @@ function R.line(st)
   return a
 end
 
--- A voice's color, one of the eight on the phone and the Launchpad, its own wherever it moves (Brendan,
--- 2026-11-29: "they should keep their assigned colors"): a new voice takes its row's, unless another
--- voice has it, and then the first no voice has.
+-- A patch's color, one of the eight on the phone and the Launchpad, its own wherever it moves (Brendan,
+-- 2026-11-29: "they should keep their assigned colors"): a new patch takes its row's, unless another
+-- patch has it, and then the first no patch has.
 R.COLORS = 8
 local function free_color(st, r)
   local used = {}
   for x = 1, R.ROWS do
-    local v = st.voices[x]
+    local v = st.patches[x]
     if x ~= r and v and v.color then used[v.color] = true end
   end
   if not used[r] then return r end
@@ -130,39 +131,39 @@ local function free_color(st, r)
   return r
 end
 
--- Each generator line's voice: { harmony = {[e] = row}, melody = {[e] = row} }.
+-- Each generator line's patch: { harmony = {[e] = row}, melody = {[e] = row} }.
 local function lines(st)
   local out = { harmony = {}, melody = {} }
   for r = 1, R.ROWS do
-    local v = st.voices[r]
+    local v = st.patches[r]
     if v and v.engine and out[v.behavior] then out[v.behavior][v.engine] = r end
   end
   return out
 end
 
--- The c_melody a row's voice is in, or nil. A voice keeps its engine, wherever it moves, so it plays on
--- as it was; a voice made, or made to do something else, takes the first one free (free_engine).
+-- The c_melody a row's patch is in, or nil. A patch keeps its engine, wherever it moves, so it plays on
+-- as it was; a patch made, or made to do something else, takes the first one free (free_engine).
 function R.engine_of(st, row)
-  local v = st.voices[row]
+  local v = st.patches[row]
   return v and LINED[v.behavior] and v.engine or nil
 end
 
--- The c_steps a row's sequencer voice is in, or nil.
+-- The c_steps a row's sequencer patch is in, or nil.
 function R.drums_of(st, row)
-  local v = st.voices[row]
+  local v = st.patches[row]
   return v and v.behavior == "sequencer" and v.engine or nil
 end
 
--- The first engine of this behavior no voice but row r's is in, or nil for none.
--- A voice going back to a behavior it left takes the engine it left, while no other voice has, so
+-- The first engine of this behavior no patch but row r's is in, or nil for none.
+-- A patch going back to a behavior it left takes the engine it left, while no other patch has, so
 -- that behavior's settings are as it left them (Brendan, 2026-11-29: switching keeps each one's settings
--- intact); the engine kept its line's state (c_melody's assign off). Any other voice takes the first engine
--- no voice has or left, else the first no voice has.
+-- intact); the engine kept its line's state (c_melody's assign off). Any other patch takes the first engine
+-- no patch has or left, else the first no patch has.
 local function free_engine(st, behavior, r, was)
   if not COUNT[behavior] then return nil end
   local used, left = {}, {}
   for x = 1, R.ROWS do
-    local v = st.voices[x]
+    local v = st.patches[x]
     if x ~= r and v and v.behavior == behavior and v.engine then used[v.engine] = true end
     if x ~= r and v and v.was and v.was[behavior] then left[v.was[behavior]] = true end
   end
@@ -176,10 +177,10 @@ local function free_engine(st, behavior, r, was)
   return nil
 end
 
--- An instrument another voice has, as the phone needs to warn: the row, or nil.
+-- An instrument another patch has, as the phone needs to warn: the row, or nil.
 function R.taken(st, instrument, row)
   for r = 1, R.ROWS do
-    local v = st.voices[r]
+    local v = st.patches[r]
     if r ~= row and v and v.instrument == instrument then return r end
   end
   return nil
@@ -192,12 +193,12 @@ local function first_free(st, behavior, row)
   return START[behavior][1]
 end
 
--- What the engines play on: each line of each engine, its voice's instrument or off.
+-- What the engines play on: each line of each engine, its patch's instrument or off.
 local function assign(st)
   local out = {}
   local l = lines(st)
   for e = 1, R.ENGINES do
-    local h, m = st.voices[l.harmony[e] or 0], st.voices[l.melody[e] or 0]
+    local h, m = st.patches[l.harmony[e] or 0], st.patches[l.melody[e] or 0]
     out[#out + 1] = { "engine", "assign", { e, "h", h and h.instrument or "off" } }
     out[#out + 1] = { "engine", "assign", { e, "m", m and m.instrument or "off" } }
   end
@@ -205,15 +206,15 @@ local function assign(st)
 end
 
 -- u_perform and u_sound: the row on show, and each row's engine and instrument. u_perform's names a
--- sequencer voice's c_steps too, so a kit's control in play reaches its own kit (u_perform's route).
+-- sequencer patch's c_steps too, so a kit's control in play reaches its own kit (u_perform's route).
 local function tell_rows(st, out)
-  local at = (st.kind == "voice" or st.kind == "setup") and st.row or 0
+  local at = (st.kind == "behavior" or st.kind == "setup") and st.row or 0
   local rows = { at }
   for r = 1, R.ROWS do rows[r + 1] = R.engine_of(st, r) or R.drums_of(st, r) or 0 end
   out[#out + 1] = { "perform", "rows", rows }
   local sound = { at }
   for r = 1, R.ROWS do
-    local v = st.voices[r]
+    local v = st.patches[r]
     sound[#sound + 1] = v and v.instrument or "-"
     sound[#sound + 1] = R.engine_of(st, r) or 0
     sound[#sound + 1] = v and (v.behavior == "harmony" and "h" or (v.behavior == "melody" and "m" or "-")) or "-"
@@ -228,10 +229,10 @@ local function show(st, out)
   out = out or {}
   local name = R.page_name(st)
   out[#out + 1] = { "mode", name, {} }
-  local v = st.voices[st.row]
-  if v and (st.kind == "voice" or st.kind == "setup") then
+  local v = st.patches[st.row]
+  if v and (st.kind == "behavior" or st.kind == "setup") then
     out[#out + 1] = { "engine", "active", { R.engine_of(st, st.row) or 0 } }
-    -- A sequencer voice's: its kit draws the drum page and tells the phone. Any other's leaves the last.
+    -- A sequencer patch's: its kit draws the drum page and tells the phone. Any other's leaves the last.
     if R.drums_of(st, st.row) then out[#out + 1] = { "drums", "active", { R.drums_of(st, st.row) } } end
     if R.HARDWARE[v.instrument] or v.behavior == "keys" then
       out[#out + 1] = { "synth", "instrument", { v.instrument } }
@@ -246,8 +247,8 @@ local function go(st, kind, row, out)
   return show(st, out)
 end
 
--- Each c_steps' sequencer voice's row, 0 for none. With none its kit plays nothing (Brendan, 2026-11-26),
--- as the generator's lines play nothing with no voice of theirs (assign); the row is whose knobs it
+-- Each c_steps' sequencer patch's row, 0 for none. With none its kit plays nothing (Brendan, 2026-11-26),
+-- as the generator's lines play nothing with no patch of theirs (assign); the row is whose knobs it
 -- keeps as a section starts (u_song's tweaks). Each is told when it changes.
 function R.drum_rows(st)
   local rows = {}
@@ -264,21 +265,21 @@ local function tell_drums(st, out)
   for e, r in ipairs(R.drum_rows(st)) do
     if st.drums_told[e] ~= r then
       st.drums_told[e] = r
-      out[#out + 1] = { "drums", "voiced", { e, r } }
+      out[#out + 1] = { "drums", "seq-row", { e, r } }
     end
   end
   return out
 end
 
 local function changed(st, out)
-  out[#out + 1] = { "save", "voices", R.line(st) }
+  out[#out + 1] = { "save", "patches", R.line(st) }
   for _, e in ipairs(assign(st)) do out[#out + 1] = e end
   tell_drums(st, out)
   return tell_rows(st, out)
 end
 
--- A sequencer voice gone, removed or made another, or one made: its engine's pattern goes (Brendan,
--- 2026-11-26), so a voice starts from an empty pattern, whatever the section held in that engine
+-- A sequencer patch gone, removed or made another, or one made: its engine's pattern goes (Brendan,
+-- 2026-11-26), so a patch starts from an empty pattern, whatever the section held in that engine
 -- before. c_steps clears it, and puts that as a change to the section, which revert brings back.
 local function clear_drums(e, out)
   if e then out[#out + 1] = { "drums", "clear", { e } } end
@@ -287,18 +288,18 @@ end
 
 -- ------------------------------------------------------------------ the buttons
 
--- A left button: what that voice does. The lit one again goes back to the performance page. A row
--- with no voice does nothing.
+-- A left button: what that patch does, its behavior's page. The lit one again goes back to the
+-- performance page. A row with no patch does nothing.
 function R.left(st, n)
   local r = math.floor(num(n))
-  if not st.voices[r] then return {} end
-  if st.kind == "voice" and st.row == r then return go(st, "perform", 0) end
-  return go(st, "voice", r)
+  if not st.patches[r] then return {} end
+  if st.kind == "behavior" and st.row == r then return go(st, "perform", 0) end
+  return go(st, "behavior", r)
 end
 
--- A right button: that voice's setup; the lit one again goes back to the performance page. An unused
--- row's is the setup of a voice not made yet, where the phone chooses what it does and on what: no
--- voice until its add (Brendan, 2026-11-25; it made a keys voice at once, to be put right after).
+-- A right button: that patch's setup; the lit one again goes back to the performance page. An unused
+-- row's is the setup of a patch not made yet, where the phone chooses what it does and on what: no
+-- patch until its add (Brendan, 2026-11-25; it made a keys patch at once, to be put right after).
 function R.right(st, n)
   local r = math.floor(num(n))
   if r < 1 or r > R.ROWS then return {} end
@@ -307,12 +308,12 @@ function R.right(st, n)
 end
 
 -- A page of its own, opened from anywhere and closed by the same button, back to where it was, each
--- keeping its own way back, so songs and the diagnostics can be opened over each other. A voice that
+-- keeping its own way back, so songs and the diagnostics can be opened over each other. A patch that
 -- has gone since is the performance page.
 local function toggle(st, kind)
   if st.kind == kind then
     local b = st.back[kind] or { kind = "perform", row = 0 }
-    if (b.kind == "voice" or b.kind == "setup") and not st.voices[b.row] then
+    if (b.kind == "behavior" or b.kind == "setup") and not st.patches[b.row] then
       return go(st, "perform", 0)
     end
     return go(st, b.kind, b.row)
@@ -321,7 +322,7 @@ local function toggle(st, kind)
   return go(st, kind, 0)
 end
 
--- The phone's songs button, voices aux: the songs and sections page (Brendan, 2026-11-24). The
+-- The phone's songs button, patches aux: the songs and sections page (Brendan, 2026-11-24). The
 -- Organelle's aux opened it too, and lit white while it was open, until 2026-11-28 (Brendan: "let's
 -- free it up").
 function R.aux(st) return toggle(st, "songs") end
@@ -337,38 +338,38 @@ function R.start(st)
 end
 
 
--- ------------------------------------------------------------------ the phone's voice page
+-- ------------------------------------------------------------------ the phone's patch page
 
 local function row_of(a)
   local r = math.floor(num(a[1]))
   return (r >= 1 and r <= R.ROWS) and r or nil
 end
 
--- show <row> <voice or setup>: a tab of the phone's screen for a voice (Brendan, 2026-11-29), its behavior's
--- page or its setup; never the performance page, as a rail's lit button is.
+-- show <row> <behavior or setup>: a tab of the phone's screen for a patch (Brendan, 2026-11-29), its
+-- behavior's page or its setup; never the performance page, as a rail's lit button is.
 function R.show_tab(st, a)
   local r, kind = row_of(a), a[2]
-  if not (r and st.voices[r]) or (kind ~= "voice" and kind ~= "setup") then return {} end
+  if not (r and st.patches[r]) or (kind ~= "behavior" and kind ~= "setup") then return {} end
   if st.kind == kind and st.row == r then return {} end
   return go(st, kind, r)
 end
 
--- Whether a behavior has no room for another voice than row r's (R.ROOM).
+-- Whether a behavior has no room for another patch than row r's (R.ROOM).
 local function full(st, m, r)
   if not R.ROOM[m] then return false end
   local count = 0
   for x = 1, R.ROWS do
-    local o = st.voices[x]
+    local o = st.patches[x]
     if x ~= r and o and o.behavior == m then count = count + 1 end
   end
   return count >= R.ROOM[m]
 end
 
--- A name no other voice but row r's has: the instrument's, then sine_2, the first number from 2 free.
+-- A name no other patch but row r's has: the instrument's, then sine_2, the first number from 2 free.
 local function new_name(st, base, r)
   local has = {}
   for x = 1, R.ROWS do
-    if x ~= r and st.voices[x] then has[st.voices[x].name] = true end
+    if x ~= r and st.patches[x] then has[st.patches[x].name] = true end
   end
   if not has[base] then return base end
   local n = 2
@@ -376,23 +377,23 @@ local function new_name(st, base, r)
   return base .. "_" .. n
 end
 
--- A voice's name as new_name gave it, never one typed: the instrument's, alone or with a number.
+-- A patch's name as new_name gave it, never one typed: the instrument's, alone or with a number.
 local function default_name(name, instrument)
   if name == instrument then return true end
   local head, n = name:sub(1, #instrument + 1), name:sub(#instrument + 2)
   return head == instrument .. "_" and n:match("^%d+$") ~= nil
 end
 
--- A voice's instrument changed: a name it was given for the old one goes with it, so the right column, which
+-- A patch's instrument changed: a name it was given for the old one goes with it, so the right column, which
 -- shows the name, never names an instrument it isn't on (Brendan, 2026-11-29). A name typed stays.
 local function follow_name(st, r, was)
-  local v = st.voices[r]
+  local v = st.patches[r]
   if default_name(v.name, was) then v.name = new_name(st, v.instrument, r) end
 end
 
 function R.rename(st, a)
   local r = row_of(a)
-  local v = r and st.voices[r]
+  local v = r and st.patches[r]
   if not v then return {} end
   local name = clean({ table.unpack(a, 2) })
   if not name or name == v.name then return {} end
@@ -400,11 +401,11 @@ function R.rename(st, a)
   return changed(st, {})
 end
 
--- What a voice does: its instrument stays if the behavior can play on it, else the first one free. The
--- page follows, if it is this voice's left page.
+-- What a patch does: its instrument stays if the behavior can play on it, else the first one free. The
+-- page follows, if it is this patch's behavior page.
 function R.set_behavior(st, a)
   local r = row_of(a)
-  local v = r and st.voices[r]
+  local v = r and st.patches[r]
   local m = renamed(a[2])
   if not v then return {} end
   if not FOR[m] then return { R.fail("bad-behavior") } end
@@ -412,7 +413,7 @@ function R.set_behavior(st, a)
   if full(st, m, r) then return { report("warn", "too-many-" .. m) } end
   local lost = R.drums_of(st, r)
   v.was = v.was or {}
-  -- A sequencer's kit is cleared as its voice leaves it, so there's nothing to go back to.
+  -- A sequencer's kit is cleared as its patch leaves it, so there's nothing to go back to.
   if v.engine and LINED[v.behavior] then v.was[v.behavior] = v.engine end
   v.behavior = m
   v.engine = free_engine(st, m, r, v.was[m])
@@ -426,10 +427,10 @@ function R.set_behavior(st, a)
   return out
 end
 
--- A voice's instrument. The phone has already asked, if another voice has it.
+-- A patch's instrument. The phone has already asked, if another patch has it.
 function R.set_instrument(st, a)
   local r = row_of(a)
-  local v = r and st.voices[r]
+  local v = r and st.patches[r]
   local m = a[2]
   if not v then return {} end
   if not FOR[v.behavior][m] then return { R.fail("bad-instrument") } end
@@ -442,83 +443,83 @@ function R.set_instrument(st, a)
   return out
 end
 
--- add <row> <behavior> <instrument>: a voice on an unused row, as the phone chose it, named for what
--- it plays on (both of its columns show the name, Brendan, 2026-11-29), and its setup page. The phone has already asked, if another voice has the instrument.
+-- add <row> <behavior> <instrument>: a patch on an unused row, as the phone chose it, named for what
+-- it plays on (both of its columns show the name, Brendan, 2026-11-29), and its setup page. The phone has already asked, if another patch has the instrument.
 function R.add(st, a)
   local r = row_of(a)
   local m, i = renamed(a[2]), a[3]
-  if not r or st.voices[r] then return {} end
+  if not r or st.patches[r] then return {} end
   if not FOR[m] then return { R.fail("bad-behavior") } end
   if not FOR[m][i] then return { R.fail("bad-instrument") } end
   if full(st, m, r) then return { report("warn", "too-many-" .. m) } end
-  st.voices[r] = { name = new_name(st, i, r), behavior = m, instrument = i, engine = free_engine(st, m, r),
+  st.patches[r] = { name = new_name(st, i, r), behavior = m, instrument = i, engine = free_engine(st, m, r),
                    color = free_color(st, r) }
   return go(st, "setup", r, clear_drums(R.drums_of(st, r), changed(st, {})))
 end
 
--- A voice gone: back to the performance page if it was on show.
+-- A patch gone: back to the performance page if it was on show.
 function R.remove(st, a)
   local r = row_of(a)
-  if not (r and st.voices[r]) then return {} end
+  if not (r and st.patches[r]) then return {} end
   local lost = R.drums_of(st, r)
-  st.voices[r] = nil
+  st.patches[r] = nil
   local out = clear_drums(lost, changed(st, {}))
   if st.row == r then go(st, "perform", 0, out) end
   return out
 end
 
--- move <from> <to>: a voice held on the phone's rails and dragged to another row (Brendan, 2026-11-28:
+-- move <from> <to>: a patch held on the phone's rails and dragged to another row (Brendan, 2026-11-28:
 -- "just as with songs and sections"), the rows between closing up behind it (H.row_moved). Its engine
 -- goes with it, so it plays on as it was, and so does all that is kept a row: its sound (u_sound), its
 -- controls in play (u_perform), whether its knobs reset as each section starts (u_song), and the page on
--- show, if it was this voice's. Those are told first, so the rows that follow find them in place.
+-- show, if it was this patch's. Those are told first, so the rows that follow find them in place.
 function R.move(st, a)
   local from, to = math.floor(num(a[1])), math.floor(num(a[2]))
-  if from == to or from < 1 or from > R.ROWS or to < 1 or to > R.ROWS or not st.voices[from] then return {} end
-  st.voices = H.moved(st.voices, from, to, R.ROWS)
+  if from == to or from < 1 or from > R.ROWS or to < 1 or to > R.ROWS or not st.patches[from] then return {} end
+  st.patches = H.moved(st.patches, from, to, R.ROWS)
   st.row = H.row_moved(st.row, from, to)
   for _, b in pairs(st.back) do b.row = H.row_moved(b.row, from, to) end
   local out = { { "sound", "move", { from, to } }, { "perform", "move", { from, to } },
-                { "save", "rows", { from, to } }, { "save", "voices", R.line(st) } }
-  if st.kind == "voice" or st.kind == "setup" then out[#out + 1] = { "page", "page", { st.kind, st.row } } end
+                { "save", "rows", { from, to } }, { "save", "patches", R.line(st) } }
+  if st.kind == "behavior" or st.kind == "setup" then out[#out + 1] = { "page", "page", { st.kind, st.row } } end
   tell_drums(st, out)
   return tell_rows(st, out)
 end
 
--- ------------------------------------------------------------------ a section's voices
+-- ------------------------------------------------------------------ a section's patches
 
--- A section with no voices yet, one from before there were any: what a song held then, a drum page,
+-- A section with no patches yet, one from before there were any: what a song held then, a drum page,
 -- and the generator's two lines on the instruments they played on. Only what a new song needs to
 -- start with.
 local function seed(st)
-  st.voices = {
+  st.patches = {
     [1] = { name = "drums", behavior = "sequencer", instrument = "kit", engine = 1, color = 1 },
     [2] = { name = "chords", behavior = "harmony", instrument = "strings", engine = 1, color = 2 },
     [3] = { name = "melody", behavior = "melody", instrument = "fm", engine = 1, color = 3 },
   }
 end
 
--- What the page on show hangs on: its name, kind and row, and its voice's engine and instrument.
+-- What the page on show hangs on: its name, kind and row, and its patch's engine and instrument.
 local function shown(st)
-  local v = st.voices[st.row]
+  local v = st.patches[st.row]
   return table.concat({ R.page_name(st), st.kind, st.row, R.engine_of(st, st.row) or 0,
                         R.drums_of(st, st.row) or 0, v and v.instrument or "-" }, " ")
 end
 
--- restore voices <atoms>: the section starting holds these (Brendan, 2026-11-25: a section's own,
+-- restore patches <atoms>: the section starting holds these (Brendan, 2026-11-25: a section's own,
 -- where the song held one set for all of them), five atoms a row (R.line); four in a section saved before
--- a voice kept its color (2026-11-29), whose voices take theirs as a new voice does; or three, before a
--- voice kept its engine (2026-11-28), whose voices take theirs by row order, as they had them.
--- None: it is seeded, and saved so, which is no change to it. It comes at every section's start, so the same voices again say nothing; voices that differ
--- are assigned, and the page on show follows only if what it hangs on changed. A voice's page from
+-- a patch kept its color (2026-11-29), whose patches take theirs as a new patch does; or three, before a
+-- patch kept its engine (2026-11-28), whose patches take theirs by row order, as they had them.
+-- None: it is seeded, and saved so, which is no change to it. It comes at every section's start, so the same patches again say nothing; patches that differ
+-- are assigned, and the page on show follows only if what it hangs on changed. A patch's page from
 -- the last power-off waited for the first: the auto file is read before the song is.
 function R.restore(st, a)
   local was = st.restored and table.concat(R.line(st), " ") or nil
   local page = shown(st)
   st.restored = true
-  -- What a voice remembers of the behaviors it left goes with it into the next section, where it's the same voice.
-  local before = st.voices
-  st.voices = {}
+  -- What a patch remembers of the behaviors it left goes with it into the next section, where it's the same patch.
+  local before = st.patches
+  st.patches = {}
   local stride = #a >= 5 * R.ROWS and 5 or (#a >= 4 * R.ROWS and 4 or 3)
   for r = 1, R.ROWS do
     local i = (r - 1) * stride
@@ -529,30 +530,30 @@ function R.restore(st, a)
       local e = stride >= 4 and math.floor(num(a[i + 4])) or 0
       local c = stride == 5 and math.floor(num(a[i + 5])) or 0
       local most = COUNT[behavior]
-      st.voices[r] = { name = name, behavior = behavior, instrument = instrument,
+      st.patches[r] = { name = name, behavior = behavior, instrument = instrument,
                        engine = most and e >= 1 and e <= most and e or nil,
                        color = c >= 1 and c <= R.COLORS and c or nil }
       local o = before[r]
-      if o and o.name == name then st.voices[r].was = o.was end
+      if o and o.name == name then st.patches[r].was = o.was end
     end
   end
-  -- A voice with no color, saved before a voice kept one (2026-11-29), or one an earlier row's voice has,
-  -- takes its row's if it's free, else the first free, as a new voice does.
+  -- A patch with no color, saved before a patch kept one (2026-11-29), or one an earlier row's patch has,
+  -- takes its row's if it's free, else the first free, as a new patch does.
   local colored = {}
   for r = 1, R.ROWS do
-    local v = st.voices[r]
+    local v = st.patches[r]
     if v and v.color and colored[v.color] then v.color = nil end
     if v and v.color then colored[v.color] = true end
   end
   for r = 1, R.ROWS do
-    local v = st.voices[r]
+    local v = st.patches[r]
     if v and not v.color then v.color = free_color(st, r) end
   end
-  -- A voice with no engine, or one an earlier row's voice has, takes the first free: a sequencer voice
+  -- A patch with no engine, or one an earlier row's patch has, takes the first free: a sequencer patch
   -- saved before there were four (2026-11-29) says 0, and takes the first.
   local had = { harmony = {}, melody = {}, sequencer = {} }
   for r = 1, R.ROWS do
-    local v = st.voices[r]
+    local v = st.patches[r]
     if v and COUNT[v.behavior] then
       if not v.engine or had[v.behavior][v.engine] then
         v.engine = nil
@@ -561,8 +562,8 @@ function R.restore(st, a)
       if v.engine then had[v.behavior][v.engine] = true end
     end
   end
-  -- A section that holds no line is given the seed's. One whose line names no voice has none: a new
-  -- song's blank section, or the last voice removed (Brendan, 2026-11-25).
+  -- A section that holds no line is given the seed's. One whose line names no patch has none: a new
+  -- song's blank section, or the last patch removed (Brendan, 2026-11-25).
   local out = {}
   if #a == 0 then
     seed(st)
@@ -573,20 +574,21 @@ function R.restore(st, a)
   st.page_due = nil
   if was == table.concat(R.line(st), " ") and not due then return out end
   for _, e in ipairs(assign(st)) do out[#out + 1] = e end
-  if due and st.voices[due.row] then st.kind, st.row = due.kind, due.row end
-  if (st.kind == "voice" or st.kind == "setup") and not st.voices[st.row] then
+  if due and st.patches[due.row] then st.kind, st.row = due.kind, due.row end
+  if (st.kind == "behavior" or st.kind == "setup") and not st.patches[st.row] then
     return go(st, "perform", 0, out)
   end
   if was and shown(st) == page then return tell_rows(st, out) end
   return show(st, out)
 end
 
--- restore page <kind> <row>: where it was at the last power-off. A voice's page waits for the section's
--- voices, if they haven't come yet.
+-- restore page <kind> <row>: where it was at the last power-off. A patch's page waits for the section's
+-- patches, if they haven't come yet. An auto file saved before 2026-11-29 calls the behavior page voice.
 function R.restore_page(st, a)
   local kind, row = a[1], math.floor(num(a[2]))
-  if kind == "voice" or kind == "setup" then
-    if not st.voices[row] then
+  if kind == "voice" then kind = "behavior" end
+  if kind == "behavior" or kind == "setup" then
+    if not st.patches[row] then
       st.page_due = { kind = kind, row = row }
       return {}
     end
@@ -598,43 +600,43 @@ end
 
 -- ------------------------------------------------------------------ what the surfaces show
 
--- Each row's color for the phone and the Launchpad: its voice's, or for a row with none, the one a voice
+-- Each row's color for the phone and the Launchpad: its patch's, or for a row with none, the one a patch
 -- made there would take.
 function R.colors(st)
   local a = {}
   for r = 1, R.ROWS do
-    local v = st.voices[r]
+    local v = st.patches[r]
     a[r] = v and v.color or free_color(st, r)
   end
   return a
 end
 
--- g_grid: the row on show, 0 for none; whether it is the left or right page; each row's behavior, then
+-- g_grid: the row on show, 0 for none; whether it is the left or right page, behavior or setup; each row's behavior, then
 -- each row's color (R.colors).
 function R.grid(st)
   local a = { st.row, st.kind }
   for r = 1, R.ROWS do
-    local v = st.voices[r]
+    local v = st.patches[r]
     a[#a + 1] = v and v.behavior or "-"
   end
   for _, c in ipairs(R.colors(st)) do a[#a + 1] = c end
   return a
 end
 
--- /cutit/voices, field by field, in the order it goes: a name, how many atoms it takes, what writes
+-- /cutit/patches, field by field, in the order it goes: a name, how many atoms it takes, what writes
 -- them and, for a field of groups, what each group holds. The page's name, its kind and row, then the
--- section's voices, name, behavior and instrument a row (not their engines, which the phone needn't know),
+-- section's patches, name, behavior and instrument a row (not their engines, which the phone needn't know),
 -- then each row's color (R.colors). The phone knows from these which rows to light, in what color, and
--- what an instrument's other voice is. 35 atoms. The app reads the list by position, and takes each
+-- what an instrument's other patch is. 35 atoms. The app reads the list by position, and takes each
 -- field's place from this table: phone/state-at.py writes them into phone/CutIt/StateAt.swift, and
 -- test/gate/app-assert.py fails when that file is behind.
 R.PHONE_FIELDS = {
   { "page", 1, function(st, a) a[#a + 1] = R.page_name(st) end },
   { "kind", 1, function(st, a) a[#a + 1] = st.kind end },
   { "row", 1, function(st, a) a[#a + 1] = st.row end },
-  { "voice", 3 * R.ROWS, function(st, a)
+  { "patch", 3 * R.ROWS, function(st, a)
     for r = 1, R.ROWS do
-      local v = st.voices[r]
+      local v = st.patches[r]
       a[#a + 1] = v and v.name or "-"
       a[#a + 1] = v and v.behavior or "-"
       a[#a + 1] = v and v.instrument or "-"
@@ -657,7 +659,7 @@ for r = 1, R.ROWS do
 end
 R.controls.setup = function(st) return R.setup(st) end
 
--- From u_net: the app's own rails and voice page.
+-- From u_net: the app's own rails and patch page.
 R.phone_cmds = {
   left = function(st, a) return R.left(st, a[1]) end,
   right = function(st, a) return R.right(st, a[1]) end,
@@ -677,7 +679,8 @@ R.internal = {
   play = function(st) return R.start(st) end,
   restore = function(st, a)
     local key = a[1]
-    if key == "voices" then return R.restore(st, { table.unpack(a, 2) }) end
+    -- A section saved before 2026-11-29 holds its patches as voices.
+    if key == "patches" or key == "voices" then return R.restore(st, { table.unpack(a, 2) }) end
     if key == "page" then return R.restore_page(st, { table.unpack(a, 2) }) end
     return {}
   end,

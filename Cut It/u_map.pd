@@ -1,7 +1,7 @@
 #N canvas 20 20 9900 6700 12;
 #X declare -lib pdlua;
 #X obj 20 300 r param;
-#X obj 20 1070 route tempo transport start stop panic fm1-note fm1-cc fm1-prog fm1-key recover diag drum-page test-mode drums arrangement section song rush melody voices perform instrument;
+#X obj 20 1070 route tempo transport start stop panic fm1-note fm1-cc fm1-prog fm1-key recover diag drum-page test-mode drums arrangement section song rush melody patches perform instrument;
 #X obj 20 1160 c_mapped bpm 210 40;
 #X obj 20 1220 unpack f f;
 #X obj 20 1430 s tempo;
@@ -50,11 +50,11 @@
 #X obj 2500 1290 s err;
 #X obj 1920 1620 outlet;
 #X text 20 20 u_map -- the map \, and the only file in Cut It that says what a control means. Devices publish named controls on param \; this turns them into the buses and the output devices' cords \, so nothing in e_ or c_ learns that a nanoKONTROL exists. ref/module/map.md, f 58;
-#X text 20 165 creation arg 1: the state directory \, the \$3 u_state takes: the recover breadcrumb lives beside the state files. inlet 1: a BPM a tap or the phone set \, from u_tempo: knob 1 is held there until turned through it. outlet 1: the FM-1 \, selector-prefixed -- notes <n> <v> <d> \, cc <c> <v> \, program <n> \, note <n> <v>. One outlet per output device \, wired in u_root (C-2). outlet 2: c_steps \, what a press on the drum page means -- step \, vel or pad \, <n> <velocity> \, and a drum-page pad's release at velocity 0 -- and the drums destination's <arg> <0-1> \, knobs 2 and 3's last and track-last \, and swing. outlet 3: u_net \, a bang that flips test mode. outlet 4: u_tempo \, what a press of a cell in cut-it-arrangement-page.txt means \, its role: tap. outlet 5: u_song \, the top row's top <1-8> and the Organelle's keys' key <1-25>. outlet 6: c_melody \, the melody destination's <arg> <value>. outlet 7: u_voices \, <arg> <value>. outlet 8: u_perform \, <arg> <value>., f 58;
+#X text 20 165 creation arg 1: the state directory \, the \$3 u_state takes: the recover breadcrumb lives beside the state files. inlet 1: a BPM a tap or the phone set \, from u_tempo: knob 1 is held there until turned through it. outlet 1: the FM-1 \, selector-prefixed -- notes <n> <v> <d> \, cc <c> <v> \, program <n> \, note <n> <v>. One outlet per output device \, wired in u_root (C-2). outlet 2: c_steps \, what a press on the drum page means -- step \, vel or pad \, <n> <velocity> \, and a drum-page pad's release at velocity 0 -- and the drums destination's <arg> <0-1> \, knobs 2 and 3's last and track-last \, and swing. outlet 3: u_net \, a bang that flips test mode. outlet 4: u_tempo \, what a press of a cell in cut-it-arrangement-page.txt means \, its role: tap. outlet 5: u_song \, the top row's top <1-8> and the Organelle's keys' key <1-25>. outlet 6: c_melody \, the melody destination's <arg> <value>. outlet 7: u_patches \, <arg> <value>. outlet 8: u_perform \, <arg> <value>., f 58;
 #X text 700 20 The map is a table \, by page: cut-it-map.txt \, one row per mapping \, four atoms always -- <page> <control> <dest> <arg> \, a page of all being every page's. u_map-lua reads it and looks each control up., f 76;
 #X text 1400 20 The allowlist guard is what makes a table acceptable: a row names a destination that must be a literal argument on the route below \, feeding a handler on this canvas \, and never a send. Skip it and nothing fails., f 76;
 #X text 2200 20 A row naming a destination not on the route is a real error \, unknown-dest on err. An unmapped control is normal: it is silent on every bus \, and draws nothing (Brendan \, 2026-11-04)., f 62;
-#X text 20 1700 Every control goes through the table \, the left and right columns too: u_voices owns the page. A row for the page on show comes first \, then an all row., f 58;
+#X text 20 1700 Every control goes through the table \, the left and right columns too: u_patches owns the page. A row for the page on show comes first \, then an all row., f 58;
 #X text 1080 1700 The lookup is Lua: u_map-lua reads cut-it-map.txt when it is made \, keeps the key's page \, divides each value into 0-1 \, holds a restored knob until it crosses (pickup) \, and looks the control up. A mapped control leaves as five atoms for the route below \; an unmapped one leaves by no outlet \, since only a control the map binds names itself. The rules are u_map.lua \, tested without Pd by test/gate/lua/u_map_test.lua (ref/module/map.md)., f 62;
 #X text 2140 1700 C-6: the Lua sends the looked-up row as a list \, and route matches a selector \, so without the list trim every control would take the reject as unknown-dest., f 62;
 #X text 20 1930 At load u_nolua sends the Lua init \, and it answers with a bang on its third outlet \, the proof u_nolua waits for. No bang means it never loaded -- pdlua missing \, or an error in the Lua -- and u_nolua's fail u_map no-lua says so on the screen: every control is dead., f 62;
@@ -64,8 +64,8 @@
 #X text 20 2390 The spigot is the trigger test \, the same three boxes everywhere: a press is non-zero after normalizing and a release is 0 \, so one test serves every surface., f 62;
 #X text 1080 2390 The FM-1 handlers build the selector-prefixed message m_fm1 expects. C-6, f 62;
 #X text 2140 2390 fm1-prog uses the value as a gate \, since the program number is the arg: a fader release cannot select a patch., f 62;
-#X text 20 2850 The mode bus gives the Lua its key and nothing else: u_voices alone writes it \, a page's name as the selector (ref/module/voices.md)., f 62;
-#X text 1080 2850 The page is u_voices' to keep. The table itself is not persisted \, as it is read from the patch folder., f 50;
+#X text 20 2850 The mode bus gives the Lua its key and nothing else: u_patches alone writes it \, a page's name as the selector (ref/module/patches.md)., f 62;
+#X text 1080 2850 The page is u_patches' to keep. The table itself is not persisted \, as it is read from the Pd patch's folder., f 50;
 #X text 2140 2850 map-route: u_perform's controls come in here \, as this file's own lookups do: <dest> <arg> <value> <target> <live>., f 50;
 #X obj 720 440 loadbang;
 #X obj 720 490 del 1000;
@@ -398,7 +398,7 @@
 #X connect 200 0 146 0;
 #X connect 201 0 122 0;
 #X connect 146 3 208 0;
-#X text 9300 1420 voices and perform: the columns \, aux and Setup to u_voices out the seventh outlet \, and the nanoKONTROL \, REC and the performance page's pads to u_perform out the eighth \, as <arg> <value> \, a press and a release alike: each decides what a release means (ref/module/voices.md)., f 40;
+#X text 9300 1420 patches and perform: the columns \, aux and Setup to u_patches out the seventh outlet \, and the nanoKONTROL \, REC and the performance page's pads to u_perform out the eighth \, as <arg> <value> \, a press and a release alike: each decides what a release means (ref/module/patches.md)., f 40;
 #X obj 9700 1160 list split 2;
 #X obj 9700 1340 list trim;
 #X obj 9700 1730 outlet;

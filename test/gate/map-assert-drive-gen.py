@@ -58,7 +58,7 @@ SEQ = [
     (4800, "RAIL-BACK", ["\\; param og-knob-4 0"], GAP),
     # After 3.5 s: the song's load says the page then, and would overwrite an earlier
     # switch. 127, then 0 on release, is what a Launchpad CC button sends. Row 2, the seed's
-    # harmony (u_voices.lua).
+    # harmony (u_patches.lua).
     (5000, "LEFT-2", ["\\; param lp-cc-70 127"], GAP),
     # The release must select nothing. A second selection is idempotent, so the
     # screen looks right while every mode message and state write doubles.

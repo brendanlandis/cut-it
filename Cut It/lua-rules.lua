@@ -44,17 +44,17 @@ function H.written(fields, st)
   return a
 end
 
--- The instruments a voice plays on. The two synths, in the order c_synth's outlets sit: fm the
--- M-VAVE FM-1, strings the Waldorf Streichfett, each one voice's at a time (Brendan, 2026-11-06).
--- Then the Pd voices, c_mono's waveforms, as many voices' as like. And the drum kit, the drum
--- voice's alone.
+-- The instruments a patch plays on. The two synths, in the order c_synth's outlets sit: fm the
+-- M-VAVE FM-1, strings the Waldorf Streichfett, each one patch's at a time (Brendan, 2026-11-06).
+-- Then the Pd instruments, c_mono's waveforms, as many patches' as like. And the drum kit, the
+-- sequencer patches' alone.
 H.SYNTHS = { "fm", "strings" }
-H.PD_VOICES = { "sine", "saw", "square" }
+H.PD_INSTRUMENTS = { "sine", "saw", "square" }
 H.KIT = "kit"
 H.HARDWARE = { fm = true, strings = true }
 
 -- How many generator engines there are, c_melody built this many times in u_root.pd, each a harmony line and
--- a melody line: one a row, so every row's voice can be either (Brendan, 2026-11-28). A section saves each
+-- a melody line: one a row, so every row's patch can be either (Brendan, 2026-11-28). A section saves each
 -- one's part, melody, then melody-2 to melody-8.
 H.ENGINES = 8
 
@@ -64,7 +64,7 @@ function H.engine_part(e)
 end
 
 -- How many drum sequencers there are, c_steps and c_kit built this many times in u_root.pd, one a
--- sequencer voice (Brendan, 2026-11-29: "4, sounds up to 6 s", each kit's buffers taking some 90 MB).
+-- sequencer patch (Brendan, 2026-11-29: "4, sounds up to 6 s", each kit's buffers taking some 90 MB).
 -- Each has its own pattern, a section's part, and its own kit's sound, a song's: drums and kit for the
 -- first, then drums-2 and kit-2 to drums-4 and kit-4.
 H.KITS = 4
@@ -75,7 +75,7 @@ function H.kit_key(e)
   return e == 1 and "kit" or ("kit-" .. e)
 end
 
--- A row's place after a voice is moved from one row to another, the rows between closing up behind it as
+-- A row's place after a patch is moved from one row to another, the rows between closing up behind it as
 -- a list's do (the phone's rails, Brendan, 2026-11-28: "just as with songs and sections"). Row 0, none,
 -- stays 0.
 function H.row_moved(r, from, to)
@@ -92,11 +92,11 @@ function H.moved(t, from, to, n)
   return out
 end
 
--- The synths and then the Pd voices, the order c_melody numbers them in.
+-- The synths and then the Pd instruments, the order c_melody numbers them in.
 function H.melodic()
   local all = {}
   for _, m in ipairs(H.SYNTHS) do all[#all + 1] = m end
-  for _, m in ipairs(H.PD_VOICES) do all[#all + 1] = m end
+  for _, m in ipairs(H.PD_INSTRUMENTS) do all[#all + 1] = m end
   return all
 end
 

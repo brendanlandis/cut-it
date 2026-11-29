@@ -63,7 +63,7 @@ GATES = [
     ("panic's second tier", "./test/gate/recover-assert.sh"),
     ("the data store", "./test/gate/state-assert.sh"),
     ("the song store: sections, save and revert", "./test/gate/song-assert.sh"),
-    ("the voices, and the controls in play", "./test/gate/voices-assert.sh"),
+    ("the patches, and the controls in play", "./test/gate/patches-assert.sh"),
     ("the Launchpad", "./test/gate/launchpad-assert.sh"),
     ("the nanoKONTROL", "./test/gate/nano-assert.sh"),
     ("the Organelle's own front panel", "./test/gate/organelle-assert.sh"),

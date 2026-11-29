@@ -1,5 +1,5 @@
-# Every control a voice's page or the master has an address for: <dest> <arg> <kind> <label>. Read by
-# u_perform, so a control can be taken into play (ref/module/voices.md). A value is 0 to 1, as the map's.
+# Every control a patch's page or the master has an address for: <dest> <arg> <kind> <label>. Read by
+# u_perform, so a control can be taken into play (ref/module/patches.md). A value is 0 to 1, as the map's.
 tempo 0 value tempo
 rush 0 value rush
 drums last value last-step

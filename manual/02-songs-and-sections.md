@@ -1,7 +1,7 @@
 # Songs and sections
 
-A song is any number of sections. A section holds its voices and their sounds, its patterns, its tempo, and what's in
-play. The song holds its patches and the kit's sound, which every section shares.
+A song is any number of sections. A section holds its patches and their sounds, its patterns, its tempo, and what's in
+play. The song holds its saved patches and the kit's sound, which every section shares.
 
 ## Moving through a song
 
@@ -49,10 +49,10 @@ it was saved; or **copy with changes**, the section as it stands, and it goes ba
 plays on if it was playing. Play around with a section until you like it, then copy it with changes. **Rename** names
 the section. The **…** deletes it, and has **save** and **discard changes**, for the whole song.
 
-**Reset knob positions** is what happens to the knobs you've turned when a section starts, for each voice in each
-section: a grid of the song's sections by its voices. Lit, that voice goes back to the sound that section saved for it.
-Dark, its knobs stay where you left them. **All** sets every voice in every section; it shows a dash when they differ. A
-new blank section resets every voice.
+**Reset knob positions** is what happens to the knobs you've turned when a section starts, for each patch in each
+section: a grid of the song's sections by its patches. Lit, that patch goes back to the sound that section saved for it.
+Dark, its knobs stay where you left them. **All** sets every patch in every section; it shows a dash when they differ. A
+new blank section resets every patch.
 
-A new song has one blank section, section 1: no voices yet, and every setting as Cut It
+A new song has one blank section, section 1: no patches yet, and every setting as Cut It
 starts. It joins the setlist and loads, at the next bar while playing.

@@ -32,15 +32,15 @@ R.PAD_QUIET, R.PAD_ON_QUIET = 152, 153
 R.RECALL, R.RECALL_HELD = 154, 155
 -- The edges: a section dim and full. (Entry 23, 151, is unused.)
 R.SECTION_DIM, R.SECTION_ON = 149, 150
--- A voice's color, the voice's own (Brendan, 2026-11-06; 2026-11-29, kept wherever it moves), one of
--- eight: color c full at R.VOICE + 2(c - 1), dim one on.
-R.VOICE = 156
+-- A patch's color, the patch's own (Brendan, 2026-11-06; 2026-11-29, kept wherever it moves), one of
+-- eight: color c full at R.PATCH + 2(c - 1), dim one on.
+R.PATCH = 156
 -- A control on the performance page: a fader's level l, green at the bottom to red at the top, full
 -- at R.FADER + l - 1 and dim at R.FADER_DIM + l - 1, while it is held at a value its control hasn't
 -- been turned to; a knob blue, dim the same (Brendan, 2026-11-06).
 R.FADER, R.FADER_DIM = 172, 180
 R.KNOB, R.KNOB_DIM = 188, 189
--- Harmony and melody's pads that aren't a voice's: white held, a dim note of the mode.
+-- Harmony and melody's pads that aren't a patch's: white held, a dim note of the mode.
 R.WHITE = 128
 -- The melody page's rows of pitch: this many notes of the mode, low to high from the bottom left.
 R.PITCHES = 32
@@ -98,7 +98,7 @@ function R.new(text)
                -- The page and the edges.
                page = "perform", kind = "perform", at_row = 0, beat = 0, top = {},
                behaviors = {}, hues = {},
-               -- The generator's, the voice on show's.
+               -- The generator's, the patch on show's.
                chords = 0, sounding = 0, on_h = 0, on_m = 0, total = 16, bass = 0, style = 1,
                starts = {}, loop = 32, tonic = 0, scale = { 0, 2, 4, 5, 7, 9, 11 }, notes = {},
                codes = {}, t = -1, m = -1, held_chord = 0, held_step = 0, held_note = 0,
@@ -228,9 +228,9 @@ R.inputs = {
     for k = 1, 8 do st.top[k] = num(a[k]) end
     return {}
   end,
-  -- voices <row> <kind> <8 behaviors> <8 colors>, from u_voices: the row on show, and each row's behavior
-  -- and color, a row with no voice the one a voice made there would take.
-  voices = function(st, a)
+  -- patches <row> <kind> <8 behaviors> <8 colors>, from u_patches: the row on show, behavior or setup, and
+  -- each row's behavior and color, a row with no patch the one a patch made there would take.
+  patches = function(st, a)
     st.at_row, st.kind = num(a[1]), a[2]
     for k = 1, 8 do
       local c = math.floor(num(a[k + 10]))
@@ -324,12 +324,12 @@ local function light(st, i, c)
   st.ci[n], st.cc[n] = i, c
 end
 
-local function hue(c) return R.VOICE + 2 * (c - 1) end
-local function voice_full(st, row) return hue(st.hues[row] or row) end
-local function voice_dim(st, row) return hue(st.hues[row] or row) + 1 end
+local function hue(c) return R.PATCH + 2 * (c - 1) end
+local function patch_full(st, row) return hue(st.hues[row] or row) end
+local function patch_dim(st, row) return hue(st.hues[row] or row) + 1 end
 
--- The edges, on every page. The top row from u_song; each row's two buttons in its voice's color,
--- full where the page is, dim elsewhere and dark with no voice.
+-- The edges, on every page. The top row from u_song; each row's two buttons in its patch's color,
+-- full where the page is, dim elsewhere and dark with no patch.
 local function edges(st)
   local even = pdmod(st.beat, 2) == 0
   for k = 1, 8 do
@@ -347,11 +347,11 @@ local function edges(st)
   for r = 1, 8 do
     local on = st.at_row == r
     if st.behaviors[r] and st.behaviors[r] ~= "-" then
-      light(st, 90 - 10 * r, (on and st.kind == "voice") and voice_full(st, r) or voice_dim(st, r))
-      light(st, 99 - 10 * r, (on and st.kind == "setup") and voice_full(st, r) or voice_dim(st, r))
+      light(st, 90 - 10 * r, (on and st.kind == "behavior") and patch_full(st, r) or patch_dim(st, r))
+      light(st, 99 - 10 * r, (on and st.kind == "setup") and patch_full(st, r) or patch_dim(st, r))
     elseif on and st.kind == "setup" then
-      -- A row being given a voice on the phone: its right button alone, lit, and pressed again to leave.
-      light(st, 99 - 10 * r, voice_full(st, r))
+      -- A row being given a patch on the phone: its right button alone, lit, and pressed again to leave.
+      light(st, 99 - 10 * r, patch_full(st, r))
     end
   end
 end
@@ -410,7 +410,7 @@ end
 -- upper bottom row: on, roll chords, roll rhythm, bass only and modal or functional.
 local function harmony(st)
   local row = st.at_row > 0 and st.at_row or 1
-  local full, dim = voice_full(st, row), voice_dim(st, row)
+  local full, dim = patch_full(st, row), patch_dim(st, row)
   for k = 1, 8 do
     if k <= st.chords then
       local c = st.held_chord == k and R.WHITE or (st.sounding == k and full or dim)
@@ -445,12 +445,12 @@ local function harmony(st)
   light(st, 105, st.style == 2 and full or dim)
 end
 
--- The melody page (Brendan, 2026-11-06): 32 steps on the top four rows, a note in the voice's color,
+-- The melody page (Brendan, 2026-11-06): 32 steps on the top four rows, a note in the patch's color,
 -- a rest dim, green where the loop is; below, four rows of the mode's notes, low to high, the tonic
 -- marked, lit on the note playing or held; on, roll and clear pins on the upper bottom row.
 local function melody(st)
   local row = st.at_row > 0 and st.at_row or 1
-  local full, dim = voice_full(st, row), voice_dim(st, row)
+  local full, dim = patch_full(st, row), patch_dim(st, row)
   for s = 1, R.STEPS do
     if s <= st.loop then
       local r, c = (s - 1) // 8, (s - 1) % 8
@@ -489,7 +489,7 @@ end
 
 -- The performance page (Brendan, 2026-11-06): each column one control of the nanoKONTROL's first eight
 -- groups, its fader green to red or its knob blue, whichever moved last, dimmer while held at a value
--- its control hasn't been turned to; the bottom rows its sixteen buttons, in their voices' colors, dim
+-- its control hasn't been turned to; the bottom rows its sixteen buttons, in their patches' colors, dim
 -- off and bright on.
 local function perform(st)
   for k = 1, 8 do
@@ -509,18 +509,18 @@ local function perform(st)
     local b = st.btns[k]
     if b[1] > 0 then
       local i = k <= 8 and 100 + k or k - 8
-      light(st, i, b[2] ~= 0 and voice_full(st, b[1]) or voice_dim(st, b[1]))
+      light(st, i, b[2] ~= 0 and patch_full(st, b[1]) or patch_dim(st, b[1]))
     end
   end
 end
 
--- A voice's sound page (Brendan, 2026-11-06): its first eight parameters as columns on rows 3 to 8; row 2
+-- A patch's sound page (Brendan, 2026-11-06): its first eight parameters as columns on rows 3 to 8; row 2
 -- its instrument's song patches; row 1 eight notes to hear it with.
 local function sound(st)
   local row = st.at_row > 0 and st.at_row or 1
-  -- A row being given a voice has no sound yet, and its notes would play nothing.
+  -- A row being given a patch has no sound yet, and its notes would play nothing.
   if (st.behaviors[row] or "-") == "-" then return end
-  local full, dim = voice_full(st, row), voice_dim(st, row)
+  local full, dim = patch_full(st, row), patch_dim(st, row)
   for c = 1, 8 do
     for l = 1, st.levels[c] do light(st, pad(l + 2, c), full) end
     if c <= st.n_patches then light(st, pad(2, c), st.patch_at == c and full or dim) end

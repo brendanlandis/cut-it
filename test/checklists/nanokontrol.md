@@ -10,7 +10,7 @@ Hot-swap is three cases (item 235): lost mid-session (4), absent at load (6), an
   - **Need:** The performance page, with nothing in play.
   - **Do:** Press REC. Turn the Organelle's knob 1 until the OLED's bpm row loses its brackets, and move slider 1. Then sweep every slider and every knob. Watch slider 9 and knob 1 especially.
   - **Pass if:** Slider 1 draws one row, bpm and a value, and no slider-1 row appears; the tempo follows it. Every other slider and knob draws nothing, and none draws bpm.
-  - **Note:** Only a control the map binds names itself, by its destination's name, and the row is `u_map`'s alone (Brendan, 2026-11-04; item 317): REC, a control heard and a physical control is how one comes into play ([voices](../../ref/module/voices.md)). A slider-1 row beside bpm is a double row, and bpm from another control is two CCs decoded as one. Which name each CC decodes to is `nano-assert`'s.
+  - **Note:** Only a control the map binds names itself, by its destination's name, and the row is `u_map`'s alone (Brendan, 2026-11-04; item 317): REC, a control heard and a physical control is how one comes into play ([patches](../../ref/module/patches.md)). A slider-1 row beside bpm is a double row, and bpm from another control is two CCs decoded as one. Which name each CC decodes to is `nano-assert`'s.
 
 - [ ] **2. Fader 1 beside the Organelle's knobs**
   - **Do:** Move slider 1 and turn the Organelle's knob 2 a little at the same time. Then add knob 4.

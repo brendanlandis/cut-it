@@ -1887,12 +1887,12 @@ do
   st.vol[3], st.active = 7, false
   R.internal["kit-save"](st)
   R.restore_tweaks(st, 0)
-  equal("⛔ ... but only the kit of the drum voice on show: another's keeps what it was saved as", st.vol[3], 1)
+  equal("⛔ ... but only the kit of the sequencer patch on show: another's keeps what it was saved as", st.vol[3], 1)
   st.active = true
   local patch = R.kit_line(st)
   patch[3], patch[R.KIT] = -4, "808"
   st.active = false
-  equal("⛔ a kit patch recalled (u_sound's kit-save take) goes to the drum voice on show only",
+  equal("⛔ a kit's saved patch recalled (u_sound's kit-save take) goes to the sequencer patch on show only",
         { R.internal["kit-save"](st, { "take", table.unpack(patch) }), st.vol[3] }, { {}, 1 })
   st.active = true
   local took = R.internal["kit-save"](st, { "take", table.unpack(patch) })
@@ -2162,27 +2162,27 @@ equal("⛔ STOP lets go of what waits, since no step 1 is coming", (function()
   return R.internal.stop(st, {})[1][1]
 end)(), "page")
 
-print("\n--- a section with no sequencer voice ---")
--- A section none of whose rows is a sequencer voice plays no drums, and losing its sequencer voice throws
--- its pattern away (Brendan, 2026-11-26). u_voices says which: voiced <1 or 0>, and clear.
+print("\n--- a section with no sequencer patch ---")
+-- A section none of whose rows is a sequencer patch plays no drums, and losing its sequencer patch throws
+-- its pattern away (Brendan, 2026-11-26). u_patches says which: seq-row <1 or 0>, and clear.
 st = R.new(1)
 R.internal.init(st, {})
 for k = 1, 2 do R.presses.step(st, { k, 100 }) end
 R.presses.last(st, { at(16) })
 R.presses.last(st, { at(2) })
 R.internal.start(st, {})
-equal("until u_voices says, the kit plays", run(st, 2), "1:1@95 2:1@95")
-equal("⛔ voiced 0: nothing is heard, and the playhead goes on", { R.internal.voiced(st, { 0 }), run(st, 2) },
+equal("until u_patches says, the kit plays", run(st, 2), "1:1@95 2:1@95")
+equal("⛔ seq-row 0: nothing is heard, and the playhead goes on", { R.internal["seq-row"](st, { 0 }), run(st, 2) },
       { {}, "1: 2:" })
-equal("⛔ ... and the pattern is kept: voiced 1, it plays again", (function()
-  R.internal.voiced(st, { 1 })
+equal("⛔ ... and the pattern is kept: seq-row 1, it plays again", (function()
+  R.internal["seq-row"](st, { 1 })
   return run(st, 2)
 end)(), "1:1@95 2:1@95")
-R.internal.voiced(st, { 0 })
+R.internal["seq-row"](st, { 0 })
 st.rand = dice(0.1, 0.99, 0.123)
 R.presses.randomness(st, { 3, 100 })
 equal("⛔ a coin its randomness flips adds no hit either, and the dice still roll, so the next ones are "
-      .. "the same with a sequencer voice or without", { run(st, 1), st.rand() }, { "1:", 0.123 })
+      .. "the same with a sequencer patch or without", { run(st, 1), st.rand() }, { "1:", 0.123 })
 st = R.new(1)
 R.internal.init(st, {})
 R.presses.select(st, { 3 })
@@ -2209,22 +2209,22 @@ equal("a clear of what is clear already puts the same line, and tells the page n
   return { #again, again[1] }
 end)(), { 3, cleared[1] })
 
-print("\n--- a section's sequencer voice comes on the 1 ---")
--- A section's voices land on its step 1, with what u_song holds for it, and u_voices says then whether
--- one is a sequencer voice: so c_steps-lua sends what waits for the 1 before the step is decided.
-local function on_the_one(voiced_next)
+print("\n--- a section's sequencer patch comes on the 1 ---")
+-- A section's patches land on its step 1, with what u_song holds for it, and u_patches says then whether
+-- one is a sequencer patch: so c_steps-lua sends what waits for the 1 before the step is decided.
+local function on_the_one(has_row_next)
   local q = T.new(class, { 1 })
   T.send(q, 2, "init", {})
   T.send(q, 1, "step", { 1, 100 })
   T.send(q, 1, "set-last", { 2 })
-  T.send(q, 2, "voiced", { voiced_next == 1 and 0 or 1 })
+  T.send(q, 2, "seq-row", { has_row_next == 1 and 0 or 1 })
   T.send(q, 2, "start", {})
   T.send(q, 2, "tick", {})
   T.send(q, 2, "tick", {})
-  -- u_song, on one: the next section's voices, and u_voices' answer, in the same instant.
+  -- u_song, on one: the next section's patches, and u_patches' answer, in the same instant.
   q.outlet = function(self, n, sel, atoms)
     table.insert(self.sent, { n, sel, atoms })
-    if n == 9 and sel == "one" then self:in_2("voiced", { voiced_next }) end
+    if n == 9 and sel == "one" then self:in_2("seq-row", { has_row_next }) end
   end
   local pads = {}
   for _, m in ipairs(T.send(q, 2, "tick", {})) do
@@ -2240,8 +2240,8 @@ check("⛔ R.one_waits: only once a bar has passed, or a restore waits", (functi
   q.rush = "waiting"
   return before == false and after == true and R.one_waits(q) == false
 end)(), "")
-equal("⛔ a section with no sequencer voice after one with: its step 1 is silent", on_the_one(0), {})
-equal("⛔ one with a sequencer voice after one without: its step 1 plays, the downbeat not lost", on_the_one(1), { 1 })
+equal("⛔ a section with no sequencer patch after one with: its step 1 is silent", on_the_one(0), {})
+equal("⛔ one with a sequencer patch after one without: its step 1 plays, the downbeat not lost", on_the_one(1), { 1 })
 
 print("\n--- the saved-tempo pad ---")
 st = R.new(1)
@@ -2403,11 +2403,11 @@ end)(), {})
 
 
 print("\n--- four engines ---")
--- Up to four sequencer voices, each its own engine: its pattern, its kit, its page (Brendan,
+-- Up to four sequencer patches, each its own engine: its pattern, its kit, its page (Brendan,
 -- 2026-11-29). The first is the section's clock; the others step with it.
-equal("the second argument is the engine, 1 to 4; only the first starts on show and voiced",
+equal("the second argument is the engine, 1 to 4; only the first starts on show and with a row",
       { R.new(1, 3).engine, R.new(1, 9).engine, R.new(1, 0).engine, R.new(1).engine,
-        R.new(1, 3).active, R.new(1, 3).voiced, R.new(1).active, R.new(1).voiced },
+        R.new(1, 3).active, R.new(1, 3).has_row, R.new(1).active, R.new(1).has_row },
       { 3, 4, 1, 1, false, false, true, true })
 equal("⛔ a follower's init closes its own clock's ticks: its steps are the first engine's",
       (function() local b = R.internal.init(R.new(1, 2), {}) return b[#b] end)(), { "clock", "ticks", { 0 } })
@@ -2426,13 +2426,13 @@ equal("⛔ active names the engine: the one coming on show draws the whole page"
 equal("... once: active again draws nothing", R.internal.active(st, { 2 }), {})
 equal("... and another engine's active takes it off show", { R.internal.active(st, { 3 }), st.active },
       { {}, false })
-equal("⛔ voiced and clear name the engine: another's change nothing here",
-      { R.internal.voiced(st, { 3, 4 }), st.voiced, st.row, R.internal.clear(st, { 1 }) },
+equal("⛔ seq-row and clear name the engine: another's change nothing here",
+      { R.internal["seq-row"](st, { 3, 4 }), st.has_row, st.row, R.internal.clear(st, { 1 }) },
       { {}, false, nil, {} })
-R.internal.voiced(st, { 2, 5 })
-equal("voiced <engine> <row>: this engine's voice is row 5, so it plays", { st.voiced, st.row }, { true, 5 })
-R.internal.voiced(st, { 2, 0 })
-equal("... row 0, no voice of its own, and it doesn't", { st.voiced, st.row }, { false, 0 })
+R.internal["seq-row"](st, { 2, 5 })
+equal("seq-row <engine> <row>: this engine's patch is row 5, so it plays", { st.has_row, st.row }, { true, 5 })
+R.internal["seq-row"](st, { 2, 0 })
+equal("... row 0, no patch of its own, and it doesn't", { st.has_row, st.row }, { false, 0 })
 equal("⛔ clear <engine> clears this one", R.internal.clear(st, { 2 })[1][1], "save")
 do
   local was = R.restore_tweaks
@@ -2442,7 +2442,7 @@ do
   st.row = 0
   local none = R.internal["restore-tweaks"](st, { "row1", "row2" })
   R.restore_tweaks = was
-  equal("⛔ restore-tweaks: the row of this engine's voice; with none, it resets",
+  equal("⛔ restore-tweaks: the row of this engine's patch; with none, it resets",
         { mine, none }, { "row2", 0 })
 end
 do
@@ -2488,7 +2488,7 @@ equal("⛔ ... nor anything on the page while another engine's is on show",
         for _, e in ipairs(booted) do if e[1] == 2 then return "page" end end
         return "none"
       end)(), "none")
-T.send(two, 2, "voiced", { 2, 3 })
+T.send(two, 2, "seq-row", { 2, 3 })
 T.send(two, 1, "step", { 1, 100 })
 equal("⛔ a press off show is not its own", two.state.pattern[R.index(1, 1)], 0)
 equal("⛔ its own clock's tick steps nothing", T.send(two, 2, "tick", {}), {})

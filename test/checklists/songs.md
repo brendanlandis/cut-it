@@ -84,7 +84,7 @@ Why each thing behaves as it does: [songs](../../ref/module/songs.md).
   - **Do:** Wait three seconds, then pull the Organelle's power. Power it on and load Cut It.
   - **Pass if:** The song that was loaded loads again, at section 1. All songs lists every song in its order, the one changed in italics, and the setlist shows as it was rearranged.
 
-- [ ] **14. Reset knob positions, a voice at a time**
-  - **Need:** A song of two sections with the same voices, a synth voice among them; the transport running in section 1.
-  - **Do:** Tap **reset knob positions** on the songs page. Darken the synth voice's cell in section 2's row, leaving the rest lit, and tap **done**. Turn one of that voice's knobs, and one drum pad's volume on the drum page, then queue section 2.
-  - **Pass if:** The grid shows a row for each section and a column for each voice, named in its color. As section 2 starts, the synth voice keeps its knob where you turned it, and the drum pad goes back to the volume section 2 saved. With one cell dark, **all** shows a dash; tapping it lights every cell, and again darkens them all.
+- [ ] **14. Reset knob positions, a patch at a time**
+  - **Need:** A song of two sections with the same patches, a synth patch among them; the transport running in section 1.
+  - **Do:** Tap **reset knob positions** on the songs page. Darken the synth patch's cell in section 2's row, leaving the rest lit, and tap **done**. Turn one of that patch's knobs, and one drum pad's volume on the drum page, then queue section 2.
+  - **Pass if:** The grid shows a row for each section and a column for each patch, named in its color. As section 2 starts, the synth patch keeps its knob where you turned it, and the drum pad goes back to the volume section 2 saved. With one cell dark, **all** shows a dash; tapping it lights every cell, and again darkens them all.

@@ -6,7 +6,7 @@
 
 The patch sends the phone each state as one flat list, and the app reads it by position. A list's
 fields are named once, in the Lua that writes it (R.PHONE_FIELDS in c_steps, c_melody, u_perform and
-u_voices, and c_melody's R.NOTES_FIELDS). This writes each field's place as a Swift constant, 0 the
+u_patches, and c_melody's R.NOTES_FIELDS). This writes each field's place as a Swift constant, 0 the
 first atom, so a field added in the Lua moves the app's reads with it: run this, and build the app.
 test/gate/app-assert.py fails while the file is behind, and when the app reads one of these states
 at a number of its own. ref/device/phone.md, *The app reads each state by name*.
@@ -29,7 +29,7 @@ STATES = [
     ("MelodyAt", "/cutit/melody", "c_melody", "PHONE_FIELDS"),
     ("NotesAt", "/cutit/notes", "c_melody", "NOTES_FIELDS"),
     ("PerformAt", "/cutit/perform", "u_perform", "PHONE_FIELDS"),
-    ("VoicesAt", "/cutit/voices", "u_voices", "PHONE_FIELDS"),
+    ("PatchesAt", "/cutit/patches", "u_patches", "PHONE_FIELDS"),
 ]
 
 LUA = r"""
@@ -69,7 +69,7 @@ def render():
     got = fields()
     lines = ["// Written by phone/state-at.py from the Lua that sends each state: don't edit it.",
              "// Where each field of a state begins in its list, 0 the first atom. A field of groups (a slot, a",
-             "// voice) has an enum of its own: where each part is within a group, and a group's width.",
+             "// patch) has an enum of its own: where each part is within a group, and a group's width.",
              ""]
     for enum, address, mod, name in STATES:
         rows = got.get((mod, name))

@@ -167,21 +167,21 @@ are the *handler's* business. The mechanism is on [map.md](../module/map.md), th
 on the way out because `/loadPatch` runs `killpatch.sh` first (item 252) — so the safe exit
 still returns the device to Live Mode. Item 251 stays closed.
 
-### The two columns are the voices, and they are the lamps
+### The two columns are the patches, and they are the lamps
 
-**A row is a voice** (Brendan, 2026-11-06): CC 80 down to 10 on the left, each row's button for what its voice does, and
-CC 89 down to 19 on the right, for its setup. `g_grid` lights them in that voice's color, full where the page is, dim
-elsewhere and dark with no voice, so this is one surface rather than press-here-look-there. The lit one again goes back
-to the performance page. An unused row's right button lights by itself, full: the setup of a voice not made yet, which the
-phone makes ([voices.md](../module/voices.md)).
+**A row is a patch** (Brendan, 2026-11-06): CC 80 down to 10 on the left, each row's button for what its patch does, and
+CC 89 down to 19 on the right, for its setup. `g_grid` lights them in that patch's color, full where the page is, dim
+elsewhere and dark with no patch, so this is one surface rather than press-here-look-there. The lit one again goes back
+to the performance page. An unused row's right button lights by itself, full: the setup of a patch not made yet, which the
+phone makes ([patches.md](../module/patches.md)).
 
-⛔ **A CC button here sends 127 then 0**, where a nanoKONTROL button sends only the press, so `u_voices` takes the press
+⛔ **A CC button here sends 127 then 0**, where a nanoKONTROL button sends only the press, so `u_patches` takes the press
 alone, or a press would choose the same page twice, and the lit button would undo itself.
 
 ⚠️ **The page is on a device that can be unplugged.** It is not a control you need in a hurry, and PLAY brings the
 performance page up by itself from the nanoKONTROL.
 
-### A voice's pages, and the performance page
+### A patch's pages, and the performance page
 
 **The grid is the page's** ([display.md](../module/display.md), [map.md](../module/map.md)): the drums page's 62 pads;
 the harmony page's chords and rhythm and five commands on the upper bottom row; the melody page's steps and notes and
@@ -213,9 +213,9 @@ the next press; and choosing songs is the Organelle's keys' (Brendan, 2026-11-05
 
 ### A tap on Setup opens the diagnostics
 
-**Setup, the bottom left corner, publishes `lp-setup`, and the map gives it to `u_voices`, which opens the diagnostics
+**Setup, the bottom left corner, publishes `lp-setup`, and the map gives it to `u_patches`, which opens the diagnostics
 page and closes it again** (Brendan, 2026-11-06). That page's `pad-81` is the diagnostic layer and `pad-82` test mode,
-one place for both ([voices.md](../module/voices.md)). In Programmer Mode the
+one place for both ([patches.md](../module/patches.md)). In Programmer Mode the
 button sends nothing on port 0; a tap makes the device announce its layout on port 2, and a hold
 sends nothing at all (Reference, *The Setup button in Programmer Mode*). So `wire.sh` joins port 2
 to Midi-In 1, and `m_launchpad`'s `setup` subpatch matches that announcement as a whole frame,

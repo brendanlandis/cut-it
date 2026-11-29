@@ -6,7 +6,7 @@ Most of the data store is deliberately invisible: state is files, and `state-ass
 
 - [ ] **1. Restored page at boot**
   - **Do:** Look at the Launchpad's two columns. Press nothing.
-  - **Pass if:** The columns show the section's voices, dim, and one button bright if a voice's page was on show when it last went off, or none, for the performance page. A dark grid means nothing below can be read.
+  - **Pass if:** The columns show the section's patches, dim, and one button bright if a patch's page was on show when it last went off, or none, for the performance page. A dark grid means nothing below can be read.
 
 - [ ] **2. Change the page**
   - **Do:** Press the second button down the left column.
@@ -14,7 +14,7 @@ Most of the data store is deliberately invisible: state is files, and `state-ass
 
 - [ ] **3. The change reached the disk**
   - **Check:** `./tools/fetch-state.sh --show` and read `cut-it-auto.txt`.
-  - **Pass if:** Cut-it-auto.txt reads page voice 2. The file is the only evidence — nothing on the instrument shows it. The old page still being there is the failure.
+  - **Pass if:** Cut-it-auto.txt reads page behavior 2. The file is the only evidence — nothing on the instrument shows it. The old page still being there is the failure.
 
 - [ ] **4. Front-panel Save**
   - **Need:** Knob 1 parked where its row and the phone's tempo read 57 BPM. Every Save rewrites knobs.txt from the physical knobs, and midi 1 and tempo 2 both assert that restored value.

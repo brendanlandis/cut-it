@@ -8,18 +8,18 @@ Five surfaces, each with one job. The same control does the same thing on every 
 | **Launchpad** | Move and hit: color only, no words. |
 | **nanoKONTROL** | What's in play in this section. The same on every page. |
 | **Organelle** | The master: tempo, last step, track last step and rush on its knobs. Its keys load songs. Its screen says what just moved. An on/off foot pedal in its pedal jack is heard, but has no job yet. |
-| **nanoKEY** | Notes, on whichever voice is on show. |
+| **nanoKEY** | Notes, on whichever patch is on show. |
 
-## A row is a voice
+## A row is a patch
 
-A section has up to eight voices, one a row, each with its own color on the Launchpad and another on the phone.
+A section has up to eight patches, one a row, each with its own color on the Launchpad and another on the phone.
 
-- The button on the **right** is the voice's setup: what instrument it plays, its name, and its sound.
-- The button across from it on the **left** is what the voice does: a drum page, chords, a melody, or the nanoKEY.
-- The phone has the same two columns down its sides: the left says what each voice does, the right its name. Pressing either device's button moves both.
-- A dark row has no voice yet. Its right button starts one.
-- On the phone either button opens the voice's screen, its behavior, patch and instrument as three tabs, and both stay
-  lit while it's open (*The voice's screen*, in *Voices and their sound*).
+- The button on the **right** is the patch's setup: what instrument it plays, its name, and its sound.
+- The button across from it on the **left** is what the patch does: a drum page, chords, a melody, or the nanoKEY.
+- The phone has the same two columns down its sides: the left says what each patch does, the right its name. Pressing either device's button moves both.
+- A dark row has no patch yet. Its right button starts one.
+- On the phone either button opens the patch's screen, with three tabs, behavior, patch and instrument, and both stay
+  lit while it's open (*The patch's screen*, in *Patches and their sound*).
 - Pressing the lit button again goes back to the performance page; on the phone, the one for the tab on show.
 
 ## The pages
@@ -27,8 +27,8 @@ A section has up to eight voices, one a row, each with its own color on the Laun
 | Page | How you get there |
 |---|---|
 | Performance | PLAY brings it up, or the lit button again |
-| A voice's behavior | Its left button |
-| A voice's setup | Its right button |
+| A patch's behavior | Its left button |
+| A patch's setup | Its right button |
 | Songs and sections | Songs, under the phone's left column; again closes it |
 | Diagnostics | Setup, on the Launchpad; Setup again closes it |
 

@@ -1,24 +1,24 @@
--- u_sound.lua -- a voice's sound: each instrument's parameters, the song's patches and the factory's
+-- u_sound.lua -- a patch's sound: each instrument's parameters, the song's saved patches and the factory's
 -- (Brendan, 2026-11-06). A song patch is one behavior's on one instrument (Brendan, 2026-11-29: "it should
 -- cover both"): the instrument's sound, and the behavior's playing knobs, never what it wrote. A harmony or
--- melody voice's are its line's knobs in its c_melody (R.KNOBS), a sequencer voice's its kit (c_steps'
--- R.kit_line), and a keys voice has none. Factory patches are an instrument's sound alone, starting points
+-- melody patch's are its line's knobs in its c_melody (R.KNOBS), a sequencer patch's its kit (c_steps'
+-- R.kit_line), and a keys patch has none. Factory patches are an instrument's sound alone, starting points
 -- in a library outside songs; song patches live with the song, copied and depending on nothing after that.
--- Each voice's sound as it stands is its section's, as its voices are (Brendan, 2026-11-25).
+-- Each patch's sound as it stands is its section's, as its patches are (Brendan, 2026-11-25).
 -- Plain Lua with no Pd in it, so test/gate/lua/u_sound_test.lua runs it on the Mac with lua.org's
--- interpreter. u_sound-lua.pd_lua is its Pd face, and u_sound.pd keeps the cords. ref/module/voices.md.
+-- interpreter. u_sound-lua.pd_lua is its Pd face, and u_sound.pd keeps the cords. ref/module/patches.md.
 --
 -- The state is a plain table and every rule a function of it. Every rule returns what leaves, in
 -- order, as {outlet, selector, atoms}:
 --   {"fm" | "strings", "cc" | "program", {...}}   that synth's device layer
---   {"engine", "tone", {engine, line, param, value}}   c_melody: a Pd voice's parameter
---   {"engine", "knobs", {engine, line, name, value, ...}}   c_melody: a patch's knobs, recalled
+--   {"engine", "tone", {engine, line, param, value}}   c_melody: a Pd instrument's parameter
+--   {"engine", "knobs", {engine, line, name, value, ...}}   c_melody: a song patch's knobs, recalled
 --   {"save", "section", {"sounds", atoms}}        the state bus: put section sounds
---   {"save", "song", {"patches", atoms}}          the state bus: put song patches
+--   {"save", "song", {"song-patches", atoms}}     the state bus: put song song-patches
 --   {"heard", "list", {"instrument", param, value}}   u_perform: a parameter moved on the Launchpad
 --   {"kit", "kit-save", {"save"}}                 c_steps: the kit's sound as it stands is what it snaps back to
 --   {"kit", "kit-save", {"take", atoms}}          c_steps: a kit patch recalled, R.kit_line's atoms
---   {"keys", "tone" | "list", {...}}              c_keys: a keys voice on a Pd instrument
+--   {"keys", "tone" | "list", {...}}              c_keys: a keys patch on a Pd instrument
 --   {"fm", "byte", {b}}                           m_fm1: a whole DX7 voice a byte at a time, from the library
 --   {"err", "warn" | "fail", {"u_sound", text}}   err (C-12)
 -- The phone's state (R.phone) is worked out by the face, and sent when it changes.
@@ -83,8 +83,8 @@ function R.new(instruments_text, factory_text)
   return st
 end
 
--- The DX7 voice library (Brendan, 2026-11-24): bank files as a DX7 saves them, 32 voices each, in the
--- patch's dx7 folder and outside git. cut-it-dx7.txt lists them, and a bank's place there is its number.
+-- The DX7 voice library (Brendan, 2026-11-24): bank files as a DX7 saves them, 32 voices each, in Cut
+-- It's dx7 folder and outside git. cut-it-dx7.txt lists them, and a bank's place there is its number.
 function R.parse_library(text)
   local t = {}
   for line in (text or ""):gmatch("[^\r\n]+") do
@@ -171,8 +171,8 @@ local function index(value, n)
   return math.max(0, math.min(n - 1, math.floor(value * n)))
 end
 
--- The hows that choose the voice itself: a row's voice is a program or a DX7 voice, whichever was chosen
--- last. Each counts in steps.
+-- The hows that choose the synth's voice itself: a program or a DX7 voice, whichever a row chose last.
+-- Each counts in steps.
 local CHOOSES = { pc = true, bank = true, voice = true }
 
 -- A whole voice into the program the instrument keeps for DX7 voices, the voice parameter's top. The FM-1
@@ -188,7 +188,7 @@ local function into_slot(instrument, m, bytes, out)
 end
 
 -- A DX7 voice from the library. The same voice isn't sent twice running, since each is written into the
--- FM-1: what an instrument was last sent is the instrument's, not a row's, so a section starting on voices
+-- FM-1: what an instrument was last sent is the instrument's, not a row's, so a section starting on patches
 -- that have it on another row sends nothing it already holds. again: send it whatever was last sent, as a
 -- recall does. True if it went.
 local function say_voice(st, row, out, again)
@@ -233,7 +233,7 @@ local function say(st, r, row, param, value, out)
   return out
 end
 
--- A row's whole sound said again: an instrument taken up, a patch recalled, a section's voices starting.
+-- A row's whole sound said again: an instrument taken up, a song patch recalled, a section's patches starting.
 -- held: a DX7 voice its instrument already holds isn't sent again.
 local function say_all(st, r, out, held)
   local row = st.rows[r]
@@ -317,7 +317,7 @@ local function keyed(key, line)
   return a
 end
 
--- The sounds are the section's, the patches the song's.
+-- The sounds are the section's, the saved patches the song's.
 function R.save_line(st) return keyed("sounds", sounds_line(st)) end
 
 local function saved(st, out)
@@ -326,15 +326,15 @@ local function saved(st, out)
 end
 
 local function saved_patches(st, out)
-  out[#out + 1] = { "save", "song", keyed("patches", patches_line(st)) }
+  out[#out + 1] = { "save", "song", keyed("song-patches", patches_line(st)) }
   return saved(st, out)
 end
 
--- u_voices: the row on show, and each row's instrument, engine and line (- 0 - for none). An instrument a row
+-- u_patches: the row on show, and each row's instrument, engine and line (- 0 - for none). An instrument a row
 -- has just taken up starts from its defaults, and is fresh until it is touched; the rest is as it was. A
--- voice keeps the sound of each instrument it leaves, and one it goes back to sounds as it left it (Brendan,
+-- patch keeps the sound of each instrument it leaves, and one it goes back to sounds as it left it (Brendan,
 -- 2026-11-29: "if I switch from fm to sine, then back to fm again, my previous fm settings should remain
--- intact"), still fresh, so a section starting gives it the section's own. The voice gone, they go too.
+-- intact"), still fresh, so a section starting gives it the section's own. The patch gone, they go too.
 function R.rows(st, a)
   st.at_row = math.floor(num(a[1]))
   local out = {}
@@ -422,7 +422,7 @@ local function row_on_show(st)
   return st.at_row > 0 and st.rows[st.at_row] or nil
 end
 
--- What a row's voice does, from what u_voices tells: its line, harmony's h or melody's m; the kit, which only
+-- What a row's patch does, from what u_patches tells: its line, harmony's h or melody's m; the kit, which only
 -- the sequencer plays; else keys.
 function R.behavior_of(row)
   if row.line == "h" then return "harmony" end
@@ -431,8 +431,8 @@ function R.behavior_of(row)
   return "keys"
 end
 
--- The song patches a row can take: its instrument's, saved from a voice of its behavior, and those saved
--- before a patch had a behavior, which are an instrument's sound alone and go with any.
+-- The song patches a row can take: its instrument's, saved from a patch of its behavior, and those saved
+-- before a song patch had a behavior, which are an instrument's sound alone and go with any.
 local function takes(row, p)
   return p.instrument == row.instrument and (p.behavior == nil or p.behavior == R.behavior_of(row))
 end
@@ -445,7 +445,7 @@ local function listed(st, row)
   return names
 end
 
--- The knobs of the line a row's voice plays, as its c_melody last told them (R.internal.knobs), or nil.
+-- The knobs of the line a row's patch plays, as its c_melody last told them (R.internal.knobs), or nil.
 local function knobs_of(st, row)
   local k = (row.line == "h" or row.line == "m") and st.knobs[row.line]
   return k and k.engine == row.engine and copy(k.values) or nil
@@ -486,7 +486,8 @@ function R.copy_factory(st, name)
   local p = f and f.by[name]
   if not p then return { report("warn", "no-factory-patch") } end
   local n = unique(st, name)
-  -- The factory's is a sound alone: the copy is this voice's behavior's, with its knobs as they stand.
+  -- The factory's is a sound alone: the copy takes the behavior of the patch on show, with its knobs as
+  -- they stand.
   st.patches[n] = { instrument = row.instrument, behavior = R.behavior_of(row), values = copy(p),
                     knobs = knobs_of(st, row) }
   st.order[#st.order + 1] = n
@@ -494,8 +495,8 @@ function R.copy_factory(st, name)
   return saved_patches(st, out)
 end
 
--- save to patch: what its patch holds becomes the row's sound, and its behavior's knobs or kit as they
--- stand; with no patch yet, a new one. One its c_melody or c_steps hasn't told keeps what it held. A kit's
+-- save to patch: what its saved patch holds becomes the row's sound, and its behavior's knobs or kit as
+-- they stand; with no saved patch yet, a new one. One its c_melody or c_steps hasn't told keeps what it held. A kit's
 -- sound as it stands is also what it snaps back to as a section starts (c_steps' kit-save).
 function R.save(st, as_new)
   local row = row_on_show(st)
@@ -520,7 +521,7 @@ end
 
 -- A section starts, each row's 0 or 1 in keeps (u_song's R.keeps). A row's 0 resets its knobs: its sound goes
 -- back to what the section holds for it, saying only what differs. Its 1 keeps them as they stand (Brendan,
--- 2026-11-06: it depends on the song and section; 2026-11-28: and on the voice).
+-- 2026-11-06: it depends on the song and section; 2026-11-28: and on the patch).
 function R.tweaks(st, keeps)
   local out = {}
   for r = 1, R.ROWS do
@@ -545,7 +546,7 @@ function R.tweaks(st, keeps)
       for _, k in ipairs(gone) do row.values[k] = nil end
       row.patch = row.base_patch
       if chosen then
-        -- Its voice went back: what the section holds chooses it alone, and the rest is said behind it.
+        -- Its synth's voice went back: what the section holds chooses it alone, and the rest is said behind it.
         say_all(st, r, out, true)
       else
         for _, k in ipairs(moved) do say(st, r, row, k, row.values[k], out) end
@@ -558,8 +559,8 @@ function R.tweaks(st, keeps)
   return out
 end
 
--- restore patches, as a song loads (patches_line). A patch saved before patches had a behavior is its name,
--- instrument and sound alone, a count where the behavior is now.
+-- restore song-patches, as a song loads (patches_line). A song patch saved before they had a behavior is
+-- its name, instrument and sound alone, a count where the behavior is now.
 function R.restore_patches(st, a)
   st.patches, st.order = {}, {}
   local i = 1
@@ -637,8 +638,8 @@ function R.restore_sounds(st, a)
   return out
 end
 
--- /cutit/sound: the voice on show's patch, the song's patches it can take, its instrument's factory's, then its
--- parameters, name and value.
+-- /cutit/sound: the saved patch the patch on show came from, the song's patches it can take, its
+-- instrument's factory's, then its parameters, name and value.
 function R.phone(st)
   local row = row_on_show(st)
   if not row then return { "-", 0, 0, 0 } end
@@ -693,8 +694,8 @@ function R.pad(st, nn, value)
   return out
 end
 
--- g_grid: 8 levels, 0 for a column with no parameter or at the bottom; how many song patches the voice can
--- take; which is in use; the note held.
+-- g_grid: 8 levels, 0 for a column with no parameter or at the bottom; how many song patches the patch on
+-- show can take; which is in use; the note held.
 function R.grid(st)
   local a = {}
   local row = row_on_show(st)
@@ -774,7 +775,7 @@ R.phone_cmds = {
   saveas = function(st) return R.save(st, true) end,
 }
 
--- move <from> <to>, from u_voices: a voice moved to another row (its R.move), and its sound with it, which the
+-- move <from> <to>, from u_patches: a patch moved to another row (its R.move), and its sound with it, which the
 -- section keeps where it now is. The rows that follow find each sound on its own instrument, so nothing is
 -- said again.
 function R.move(st, a)
@@ -788,7 +789,7 @@ end
 R.internal = {
   init = function() return {} end,
   -- knobs <engine> <h or m> <name> <value> ...: the knobs of a line of the c_melody on show, as they stand,
-  -- told when they change; kit <engine> <atoms>, the c_steps on show's kit. What a patch saved takes.
+  -- told when they change; kit <engine> <atoms>, the c_steps on show's kit. What a song patch saved takes.
   knobs = function(st, a)
     local v = {}
     for i = 3, #a - 1, 2 do v[a[i]] = num(a[i + 1]) end
@@ -804,7 +805,7 @@ R.internal = {
   restore = function(st, a)
     local key = a[1]
     local rest = { table.unpack(a, 2) }
-    if key == "patches" then return R.restore_patches(st, rest) end
+    if key == "song-patches" then return R.restore_patches(st, rest) end
     if key == "sounds" then return R.restore_sounds(st, rest) end
     if key == "tweaks" then return R.tweaks(st, rest) end
     return {}

@@ -1,6 +1,6 @@
 # The DX7 voice library's banks, one file a line, each in the dx7 folder beside this: 32 voices as a DX7
 # saves them, 4104 bytes. A bank's place here is its number, and a song keeps a voice by it, so a new
-# bank goes at the end (ref/module/voices.md). The files are outside git: Yamaha's factory ROMs 1A to 4B,
+# bank goes at the end (ref/module/patches.md). The files are outside git: Yamaha's factory ROMs 1A to 4B,
 # then its VRC-101 to 112 cartridges, a and b.
 rom1a.syx
 rom1b.syx

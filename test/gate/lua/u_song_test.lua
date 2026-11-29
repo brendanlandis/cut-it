@@ -44,14 +44,14 @@ local function song(names, lengths)
   return st
 end
 
--- A section's own parts, as a start restores them. The controls in play and the song's voices go out
+-- A section's own parts, as a start restores them. The controls in play and the section's patches go out
 -- whether or not the song holds any, so "a section starting" below is what it holds, and they have
 -- their own section.
 local SONG = {}
 for _, k in ipairs(R.SONG_PARTS) do SONG[k] = true end
 local function own(e)
   local k = e[3] and e[3][1]
-  return e[1] == "state" and k ~= "voices" and k ~= "perform" and not SONG[k] and k ~= "sounds"
+  return e[1] == "state" and k ~= "patches" and k ~= "perform" and not SONG[k] and k ~= "sounds"
     and k ~= "tweaks"
 end
 
@@ -598,10 +598,10 @@ equal("new song: after the selected, named song 2, selected, the setlist chosen'
       { { "night drive", "song 2", "song 1", "lantern" }, "song 2", { "song 1", "song 2" }, 2, 9,
         { "err", "info", { "u_song", "loaded-song-2" } } })
 local new = st.sel_song
-equal("... one blank section, section 1 with no length: nothing of the section playing, and no voices",
+equal("... one blank section, section 1 with no length: nothing of the section playing, and no patches",
       { #new.song.sections, new.song.sections[1].name, new.song.sections[1].length,
         new.song.sections[1].parts.tempo, new.song.sections[1].parts.drums,
-        table.concat(new.song.sections[1].parts.voices, " "), next(new.song.parts) },
+        table.concat(new.song.sections[1].parts.patches, " "), next(new.song.parts) },
       { 1, "section 1", 0, nil, nil, string.rep("-", 24, " "), nil })
 do
   -- What every part put before any song loaded is what a blank section starts as.
@@ -611,16 +611,16 @@ do
   R.put_song(b, { "kit", 5, 5 })
   R.load(b, songtext("song 1", { "a" }, 100), songtext("song 1", { "a" }, 100), nil, {})
   R.put(b, { "tempo", 200 })
-  R.put_song(b, { "patches", "dry", "fm", 0 })
+  R.put_song(b, { "song-patches", "dry", "fm", 0 })
   local made = R.song_new(b)
   local n = b.sel_song.song
   equal("... each part as it put itself before any song loaded, the song's parts too: none of the song left",
-        { n.sections[1].parts.tempo, n.sections[1].parts.drums, n.parts.kit, n.parts.patches,
-          table.concat(n.sections[1].parts.voices, " ") },
+        { n.sections[1].parts.tempo, n.sections[1].parts.drums, n.parts.kit, n.parts["song-patches"],
+          table.concat(n.sections[1].parts.patches, " ") },
         { { 120 }, { 0, 0, 16 }, { 5, 5 }, nil, string.rep("-", 24, " ") })
-  equal("... and it loads at once: the song's parts, the section's voices, none, and each part as it starts",
+  equal("... and it loads at once: the song's parts, the section's patches, none, and each part as it starts",
         { b.cur.song.name, restore_keys(made), restores(made) },
-        { "song 2", { "patches", "kit", "kit-2", "kit-3", "kit-4", "voices", "sounds", "perform", "tweaks", "drums",
+        { "song 2", { "song-patches", "kit", "kit-2", "kit-3", "kit-4", "patches", "sounds", "perform", "tweaks", "drums",
                      "tempo" },
           { "drums 0 0 16", "tempo 120" } })
 end
@@ -665,7 +665,7 @@ R.song_select(st, 1)
 out = R.song_delete(st)
 equal("⛔ deleting the song loaded loads the one now in its place, at once, and says so",
       { restore_keys(out), out[1], st.cur.song.name },
-      { { "patches", "kit", "kit-2", "kit-3", "kit-4", "voices", "sounds", "perform", "tweaks" }, { "err", "info",
+      { { "song-patches", "kit", "kit-2", "kit-3", "kit-4", "patches", "sounds", "perform", "tweaks" }, { "err", "info",
       { "u_song", "loaded-hollow-bell" } }, "hollow bell" })
 for _ = 1, 2 do R.song_delete(st) end
 equal("⛔ there is always a song: deleting the last is warn u_song last-song",
@@ -790,10 +790,10 @@ end
 st = R.new()
 R.put(st, { "drums", 1 })
 out = R.load(st, nil, nil)
-equal("⛔ a song with no patches or kit and a section with no voices, sounds or controls in play still say "
-      .. "so: the song's first, then the section's voices and their sounds before the rest; without them the "
+equal("⛔ a song with no saved patches or kit and a section with no patches, sounds or controls in play still say "
+      .. "so: the song's first, then the section's patches and their sounds before the rest; without them the "
       .. "last song's and section's would stay",
-      { table.unpack(keys(out), 1, 8) }, { "patches", "kit", "kit-2", "kit-3", "kit-4", "voices", "sounds", "perform" })
+      { table.unpack(keys(out), 1, 8) }, { "song-patches", "kit", "kit-2", "kit-3", "kit-4", "patches", "sounds", "perform" })
 st = R.new()
 st.cur.song.sections[1].parts = { drums = { 1 }, perform = { "slider-1", "tempo", 0, 0, 0.5 } }
 st.queued = st.cur.song.sections[1]
@@ -806,80 +806,102 @@ end)(), 1)
 st = R.new()
 R.load(st, nil, nil)
 equal("nothing unsaved before a song part is put", R.unsaved(st), false)
-R.put_song(st, { "patches", "pad", "saw", 0 })
-equal("⛔ put song patches: the song holds it, not the section playing, and it shows as unsaved",
-      { st.cur.song.parts.patches, st.playing.parts.patches, R.unsaved(st) },
+R.put_song(st, { "song-patches", "pad", "saw", 0 })
+equal("⛔ put song song-patches: the song holds it, not the section playing, and it shows as unsaved",
+      { st.cur.song.parts["song-patches"], st.playing.parts["song-patches"], R.unsaved(st) },
       { { "pad", "saw", 0 }, nil, true })
 local text = R.text(st.cur.song)
 equal("⛔ ... and is saved between the song's name and its first section",
-      text, "song song 1\npatches pad saw 0\nsection 1 0 section 1\n")
-equal("⛔ ... and reads back as the song's", R.parse(text).parts, { patches = { "pad", "saw", 0 } })
+      text, "song song 1\nsong-patches pad saw 0\nsection 1 0 section 1\n")
+equal("⛔ ... and reads back as the song's", R.parse(text).parts, { ["song-patches"] = { "pad", "saw", 0 } })
 equal("... with its sections no different", R.parse(text).sections[1].parts, {})
 out = R.revert(st)
-equal("⛔ revert takes it back and says so: no patches in the saved song, so an empty restore",
-      { st.cur.song.parts.patches, R.unsaved(st), keys(out)[1] }, { nil, false, "patches" })
-R.put_song(st, { "patches", "a", "fm", 0 })
+equal("⛔ revert takes it back and says so: no saved patches in the saved song, so an empty restore",
+      { st.cur.song.parts["song-patches"], R.unsaved(st), keys(out)[1] }, { nil, false, "song-patches" })
+R.put_song(st, { "song-patches", "a", "fm", 0 })
 R.save(st)
 equal("once saved it is not unsaved, and the same atoms put back leave it that way",
-      { R.unsaved(st), R.put_song(st, { "patches", "a", "fm", 0 }), R.unsaved(st) }, { false, {}, false })
-R.put_song(st, { "patches", "b", "fm", 0 })
+      { R.unsaved(st), R.put_song(st, { "song-patches", "a", "fm", 0 }), R.unsaved(st) }, { false, {}, false })
+R.put_song(st, { "song-patches", "b", "fm", 0 })
 out = R.revert(st)
 equal("... and a revert restores what was saved", (function()
-  for _, e in ipairs(out) do if e[3] and e[3][1] == "patches" then return e[3] end end
-end)(), { "patches", "a", "fm", 0 })
+  for _, e in ipairs(out) do if e[3] and e[3][1] == "song-patches" then return e[3] end end
+end)(), { "song-patches", "a", "fm", 0 })
 
-print("\n--- a section's voices ---")
+print("\n--- a section's patches ---")
 local V1 = { "drums", "sequencer", "kit" }
 local V2 = { "lead", "melody", "saw" }
 st = R.new()
 R.load(st, nil, nil)
-out = R.seed_section(st, { "voices", table.unpack(V1) })
-equal("⛔ put seed-section voices: the section playing holds them, and what's saved of it, so nothing is unsaved",
-      { out, st.playing.parts.voices, st.cur.saved.sections[1].parts.voices, st.cur.song.parts.voices, R.unsaved(st),
+out = R.seed_section(st, { "patches", table.unpack(V1) })
+equal("⛔ put seed-section patches: the section playing holds them, and what's saved of it, so nothing is unsaved",
+      { out, st.playing.parts.patches, st.cur.saved.sections[1].parts.patches, st.cur.song.parts.patches, R.unsaved(st),
         st.cur.write_saved }, { {}, V1, V1, nil, false, true })
 R.put(st, { "sounds", 1, "-", "kit", 0 })
 R.add(st)
 equal("⛔ copy: the selected one as it's saved, so not the sounds put since",
-      { st.cur.song.sections[2].parts.voices, st.cur.song.sections[2].parts.sounds }, { V1, nil })
+      { st.cur.song.sections[2].parts.patches, st.cur.song.sections[2].parts.sounds }, { V1, nil })
 R.delete(st)
 R.select(st, 1)
 R.save(st)
 R.add(st)
-equal("... and once saved, a copy of its voices and sounds",
-      { st.cur.song.sections[2].parts.voices, st.cur.song.sections[2].parts.sounds }, { V1, { 1, "-", "kit", 0 } })
+equal("... and once saved, a copy of its patches and sounds",
+      { st.cur.song.sections[2].parts.patches, st.cur.song.sections[2].parts.sounds }, { V1, { 1, "-", "kit", 0 } })
 R.blank(st)
-equal("⛔ blank: after the selected one, \"section 1\" and \"section 2\" taken, so \"section 3\"; no voices, no sounds, no length, "
-      .. "selected", { #st.cur.song.sections, st.cur.song.sections[3].name, st.cur.song.sections[3].parts.voices,
+equal("⛔ blank: after the selected one, \"section 1\" and \"section 2\" taken, so \"section 3\"; no patches, no sounds, no length, "
+      .. "selected", { #st.cur.song.sections, st.cur.song.sections[3].name, st.cur.song.sections[3].parts.patches,
       st.cur.song.sections[3].parts.sounds, st.cur.song.sections[3].length, st.selected == st.cur.song.sections[3] },
-      { 3, "section 3", R.NO_VOICES, nil, 0, true })
+      { 3, "section 3", R.NO_PATCHES, nil, 0, true })
 R.delete(st)
 R.select(st, 2)
-st.cur.song.sections[2].parts.voices = V2
+st.cur.song.sections[2].parts.patches = V2
 st.cur.song.sections[2].parts.tempo = { 90 }
 st.cur.song.sections[2].parts.tweaks = { 0, 1, 0, 0, 0, 0, 0, 0 }
 out = R.go(st, st.cur.song.sections[2])
 st.cur.song.sections[2].parts.tweaks = nil
-equal("⛔ a section starting says its voices first, then their sounds, then the rest: what follows plays on them",
-      { table.unpack(keys(out), 1, 5) }, { "voices", "sounds", "perform", "tweaks", "tempo" })
+equal("⛔ a section starting says its patches first, then their sounds, then the rest: what follows plays on them",
+      { table.unpack(keys(out), 1, 5) }, { "patches", "sounds", "perform", "tweaks", "tempo" })
 equal("⛔ ... whether each row's knobs reset, row 1's first", out[4][3], { "tweaks", 0, 1, 0, 0, 0, 0, 0, 0 })
-equal("... the voices its own", out[1][3], { "voices", table.unpack(V2) })
+equal("... the patches its own", out[1][3], { "patches", table.unpack(V2) })
 R.start(st)
 st.queued = st.cur.song.sections[1]
 out = R.bar(st)
-equal("⛔ playing, the voices and their sounds wait for the next step 1 with the tempo, so the last step plays "
+equal("⛔ playing, the patches and their sounds wait for the next step 1 with the tempo, so the last step plays "
       .. "out on the old section's", { keys(out), { table.unpack(keys(R.one(st)), 1, 3) } },
-      { { "perform" }, { "voices", "sounds", "tweaks" } })
+      { { "perform" }, { "patches", "sounds", "tweaks" } })
 R.stop(st)
-local old = R.parse("song old\nvoices a keys fm\nsounds 1 - fm 0\nkit 1 2\nsection 1 0 one\ndrums 1\n"
-                    .. "section 2 0 two\nvoices b keys saw\n")
+local old = "song old\nvoices a keys fm\nsounds 1 - fm 0\nkit 1 2\nsection 1 0 one\ndrums 1\n"
+            .. "section 2 0 two\nvoices b keys saw\n"
 st = R.new()
-R.load(st, R.text(old), R.text(old))
-equal("⛔ a song saved while its voices were the song's: each section with none takes them, and their sounds, "
+R.load(st, old, old)
+equal("⛔ a song saved while its patches were the song's, as voices: each section with none takes them, and their sounds, "
       .. "and the song lets go of them, keeping what is still its own",
-      { st.cur.song.sections[1].parts.voices, st.cur.song.sections[2].parts.voices, st.cur.song.sections[2].parts.sounds,
-        st.cur.song.parts.voices, st.cur.song.parts.sounds, st.cur.song.parts.kit, R.unsaved(st) },
+      { st.cur.song.sections[1].parts.patches, st.cur.song.sections[2].parts.patches, st.cur.song.sections[2].parts.sounds,
+        st.cur.song.parts.patches, st.cur.song.parts.sounds, st.cur.song.parts.kit, R.unsaved(st) },
       { { "a", "keys", "fm" }, { "b", "keys", "saw" }, { 1, "-", "fm", 0 }, nil, nil, { 1, 2 }, false })
 equal("... and both its files are written again, as it is now", { st.cur.dirty, st.cur.write_saved }, { true, true })
+old = "song old\npatches pad saw 0\nkit 1 2\nsection 1 0 one\nvoices a keys fm\n"
+      .. "section 2 0 two\nvoices b keys saw\n"
+st = R.new()
+out = R.load(st, old, old)
+equal("⛔ a song saved before 2026-11-29: its saved patches, then patches, are its song-patches, and each "
+      .. "section's voices its patches",
+      { st.cur.song.parts["song-patches"], st.cur.song.parts.patches, st.cur.song.sections[1].parts.patches,
+        st.cur.song.sections[2].parts.patches, st.cur.song.sections[1].parts.voices, R.unsaved(st) },
+      { { "pad", "saw", 0 }, nil, { "a", "keys", "fm" }, { "b", "keys", "saw" }, nil, false })
+equal("... restored under the new names", (function()
+  local r = {}
+  for _, e in ipairs(out) do
+    if e[1] == "state" and (e[3][1] == "song-patches" or e[3][1] == "patches") then r[#r + 1] = e[3] end
+  end
+  return r
+end)(), { { "song-patches", "pad", "saw", 0 }, { "patches", "a", "keys", "fm" } })
+equal("... and saved under them", R.text(st.cur.song), "song old\nkit 1 2\nsong-patches pad saw 0\n"
+      .. "section 1 0 one\npatches a keys fm\nsection 2 0 two\npatches b keys saw\n")
+local both = R.parse("song both\npatches old fm 0\nsong-patches new fm 0\nsection 1 0 one\npatches n keys fm\n"
+                     .. "voices o keys saw\n")
+equal("⛔ a part under its new name beats one under its old, whichever comes first",
+      { both.parts["song-patches"], both.sections[1].parts.patches }, { { "new", "fm", 0 }, { "n", "keys", "fm" } })
 
 print("\n--- the whole lists ---")
 st = load3()
@@ -890,30 +912,30 @@ equal("the setlist chosen and how many, then their names", { li[1], li[2], li[3]
 equal("... the entry selected, how many and each its song", { li[5], li[6], li[7] }, { 2, 3, "lantern" })
 R.songs_cmds.choose(st, { 2 })
 equal("choose: another setlist, by its place", { st.set, R.lists(st)[1] }, { 2, 2 })
-print("\n--- each voice's knobs, reset or kept ---")
+print("\n--- each patch's knobs, reset or kept ---")
 local secs = st.cur.song.sections
 local function keeps() local t = {} for i, x in ipairs(secs) do t[i] = table.concat(R.keeps(x)) end return t end
-equal("a section that holds none resets every voice", keeps()[1], "00000000")
+equal("a section that holds none resets every patch", keeps()[1], "00000000")
 R.phone_cmds.tweaks(st, { 2, 3, 1 })
-equal("⛔ tweaks <section> <row> 1: that section's voice on that row keeps its knobs, and no other",
+equal("⛔ tweaks <section> <row> 1: that section's patch on that row keeps its knobs, and no other",
       { keeps(), st.cur.dirty }, { { "00000000", "00100000" }, true })
 local li2 = R.lists(st)
 equal("... said by the lists, after the section's name, length and unsaved",
       { table.unpack(li2, #li2 - 9, #li2 - 2) }, { 0, 0, 1, 0, 0, 0, 0, 0 })
 R.phone_cmds.tweaks(st, { 1, 0, 1 })
-equal("row 0: every voice in the section", keeps(), { "11111111", "00100000" })
+equal("row 0: every patch in the section", keeps(), { "11111111", "00100000" })
 R.phone_cmds.tweaks(st, { 0, 0, 0 })
-equal("⛔ section 0, row 0: every voice in every section, the all", keeps(), { "00000000", "00000000" })
+equal("⛔ section 0, row 0: every patch in every section, the all", keeps(), { "00000000", "00000000" })
 R.phone_cmds.tweaks(st, { 0, 5, 1 })
-equal("section 0: that row's voice in every section", keeps(), { "00001000", "00001000" })
+equal("section 0: that row's patch in every section", keeps(), { "00001000", "00001000" })
 equal("one out of range: nothing", { R.phone_cmds.tweaks(st, { 3, 1, 1 }), R.phone_cmds.tweaks(st, { 1, 9, 1 }), keeps() },
       { {}, {}, { "00001000", "00001000" } })
 secs[1].parts.tweaks = { 1 }
-equal("⛔ a section saved with one for all its voices has it for each", keeps()[1], "11111111")
+equal("⛔ a section saved with one for all its patches has it for each", keeps()[1], "11111111")
 local pl = st.playing
 pl.parts.tweaks = { 0, 1, 0, 0, 1, 0, 0, 0 }
 st.cur.dirty = false
-equal("⛔ rows 2 5, from u_voices: the keeps of the section playing follow its voices, the rows between closing up",
+equal("⛔ rows 2 5, from u_patches: the keeps of the section playing follow its patches, the rows between closing up",
       { R.internal.rows(st, { 2, 5 }), table.concat(R.keeps(pl)), st.cur.dirty }, { {}, "00011000", true })
 pl.parts.tweaks = nil
 st.cur.dirty = false
@@ -1147,17 +1169,17 @@ equal("⛔ songs new, from the phone, stopped: after a sync the new song loads, 
       { { 3, "sync", {} }, 2, { 2, 2, "song 1", "-", "song 2", "loaded", 2, 2 } })
 equal("... its two files written at once, named for its id",
       { file("cut-it-song-2.txt"), file("cut-it-song-2-draft.txt") },
-      { "song song 2\nsection 1 0 section 1\nvoices" .. string.rep(" -", 24) .. "\n",
-        "song song 2\nsection 1 0 section 1\nvoices" .. string.rep(" -", 24) .. "\n" })
+      { "song song 2\nsection 1 0 section 1\npatches" .. string.rep(" -", 24) .. "\n",
+        "song song 2\nsection 1 0 section 1\npatches" .. string.rep(" -", 24) .. "\n" })
 T.send(o, 1, "key", { 1 })
 T.send(o, 3, "put", { "tempo", 120 })
 sent = T.send(o, 1, "key", { 2 })
-local voiced
+local held
 for _, m in ipairs(sent) do
-  if m[1] == 3 and m[2] == "restore" and m[3][1] == "voices" then voiced = #m[3] end
+  if m[1] == 3 and m[2] == "restore" and m[3][1] == "patches" then held = #m[3] end
 end
-equal("key 2, stopped: song 2 loads, its blank section 1 restored, its voices none",
-      { o.state.cur.id, voiced, first_restore(sent) }, { 2, 25, nil })
+equal("key 2, stopped: song 2 loads, its blank section 1 restored, its patches none",
+      { o.state.cur.id, held, first_restore(sent) }, { 2, 25, nil })
 equal("... nothing unsaved, since song 2 is as saved", unsaved_of(sent), 0)
 T.send(o, 3, "flush", {})
 equal("⛔ the flush writes song 1's draft, its change kept, and the index, song 2 loaded",

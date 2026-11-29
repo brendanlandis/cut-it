@@ -163,7 +163,7 @@ def display(g):
     print("   the painter, in Lua ...")
     rc_lua = S.lua("test/gate/lua/g_grid_test.lua", *g.args)
     print("\n   the patch, in Pd ...")
-    rc = _stdin_gate(g, 90, blank=True, auto="page voice 1", say="   running (DSP is "
+    rc = _stdin_gate(g, 90, blank=True, auto="page behavior 1", say="   running (DSP is "
                      "on, the beats repaint an idle page) ...")
     return rc or rc_lua
 
@@ -473,7 +473,7 @@ def sequencer(g):
         pat += [moved.get(t, start) for t in range(1, 17)]
     pat += [v for _name, _start, v in SEQ_VERB]
     drums = "drums %s\n" % " ".join(map(str, pat))
-    # A second sequencer voice, row 4 on the second engine, whose own pattern is track 3 at 64 on
+    # A second sequencer patch, row 4 on the second engine, whose own pattern is track 3 at 64 on
     # steps 1 and 9, in 4/4 with a last step of 12: it steps on the first engine's place and time,
     # so its hits land on the first's steps 1 and 9, never 13.
     pat2 = [0] * 581
@@ -483,14 +483,14 @@ def sequencer(g):
     for _name, start, _moved in SEQ_FX:
         pat2 += [start] * 16
     pat2 += [start for _name, start, _v in SEQ_VERB]
-    voices = ("voices drums sequencer kit 1 1 chords harmony strings 1 2 melody melody fm 1 3 "
-              "beat sequencer kit 2 4" + " - - - 0 0" * 4 + "\n")
+    patches = ("patches drums sequencer kit 1 1 chords harmony strings 1 2 melody melody fm 1 3 "
+               "beat sequencer kit 2 4" + " - - - 0 0" * 4 + "\n")
     # The drum page, row 1's left page, restored at about 3.5 s by u_state, and the song by u_song
     # after it, before the first press.
     with open(os.path.join(s.state, "cut-it-auto.txt"), "w") as fh:
-        fh.write("page voice 1\n")
+        fh.write("page behavior 1\n")
     song = ("song song 1\nsection 1 0 section 1\n" + drums
-            + "drums-2 %s\n" % " ".join(map(str, pat2)) + voices)
+            + "drums-2 %s\n" % " ".join(map(str, pat2)) + patches)
     for name in ("cut-it-song.txt", "cut-it-song-draft.txt"):
         with open(os.path.join(s.state, name), "w") as fh:
             fh.write(song)
@@ -530,7 +530,7 @@ def synths(g):
               "Cut It/m_nanokey.pd", "Cut It/m_streich.pd", "Cut It/cut-it-map.txt", "Cut It/c_melody.lua", "test/gate/lua/c_synth_test.lua",
               "test/gate/lua/c_melody_test.lua")
     # The rules first, in Lua and without Pd: the choice, where each key goes, the restore.
-    # Then the Pd half: the nanoKEY, the voices' buttons and the phone through the running instrument.
+    # Then the Pd half: the nanoKEY, the patches' buttons and the phone through the running instrument.
     print("   the rules, in Lua ...")
     rc_lua = S.lua("test/gate/lua/c_synth_test.lua", *g.args)
     print("\n   the generator's rules, in Lua ...")
@@ -552,19 +552,19 @@ def synths(g):
     return rc or rc_lua or rc_melody
 
 
-def voices(g):
-    S.require("Cut It/u_voices.pd", "Cut It/u_voices.lua", "Cut It/u_voices-lua.pd_lua",
+def patches(g):
+    S.require("Cut It/u_patches.pd", "Cut It/u_patches.lua", "Cut It/u_patches-lua.pd_lua",
               "Cut It/u_perform.pd", "Cut It/u_perform.lua", "Cut It/u_perform-lua.pd_lua",
-              "Cut It/cut-it-controls.txt", "test/gate/lua/u_voices_test.lua",
+              "Cut It/cut-it-controls.txt", "test/gate/lua/u_patches_test.lua",
               "test/gate/lua/u_perform_test.lua", "test/gate/lua/u_sound_test.lua", "test/gate/lua/u_once_test.lua", "Cut It/u_once.lua",
               "Cut It/u_sound.lua", "Cut It/cut-it-instruments.txt", "Cut It/cut-it-factory.txt")
-    # The rules first, in Lua and without Pd: the pages, the voices, what's in play. Then the Pd half:
+    # The rules first, in Lua and without Pd: the pages, the patches, what's in play. Then the Pd half:
     # the cords between them through the running instrument.
-    print("   the voices' rules, in Lua ...")
-    rc_lua = S.lua("test/gate/lua/u_voices_test.lua", *g.args)
+    print("   the patches' rules, in Lua ...")
+    rc_lua = S.lua("test/gate/lua/u_patches_test.lua", *g.args)
     print("\n   the controls in play's rules, in Lua ...")
     rc_perform = S.lua("test/gate/lua/u_perform_test.lua", *g.args)
-    print("\n   the voices' sound's rules, in Lua ...")
+    print("\n   the patches' sound's rules, in Lua ...")
     rc_sound = S.lua("test/gate/lua/u_sound_test.lua", *g.args)
     print("\n   a press, once, in Lua ...")
     rc_once = S.lua("test/gate/lua/u_once_test.lua", *g.args)
@@ -572,10 +572,10 @@ def voices(g):
     s = g.copy()
     s.state_dir()
     g.rewrite(s)
-    S.drive(GEN % "voices-assert", s.path("drive.pd"))
+    S.drive(GEN % "patches-assert", s.path("drive.pd"))
     cap = g.pd(s, 40, main_dev(s), s.path("drive.pd"))
     print()
-    rc = g.analyze("test/gate/voices-assert.py", *g.args, "--state", s.state, stdin=cap)
+    rc = g.analyze("test/gate/patches-assert.py", *g.args, "--state", s.state, stdin=cap)
     return rc or rc_lua or rc_perform or rc_sound or rc_once
 
 
@@ -636,7 +636,7 @@ def song(g):
     s.lists_tap()
     # The drum page, row 1's left page, so the frames show its playhead, and a song saved.
     with open(os.path.join(s.state, "cut-it-auto.txt"), "w") as fh:
-        fh.write("page voice 1\n")
+        fh.write("page behavior 1\n")
     text = _song_text(SONG_SEED)
     for path in (os.path.join(s.state, "cut-it-song.txt"),
                  os.path.join(s.state, "cut-it-song-draft.txt"), s.path("seed-song.txt")):
@@ -737,7 +737,7 @@ RECIPES = {
     "clock": clock, "map": map_, "recover": recover, "launchpad": launchpad,
     "nano": nano, "organelle": organelle, "fm1": fm1,
     "debug": debug, "sequencer": sequencer, "kit": kit, "synths": synths, "song": song,
-    "voices": voices, "nolua": nolua,
+    "patches": patches, "nolua": nolua,
 }
 
 

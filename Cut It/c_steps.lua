@@ -30,10 +30,10 @@
 --   {"disp", <row name>, {value[, unit]}}                     a knob's row, to disp
 -- and R.phone(st), the phone's state, which the Pd face sends to u_net when it changes.
 --
--- There are four of it, one a sequencer voice (H.KITS, Brendan, 2026-11-29), each its own engine, the
+-- There are four of it, one a sequencer patch (H.KITS, Brendan, 2026-11-29), each its own engine, the
 -- first the clock: it takes the presses that are the section's time (R.takes), and the others step with
 -- it and keep its time (R.follow_step, R.follow_timing), so every kit's bar falls together. The rest of
--- the presses go to the engine whose voice's page is on show (R.internal.active), which alone draws the
+-- the presses go to the engine whose patch's page is on show (R.internal.active), which alone draws the
 -- page, a knob's row and the phone's state.
 
 local R = {}
@@ -220,7 +220,7 @@ function R.new(bank, engine)
                randomness = {}, vol = {}, pitch = {}, heard = {}, rolled = {}, hist = {},
                rep = 0, rk = 0, win = {}, rand = math.random,
                bpm = R.BOOT_BPM, pair = 0, pair_swing = R.BOOT_SWING, taping = false, fast = false, ran = {},
-               voiced = e == 1,
+               has_row = e == 1,
                knob = { last = { held = true }, track = { held = true },
                         swing = { held = true } } }
   for i = 1, R.TRACKS * R.STEPS do st.pattern[i] = 0 end
@@ -357,7 +357,7 @@ function R.boot(st)
   return out
 end
 
--- The drum page as it stands, all of it, for an engine whose voice's page comes on show.
+-- The drum page as it stands, all of it, for an engine whose patch's page comes on show.
 function R.shown(st)
   local out = { { "page", "vel", { st.level } }, { "page", "track", { st.track } },
                 R.page_last(st), R.steps(st), R.page_bar(st), { "page", "rep", { st.rep } },
@@ -808,7 +808,7 @@ for _, f in ipairs({
   -- the reverb's type, 0 to 2, and each track's random pitch, 1 or 0
   { "verb-type", 1, one(function(st) return st.verb_type end) },
   { "rolled", R.TRACKS, a_track("rolled") },
-  -- the kit it plays, a name, for the setup page of the sequencer voice on show
+  -- the kit it plays, a name, for the setup page of the sequencer patch on show
   { "kit", 1, one(function(st) return st.kit end) },
 }) do
   R.PHONE_FIELDS[#R.PHONE_FIELDS + 1] = f
@@ -922,7 +922,7 @@ end
 -- hit, track 1 first, all in one logical instant, its rolled pitch or its set pitch told first
 -- when c_kit holds another, but a track muted, or left out of a solo, plays nothing (R.sounds):
 -- not what is written, not a coin its randomness adds, not a repeat's; and none plays while the
--- section has no sequencer voice (R.voiced). Mute and solo are asked
+-- section has no sequencer patch (R.has_row). Mute and solo are asked
 -- now, not when the step was decided, so a track muted or soloed under a held repeat is silenced or
 -- soloed in it; and its loop and its repeat go on, so it comes back in where it would have been.
 -- Then the playhead, the selected track's step, and the step clock's rate for the step's length,
@@ -962,7 +962,7 @@ function R.tick(st)
   if #h > R.REPEATS then table.remove(h, 1) end
   local solo = R.any_solo(st)
   for t = 1, R.TRACKS do
-    if st.voiced and d.vel[t] >= 1 and R.sounds(st, t, solo) then
+    if st.has_row and d.vel[t] >= 1 and R.sounds(st, t, solo) then
       heard_pitch(st, t, d.pitch[t] or st.pitch[t], out)
       out[#out + 1] = { "note", "pad", { R.pad(st, t), d.vel[t] } }
     end
@@ -996,8 +996,8 @@ function R.take_one(st)
 end
 
 -- Whether a tick should send what waits for step 1 (R.take_one) before its step is decided, so all
--- that a section brings on the 1 has landed by then. Its voices come then (u_song's R.ON_THE_ONE),
--- and u_voices answers in the same instant with whether a row is a sequencer voice (R.voiced): decided
+-- that a section brings on the 1 has landed by then. Its patches come then (u_song's R.ON_THE_ONE),
+-- and u_patches answers in the same instant with whether a row is a sequencer patch (R.has_row): decided
 -- first, a section's step 1 would play by the old section's rows, a downbeat lost or a stray hit.
 -- Not while rush waits for the step, which it takes instead (R.internal.tick). c_steps-lua sends
 -- it, then the tick, whose own take_one then finds nothing; and only when something waits, since
@@ -1006,16 +1006,16 @@ function R.one_waits(st)
   return st.rush ~= "waiting" and (st.bar_passed or st.on_one ~= nil) or false
 end
 
--- voiced <1 or 0>, from u_voices: whether any row of the section is a sequencer voice. With none the kit
--- plays nothing of the pattern (Brendan, 2026-11-26), as harmony and melody go quiet with no voice
--- of theirs; the pattern stays, so a section saved with one and no sequencer voice is quiet too. Until
--- u_voices says, it plays.
-function R.voiced(st, on)
-  st.voiced = num(on) ~= 0
+-- seq-row <1 or 0>, from u_patches: whether any row of the section is a sequencer patch. With none the kit
+-- plays nothing of the pattern (Brendan, 2026-11-26), as harmony and melody go quiet with no patch
+-- of theirs; the pattern stays, so a section saved with one and no sequencer patch is quiet too. Until
+-- u_patches says, it plays.
+function R.has_row(st, on)
+  st.has_row = num(on) ~= 0
   return {}
 end
 
--- An engine's own, of what u_voices says to them all: voiced, clear and active name the engine first.
+-- An engine's own, of what u_patches says to them all: seq-row, clear and active name the engine first.
 local function mine(st, e)
   return math.floor(num(e)) == st.engine
 end
@@ -1033,7 +1033,7 @@ function R.takes(st, sel)
   return sel == "rescan" or st.active
 end
 
--- A press this engine acts on, by the selector it acts on, or nil. A control in play names its voice's
+-- A press this engine acts on, by the selector it acts on, or nil. A control in play names its patch's
 -- engine first, e<n>-, so it reaches that kit whichever is on show (u_perform's route); any other goes by
 -- R.takes, and so does the clock's, named or not.
 function R.taken(st, sel)
@@ -1077,7 +1077,7 @@ function R.follow_step(st, place)
   end
 end
 
--- clear, from u_voices: the section's sequencer voice went, removed or given another behavior, and its
+-- clear, from u_patches: the section's sequencer patch went, removed or given another behavior, and its
 -- pattern goes with it (Brendan, 2026-11-26), so one added back starts from nothing. Every hit, and
 -- each track's own last step, randomness, mute and solo, back to a blank section's; the time
 -- signature, swing, drunkenness and global last step stay, the section's clock and not the kit's,
@@ -1372,7 +1372,7 @@ function R.set_verb_type(st, v)
   return out
 end
 
--- The kit the drums play, from the sequencer voice's kit menu on the phone: a folder of the state
+-- The kit the drums play, from the sequencer patch's kit menu on the phone: a folder of the state
 -- directory's kits/, the song's, as its sound is (R.kit_line). Saved, and told to c_kit, which reads
 -- its sixteen pads and plays each from its next hit. The same kit again does nothing.
 function R.set_kit(st, v)
@@ -1547,7 +1547,7 @@ function R.restore_kit(st, values)
   return take_kit(st, base)
 end
 
--- A section starting, this kit's voice's keep of u_song's tweaks line: 0 resets its knobs, to what it was last saved as,
+-- A section starting, this kit's patch's keep of u_song's tweaks line: 0 resets its knobs, to what it was last saved as,
 -- the kit it plays among them, and 1 keeps them.
 function R.restore_tweaks(st, keep)
   if num(keep) == 1 or not st.kit_on or not st.kit_base then return {} end
@@ -1668,7 +1668,7 @@ end
 -- (50 to 75) and set-last (1 to 32), through u_net too; and the drum screen's effects, drive,
 -- tone, dist, char, delay-note, delay-feel, feedback, delay and send <track> <value>, and size and
 -- damping <value> and verb-type <0-2>; and its mute, solo and rnd-pitch <track> <0 or 1>; and the
--- sequencer voice's kit <name>, and rescan, from tools/kits.py once the kits are copied over. A press,
+-- sequencer patch's kit <name>, and rescan, from tools/kits.py once the kits are copied over. A press,
 -- a knob or a setting with no number in it does nothing.
 R.presses = {
   step = function(st, a) return pressed(a) and R.press_step(st, a[1]) or {} end,
@@ -1717,7 +1717,7 @@ R.presses = {
 
 -- What c_steps.pd itself sends: the clock's step, with the tempo bus's BPM, which a step decided
 -- keeps for a held repeat's tails (R.tape); PLAY, STOP, u_state's restore, and the load; and
--- u_voices', voiced and clear.
+-- u_patches', seq-row and clear.
 -- The drum page's controls as a control in play moves them, 0 to 1 (Brendan, 2026-11-06), each to what the
 -- phone's own command takes: <name>-<track>, or the kit's and the song's with no track.
 local function scale(v, lo, hi)
@@ -1741,13 +1741,13 @@ R.presses["kit-swing"] = function(st, a) return R.set_swing(st, round_to(scale(a
 
 R.internal = {
   ["restore-kit"] = function(st, a) return R.restore_kit(st, a) end,
-  -- u_song's tweaks line, each row's: this engine's voice's row's, which u_voices said (voiced) as the
-  -- section's voices came, just before, so each kit resets or keeps its knobs as its own voice does. An
-  -- engine with no voice plays nothing, and resets.
+  -- u_song's tweaks line, each row's: this engine's patch's row's, which u_patches said (seq-row) as the
+  -- section's patches came, just before, so each kit resets or keeps its knobs as its own patch does. An
+  -- engine with no patch plays nothing, and resets.
   ["restore-tweaks"] = function(st, a)
     return R.restore_tweaks(st, st.row and st.row >= 1 and a[st.row] or 0)
   end,
-  -- From u_sound, for the drum voice on show's kit, and not the other kits' (every c_steps hears kit-save):
+  -- From u_sound, for the sequencer patch on show's kit, and not the other kits' (every c_steps hears kit-save):
   -- kit-save save, its sound saved on its setup page, what it snaps back to as a section starts; kit-save
   -- take <atoms>, a song patch recalled (R.take_patch).
   ["kit-save"] = function(st, a)
@@ -1764,19 +1764,19 @@ R.internal = {
   end,
   start = function(st) return R.start(st) end,
   stop = function(st) return R.stop(st) end,
-  -- voiced <engine> <row>, from u_voices: the row of this engine's sequencer voice, 0 for none; or
-  -- voiced <1 or 0>, said to the one engine there was.
-  voiced = function(st, a)
-    if a[2] == nil then return R.voiced(st, a[1]) end
+  -- seq-row <engine> <row>, from u_patches: the row of this engine's sequencer patch, 0 for none; or
+  -- seq-row <1 or 0>, said to the one engine there was.
+  ["seq-row"] = function(st, a)
+    if a[2] == nil then return R.has_row(st, a[1]) end
     if not mine(st, a[1]) then return {} end
     st.row = math.floor(num(a[2]))
-    return R.voiced(st, st.row >= 1 and 1 or 0)
+    return R.has_row(st, st.row >= 1 and 1 or 0)
   end,
   clear = function(st, a)
     if a and a[1] ~= nil and not mine(st, a[1]) then return {} end
     return R.clear(st)
   end,
-  -- active <engine>, from u_voices: the engine whose voice's page is on show, which alone draws the
+  -- active <engine>, from u_patches: the engine whose patch's page is on show, which alone draws the
   -- page and tells the phone, and takes the drum page's presses. The one coming on show draws it all.
   active = function(st, a)
     local was = st.active

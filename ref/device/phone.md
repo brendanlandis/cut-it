@@ -124,7 +124,7 @@ button.
 
 ### A press, once
 
-**OSC here is UDP, and a press lost on stage is a press that didn't happen.** The app sends a one-time press as `once <seq> <words...>` to `/cutit`, again every 120 ms, up to eight more times, until it hears `/cutit/once <seq>` back. `u_once` answers every copy and lets through only the first, so a press whose answer was lost isn't doubled. A knob or a drag isn't sent this way: the next value follows. (`Cut It/u_once.pd`, `u_once.lua`.)
+**OSC here is UDP, and a press lost on stage is a press that didn't happen.** The app sends a one-time press as `once <seq> <words...>` to `/cutit`, again every 120 ms for about 4 s (32 tries), until it hears `/cutit/once <seq>` back. `u_once` answers every copy and lets through only the first, so a press whose answer was lost isn't doubled. A knob or a drag isn't sent this way: the next value follows. (`Cut It/u_once.pd`, `u_once.lua`.)
 
 ### The inbound vocabulary
 
@@ -434,7 +434,7 @@ corrects a lost one.
 
 It works and 19–20 of 20 datagrams arrive, but access points release broadcast frames on beacon
 boundaries: bursts of three or four, up to **819 ms** between them (Reference). Throughput is identical
-and latency is not, and one 819 ms gap eats most of the phone's **1500 ms** `no link` margin.
+and latency is not, and one 819 ms gap eats a third of the phone's **2500 ms** `no link` margin.
 
 ### The address resolves at 1550 ms on the device and 2200 on the Mac
 
@@ -463,8 +463,10 @@ is the property worth protecting if this is ever changed.
 ### The display must show its own staleness
 
 **A frozen display looks exactly like a working one**, and mid-performance you will read it and act
-on it. The app checks how long it is since the last heartbeat; past 1500 ms a red `no link` bar
-tops every page rather than presenting a stale value as current (`phone/CutIt/Cut.swift`).
+on it. The app checks how long it is since anything last came, timed as it arrives; past 2500 ms, five
+heartbeats, a red `no link` bar tops every page rather than presenting a stale value as current (`phone/CutIt/Cut.swift`). Five, because the
+phone's own Wi-Fi stalls for over a second with the app open (Reference, `~/Sites/!reference/ios.md`,
+*Wi-Fi stalls*), and a press keeps trying for about 4 s for the same reason.
 
 ⚠️ **The app starts unlinked.** It must assume the worst until traffic proves otherwise, or an app
 opened before the Organelle is running looks connected when it is not.
@@ -475,7 +477,7 @@ distinguishing *idle* from *dead*.
 ### The app can hear and not be heard
 
 ⚠️ **A page that shows the instrument's state and ignores every press is iOS blocking what the app
-sends.** The `no link` bar reads the heartbeat alone, so it stays away: the state still arrives,
+sends.** The `no link` bar reads what arrives alone, so it stays away: the state still arrives,
 and no press leaves the phone. So the app reports its presses too: one given up after its tries
 (*A press, once*) puts a red `not heard` bar where `no link` goes, until a press of its own is
 answered (`phone/CutIt/Cut.swift`). **Fix:** on the phone, in Settings, Privacy & Security, Local Network, switch Cut It off and on,

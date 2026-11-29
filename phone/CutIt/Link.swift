@@ -22,6 +22,10 @@ final class Link: @unchecked Sendable {
     private var incoming: [NWConnection] = []
     private var host = Link.host
     var onMessage: (@Sendable (String, [OSCValue]) -> Void)?
+    /// When the last message came, as it came.
+    private let heardLock = NSLock()
+    private var heard = Date.distantPast
+    var heardAt: Date { heardLock.withLock { heard } }
 
     func start(host: String = Link.host) {
         self.host = host
@@ -92,7 +96,10 @@ final class Link: @unchecked Sendable {
 
     private func receive(_ c: NWConnection) {
         c.receiveMessage { [weak self] data, _, _, error in
-            if let data, let (path, args) = OSC.decode(data) { self?.onMessage?(path, args) }
+            if let self, let data, let (path, args) = OSC.decode(data) {
+                self.heardLock.withLock { self.heard = Date() }
+                self.onMessage?(path, args)
+            }
             if error == nil { self?.receive(c) }
         }
     }

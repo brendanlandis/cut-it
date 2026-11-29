@@ -187,12 +187,13 @@ final class Cut {
     }
 
     private let link = Link()
-    private var lastHeard = Date.distantPast
     // Presses not yet heard. A start somewhere in the numbers a float holds exactly, so the app starting again
     // doesn't repeat one still remembered.
     private var seq = Int.random(in: 1...8_000_000)
     private var waiting: [Int: (message: [OSCValue], tries: Int)] = [:]
-    private static let maxTries = 8
+    /// About 4 s of sending, every 120 ms: the phone's WiFi can stall for over a second (pings to it, 2026-11-29),
+    /// and a save given up in one was lost. u_once lets each through once however many arrive.
+    private static let maxTries = 32
 
     func start() {
         link.onMessage = { [weak self] path, args in
@@ -200,10 +201,12 @@ final class Cut {
         }
         // `-host <address>` on launch points it elsewhere, as the tests do.
         link.start(host: UserDefaults.standard.string(forKey: "host") ?? Link.host)
-        // Linked while the heartbeat comes; nothing to connect, so a dropped network comes back by itself.
+        // Linked while anything comes from the Organelle, the heartbeat at least twice a second, timed as it
+        // arrives, not when this thread gets to it; nothing to connect, so a dropped network comes back by itself.
+        // Five heartbeats missed before it says so: the phone's WiFi can stall for over a second.
         Task { @MainActor [weak self] in
             while let self {
-                self.linked = Date().timeIntervalSince(self.lastHeard) < 1.5
+                self.linked = Date().timeIntervalSince(self.link.heardAt) < 2.5
                 try? await Task.sleep(for: .milliseconds(250))
             }
         }
@@ -331,7 +334,6 @@ final class Cut {
     private func heard(_ path: String, _ a: [OSCValue]) {
         switch path {
         case "/cutit/hb":
-            lastHeard = Date()
             if a.count >= 2 { testMode = a[1].number == 1 }
         case "/cutit/synth":
             if let v = a.first?.text, !v.isEmpty { synth = v }

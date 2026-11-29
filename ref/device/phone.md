@@ -275,8 +275,9 @@ range. `phone/lists.py` writes those lists and ranges into `phone/CutIt/Lists.sw
 ⛔ **A list reordered or grown in the Lua sends the rig another choice, silently**, and the two ends
 deploy apart. So `app-assert` fails while `Lists.swift` is not what the Lua's lists give today. After
 changing one, run `python3 phone/lists.py`, build the app and put it on the phone when the patch is
-deployed. ⬜ The pages still send from copies of their own until they read `Lists.swift`
-(`cut-it/phone-lists-from-the-lua`).
+deployed. The pages keep no copies: the harmony page's key and mode, the melody page's knobs, the drum
+page's effect choices and drags, the notes' pitch names, a voice's setup and a setlist's limit all
+read `Lists.swift`, and `app-assert` reads the setup pages' choices from it too.
 
 ### The phone controls the page, and does not copy the OLED
 

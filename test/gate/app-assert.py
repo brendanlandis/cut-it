@@ -249,13 +249,13 @@ RESOLVE = {
     ("Pages.swift", "perform ctl", "arg"): lambda: swift_list("Pages.swift", r'\bknob\("[^"]*", ("[^"]*")'),
     # The melody page's rows of knobs: row([<control>, ...]).
     ("Pages.swift", "perform ctl", "n"): lambda: swift_list("Pages.swift", r"\brow\(\[([^\]]*)\]\)"),
-    # The setup page's choices, from its own lists.
-    ("Pages.swift", "voices behavior", "m"): lambda: swift_list("Pages.swift", r"static let behaviors = \[([^\]]*)\]"),
-    ("Pages.swift", "voices instrument", "m"): lambda: swift_list("Pages.swift", r"static let instruments = \[([^\]]*)\]"),
-    ("Pages.swift", "voices instrument", "sure"): lambda: swift_list("Pages.swift", r"static let instruments = \[([^\]]*)\]"),
+    # The setup page's choices, from the Lua's lists (phone/lists.py).
+    ("Pages.swift", "voices behavior", "m"): lambda: swift_list("Lists.swift", r"static let behaviors = \[([^\]]*)\]"),
+    ("Pages.swift", "voices instrument", "m"): lambda: swift_list("Lists.swift", r"static let instruments = \[([^\]]*)\]"),
+    ("Pages.swift", "voices instrument", "sure"): lambda: swift_list("Lists.swift", r"static let instruments = \[([^\]]*)\]"),
     # A voice not made yet: its two columns' choices, from the same lists.
-    ("Pages.swift", "voices add", "behavior"): lambda: swift_list("Pages.swift", r"static let behaviors = \[([^\]]*)\]"),
-    ("Pages.swift", "voices add", "instrument"): lambda: swift_list("Pages.swift", r"static let instruments = \[([^\]]*)\]"),
+    ("Pages.swift", "voices add", "behavior"): lambda: swift_list("Lists.swift", r"static let behaviors = \[([^\]]*)\]"),
+    ("Pages.swift", "voices add", "instrument"): lambda: swift_list("Lists.swift", r"static let instruments = \[([^\]]*)\]"),
 }
 
 

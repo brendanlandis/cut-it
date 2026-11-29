@@ -120,9 +120,6 @@ struct HarmonyView: View {
     enum Tab: String, CaseIterable { case chords, rhythm }
     @State private var tab = Tab.chords
     @Environment(Cut.self) private var cut
-    private static let keys = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"]
-    private static let modes = ["ionian", "dorian", "phrygian", "lydian", "mixolydian", "aeolian", "locrian",
-                                "harm minor", "mel minor"]
 
     var body: some View {
         VStack(spacing: 6) {
@@ -140,10 +137,11 @@ struct HarmonyView: View {
             HStack(spacing: 8) {
                 Pad(title: "on", on: cut.onChords, width: 60, color: Theme.voice(cut.pageRow)) { cut.press("melody", "on-h", 1) }
                 Pad(title: "roll", width: 60) { cut.press("melody", "roll-chords", 1) }
-                Choice(label: "key", value: Self.keys[max(0, min(11, cut.key - 1))], options: Self.keys, width: 66) { i, _ in
+                Choice(label: "key", value: Lists.keys[max(0, min(Lists.keys.count - 1, cut.key - 1))], options: Lists.keys, width: 66) { i, _ in
                     cut.press("melody", "set", "key", i + 1)
                 }
-                Choice(label: "mode", value: Self.modes[max(0, min(8, cut.mode - 1))], options: Self.modes, width: 112) { i, _ in
+                Choice(label: "mode", value: Lists.modes[max(0, min(Lists.modes.count - 1, cut.mode - 1))], options: Lists.modes,
+                       width: 112) { i, _ in
                     cut.press("melody", "set", "mode", i + 1)
                 }
                 Pad(title: cut.style == 2 ? "functional" : "modal", on: cut.style == 2, width: 84) { cut.press("melody", "style", 1) }
@@ -159,7 +157,7 @@ struct HarmonyView: View {
                 knob("smooth", "smooth", Double(cut.smooth) / 100)
                 knob("tension", "tension", Double(cut.tension) / 100)
                 knob("home", "home", Double(cut.home) / 100)
-                knob("chords", "chords", Double(cut.chordCount - 1) / 7, text: String(cut.chordCount))
+                knob("chords", "chords", Lists.fraction("chords", cut.chordCount), text: String(cut.chordCount))
             }
         }
     }
@@ -249,19 +247,11 @@ struct MelodyView: View {
         HStack {
             ForEach(names, id: \.self) { n in
                 let raw = cut.melodyValues[n] ?? 0
-                Knob(label: n, value: normal(n, raw), text: String(raw), color: Theme.voice(cut.pageRow)) {
+                Knob(label: n, value: Lists.fraction(n, raw), text: String(raw), color: Theme.voice(cut.pageRow)) {
                     cut.control("melody", n, $0)
                 }
                 .frame(maxWidth: .infinity)
             }
-        }
-    }
-
-    private func normal(_ n: String, _ raw: Int) -> Double {
-        switch n {
-        case "loop": return Double(raw - 1) / 31
-        case "range": return Double(raw - 5) / 43
-        default: return Double(raw) / 100
         }
     }
 }
@@ -302,8 +292,6 @@ struct SoundView: View {
     @State private var name = ""
     @FocusState private var typing: Bool
     @State private var sure: String?
-    private static let instruments = ["fm", "strings", "sine", "saw", "square"]
-    private static let behaviors = ["drums", "harmony", "melody", "keys"]
 
     var body: some View {
         VStack(spacing: 8) {
@@ -317,11 +305,11 @@ struct SoundView: View {
                         .background(Theme.field, in: .rect(cornerRadius: 5))
                         .onSubmit { cut.press("voices", "name", cut.pageRow, name) }
                 }
-                Choice(label: "behavior", value: voice?.behavior ?? "-", options: Self.behaviors, width: 96) { _, m in
+                Choice(label: "behavior", value: voice?.behavior ?? "-", options: Lists.behaviors, width: 96) { _, m in
                     cut.press("voices", "behavior", cut.pageRow, m)
                 }
                 if voice?.behavior != "drums" {
-                    Choice(label: "instrument", value: voice?.instrument ?? "-", options: Self.instruments, width: 96) { _, m in
+                    Choice(label: "instrument", value: voice?.instrument ?? "-", options: instruments, width: 96) { _, m in
                         choose(m)
                     }
                 }
@@ -358,6 +346,11 @@ struct SoundView: View {
     }
 
     private var voice: Cut.Voice? { cut.pageVoice }
+    /// What the voice's behavior plays on, in the Lua's order of instruments.
+    private var instruments: [String] {
+        let plays = Lists.plays[voice?.behavior ?? ""] ?? []
+        return Lists.instruments.filter { plays.contains($0) }
+    }
 
     private var params: some View {
         let cols = Array(repeating: GridItem(.flexible(), spacing: 6), count: 8)
@@ -377,7 +370,7 @@ struct SoundView: View {
         let taken = cut.voices.enumerated().contains { i, v in
             i + 1 != cut.pageRow && v?.instrument == m
         }
-        if taken && (m == "fm" || m == "strings") {
+        if taken && Lists.hardware.contains(m) {
             sure = m
         } else {
             cut.press("voices", "instrument", cut.pageRow, m)
@@ -390,21 +383,12 @@ struct SoundView: View {
 /// The setup page of a row with no voice (Brendan, 2026-11-25): what the voice will do and on what, chosen before
 /// it exists, for the section playing. Dim is what can't be chosen here: a behavior with no room for another voice,
 /// an instrument the behavior can't play on. Nothing is made until add voice, and then this is its setup page.
-/// The rules are u_voices.lua's, which checks what it's sent again.
+/// The rules are u_voices.lua's, in Lists.swift, and it checks what it's sent again.
 struct AddVoiceView: View {
     @Environment(Cut.self) private var cut
     @State private var pickedBehavior: String?
     @State private var pickedInstrument: String?
     @State private var sure = false
-    private static let behaviors = ["drums", "harmony", "melody", "keys"]
-    private static let instruments = ["kit", "fm", "strings", "sine", "saw", "square"]
-    /// How many voices can have a behavior: one drum sequencer, two generators; keys, any number.
-    private static let room = ["drums": 1, "harmony": 2, "melody": 2]
-    /// What each behavior plays on, the one a new voice starts on first: the first that no other voice has.
-    private static let plays = [
-        "drums": ["kit"], "harmony": ["strings", "fm", "sine", "saw", "square"],
-        "melody": ["fm", "strings", "saw", "square", "sine"], "keys": ["fm", "strings", "sine", "saw", "square"],
-    ]
 
     var body: some View {
         VStack(spacing: 8) {
@@ -418,8 +402,8 @@ struct AddVoiceView: View {
             }
             .frame(height: 22)
             HStack(spacing: 10) {
-                column("behavior", Self.behaviors, behavior, can: hasRoom) { pickedBehavior = $0; sure = false }
-                column("instrument", Self.instruments, instrument, can: { playsOn.contains($0) }) {
+                column("behavior", Lists.behaviors, behavior, can: hasRoom) { pickedBehavior = $0; sure = false }
+                column("instrument", Lists.instruments, instrument, can: { playsOn.contains($0) }) {
                     pickedInstrument = $0; sure = false
                 }
             }
@@ -440,7 +424,7 @@ struct AddVoiceView: View {
     }
 
     private func hasRoom(_ b: String) -> Bool {
-        guard let most = Self.room[b] else { return true }
+        guard let most = Lists.room[b] else { return true }
         return cut.voices.filter { $0?.behavior == b }.count < most
     }
 
@@ -449,10 +433,10 @@ struct AddVoiceView: View {
     /// The one tapped, while it has room; else the first that has.
     private var behavior: String {
         if let p = pickedBehavior, hasRoom(p) { return p }
-        return Self.behaviors.first(where: hasRoom) ?? "keys"
+        return Lists.behaviors.first(where: hasRoom) ?? "keys"
     }
 
-    private var playsOn: [String] { Self.plays[behavior] ?? [] }
+    private var playsOn: [String] { Lists.plays[behavior] ?? [] }
 
     /// The one tapped, while the behavior plays on it; else the first no other voice has.
     private var instrument: String {
@@ -462,7 +446,7 @@ struct AddVoiceView: View {
 
     /// Hardware is one voice's: a second voice on it asks first, as the setup page's instrument does.
     private func add() {
-        if (instrument == "fm" || instrument == "strings") && taken(instrument) && !sure {
+        if Lists.hardware.contains(instrument) && taken(instrument) && !sure {
             sure = true
             return
         }
@@ -601,7 +585,7 @@ struct SongsView: View {
                         // A new song joins the setlist on show and loads; a full setlist can't take it, so
                         // the list goes to all songs, where it is (Brendan, 2026-11-25).
                         Button("new song") {
-                            if cut.setEntries.count >= 25 { showAll = true }
+                            if cut.setEntries.count >= Lists.setlistSize { showAll = true }
                             cut.press("songs", "new")
                         }
                         Section {
@@ -609,7 +593,7 @@ struct SongsView: View {
                                 Button(s.name) { cut.press("songs", "add", s.id) }
                             }
                         }
-                        .disabled(cut.setEntries.count >= 25)
+                        .disabled(cut.setEntries.count >= Lists.setlistSize)
                     } label: {
                         label("+", symbol: true)
                     }

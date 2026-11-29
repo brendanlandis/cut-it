@@ -46,7 +46,7 @@ struct DrumsView: View {
         switch effect {
         case .distortion:
             VStack(spacing: 10) {
-                segments(["soft", "hard", "fold", "crush"], Int(cut.drum(DrumsAt.fxChar)) - 1) { cut.press("drums", "char", t, $0 + 1) }
+                segments(Lists.chars, Int(cut.drum(DrumsAt.fxChar)) - 1) { cut.press("drums", "char", t, $0 + 1) }
                 HStack {
                     knob("drive", cut.drum(DrumsAt.fxDrive)) { cut.control("drums", "drive-\(t)", Double($0) / 100) }
                     knob("tone", cut.drum(DrumsAt.fxTone)) { cut.control("drums", "tone-\(t)", Double($0) / 100) }
@@ -56,8 +56,8 @@ struct DrumsView: View {
             }
         case .delay:
             VStack(spacing: 10) {
-                segments(["1/2", "1/4", "1/8", "1/16", "1/32"], Int(cut.drum(DrumsAt.fxNote)) - 1) { cut.press("drums", "delay-note", t, $0 + 1) }
-                segments(["straight", "triplet", "dotted"], Int(cut.drum(DrumsAt.fxFeel)) - 1) { cut.press("drums", "delay-feel", t, $0 + 1) }
+                segments(Lists.noteNames, Int(cut.drum(DrumsAt.fxNote)) - 1) { cut.press("drums", "delay-note", t, $0 + 1) }
+                segments(Lists.feelNames, Int(cut.drum(DrumsAt.fxFeel)) - 1) { cut.press("drums", "delay-feel", t, $0 + 1) }
                 HStack {
                     knob("feedback", cut.drum(DrumsAt.fxFeedback)) { cut.control("drums", "feedback-\(t)", Double($0) / 100) }
                     knob("level", cut.drum(DrumsAt.fxDelay)) { cut.control("drums", "delay-\(t)", Double($0) / 100) }
@@ -66,7 +66,8 @@ struct DrumsView: View {
             }
         case .reverb:
             VStack(spacing: 10) {
-                segments(["plate", "giga", "free"], Int(cut.drum(DrumsAt.verbType))) { cut.press("drums", "verb-type", $0) }
+                // The engines' names without their "verb", as narrow as the segments are.
+                segments(Lists.verbTypes.map { $0.replacingOccurrences(of: "verb", with: "") }, Int(cut.drum(DrumsAt.verbType))) { cut.press("drums", "verb-type", $0) }
                 HStack {
                     knob("send", cut.drum(DrumsAt.fxSend)) { cut.control("drums", "send-\(t)", Double($0) / 100) }
                     knob("size", cut.drum(DrumsAt.verbSize)) { cut.control("drums", "kit-size", Double($0) / 100) }
@@ -162,9 +163,9 @@ struct TrackPad: View {
         guard let from else { return }
         switch show {
         case .volume:
-            cut.control("drums", "vol-\(track)", (max(-30, min(6, (from - dy / 5).rounded())) + 30) / 36)
+            cut.control("drums", "vol-\(track)", Lists.vol.fraction((from - dy / 5).rounded()))
         case .pitch:
-            cut.control("drums", "pitch-\(track)", (max(-12, min(12, (from - dy / 8).rounded())) + 12) / 24)
+            cut.control("drums", "pitch-\(track)", Lists.pitch.fraction((from - dy / 8).rounded()))
         case .last:
             cut.send("drums", "set-track-last", track, Int(max(1, min(32, (from - dy / 6).rounded()))))
         case .random:

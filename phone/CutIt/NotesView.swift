@@ -90,8 +90,8 @@ struct NotesView: View {
             ctx.fill(Path(CGRect(x: gutter + CGFloat(cut.melodyStep - 1) * c.width, y: 0, width: c.width,
                                  height: size.height)), with: .color(.white.opacity(0.16)))
         }
-        // Pitch names up the side.
-        let names = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"]
+        // Pitch names up the side: the keys' names, C first.
+        let names = Lists.keys
         for (r, p) in rows.enumerated() {
             let pc = (p % 12 + 12) % 12
             guard c.height >= 11 || pc == cut.tonic else { continue }

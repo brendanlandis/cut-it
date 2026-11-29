@@ -44,6 +44,22 @@ enum Theme {
     static func voice(_ row: Int) -> Color { (1...8).contains(row) ? voices[row - 1] : .white }
 }
 
+extension ClosedRange where Bound == Int {
+    /// Where v sits in the range, 0 its lowest and 1 its highest, held to it: what the patch takes for a value it
+    /// scales to the range.
+    func fraction(_ v: Double) -> Double {
+        let lo = Double(lowerBound), hi = Double(upperBound)
+        return (Swift.max(lo, Swift.min(hi, v)) - lo) / (hi - lo)
+    }
+}
+
+extension Lists {
+    /// Where a generator control's value sits, 0 to 1, as c_melody scales it: its range in R.SCALED, else 0 to 100.
+    static func fraction(_ control: String, _ v: Int) -> Double {
+        (scaled[control] ?? 0...100).fraction(Double(v))
+    }
+}
+
 /// One haptic tick per cell a finger crosses.
 @MainActor
 enum Tick {

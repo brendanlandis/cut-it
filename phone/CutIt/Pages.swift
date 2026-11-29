@@ -643,7 +643,7 @@ struct PresetHeader: View {
                 Section {
                     ForEach(cut.otherPatches) { o in
                         Button { choose(o.name) } label: {
-                            Text(o.name)
+                            Text(o.name.replacingOccurrences(of: "_", with: " "))
                             Text(o.behavior)
                         }
                     }

@@ -513,8 +513,9 @@ R.phone_cmds["inst-saveas"](dl, { 1 })
 R.save(dl, false)
 equal("⛔ the phone lists each main, then its subs", { table.unpack(R.phone(dl), 7, 17) },
       { 5, "pluck", "-", "pad", "-", "pad-2", "pad", "pad-3", "pad", "brass", "-" })
-R.phone_cmds["inst-name"](dl, { "fat", "pad" })
-equal("⛔ renamed, its name made as a patch's is, still a sub; the patch preset that came from it, with it",
+R.phone_cmds["inst-name"](dl, { "Fat Pad" })
+equal("⛔ renamed, as the phone sends a name typed with a space, made as a patch's is, still a sub; the patch "
+      .. "preset that came from it, with it",
       { dl.rows[1].inst, dl.presets.instrument.saw.by.fat_pad.parent, dl.patches.lead.inst,
         dl.presets.instrument.saw.by["pad-3"] }, { "fat_pad", "pad", "fat_pad", nil })
 dl.at_row = 2

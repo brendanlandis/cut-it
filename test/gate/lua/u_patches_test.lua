@@ -265,6 +265,11 @@ equal("⛔ a name: lowercase, one symbol, as long as a song's", (function()
   return st.patches[3].name
 end)(), "my_lead_line_wit")
 equal("the same name again changes nothing", R.rename(st, { 3, "my_lead_line_wit" }), {})
+equal("⛔ a name typed with spaces, one symbol from the phone: each space a _, which the phone shows as one",
+      (function()
+        R.rename(st, { 3, "  Soft  Pads " })
+        return st.patches[3].name
+      end)(), "soft_pads")
 out = R.rename(st, { 3, "pads" })
 equal("⛔ renamed: u_sound hears each row's name, then the rows, then the rename last, for the saved patch it plays",
       { out[#out - 2][2], out[#out - 2][3][3], out[#out - 1][2], out[#out] },

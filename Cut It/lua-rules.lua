@@ -25,9 +25,11 @@ function H.report(module, level, text)
   return { "err", level, { module, string.sub(text, 1, 21) } }
 end
 
--- A patch's name: lowercase, one symbol, spaces as _, this long at most, or nil for one with nothing left.
--- A row's patch and the saved patch it plays share one (Brendan, 2026-11-29), so u_patches and u_sound
--- make it alike. A number in it reads as typed: a name like 606 comes back from a song's file as one.
+-- A patch's or a preset's name: lowercase, one symbol, spaces as _, this long at most, or nil for one with
+-- nothing left. The phone shows each _ as a space, and sends a name typed with spaces as one symbol with them
+-- in it (Brendan, 2026-11-29: "they should all be able to have spaces in the name"). A row's patch and the saved
+-- patch it plays share one (Brendan, 2026-11-29), so u_patches and u_sound make it alike. A number in it reads
+-- as typed: a name like 606 comes back from a song's file as one.
 H.MAX_NAME = 16
 function H.name(words)
   local t = {}
@@ -35,8 +37,8 @@ function H.name(words)
     if type(w) == "number" then w = string.format("%g", w) end
     if type(w) == "string" then t[#t + 1] = w end
   end
-  local s = table.concat(t, "_"):lower():gsub("[^%w_%-']", "")
-  s = s:sub(1, H.MAX_NAME)
+  local s = table.concat(t, "_"):lower():gsub("%s", "_"):gsub("[^%w_%-']", ""):gsub("_+", "_")
+  s = s:gsub("^_", ""):sub(1, H.MAX_NAME):gsub("_$", "")
   return s ~= "" and s or nil
 end
 

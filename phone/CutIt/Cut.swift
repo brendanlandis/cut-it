@@ -65,6 +65,9 @@ final class Cut {
     var testMode = false
     /// The synth the nanoKEY plays, c_synth's choice.
     var synth = "fm"
+    /// The kit the drums play, and every kit on the Organelle, c_kit's (ref/module/sequencer.md, Kits).
+    var kit = ""
+    var kits: [String] = []
     /// The line check: the step on show, each step's verdict by its number, and how many verdicts the Organelle has
     /// answered, which flashes the button that gave the last.
     let lineCheck = LineCheck.bundled()
@@ -391,6 +394,10 @@ final class Cut {
             lists(a)
         case "/cutit/sound":
             sound(a)
+        case "/cutit/kits":
+            guard let playing = a.first else { return }
+            set(\.kit, playing.text)
+            set(\.kits, a.dropFirst().map(\.text))
         default: break
         }
     }

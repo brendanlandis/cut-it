@@ -16,6 +16,10 @@ struct NotesView: View {
     }
 
     var body: some View {
+        // The rows are read here, where SwiftUI tracks them, so setting them redraws the grid. Read only inside the
+        // Canvas's closure, rows set by onAppear after the notes state had come asked for no redraw, and the grid
+        // stayed blank until the next change.
+        let _ = rows
         VStack(spacing: 6) {
             GeometryReader { geo in
                 let size = geo.size

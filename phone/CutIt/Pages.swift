@@ -332,11 +332,7 @@ struct PatchScreen: View {
     /// patch tabs both show.
     private var mapPage: String {
         guard tab == .behavior, let b = patch?.behavior else { return "sound" }
-        switch b {
-        case "sequencer": return "drums"
-        case "harmony", "melody": return b
-        default: return "keys"
-        }
+        return b == "sequencer" ? "drums" : b
     }
 
     // MARK: the tabs

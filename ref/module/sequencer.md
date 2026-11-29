@@ -123,7 +123,7 @@ one command (2026-11-29); choosing another never stops the sound (*Kits*, below)
 | A pad with no sample | Silent, and no error: `c_voice` checks the file is there before reading it | verified |
 | The count | 2 s after each `kit`, on `err`: `info c_kit samples-<n>`, the pads it found, however few; with none, `warn c_kit kit-missing` while other kits are there, `info c_kit no-samples` when there are none at all | verified |
 | Its memory | Two buffers a pad, 264600 samples each, 6 s at 44.1 kHz, made at load and never resized: 32 in all, about 68 MB at the 8 bytes a sample Pd takes on the device, 34 MB on a 32-bit build | unknown |
-| Four kits' memory | With one kit, Pd's resident size on the S2 was 97 MB, the buffers and the delays' 22.6 MB touched at load, of 906 MB, with about 663 MB free (2026-11-29). Each kit is about 90 MB of that, so four leave about 390 MB free | unknown |
+| Four kits' memory | On the S2, of 906 MB: with one kit, Pd resident at 97 MB and about 663 MB free; with four, Pd at 256 MB and about 507 MB free, and Pd at about 10% of a core stopped (2026-11-29) | verified |
 | What it costs | About 0.65% of the Organelle's core for each voice while it sounds; `switch~` keeps a silent voice's DSP off (the Organelle's Reference page). With the effects in it, 0.74–0.78% while a voice sounds with none of its own on, and 0.6% more for the kit at rest (*The effects*, below) | verified |
 | A track's distortion | `e_drive`, inside its `c_voice`: the sound scaled to its sample's peak, which `c_voice` tells it once the sample is read, so a drive means the same on every pad, times a gain of g = 10^(drive/50) into `[clip~ lo hi] [-~ 0.25] [cos~] [*~ k] [clip~ lo2 hi2]`, a sine of it, the peak going in at an eighth of a cycle at drive 0 and g times that; then a makeup of 1/√g, but never below −8 dB, 0.4, times the peak again and the character's trim; `hip~ 15` against the DC a lopsided clip leaves; a one-pole low-pass at 300 Hz (tone 0) to 18 kHz (100), even in octaves; and mixed with the dry sound by `dist`, its mix: the voice sums the dry with mix × (driven − dry). At mix 100 a sine at drive 100 is a square at 0.36 of its peak, as loud as at drive 50; at mix 0 the dry passes untouched | verified |
 | Its characters | Brendan's (2026-11-05), the same chain's numbers, lo hi k lo2 hi2 and a trim: **soft**, −0.25 0.25 1 −1 1 and 0.9, a sine-shaped soft clip; **hard**, −0.25 0.25 3 −0.6 1 and 1, a hard knee, lopsided; **fold**, unclipped, 1 −1 1 and 1.1, the sine folding back past a quarter cycle; **crush**, −0.25 0.25 1.5 −1 1 and 0.8, its gain 0.175 × 10^(drive/100), a range of ten, its makeup down to −6 dB, then rounded to 6 bits, 32 steps either side of 0, and held at 22 kHz × 2^(−0.03 × drive), 22 kHz at drive 0 to 2.8 kHz at 100. Choosing one is numbers, and costs nothing: the crush's rounding and hold are a subpatch, `pd crush`, with a `switch~` of its own, on only for crush | verified |
@@ -238,7 +238,7 @@ one block.
 
 **Four sequencer voices, four kits** (Brendan, 2026-11-29: "4, sounds up to 6 s"): each voice whose
 behavior is `sequencer` plays its own `c_kit`, the same kit or another, and its samples stay up to
-6 s, so four cost about 360 MB (*Four kits' memory*, above).
+6 s: four leave about 507 MB of the S2's 906 MB free (*Four kits' memory*, above).
 
 ### Four engines, the first the clock
 
@@ -822,9 +822,8 @@ nothing muted.
 - ⬜ **Kits have not been switched on the device** (`cut-it/drum-machine`): whether
   `[else/sfload -t]` reads silently from `/sdcard/PdExtraLibs` and loads in time there, and a kit
   chosen on the phone mid-pattern.
-- ⬜ **Four kits have not run on the device**: their memory, about 360 MB of the 663 MB free with
-  one (*Four kits' memory*, above), the CPU of four patterns playing, and the followers' steps
-  against the first's by ear. See `cut-it/kit-voices`.
+- ⬜ **Four kits have not played on the device**: the CPU of four patterns playing, and the
+  followers' steps against the first's by ear. See `cut-it/kit-voices`.
 - ⬜ **The kit has not played on the rig**, nor have Brendan's samples: their levels against each
   other, the velocity curve's 30 dB, or the CPU with the pattern running. See `cut-it/drum-machine`.
 - ⬜ **The mic and the drums share `outL`**, so one mixer channel's EQ and compressor. See

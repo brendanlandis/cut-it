@@ -95,7 +95,7 @@ call each other that way, so the folder *holding* `else/` must be on the path, a
   and more: a sample in any other format works on the Mac and fails on the device. `sfload`
   loading an MP3 prints two FFmpeg warnings on stderr, which a load-time check takes as a failure.
 - ⚠️ **Too big for what's free:** `grain.live~`, `grain.sampler~` and `grain.synth~` take ~72 MB each,
-  of about 390 MB free on the S2 with Cut It's four kits loaded (`ref/module/sequencer.md`, *Four
+  of about 507 MB free on the S2 with Cut It's four kits loaded (`ref/module/sequencer.md`, *Four
   kits' memory*).
 - ⚠️ **CPU on one core:** an ELSE reverb costs ~11–14% (Cut It's four-comb reverb cost 1.7%; the three engines `e_verb` chooses between now, `giga.rev~` among them, are estimated at 3–4.5%, `ref/module/sequencer.md`); `freeze~` at its defaults doesn't fit.
 - Every new ELSE object is a dependency the gates exercise only on the Mac's build; check it

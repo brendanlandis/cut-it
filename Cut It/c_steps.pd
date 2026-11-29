@@ -211,7 +211,7 @@
 #X connect 35 1 108 0;
 #X connect 108 0 37 0;
 #X obj 2200 640 r voices-drums;
-#X text 2200 760 voiced <1 or 0> and clear \, from u_voices: whether a row of the section is a drums voice \, and its drums voice gone (ref/module/voices.md)., f 30;
+#X text 2200 760 voiced <1 or 0> and clear \, from u_voices: whether a row of the section is a sequencer voice \, and its sequencer voice gone (ref/module/voices.md)., f 30;
 #X connect 109 0 26 1;
 #X obj 2100 430 u_nolua c_steps;
 #X connect 38 0 111 0;

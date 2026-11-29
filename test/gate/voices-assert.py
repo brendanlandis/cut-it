@@ -22,7 +22,7 @@ WINDOWS = ["LOADED", "LEFT-2", "LEFT-2-AGAIN", "LEFT-EMPTY", "RIGHT-5", "RIGHT-5
            "BIND-2", "ON-ROW-5", "ACTIVE-2", "ON-PERFORM", "PLAYED-2", "LAMP-2", "NEW", "SECTION-2",
            "HELD", "CAUGHT", "TAP", "SECTION-NONE", "KEEP-5", "VOICE-MOVED", "FLUSHED"]
 # Four atoms a row, the last its engine: 0 for none (u_voices' R.line).
-SEED = ["drums", "drums", "kit", "0", "chords", "harmony", "strings", "1", "melody", "melody", "fm", "1"]
+SEED = ["drums", "sequencer", "kit", "0", "chords", "harmony", "strings", "1", "melody", "melody", "fm", "1"]
 NONE = ["-", "-", "-", "0"]
 BLANK = NONE * 5
 
@@ -82,9 +82,9 @@ def run_asserts(cap, state):
             "second engine",
             v[-1:] == [["put", "section", "voices"] + SEED + NONE + ["second_chords", "harmony", "sine", "2"]
                        + NONE * 3], v)
-    A.check("⛔ a second drum voice warns, and changes nothing",
+    A.check("⛔ a second sequencer voice warns, and changes nothing",
             [e for e in errs("TOO-MANY") if e[:2] == ["warn", "u_voices"]]
-            == [["warn", "u_voices", "too-many-drums"]]
+            == [["warn", "u_voices", "too-many-sequencer"]]
             and not puts("TOO-MANY", "put", "section", "voices"), errs("TOO-MANY"))
 
     print("\n--- PLAY ---")

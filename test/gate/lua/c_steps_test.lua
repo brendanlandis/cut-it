@@ -2136,8 +2136,8 @@ equal("⛔ STOP lets go of what waits, since no step 1 is coming", (function()
   return R.internal.stop(st, {})[1][1]
 end)(), "page")
 
-print("\n--- a section with no drums voice ---")
--- A section none of whose rows is a drums voice plays no drums, and losing its drums voice throws
+print("\n--- a section with no sequencer voice ---")
+-- A section none of whose rows is a sequencer voice plays no drums, and losing its sequencer voice throws
 -- its pattern away (Brendan, 2026-11-26). u_voices says which: voiced <1 or 0>, and clear.
 st = R.new(1)
 R.internal.init(st, {})
@@ -2156,7 +2156,7 @@ R.internal.voiced(st, { 0 })
 st.rand = dice(0.1, 0.99, 0.123)
 R.presses.randomness(st, { 3, 100 })
 equal("⛔ a coin its randomness flips adds no hit either, and the dice still roll, so the next ones are "
-      .. "the same with a drums voice or without", { run(st, 1), st.rand() }, { "1:", 0.123 })
+      .. "the same with a sequencer voice or without", { run(st, 1), st.rand() }, { "1:", 0.123 })
 st = R.new(1)
 R.internal.init(st, {})
 R.presses.select(st, { 3 })
@@ -2183,9 +2183,9 @@ equal("a clear of what is clear already puts the same line, and tells the page n
   return { #again, again[1] }
 end)(), { 3, cleared[1] })
 
-print("\n--- a section's drums voice comes on the 1 ---")
+print("\n--- a section's sequencer voice comes on the 1 ---")
 -- A section's voices land on its step 1, with what u_song holds for it, and u_voices says then whether
--- one is a drums voice: so c_steps-lua sends what waits for the 1 before the step is decided.
+-- one is a sequencer voice: so c_steps-lua sends what waits for the 1 before the step is decided.
 local function on_the_one(voiced_next)
   local q = T.new(class, { 1 })
   T.send(q, 2, "init", {})
@@ -2214,8 +2214,8 @@ check("⛔ R.one_waits: only once a bar has passed, or a restore waits", (functi
   q.rush = "waiting"
   return before == false and after == true and R.one_waits(q) == false
 end)(), "")
-equal("⛔ a section with no drums voice after one with: its step 1 is silent", on_the_one(0), {})
-equal("⛔ one with a drums voice after one without: its step 1 plays, the downbeat not lost", on_the_one(1), { 1 })
+equal("⛔ a section with no sequencer voice after one with: its step 1 is silent", on_the_one(0), {})
+equal("⛔ one with a sequencer voice after one without: its step 1 plays, the downbeat not lost", on_the_one(1), { 1 })
 
 print("\n--- the saved-tempo pad ---")
 st = R.new(1)

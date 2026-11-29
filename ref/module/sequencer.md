@@ -73,7 +73,7 @@ one command (2026-11-29); choosing another never stops the sound (*Kits*, below)
 | A track's effects | Its distortion's drive, tone and mix and its character, soft, hard, fold or crush, its delay's time, a note value, 1/2 to 1/32, and a feel, straight, triplet or dotted, its feedback and its level, and its send to the reverb, and the reverb's size, damping and type, plate, gigaverb or freeverb, the kit's (Brendan, 2026-11-05): 0 to 100 but the character, the note, the feel and the type, 0 to 2, from the drum screen for the selected track. Each is saved and told to `c_kit`, the note and the feel as the delay's time in steps, a step a sixteenth. Every track starts at drive 50, tone 100, open (Brendan, 2026-11-05: 60, a 3.5 kHz low-pass, dulled every drum), mix 0, soft, 1/8 straight, feedback 40, level 0 and send 0, and the reverb at size 50 and damping 50, the plate: a mix, a level or a send of 0 is off (*The effects*, below) | verified |
 | Mute and solo | Each track's own, from the M and S under its pad on the drum screen, `mute` and `solo <track> <0 or 1>` (Brendan, 2026-11-05): with any track soloed only the soloed tracks play and the mutes are ignored; otherwise a muted track doesn't. A track that won't play stops at its next step, while what `c_kit` is already sounding of it, its echoes and its reverb, rings out (*Mute and solo stop the hits, not the sound*, below). Its randomness still rolls and its loop and a held repeat go on, so it comes back in where it would have been. The Launchpad shows its pad dim ([display.md](display.md)). Saved, a section's | verified |
 | A track's last step from the phone | `set-track-last <track> <1-32>`, from its pad, clipped to the reach, as knob 3 sets the selected track's: the step a track already has changes nothing, so one that follows the global step goes on following; set for the selected track, it holds knob 3 again. Saved | verified |
-| On a step | The global loop moves on, then every track moves on in its own loop, wrapping after its own last step; every track plays the step it is at, its note at its velocity if 1 or more, or as its randomness flips it, or while a repeat is held, what it played at the step repeated; track 1 first, all in one logical instant, but a track muted or left out of a solo plays nothing, and no track while the section has no drums voice ([voices.md](voices.md)). Then the playhead moves, to the selected track's step, and the step's drunk length goes to the clock, or the repeated step's | verified |
+| On a step | The global loop moves on, then every track moves on in its own loop, wrapping after its own last step; every track plays the step it is at, its note at its velocity if 1 or more, or as its randomness flips it, or while a repeat is held, what it played at the step repeated; track 1 first, all in one logical instant, but a track muted or left out of a solo plays nothing, and no track while the section has no sequencer voice ([voices.md](voices.md)). Then the playhead moves, to the selected track's step, and the step's drunk length goes to the clock, or the repeated step's | verified |
 | PLAY (`start`) | Starts every loop at step 1, the phase on the beat at its own rate, and lets go of a held repeat | verified |
 | STOP (`stop`) and `panic` | Stop it, and put the playhead out | unknown |
 | A pad press | Plays that pad now, at full velocity however hard it is pressed (Brendan, 2026-11-04), muted or left out of a solo or not, so a muted track can be heard before it comes back in, and selects it as the track being edited | unknown |
@@ -228,8 +228,8 @@ chosen winning, so a quick run through the list ends on the right kit. `c_kit` s
 30 ms apart, so their copies into the tables, which Pd makes on its main thread, don't all land in
 one block.
 
-**One drum voice, one kit**: each voice whose behavior is `drums` would choose its own, the same or
-another, but there is one drum voice today (u_voices' room) and one `c_kit`. Several are
+**One sequencer voice, one kit**: each voice whose behavior is `drums` would choose its own, the same or
+another, but there is one sequencer voice today (u_voices' room) and one `c_kit`. Several are
 `cut-it/kit-voices`.
 
 ### `c_`, because it makes control data and there will be more than one
@@ -429,7 +429,7 @@ loop's place means nothing in a loop of another length.
 What `u_song` holds for the 1, the section's voices among it, goes out as that step's first
 answer, `one`, and `c_steps-lua` sends it before the Lua decides the step (`R.one_waits`), so
 `u_voices`' `voiced`, in the same instant, decides whether the downbeat plays: decided first, a
-section with no drums voice after one with would play its step 1, and one with after one without
+section with no sequencer voice after one with would play its step 1, and one with after one without
 lose it.
 
 ### The effects

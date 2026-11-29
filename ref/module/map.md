@@ -435,7 +435,7 @@ the gate's Pd half* ([sequencer.md](sequencer.md)).
 | Page | Is | Rows, beside the 94 `all` rows |
 |------|----|------------|
 | `perform` | The controls in play: the boot's, and PLAY's | The grid's columns and the bottom rows' sixteen buttons, for `u_perform` |
-| `drums` | A drum voice's behavior | The drum page's 62 pads, for `c_steps` |
+| `drums` | A sequencer voice's behavior | The drum page's 62 pads, for `c_steps` |
 | `harmony` | A harmony voice's | Its pads and five commands, for `c_melody` |
 | `melody` | A melody voice's | Its pads and three commands, for `c_melody` |
 | `keys` | A voice that's only played from the nanoKEY | None |

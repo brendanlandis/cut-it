@@ -19,8 +19,8 @@
 --   {"sound", "rows", {row, 8 of instrument, engine, line}}   u_sound: the same, and each row's instrument
 --   {"perform" | "sound", "move", {from, to}}   u_perform, u_sound: a voice moved, and what they keep of it
 --   {"phone", "voices", {atoms}}             u_net: /cutit/voices
---   {"drums", "voiced", {1 or 0}}            c_steps: whether a row is a drums voice, so the kit plays
---   {"drums", "clear", {}}                   c_steps: the drums voice went, and the section's pattern
+--   {"drums", "voiced", {1 or 0}}            c_steps: whether a row is a sequencer voice, so the kit plays
+--   {"drums", "clear", {}}                   c_steps: the sequencer voice went, and the section's pattern
 --   {"err", "fail" | "warn", {"u_voices", text}}   err (C-12)
 
 local R = {}
@@ -33,10 +33,10 @@ R.ROWS = 8
 R.ENGINES = H.ENGINES
 -- What a voice does, and what it can do that on. Harmony, melody and the drum page are ways of doing
 -- that, not voices. There is one drum sequencer for now, and so one voice of it.
-R.BEHAVIORS = { "drums", "harmony", "melody", "keys" }
+R.BEHAVIORS = { "sequencer", "harmony", "melody", "keys" }
 R.INSTRUMENTS = { H.KIT, table.unpack(H.melodic()) }
 -- What each behavior plays on, in the order a voice starts on them: the first one no other voice has.
-R.PLAYS = { drums = { H.KIT }, harmony = { "strings", "fm", "sine", "saw", "square" },
+R.PLAYS = { sequencer = { H.KIT }, harmony = { "strings", "fm", "sine", "saw", "square" },
             melody = { "fm", "strings", "saw", "square", "sine" },
             keys = { "fm", "strings", "sine", "saw", "square" } }
 local FOR, START = {}, R.PLAYS
@@ -47,7 +47,12 @@ end
 -- How many voices a behavior takes: one drum sequencer, a line of each engine, which is a row's worth,
 -- and any number of keys, which have none here (Brendan, 2026-11-28: as many as like of any voice but
 -- hardware).
-R.ROOM = { drums = 1, harmony = R.ENGINES, melody = R.ENGINES }
+R.ROOM = { sequencer = 1, harmony = R.ENGINES, melody = R.ENGINES }
+-- The sequencer's behavior was drums until 2026-11-29: a section saved then, or a phone not yet
+-- reinstalled, still says it.
+local function renamed(m)
+  return m == "drums" and "sequencer" or m
+end
 -- The behaviors that play a generator line, each voice of them on an engine of its own.
 local LINED = { harmony = true, melody = true }
 -- Hardware is one voice's; the phone warns before a second voice takes it (Brendan, 2026-11-06).
@@ -77,10 +82,12 @@ function R.new()
   return { voices = {}, kind = "perform", row = 0, back = {} }
 end
 
--- The map's name for a page: perform, drums, harmony, melody, keys, sound, songs, diag.
+-- The map's name for a page: perform, drums, harmony, melody, keys, sound, songs, diag. A sequencer
+-- voice's page is the map's drums page, which kept its name when the behavior was renamed (2026-11-29).
 function R.page_name(st)
   if st.kind == "voice" then
     local v = st.voices[st.row]
+    if v and v.behavior == "sequencer" then return "drums" end
     return v and v.behavior or "perform"
   elseif st.kind == "setup" then
     return "sound"
@@ -199,18 +206,18 @@ local function go(st, kind, row, out)
   return show(st, out)
 end
 
--- Whether a row is a drums voice. With none the kit plays nothing (Brendan, 2026-11-26), as the
+-- Whether a row is a sequencer voice. With none the kit plays nothing (Brendan, 2026-11-26), as the
 -- generator's lines play nothing with no voice of theirs (assign): c_steps is told when it changes.
-function R.has_drums(st)
+function R.has_sequencer(st)
   for r = 1, R.ROWS do
     local v = st.voices[r]
-    if v and v.behavior == "drums" then return true end
+    if v and v.behavior == "sequencer" then return true end
   end
   return false
 end
 
 local function tell_drums(st, out)
-  local on = R.has_drums(st) and 1 or 0
+  local on = R.has_sequencer(st) and 1 or 0
   if st.drums_told ~= on then
     st.drums_told = on
     out[#out + 1] = { "drums", "voiced", { on } }
@@ -225,11 +232,11 @@ local function changed(st, out)
   return tell_rows(st, out)
 end
 
--- A drums voice gone, removed or made another: the section's drum pattern goes with it (Brendan,
+-- A sequencer voice gone, removed or made another: the section's drum pattern goes with it (Brendan,
 -- 2026-11-26), so one added back starts from an empty pattern. c_steps clears it, and puts that as
 -- a change to the section, which revert brings back.
 local function lost_drums(was, out)
-  if was == "drums" then out[#out + 1] = { "drums", "clear", {} } end
+  if was == "sequencer" then out[#out + 1] = { "drums", "clear", {} } end
   return out
 end
 
@@ -318,7 +325,7 @@ end
 function R.set_behavior(st, a)
   local r = row_of(a)
   local v = r and st.voices[r]
-  local m = a[2]
+  local m = renamed(a[2])
   if not v then return {} end
   if not FOR[m] then return { R.fail("bad-behavior") } end
   if v.behavior == m then return {} end
@@ -362,7 +369,7 @@ end
 -- it does, and its setup page. The phone has already asked, if another voice has the instrument.
 function R.add(st, a)
   local r = row_of(a)
-  local m, i = a[2], a[3]
+  local m, i = renamed(a[2]), a[3]
   if not r or st.voices[r] then return {} end
   if not FOR[m] then return { R.fail("bad-behavior") } end
   if not FOR[m][i] then return { R.fail("bad-instrument") } end
@@ -406,7 +413,7 @@ end
 -- start with.
 local function seed(st)
   st.voices = {
-    [1] = { name = "drums", behavior = "drums", instrument = "kit" },
+    [1] = { name = "drums", behavior = "sequencer", instrument = "kit" },
     [2] = { name = "chords", behavior = "harmony", instrument = "strings", engine = 1 },
     [3] = { name = "melody", behavior = "melody", instrument = "fm", engine = 1 },
   }
@@ -434,6 +441,7 @@ function R.restore(st, a)
   for r = 1, R.ROWS do
     local i = (r - 1) * stride
     local name, behavior, instrument = a[i + 1], a[i + 2], a[i + 3]
+    behavior = renamed(behavior)
     if type(name) == "number" then name = string.format("%g", name) end
     if type(name) == "string" and name ~= "-" and FOR[behavior] and FOR[behavior][instrument] then
       local e = stride == 4 and math.floor(num(a[i + 4])) or 0

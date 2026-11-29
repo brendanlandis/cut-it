@@ -307,7 +307,7 @@ struct SoundView: View {
                 Choice(label: "behavior", value: voice?.behavior ?? "-", options: Lists.behaviors, width: 96) { _, m in
                     cut.press("voices", "behavior", cut.pageRow, m)
                 }
-                if voice?.behavior == "drums" {
+                if voice?.behavior == "sequencer" {
                     Choice(label: "kit", value: cut.kit, options: cut.kits, width: 130) { _, k in
                         cut.press("drums", "kit", k)
                     }

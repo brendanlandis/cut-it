@@ -214,7 +214,7 @@ function R.keeps(s)
   return k
 end
 
--- The row of the section's drums voice, which plays the kit: in a section that holds no voices, the seed's
+-- The row of the section's sequencer voice, which plays the kit: in a section that holds no voices, the seed's
 -- first row (u_voices' seed); in one with none, no row.
 function R.kit_row(s)
   local v = s.parts.voices or {}
@@ -222,7 +222,9 @@ function R.kit_row(s)
   -- Four atoms a row, or three in a section saved before a voice kept its engine (u_voices' R.restore).
   local stride = #v >= 4 * R.ROWS and 4 or 3
   for r = 1, R.ROWS do
-    if v[(r - 1) * stride + 2] == "drums" then return r end
+    local b = v[(r - 1) * stride + 2]
+    -- drums, its behavior's name before 2026-11-29, in a section saved then.
+    if b == "sequencer" or b == "drums" then return r end
   end
   return nil
 end

@@ -902,7 +902,7 @@ end
 -- hit, track 1 first, all in one logical instant, its rolled pitch or its set pitch told first
 -- when c_kit holds another, but a track muted, or left out of a solo, plays nothing (R.sounds):
 -- not what is written, not a coin its randomness adds, not a repeat's; and none plays while the
--- section has no drums voice (R.voiced). Mute and solo are asked
+-- section has no sequencer voice (R.voiced). Mute and solo are asked
 -- now, not when the step was decided, so a track muted or soloed under a held repeat is silenced or
 -- soloed in it; and its loop and its repeat go on, so it comes back in where it would have been.
 -- Then the playhead, the selected track's step, and the step clock's rate for the step's length,
@@ -977,7 +977,7 @@ end
 
 -- Whether a tick should send what waits for step 1 (R.take_one) before its step is decided, so all
 -- that a section brings on the 1 has landed by then. Its voices come then (u_song's R.ON_THE_ONE),
--- and u_voices answers in the same instant with whether a row is a drums voice (R.voiced): decided
+-- and u_voices answers in the same instant with whether a row is a sequencer voice (R.voiced): decided
 -- first, a section's step 1 would play by the old section's rows, a downbeat lost or a stray hit.
 -- Not while rush waits for the step, which it takes instead (R.internal.tick). c_steps-lua sends
 -- it, then the tick, whose own take_one then finds nothing; and only when something waits, since
@@ -986,16 +986,16 @@ function R.one_waits(st)
   return st.rush ~= "waiting" and (st.bar_passed or st.on_one ~= nil) or false
 end
 
--- voiced <1 or 0>, from u_voices: whether any row of the section is a drums voice. With none the kit
+-- voiced <1 or 0>, from u_voices: whether any row of the section is a sequencer voice. With none the kit
 -- plays nothing of the pattern (Brendan, 2026-11-26), as harmony and melody go quiet with no voice
--- of theirs; the pattern stays, so a section saved with one and no drums voice is quiet too. Until
+-- of theirs; the pattern stays, so a section saved with one and no sequencer voice is quiet too. Until
 -- u_voices says, it plays.
 function R.voiced(st, on)
   st.voiced = num(on) ~= 0
   return {}
 end
 
--- clear, from u_voices: the section's drums voice went, removed or given another behavior, and its
+-- clear, from u_voices: the section's sequencer voice went, removed or given another behavior, and its
 -- pattern goes with it (Brendan, 2026-11-26), so one added back starts from nothing. Every hit, and
 -- each track's own last step, randomness, mute and solo, back to a blank section's; the time
 -- signature, swing, drunkenness and global last step stay, the section's clock and not the kit's,
@@ -1290,7 +1290,7 @@ function R.set_verb_type(st, v)
   return out
 end
 
--- The kit the drums play, from the drums voice's kit menu on the phone: a folder of the state
+-- The kit the drums play, from the sequencer voice's kit menu on the phone: a folder of the state
 -- directory's kits/, the song's, as its sound is (R.kit_line). Saved, and told to c_kit, which reads
 -- its sixteen pads and plays each from its next hit. The same kit again does nothing.
 function R.set_kit(st, v)
@@ -1564,7 +1564,7 @@ end
 -- (50 to 75) and set-last (1 to 32), through u_net too; and the drum screen's effects, drive,
 -- tone, dist, char, delay-note, delay-feel, feedback, delay and send <track> <value>, and size and
 -- damping <value> and verb-type <0-2>; and its mute, solo and rnd-pitch <track> <0 or 1>; and the
--- drums voice's kit <name>, and rescan, from tools/kits.py once the kits are copied over. A press,
+-- sequencer voice's kit <name>, and rescan, from tools/kits.py once the kits are copied over. A press,
 -- a knob or a setting with no number in it does nothing.
 R.presses = {
   step = function(st, a) return pressed(a) and R.press_step(st, a[1]) or {} end,

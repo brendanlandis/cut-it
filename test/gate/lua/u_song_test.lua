@@ -826,7 +826,7 @@ equal("... and a revert restores what was saved", (function()
 end)(), { "patches", "a", "fm", 0 })
 
 print("\n--- a section's voices ---")
-local V1 = { "drums", "drums", "kit" }
+local V1 = { "drums", "sequencer", "kit" }
 local V2 = { "lead", "melody", "saw" }
 st = R.new()
 R.load(st, nil, nil)
@@ -906,14 +906,14 @@ secs[1].parts.tweaks = { 1 }
 equal("⛔ a section saved with one for all its voices has it for each", keeps()[1], "11111111")
 secs[1].parts.tweaks = { 0, 1, 0, 0, 0, 0, 0, 0 }
 secs[1].parts.voices = { "a", "harmony", "fm", "beat", "drums", "kit" }
-equal("⛔ a section starting says the kit's first, its drums voice's, then each row's", R.tweaks_line(secs[1]),
+equal("⛔ a section starting says the kit's first, its sequencer voice's (drums, as saved before 2026-11-29), then each row's", R.tweaks_line(secs[1]),
       { 1, 0, 1, 0, 0, 0, 0, 0, 0 })
 secs[1].parts.voices = { "a", "harmony", "fm" }
-equal("... with no drums voice, the kit resets", R.tweaks_line(secs[1])[1], 0)
+equal("... with no sequencer voice, the kit resets", R.tweaks_line(secs[1])[1], 0)
 secs[1].parts.voices = {}
 secs[1].parts.tweaks = { 1, 0, 0, 0, 0, 0, 0, 0 }
 equal("... and with no voices line, the seed's first row", R.tweaks_line(secs[1])[1], 1)
-secs[1].parts.voices = { "a", "harmony", "fm", 1, "beat", "drums", "kit", 0 }
+secs[1].parts.voices = { "a", "harmony", "fm", 1, "beat", "sequencer", "kit", 0 }
 for _ = 3, 8 do for _, x in ipairs({ "-", "-", "-", 0 }) do secs[1].parts.voices[#secs[1].parts.voices + 1] = x end end
 secs[1].parts.tweaks = { 0, 1, 0, 0, 0, 0, 0, 0 }
 equal("⛔ ... read four atoms a row, as a section saves them since a voice kept its engine",

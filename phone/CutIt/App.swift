@@ -356,8 +356,8 @@ struct RailRow: View {
     private func title(_ v: Cut.Voice?, _ adding: Bool) -> String {
         guard let v else { return side == .right ? "+" : (adding ? "new" : "") }
         if side == .left { return v.shown }
-        // The drums' instrument is the kit, so the column names the one playing.
-        return v.behavior == "drums" && !cut.kit.isEmpty ? cut.kit : v.instrument
+        // The sequencer's instrument is the kit, so the column names the one playing.
+        return v.behavior == "sequencer" && !cut.kit.isEmpty ? cut.kit : v.instrument
     }
 
     private func fill(_ v: Cut.Voice?, _ lit: Bool, _ adding: Bool) -> Color {

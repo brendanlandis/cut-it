@@ -30,17 +30,17 @@ enum Lists {
     /// The tempo, in BPM, as u_tempo holds it. u_tempo.lua's R.MIN to R.MAX.
     static let tempo = 5...1000
     /// What a voice does. u_voices.lua's R.BEHAVIORS.
-    static let behaviors = ["drums", "harmony", "melody", "keys"]
+    static let behaviors = ["sequencer", "harmony", "melody", "keys"]
     /// What a voice plays on. u_voices.lua's R.INSTRUMENTS.
     static let instruments = ["kit", "fm", "strings", "sine", "saw", "square"]
     /// How many voices a behavior takes; one not here takes any number. u_voices.lua's R.ROOM.
-    static let room: [String: Int] = ["drums": 1, "harmony": 8, "melody": 8]
+    static let room: [String: Int] = ["harmony": 8, "melody": 8, "sequencer": 1]
     /// What each behavior plays on, in the order a new voice starts on them: the first no other voice has. u_voices.lua's R.PLAYS.
     static let plays: [String: [String]] = [
-        "drums": ["kit"],
         "harmony": ["strings", "fm", "sine", "saw", "square"],
         "keys": ["fm", "strings", "sine", "saw", "square"],
         "melody": ["fm", "strings", "saw", "square", "sine"],
+        "sequencer": ["kit"],
     ]
     /// The instruments that are one voice's: the app asks before a second voice takes one. u_voices.lua's R.HARDWARE.
     static let hardware = ["fm", "strings"]

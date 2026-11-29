@@ -384,17 +384,26 @@ struct SoundView: View {
 // MARK: - a voice not made yet
 
 /// The setup page of a row with no voice (Brendan, 2026-11-25): what the voice will do and on what, chosen before
-/// it exists, for the section playing. Dim is what can't be chosen here: a behavior with no room for another voice,
-/// an instrument the behavior can't play on. Nothing is made until add voice, and then this is its setup page.
+/// it exists, for the section playing. A behavior is patched to an instrument by drawing a cord from one to the
+/// other, as in Max or Pd, from either end; a tap chooses one too (Brendan, 2026-11-29). Dim is what can't be
+/// chosen here: a behavior with no room for another voice, an instrument no behavior with room plays on, and while
+/// a cord is drawn, what it can't reach. Nothing is made until add voice, and then this is its setup page.
 /// The rules are u_voices.lua's, in Lists.swift, and it checks what it's sent again.
 struct AddVoiceView: View {
     @Environment(Cut.self) private var cut
     @State private var pickedBehavior: String?
     @State private var pickedInstrument: String?
     @State private var sure = false
+    /// A cord being drawn: the box it starts from, and where the finger is.
+    @State private var cord: Cord?
+
+    private struct Cord {
+        var left: Bool
+        var i: Int
+        var to: CGPoint
+    }
 
     var body: some View {
-        // All of it centered, the choices only as wide as they need (Brendan, 2026-11-28).
         VStack(spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(cut.songName.replacingOccurrences(of: "_", with: " ")).font(.system(size: 15, weight: .medium))
@@ -404,11 +413,35 @@ struct AddVoiceView: View {
             }
             .frame(maxWidth: .infinity)
             .frame(height: 22)
-            HStack(spacing: 10) {
-                column("behavior", Lists.behaviors, behavior, can: hasRoom) { pickedBehavior = $0; sure = false }
-                column("instrument", Lists.instruments, instrument, can: { playsOn.contains($0) }) {
-                    pickedInstrument = $0; sure = false
+            GeometryReader { g in
+                let k = Board(size: g.size)
+                ZStack(alignment: .topLeading) {
+                    Text("behavior").font(.system(size: 12)).foregroundStyle(Theme.label)
+                        .frame(width: k.width, height: Board.label, alignment: .leading)
+                    Text("instrument").font(.system(size: 12)).foregroundStyle(Theme.label)
+                        .frame(width: k.width, height: Board.label, alignment: .trailing)
+                        .offset(x: g.size.width - k.width)
+                    ForEach(Lists.behaviors.indices, id: \.self) { i in box(k, true, i) }
+                    ForEach(Lists.instruments.indices, id: \.self) { i in box(k, false, i) }
+                    cords(k)
                 }
+                .contentShape(.rect)
+                .gesture(DragGesture(minimumDistance: 0)
+                    .onChanged { d in
+                        if cord == nil, let h = k.hit(d.startLocation) {
+                            Tick.down()
+                            cord = Cord(left: h.left, i: h.i, to: d.location)
+                        } else {
+                            cord?.to = d.location
+                        }
+                    }
+                    .onEnded { d in
+                        defer { cord = nil }
+                        guard let c = cord else { return }
+                        if hypot(d.translation.width, d.translation.height) < 8 { return tap(c.left, c.i) }
+                        guard let h = k.drop(d.location, left: !c.left) else { return }
+                        connect(c.left ? c.i : h, c.left ? h : c.i)
+                    })
             }
             .frame(maxHeight: .infinity)
             HStack(spacing: 8) {
@@ -423,13 +456,17 @@ struct AddVoiceView: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .onChange(of: cut.pageRow) { _, _ in pickedBehavior = nil; pickedInstrument = nil; sure = false }
+        .onChange(of: cut.pageRow) { _, _ in pickedBehavior = nil; pickedInstrument = nil; sure = false; cord = nil }
     }
+
+    // MARK: the rules
 
     private func hasRoom(_ b: String) -> Bool {
         guard let most = Lists.room[b] else { return true }
         return cut.voices.filter { $0?.behavior == b }.count < most
     }
+
+    private func plays(_ b: String, _ m: String) -> Bool { Lists.plays[b]?.contains(m) ?? false }
 
     private func taken(_ i: String) -> Bool { cut.voices.contains { $0?.instrument == i } }
 
@@ -441,10 +478,42 @@ struct AddVoiceView: View {
 
     private var playsOn: [String] { Lists.plays[behavior] ?? [] }
 
-    /// The one tapped, while the behavior plays on it; else the first no other voice has.
+    /// The one chosen, while the behavior plays on it; else the first no other voice has.
     private var instrument: String {
         if let p = pickedInstrument, playsOn.contains(p) { return p }
         return playsOn.first { !taken($0) } ?? playsOn.first ?? "sine"
+    }
+
+    /// Whether a box can be chosen now, and while a cord is drawn, whether it can take the cord.
+    private func can(_ left: Bool, _ i: Int) -> Bool {
+        if left {
+            let b = Lists.behaviors[i]
+            guard hasRoom(b) else { return false }
+            if let c = cord, !c.left { return plays(b, Lists.instruments[c.i]) }
+            return true
+        }
+        let m = Lists.instruments[i]
+        if let c = cord, c.left { return plays(Lists.behaviors[c.i], m) }
+        return Lists.behaviors.contains { hasRoom($0) && plays($0, m) }
+    }
+
+    /// A tap: a behavior, or an instrument, and when the behavior can't play on it, the first with room that can.
+    private func tap(_ left: Bool, _ i: Int) {
+        guard can(left, i) else { return }
+        sure = false
+        if left { pickedBehavior = Lists.behaviors[i]; return }
+        let m = Lists.instruments[i]
+        if !playsOn.contains(m) { pickedBehavior = Lists.behaviors.first { hasRoom($0) && plays($0, m) } }
+        pickedInstrument = m
+    }
+
+    /// A cord drawn from a behavior to an instrument, or back: both chosen, when the one plays on the other.
+    private func connect(_ bi: Int, _ mi: Int) {
+        let b = Lists.behaviors[bi], m = Lists.instruments[mi]
+        guard hasRoom(b), plays(b, m) else { return }
+        pickedBehavior = b
+        pickedInstrument = m
+        sure = false
     }
 
     /// Hardware is one voice's: a second voice on it asks first, as the setup page's instrument does.
@@ -456,29 +525,96 @@ struct AddVoiceView: View {
         cut.press("voices", "add", cut.pageRow, behavior, instrument)
     }
 
-    private func column(_ label: String, _ options: [String], _ chosen: String, can: @escaping (String) -> Bool,
-                        pick: @escaping (String) -> Void) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label).font(.system(size: 12)).foregroundStyle(Theme.label)
-            ForEach(options, id: \.self) { o in
-                let on = o == chosen
-                let ok = can(o)
-                Button {
-                    Tick.down()
-                    pick(o)
-                } label: {
-                    Text(o).font(.system(size: 15, weight: on ? .medium : .regular))
-                        .padding(.horizontal, 10)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                        .foregroundStyle(on ? Theme.ink : Theme.text.opacity(ok ? 1 : 0.3))
-                        .background(on ? Theme.voice(cut.pageRow) : Theme.field.opacity(ok ? 1 : 0.4),
-                                    in: .rect(cornerRadius: 5))
-                }
-                .buttonStyle(.plain)
-                .disabled(!ok)
+    // MARK: drawing
+
+    /// One box, an outlet on a behavior's right edge and an inlet on an instrument's left, as Pd draws them.
+    private func box(_ k: Board, _ left: Bool, _ i: Int) -> some View {
+        let o = left ? Lists.behaviors[i] : Lists.instruments[i]
+        let on = o == (left ? behavior : instrument)
+        let ok = can(left, i)
+        let f = k.frame(left, i)
+        return Text(o).font(.system(size: 15, weight: on ? .medium : .regular))
+            .padding(.horizontal, 12)
+            .frame(width: f.width, height: f.height, alignment: left ? .leading : .trailing)
+            .foregroundStyle(on ? Theme.ink : Theme.text.opacity(ok ? 1 : 0.3))
+            .background(on ? Theme.voice(cut.pageRow) : Theme.field.opacity(ok ? 1 : 0.4), in: .rect(cornerRadius: 5))
+            .overlay(alignment: left ? .trailing : .leading) {
+                Rectangle().fill(on ? Theme.ink : Theme.edge.opacity(ok ? 1 : 0.4))
+                    .frame(width: Board.port.width, height: Board.port.height)
+            }
+            .offset(x: f.minX, y: f.minY)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(o)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { tap(left, i) }
+    }
+
+    /// The cord made, from the behavior chosen to its instrument, and one being drawn, to the finger.
+    private func cords(_ k: Board) -> some View {
+        let color = Theme.voice(cut.pageRow)
+        let made: (CGPoint, CGPoint)? = {
+            guard cord == nil, let b = Lists.behaviors.firstIndex(of: behavior),
+                  let m = Lists.instruments.firstIndex(of: instrument) else { return nil }
+            return (k.port(true, b), k.port(false, m))
+        }()
+        let drawn: (CGPoint, CGPoint)? = cord.map { (k.port($0.left, $0.i), $0.to) }
+        return Path { p in
+            for line in [made, drawn].compactMap({ $0 }) {
+                p.move(to: line.0)
+                p.addLine(to: line.1)
             }
         }
-        .frame(width: 150)
+        .stroke(color, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+        .allowsHitTesting(false)
+    }
+}
+
+/// Where the add page's boxes sit: two columns of boxes one size, against the page's left and right edges, the
+/// shorter column centered on the taller (Brendan, 2026-11-29).
+private struct Board {
+    let size: CGSize
+    static let label: CGFloat = 20
+    static let port = CGSize(width: 6, height: 14)
+    private static let gap: CGFloat = 6
+    /// How far past a column a cord can be let go and still land, toward the middle.
+    private static let reach: CGFloat = 40
+
+    private var slots: Int { max(Lists.behaviors.count, Lists.instruments.count) }
+    var width: CGFloat { min(200, size.width * 0.32) }
+    private var step: CGFloat { min(60, (size.height - Board.label - 4) / CGFloat(slots)) }
+    private var top: CGFloat { Board.label + 4 + (size.height - Board.label - 4 - step * CGFloat(slots)) / 2 }
+
+    private func count(_ left: Bool) -> Int { left ? Lists.behaviors.count : Lists.instruments.count }
+
+    func frame(_ left: Bool, _ i: Int) -> CGRect {
+        let y = top + CGFloat(slots - count(left)) * step / 2 + CGFloat(i) * step
+        return CGRect(x: left ? 0 : size.width - width, y: y, width: width, height: step - Board.gap)
+    }
+
+    /// Where a box's cord meets it: a behavior's outlet, an instrument's inlet.
+    func port(_ left: Bool, _ i: Int) -> CGPoint {
+        let f = frame(left, i)
+        return CGPoint(x: left ? f.maxX - Board.port.width / 2 : f.minX + Board.port.width / 2, y: f.midY)
+    }
+
+    /// The box a touch starts on.
+    func hit(_ p: CGPoint) -> (left: Bool, i: Int)? {
+        for left in [true, false] {
+            for i in 0..<count(left) where frame(left, i).insetBy(dx: 0, dy: -Board.gap / 2).contains(p) {
+                return (left, i)
+            }
+        }
+        return nil
+    }
+
+    /// The box in a column a cord is let go on, a little past the column's inner edge counting.
+    func drop(_ p: CGPoint, left: Bool) -> Int? {
+        (0..<count(left)).first { i in
+            let f = frame(left, i)
+            let wide = CGRect(x: left ? f.minX : f.minX - Board.reach, y: f.minY - Board.gap / 2,
+                              width: f.width + Board.reach, height: f.height + Board.gap)
+            return wide.contains(p)
+        }
     }
 }
 

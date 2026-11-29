@@ -20,7 +20,8 @@ and dragged on either moves to another row, the rows between closing up, and sen
 Under the left one, songs opens and closes the songs page by sending `voices aux` (Brendan, 2026-11-24;
 the Organelle's aux did too until 2026-11-28); under the right one, on the songs page, undo and redo, two arrows that
 send `sections undo` and `sections redo`, dim with nothing to take back or do again (Brendan, 2026-11-29). `sound` on a row with no voice is where one is added: the phone asks for a behavior and an
-instrument, and sends `voices add` (Brendan, 2026-11-25; [voices.md](../module/voices.md)). The phone was a mirror of `disp` until 2026-11-04, with a remote screen of
+instrument, patched with a cord drawn from one column to the other or tapped (Brendan, 2026-11-29), and sends
+`voices add` (Brendan, 2026-11-25; [voices.md](../module/voices.md)). The phone was a mirror of `disp` until 2026-11-04, with a remote screen of
 diagnostic buttons, and both went
 with the split: that reverses the decision on [display.md](../module/display.md) that the phone
 stays a mirror, which was right for a readout and is not for a control surface.

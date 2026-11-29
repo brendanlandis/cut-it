@@ -317,7 +317,7 @@ struct PatchScreen: View {
                 PresetHeader(tab: tab, map: $map)
             }
             if map {
-                LaunchpadMap(page: mapPage, tint: cut.color(cut.pageRow))
+                LaunchpadMap(page: mapPage, hue: cut.hue(max(1, cut.pageRow)))
             } else {
                 switch tab {
                 case .instrument: instrumentTab

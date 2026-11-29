@@ -1,7 +1,7 @@
 <!-- schema: device -->
 # The phone — the Cut It app and the link
 
-**Files:** `Cut It/u_net.pd`, `Cut It/phone-ip.sh`, `phone/CutIt/Link.swift`, `phone/CutIt/Cut.swift`, `phone/CutIt/LineCheck.swift`, `phone/state-at.py`, `phone/lists.py` · **Gate:** `test/gate/phone-assert.sh`, `test/gate/app-assert.sh` · **Checklist:** `test/checklists/phone.md`
+**Files:** `Cut It/u_net.pd`, `Cut It/phone-ip.sh`, `phone/CutIt/Link.swift`, `phone/CutIt/Cut.swift`, `phone/CutIt/LineCheck.swift`, `phone/state-at.py`, `phone/lists.py`, `phone/led-colors.py` · **Gate:** `test/gate/phone-assert.sh`, `test/gate/app-assert.sh` · **Checklist:** `test/checklists/phone.md`
 
 An iPhone running the Cut It app, `phone/` in this repo, on the same network (from 2026-11-19;
 TouchOSC from 2026-11-04, and PdParty before it). What was measured with those two stays on their
@@ -341,6 +341,17 @@ the phone when the patch is deployed. The harmony page's key and mode, the melod
 rhythm's span, the drum page's effect choices and drags, the notes' pitch names, the sections'
 length and swing, a patch's screen and a setlist's limit all read `Lists.swift`, and `app-assert` reads
 the patch screens' choices from it too.
+
+### The info screens light as the Launchpad does
+
+**The i beside a tab's name shows the Launchpad's page for it, in `g_grid`'s own colors** (Brendan, 2026-11-29:
+"The colors don't always match what's on the novation"). `phone/led-colors.py` writes `g_grid.pd`'s RGB table and the
+names `g_grid.lua` gives its entries into `phone/CutIt/LedColors.swift`, and `LaunchpadMap.swift` lights each page's
+cells as `g_grid.lua` paints them, in the patch's Launchpad color by its number: the app's own eight were re-picked
+away from the Launchpad's (2026-11-28), so a patch's tab and its row on the grid can differ. A light is drawn as the eye
+takes an LED, its hue gamma-encoded and its brightness falling with its level, so a quarter reads dim.
+`app-assert` fails while `LedColors.swift` is behind: after changing a color, run `python3 phone/led-colors.py` and
+build the app.
 
 ### The phone controls the page, and does not copy the OLED
 

@@ -414,6 +414,9 @@ def unused(known):
 
 
 # ------------------------------------------------------------------ where the app reads a state
+# The Launchpad's lights the info screens draw, phone/led-colors.py's from g_grid.pd and g_grid.lua.
+LED_COLORS = os.path.join(ROOT, "phone", "led-colors.py")
+LED_FILE = "LedColors.swift"
 STATE_AT = os.path.join(ROOT, "phone", "state-at.py")
 AT_FILE = "StateAt.swift"
 # Each state the app reads by position: its address, and the enum phone/state-at.py writes for it.
@@ -717,6 +720,15 @@ def main():
         idle = unused(known)
         A.check("⛔ every list and range Lists.swift holds is one the app reads",
                 not idle, "never named: " + (" ".join(idle) or "-"))
+
+    print("\n=== the Launchpad's colors, on the info screens ===")
+    want, why = written(LED_COLORS)
+    path = os.path.join(SWIFT, LED_FILE)
+    have = open(path, encoding="utf-8").read() if os.path.exists(path) else None
+    A.check("⛔ %s is what phone/led-colors.py writes from g_grid's RGB table and names today" % LED_FILE,
+            want is not None and want == have,
+            why or "a color changed in g_grid.pd or g_grid.lua: run python3 phone/led-colors.py, and build "
+                   "the app")
 
     print("\n=== where the app reads each state ===")
     want, why = written()

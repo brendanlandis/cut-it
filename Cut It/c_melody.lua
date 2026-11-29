@@ -57,12 +57,14 @@ R.ORDER = { "lock", "fit", "leap", "notes", "length", "echo", "loop", "range",
 R.BOOT = { lock = 75, fit = 50, leap = 35, notes = 50, length = 50, echo = 40, loop = 16, range = 24,
            ["chord-lock"] = 75, smooth = 60, tension = 30, home = 65, span = 2, chords = 4,
            ["voice-h"] = 2, ["voice-m"] = 1, key = 1, mode = 6, ["on-h"] = 0, ["on-m"] = 0, total = 32 }
-local SCALE = {
-  loop = function(v) return math.floor(v * 31 + 1.5) end,
-  range = function(v) return math.floor(v * 43 + 5.5) end,
-  chords = function(v) return math.floor(v * (R.SLOTS - 1) + 1.5) end,
-  span = function(v) return math.floor(v * 7 + 1.5) end,
-}
+-- Those with a scale of their own, lowest and highest: the phone scales its knobs to them too
+-- (phone/lists.py writes them into the app).
+R.SCALED = { loop = { 1, 32 }, range = { 5, 48 }, chords = { 1, R.SLOTS }, span = { 1, 8 } }
+local SCALE = {}
+for name, r in pairs(R.SCALED) do
+  local lo, hi = r[1], r[2]
+  SCALE[name] = function(v) return math.floor(v * (hi - lo) + lo + 0.5) end
+end
 
 -- The nearest whole ratios to the twelve semitones. The harmonicity of p/q is
 -- 1 / (indigestibility(p) + indigestibility(q)), Barlow's measure. A unison would be infinite: it

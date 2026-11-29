@@ -450,6 +450,11 @@ mid-list in `c_melody.lua` failed the first, `a[4]` and `cut.drum(DrumsAt.muted 
 other two. It reads the source and builds nothing, so a place renamed in the Lua fails here before
 Xcode says so.
 
+⛔ **The choices the app sends by place are checked against the Lua's lists**
+([the phone's page](../ref/device/phone.md), *The app's choices come from the Lua*):
+`phone/CutIt/Lists.swift` must be what `phone/lists.py` writes today. Two characters swapped in
+`c_steps.lua`'s `R.CHARS` failed it.
+
 ⛔ **A press given up unanswered has to show** ([the phone's page](../ref/device/phone.md), *The app
 can hear and not be heard*): the give-up in `Cut.swift`'s `resend` sets `unheard`, only an answer to a
 press still being sent clears it, and `App.swift`'s bar reads it beside `linked`. Taking the

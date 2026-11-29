@@ -13,6 +13,10 @@ deploy by different routes (TestFlight, tools/deploy.sh), so a misspelled comman
 on the rig as bad-selector. touchosc-assert did this for the TouchOSC layout until it went
 (2026-11-19).
 
+The choices it offers too: phone/CutIt/Lists.swift, the keys, modes, drum effects' choices, ranges
+and voices' rules the app sends by place or scales to, is what phone/lists.py writes from the Lua's
+own today, so a list reordered or grown in the Lua fails here until it is written again.
+
 What the app reads is checked too, where it reads a state by position (ref/device/phone.md, *The
 app reads each state by name*): phone/CutIt/StateAt.swift is what phone/state-at.py writes from the
 Lua's field tables today, the app reads those five states and the drums' numbers only at places
@@ -258,6 +262,9 @@ RESOLVE = {
 # ------------------------------------------------------------------ where the app reads a state
 STATE_AT = os.path.join(ROOT, "phone", "state-at.py")
 AT_FILE = "StateAt.swift"
+# The choices the app offers and the ranges it scales to, which phone/lists.py writes from the Lua.
+LISTS = os.path.join(ROOT, "phone", "lists.py")
+LISTS_FILE = "Lists.swift"
 # Each state the app reads by position: its address, and the enum phone/state-at.py writes for it.
 READS = [("/cutit/notes", "NotesAt"), ("/cutit/melody", "MelodyAt"), ("/cutit/drums", "DrumsAt"),
          ("/cutit/voices", "VoicesAt"), ("/cutit/perform", "PerformAt")]
@@ -266,10 +273,11 @@ NUMBER = re.compile(r"(?<![\w$.])\d")
 NAMED = re.compile(r"\b(%s)((?:\.[A-Za-z]\w*)+)" % "|".join(ENUMS))
 
 
-def written():
-    """StateAt.swift as phone/state-at.py would write it now, or (None, why)."""
+def written(script=STATE_AT):
+    """StateAt.swift as phone/state-at.py would write it now (or another file, as its script would),
+    or (None, why)."""
     try:
-        p = subprocess.run([sys.executable, STATE_AT, "--print"], cwd=ROOT, stdout=subprocess.PIPE,
+        p = subprocess.run([sys.executable, script, "--print"], cwd=ROOT, stdout=subprocess.PIPE,
                            stderr=subprocess.PIPE, timeout=30, env=dict(os.environ, LUA=S.LUA or ""))
     except (OSError, subprocess.TimeoutExpired) as e:
         return None, str(e)
@@ -526,6 +534,14 @@ def main():
         A.check("⛔ every %s the app sends is one %s" % (what, who),
                 not bad.get(what) and n > 0,
                 "%d calls; not taken: %s" % (n, "; ".join(bad.get(what, [])) or "-"))
+
+    print("\n=== the app's choice lists ===")
+    want, why = written(LISTS)
+    path = os.path.join(SWIFT, LISTS_FILE)
+    have = open(path, encoding="utf-8").read() if os.path.exists(path) else None
+    A.check("⛔ %s is what phone/lists.py writes from the Lua's lists and ranges today" % LISTS_FILE,
+            want is not None and want == have,
+            why or "a list or a range changed in the Lua: run python3 phone/lists.py, and build the app")
 
     print("\n=== where the app reads each state ===")
     want, why = written()

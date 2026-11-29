@@ -1,7 +1,7 @@
 <!-- schema: device -->
 # The phone — the Cut It app and the link
 
-**Files:** `Cut It/u_net.pd`, `Cut It/phone-ip.sh`, `phone/CutIt/Link.swift`, `phone/CutIt/Cut.swift`, `phone/CutIt/LineCheck.swift`, `phone/state-at.py` · **Gate:** `test/gate/phone-assert.sh`, `test/gate/app-assert.sh` · **Checklist:** `test/checklists/phone.md`
+**Files:** `Cut It/u_net.pd`, `Cut It/phone-ip.sh`, `phone/CutIt/Link.swift`, `phone/CutIt/Cut.swift`, `phone/CutIt/LineCheck.swift`, `phone/state-at.py`, `phone/lists.py` · **Gate:** `test/gate/phone-assert.sh`, `test/gate/app-assert.sh` · **Checklist:** `test/checklists/phone.md`
 
 An iPhone running the Cut It app, `phone/` in this repo, on the same network (from 2026-11-19;
 TouchOSC from 2026-11-04, and PdParty before it). What was measured with those two stays on their
@@ -261,6 +261,22 @@ when the patch is deployed: an app built before the change reads the new list at
 
 `g_grid.lua` reads the generator's two states by position as well, at indices of its own, which
 `g_grid_test.lua` holds by painting from what `c_melody`'s `R.phone` and `R.phone_notes` write.
+
+### The app's choices come from the Lua
+
+**What the app sends by place, and the ranges it scales to, are the Lua's own lists.** A key, a
+mode, a drum track's character, delay note and feel, and the reverb's type go out as their place in
+a list, and a drum track's volume and pitch, and the generator's loop and range, as a fraction of a
+range. `phone/lists.py` writes those lists and ranges into `phone/CutIt/Lists.swift`, from
+`c_melody.lua` (`R.KEYS`, `R.MODES`, `R.SCALED`), `c_steps.lua` (`R.CHARS`, `R.NOTE_NAMES`,
+`R.FEEL_NAMES`, `R.VERB_TYPES`, the volume's and pitch's ranges), `u_voices.lua` (`R.BEHAVIORS`,
+`R.INSTRUMENTS`, `R.ROOM`, `R.PLAYS`, `R.HARDWARE`) and `u_song.lua` (`R.KEYS`, a setlist's size).
+
+⛔ **A list reordered or grown in the Lua sends the rig another choice, silently**, and the two ends
+deploy apart. So `app-assert` fails while `Lists.swift` is not what the Lua's lists give today. After
+changing one, run `python3 phone/lists.py`, build the app and put it on the phone when the patch is
+deployed. ⬜ The pages still send from copies of their own until they read `Lists.swift`
+(`cut-it/phone-lists-from-the-lua`).
 
 ### The phone controls the page, and does not copy the OLED
 

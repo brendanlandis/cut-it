@@ -33,14 +33,18 @@ R.ENGINES = 2
 -- that, not voices. There is one drum sequencer for now, and so one voice of it.
 R.BEHAVIORS = { "drums", "harmony", "melody", "keys" }
 R.INSTRUMENTS = { H.KIT, table.unpack(H.melodic()) }
-local FOR = { drums = { [H.KIT] = true }, harmony = {}, melody = {}, keys = {} }
-for _, m in ipairs(H.melodic()) do
-  FOR.harmony[m], FOR.melody[m], FOR.keys[m] = true, true, true
+-- What each behavior plays on, in the order a voice starts on them: the first one no other voice has.
+R.PLAYS = { drums = { H.KIT }, harmony = { "strings", "fm", "sine", "saw", "square" },
+            melody = { "fm", "strings", "saw", "square", "sine" },
+            keys = { "fm", "strings", "sine", "saw", "square" } }
+local FOR, START = {}, R.PLAYS
+for behavior, list in pairs(R.PLAYS) do
+  FOR[behavior] = {}
+  for _, m in ipairs(list) do FOR[behavior][m] = true end
 end
--- An instrument a voice starts on: the first one no other voice has.
-local START = { drums = { "kit" }, harmony = { "strings", "fm", "sine", "saw", "square" },
-                melody = { "fm", "strings", "saw", "square", "sine" },
-                keys = { "fm", "strings", "sine", "saw", "square" } }
+-- How many voices a behavior takes: one drum sequencer, a line of each engine, and any number of
+-- keys, which have none here.
+R.ROOM = { drums = 1, harmony = R.ENGINES, melody = R.ENGINES }
 -- Hardware is one voice's; the phone warns before a second voice takes it (Brendan, 2026-11-06).
 R.HARDWARE = H.HARDWARE
 
@@ -275,15 +279,15 @@ local function row_of(a)
   return (r >= 1 and r <= R.ROWS) and r or nil
 end
 
--- How many voices a behavior takes: one drum sequencer, a line of each engine, and any number of keys.
+-- Whether a behavior has no room for another voice than row r's (R.ROOM).
 local function full(st, m, r)
-  if m == "keys" then return false end
+  if not R.ROOM[m] then return false end
   local count = 0
   for x = 1, R.ROWS do
     local o = st.voices[x]
     if x ~= r and o and o.behavior == m then count = count + 1 end
   end
-  return count >= (m == "drums" and 1 or R.ENGINES)
+  return count >= R.ROOM[m]
 end
 
 function R.rename(st, a)

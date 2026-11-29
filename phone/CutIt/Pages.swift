@@ -916,8 +916,9 @@ struct ListRow: View {
             }
             .padding(.horizontal, 8).frame(height: 38)
             .background(selected ? Theme.selection : Theme.alt, in: .rect(cornerRadius: 5))
+            // The bar marks a row playing or queued, but not a selected one playing (Brendan, 2026-11-29).
             .overlay(alignment: .leading) {
-                if playing || queued {
+                if queued || (playing && !selected) {
                     Rectangle().fill(queued ? Theme.accent : Theme.playing).frame(width: 4)
                 }
             }

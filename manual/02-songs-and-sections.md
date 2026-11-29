@@ -29,7 +29,8 @@ Songs, under the phone's left column, opens it, and goes white while it's open. 
 - **Songs:** the setlist's, numbered by Organelle key. The dropdown chooses another setlist, or all songs.
 - **Sections:** the loaded song's. Green is playing, amber is queued.
 - **The section:** its time signature, last step, cycles, tempo, swing and drunkenness, and **tweaks**. Cycles is how
-  many times it plays from its first step to its last before the next section starts; none loops.
+  many times it plays from its first step to its last before the next section starts; none loops. Drag a bar sideways,
+  anywhere along it, to change its setting.
 
 A song or section in italics has changes that aren't saved.
 

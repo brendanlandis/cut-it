@@ -283,7 +283,13 @@ SENDS = [
     ("send", ("drums", "set-track-last"), 3, "Lists.trackLast.clamp("),
     ("press", ("drums", "set-swing"), 2, "Lists.swing.clamp("),
     ("press", ("sections", "length"), 2, "Lists.sectionLength.clamp("),
+    ("press", ("drums", "set-last"), 2, "Lists.trackLast.clamp("),
+    ("press", ("tempo",), 1, "Lists.tempo.clamp("),
 ]
+# A range the app only drags within, sending a step at a time: the Bar of that label, and the range it
+# must be given. The time signature's top number goes out as one up or down (phone.md).
+DRAGS = [("time", "Lists.timeTop")]
+BAR = re.compile(r"(?<![\w.])Bar\(")
 # Where the app shows a choice it then sends by place: the call that lists them on screen.
 OFFERS = re.compile(r"(?<![\w.])(segments|Choice)\(")
 
@@ -305,6 +311,28 @@ def opens(a, w):
     """Is the argument a literal that is the word w, or starts with it where w ends in -?"""
     m = LIT.fullmatch(a)
     return m is not None and (m.group(1) == w or (w.endswith("-") and m.group(1).startswith(w)))
+
+
+def drags():
+    """([a Bar not dragging within its range], [a row no Bar matches], {names dragged within})."""
+    bars = []
+    for f in sorted(os.listdir(SWIFT)):
+        if f.endswith(".swift"):
+            src = open(os.path.join(SWIFT, f), encoding="utf-8").read()
+            for m in BAR.finditer(src):
+                a, _ = args_at(src, m.end() - 1)
+                if a:
+                    bars.append(("%s:%d" % (f, src.count("\n", 0, m.start()) + 1), a))
+    wrong, unmatched = [], []
+    for label, must in DRAGS:
+        hits = [(w, a) for w, a in bars if a[0] == 'label: "%s"' % label]
+        if not hits:
+            unmatched.append('Bar(label: "%s" ...)' % label)
+        for w, a in hits:
+            if "range: " + must not in a:
+                wrong.append("%s drags within %s, not %s" % (w, next(
+                    (x[len("range: "):] for x in a if x.startswith("range: ")), "nothing"), must))
+    return wrong, unmatched, {must.split(".")[1] for _, must in DRAGS}
 
 
 def sends_from_lists():
@@ -672,6 +700,8 @@ def main():
             kinds[kind] = kinds.get(kind, 0) + 1
         A.note("%d constants: %s" % (len(known), ", ".join("%d %s" % (v, k) for k, v in sorted(kinds.items()))))
         matched, wrong, unmatched, names = sends_from_lists()
+        dw, du, dn = drags()
+        wrong, unmatched, names = wrong + dw, unmatched + du, names | dn
         A.note("%d sends from Lists.swift, by %d rows" % (matched, len(SENDS)))
         A.check("⛔ every choice the app sends by place, and every value it holds to a range, comes from "
                 "Lists.swift, never a number of its own",

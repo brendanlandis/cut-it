@@ -498,7 +498,7 @@ struct SongsView: View {
         HStack(alignment: .top, spacing: 8) {
             songs.frame(width: 204)
             sections.frame(width: 214).padding(.top, Self.under)
-            ScrollView { detail }.frame(maxWidth: .infinity).padding(.top, Self.under)
+            ScrollView { detail }.scrollBounceBehavior(.basedOnSize).frame(maxWidth: .infinity).padding(.top, Self.under)
         }
         // The menus read as written, top down: iOS reverses one that opens upward from the bottom row.
         .menuOrder(.fixed)
@@ -676,28 +676,33 @@ struct SongsView: View {
         cut.move(kind, from: i + 1, to: to > i ? to : to + 1)
     }
 
-    /// The selected section's settings, white (Brendan, 2026-11-28), in his order: time, last step, cycles, tempo,
+    /// The selected section's settings as bars (Brendan, 2026-11-28), in his order: time, last step, cycles, tempo,
     /// swing, drunk, then tweaks. Cycles is how many times it plays from its first step to its last before the next
-    /// section starts, 0 a loop (Brendan, 2026-11-28: "cycles", not "length").
+    /// section starts, 0 a loop (Brendan, 2026-11-28: "cycles", not "length"). Time drags its top number, which the
+    /// patch takes a step at a time; its bottom one changes nothing, so it has no control (phone.md).
     private var detail: some View {
-        VStack(spacing: 2) {
-            stepper("time", "\(Int(cut.drum(DrumsAt.num)))/\(Int(cut.drum(DrumsAt.den)))",
-                    { cut.press("drums", "num", -1) }, { cut.press("drums", "num", 1) })
-            stepper("last step", String(Int(cut.drum(DrumsAt.last))),
-                    { cut.press("drums", "set-last", Int(cut.drum(DrumsAt.last)) - 1) },
-                    { cut.press("drums", "set-last", Int(cut.drum(DrumsAt.last)) + 1) })
-            stepper("cycles", selected?.words ?? "loop",
-                    { cut.press("sections", "length", Lists.sectionLength.clamp(length - 1)) },
-                    { cut.press("sections", "length", Lists.sectionLength.clamp(length + 1)) })
-            stepper("tempo", String(format: "%g", cut.tempo),
-                    { cut.press("tempo", (cut.tempo - 1).rounded()) },
-                    { cut.press("tempo", (cut.tempo + 1).rounded()) })
-            stepper("swing", String(Int(cut.drum(DrumsAt.swing))),
-                    { cut.press("drums", "set-swing", Lists.swing.clamp(Int(cut.drum(DrumsAt.swing)) - 1)) },
-                    { cut.press("drums", "set-swing", Lists.swing.clamp(Int(cut.drum(DrumsAt.swing)) + 1)) })
-            stepper("drunk", String(Int(cut.drum(DrumsAt.drunk))),
-                    { cut.press("drums", "drunk", max(0, Int(cut.drum(DrumsAt.drunk)) - 5)) },
-                    { cut.press("drums", "drunk", min(100, Int(cut.drum(DrumsAt.drunk)) + 5)) })
+        VStack(spacing: 5) {
+            Bar(label: "time", value: Int(cut.drum(DrumsAt.num)), range: Lists.timeTop, per: 8,
+                text: { "\($0)/\(Int(cut.drum(DrumsAt.den)))" }) { now, was in
+                for _ in 0..<abs(now - was) { cut.press("drums", "num", now > was ? 1 : -1) }
+            }
+            Bar(label: "last step", value: Int(cut.drum(DrumsAt.last)), range: Lists.trackLast, per: 7) { now, _ in
+                cut.press("drums", "set-last", Lists.trackLast.clamp(now))
+            }
+            Bar(label: "cycles", value: length, range: Lists.sectionLength, per: 5,
+                text: { $0 == 0 ? "loop" : String($0) }) { now, _ in
+                cut.press("sections", "length", Lists.sectionLength.clamp(now))
+            }
+            // The bar shows 40 to 240, where tempos are; it sends any u_tempo takes.
+            Bar(label: "tempo", value: Int(cut.tempo.rounded()), range: Lists.tempo, fill: 40...240, per: 2) { now, _ in
+                cut.press("tempo", Lists.tempo.clamp(now))
+            }
+            Bar(label: "swing", value: Int(cut.drum(DrumsAt.swing)), range: Lists.swing, per: 8) { now, _ in
+                cut.press("drums", "set-swing", Lists.swing.clamp(now))
+            }
+            Bar(label: "drunk", value: Int(cut.drum(DrumsAt.drunk)), range: 0...100, per: 3) { now, _ in
+                cut.press("drums", "drunk", now)
+            }
             // What the voices' sound tweaks do when this section starts: snap back to what it saved for each
             // voice, or carry on as they sound (voices.md).
             HStack {
@@ -722,25 +727,6 @@ struct SongsView: View {
             Text(t).font(.system(size: 12)).padding(.horizontal, 7).frame(height: 28)
                 .foregroundStyle(on ? Color.black : Color.white)
                 .background(on ? Color.white : Theme.field)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func stepper(_ label: String, _ value: String, _ down: @escaping () -> Void, _ up: @escaping () -> Void) -> some View {
-        HStack(spacing: 4) {
-            Text(label).font(.system(size: 13)).foregroundStyle(.white)
-            Spacer(minLength: 2)
-            arrow("minus", down)
-            Text(value).font(.system(size: 14, design: .monospaced)).foregroundStyle(.white).frame(minWidth: 40)
-            arrow("plus", up)
-        }
-        .frame(height: 38)
-    }
-
-    private func arrow(_ icon: String, _ a: @escaping () -> Void) -> some View {
-        Button { Tick.down(); a() } label: {
-            Image(systemName: icon).font(.system(size: 11)).frame(width: 32, height: 32)
-                .foregroundStyle(.white).background(Theme.field, in: .rect(cornerRadius: 5))
         }
         .buttonStyle(.plain)
     }

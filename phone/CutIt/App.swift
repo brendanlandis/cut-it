@@ -266,6 +266,50 @@ struct Knob: View {
     }
 }
 
+/// A setting as a bar filled to its value, dragged sideways anywhere along it, a step every `per` points, with a tick
+/// at each (Brendan, 2026-11-28: bars in place of the songs page's - and +, their ranges and feel to be tuned). Its
+/// value is what Cut It last said, unless a finger is on it. `range` holds what it sends; `fill`, when given, is the
+/// stretch the bar shows, for a range too wide to drag across.
+struct Bar: View {
+    let label: String
+    let value: Int
+    let range: ClosedRange<Int>
+    var fill: ClosedRange<Int>? = nil
+    var per: CGFloat = 6
+    var text: ((Int) -> String)? = nil
+    /// The new value, and the one before it.
+    let send: (Int, Int) -> Void
+
+    @State private var held: Int?
+    @State private var from = 0
+
+    var body: some View {
+        let v = held ?? value
+        ZStack(alignment: .leading) {
+            Theme.field
+            GeometryReader { g in
+                Theme.teal.opacity(0.38).frame(width: g.size.width * (fill ?? range).fraction(Double(v)))
+            }
+            HStack {
+                Text(label).font(.system(size: 13))
+                Spacer(minLength: 4)
+                Text(text?(v) ?? String(v)).font(.system(size: 15, design: .monospaced))
+            }
+            .foregroundStyle(.white).padding(.horizontal, 10)
+        }
+        .frame(height: 40)
+        .clipShape(.rect(cornerRadius: 6))
+        .contentShape(.rect)
+        .gesture(DragGesture(minimumDistance: 0)
+            .onChanged { d in
+                if held == nil { from = value; held = value; Tick.down() }
+                let now = range.clamp(from + Int((d.translation.width / per).rounded()))
+                if let was = held, now != was { held = now; Tick.cell(); send(now, was) }
+            }
+            .onEnded { _ in held = nil })
+    }
+}
+
 /// A short list of choices, on a menu.
 struct Choice: View {
     let label: String

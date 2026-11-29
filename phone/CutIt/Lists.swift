@@ -25,6 +25,10 @@ enum Lists {
     static let trackLast = 1...32
     /// The swing, in percent. c_steps.lua's R.SWING_MIN to R.SWING_MAX.
     static let swing = 50...75
+    /// The time signature's top number. c_steps.lua's 1 to R.MAX_NUM.
+    static let timeTop = 1...32
+    /// The tempo, in BPM, as u_tempo holds it. u_tempo.lua's R.MIN to R.MAX.
+    static let tempo = 5...1000
     /// What a voice does. u_voices.lua's R.BEHAVIORS.
     static let behaviors = ["drums", "harmony", "melody", "keys"]
     /// What a voice plays on. u_voices.lua's R.INSTRUMENTS.
@@ -40,7 +44,7 @@ enum Lists {
     ]
     /// The instruments that are one voice's: the app asks before a second voice takes one. u_voices.lua's R.HARDWARE.
     static let hardware = ["fm", "strings"]
-    /// A section's length in bars, 0 a loop. u_song.lua's 0 to R.MAX_LENGTH.
+    /// A section's cycles, each one pass from its first step to its last, 0 a loop. u_song.lua's 0 to R.MAX_LENGTH.
     static let sectionLength = 0...64
     /// How many songs a setlist holds: one an Organelle key. u_song.lua's R.KEYS.
     static let setlistSize = 25

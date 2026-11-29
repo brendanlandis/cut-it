@@ -53,6 +53,8 @@ CONSTANTS = [
     ("pitch", "range", "c_steps", "{ R.PITCH_MIN, R.PITCH_MAX }", "A drum track's pitch, in semitones."),
     ("trackLast", "range", "c_steps", "{ 1, R.STEPS }", "A drum track's own last step."),
     ("swing", "range", "c_steps", "{ R.SWING_MIN, R.SWING_MAX }", "The swing, in percent."),
+    ("timeTop", "range", "c_steps", "{ 1, R.MAX_NUM }", "The time signature's top number."),
+    ("tempo", "range", "u_tempo", "{ R.MIN, R.MAX }", "The tempo, in BPM, as u_tempo holds it."),
     ("behaviors", "words", "u_voices", "R.BEHAVIORS", "What a voice does."),
     ("instruments", "words", "u_voices", "R.INSTRUMENTS", "What a voice plays on."),
     ("room", "ints", "u_voices", "R.ROOM",
@@ -61,7 +63,7 @@ CONSTANTS = [
      "What each behavior plays on, in the order a new voice starts on them: the first no other voice has."),
     ("hardware", "set", "u_voices", "R.HARDWARE:R.INSTRUMENTS",
      "The instruments that are one voice's: the app asks before a second voice takes one."),
-    ("sectionLength", "range", "u_song", "{ 0, R.MAX_LENGTH }", "A section's length in bars, 0 a loop."),
+    ("sectionLength", "range", "u_song", "{ 0, R.MAX_LENGTH }", "A section's cycles, each one pass from its first step to its last, 0 a loop."),
     ("setlistSize", "int", "u_song", "R.KEYS", "How many songs a setlist holds: one an Organelle key."),
 ]
 

@@ -488,12 +488,17 @@ struct SongsView: View {
     @State private var naming: Naming?
     @State private var typed = ""
     enum Naming { case song, section, set }
+    /// The setlist dropdown's height, and how far under the page's top the other two columns start.
+    static let dropdown: CGFloat = 34
+    static let under: CGFloat = dropdown + 4
 
     var body: some View {
-        HStack(spacing: 8) {
+        // The sections and the section start under the setlist dropdown, level with the songs (Brendan,
+        // 2026-11-28), and scroll when they run long.
+        HStack(alignment: .top, spacing: 8) {
             songs.frame(width: 204)
-            sections.frame(width: 214)
-            detail.frame(maxWidth: .infinity)
+            sections.frame(width: 214).padding(.top, Self.under)
+            ScrollView { detail }.frame(maxWidth: .infinity).padding(.top, Self.under)
         }
         // The menus read as written, top down: iOS reverses one that opens upward from the bottom row.
         .menuOrder(.fixed)
@@ -544,7 +549,7 @@ struct SongsView: View {
                     Spacer()
                     Image(systemName: "chevron.down").font(.system(size: 10))
                 }
-                .padding(.horizontal, 8).frame(height: 34)
+                .padding(.horizontal, 8).frame(height: Self.dropdown)
                 .foregroundStyle(.white)
                 .background(Theme.field, in: .rect(cornerRadius: 5))
             }
@@ -646,8 +651,8 @@ struct SongsView: View {
                 } label: {
                     label("+", symbol: true)
                 }
+                small("rename") { ask(.section, selected?.name ?? "") }
                 Menu {
-                    Button("name") { ask(.section, selected?.name ?? "") }
                     // The song loaded's save and discard, every section's (Brendan, 2026-11-28: the
                     // Launchpad's bottom rows' rightmost buttons before).
                     Button("save") { cut.press("songs", "save") }.disabled(!cut.unsaved)
@@ -671,27 +676,32 @@ struct SongsView: View {
         cut.move(kind, from: i + 1, to: to > i ? to : to + 1)
     }
 
+    /// The selected section's settings, white (Brendan, 2026-11-28), in his order: time, last step, cycles, tempo,
+    /// swing, drunk, then tweaks. Cycles is how many times it plays from its first step to its last before the next
+    /// section starts, 0 a loop (Brendan, 2026-11-28: "cycles", not "length").
     private var detail: some View {
         VStack(spacing: 2) {
-            stepper("length", selected?.words ?? "loop",
+            stepper("time", "\(Int(cut.drum(DrumsAt.num)))/\(Int(cut.drum(DrumsAt.den)))",
+                    { cut.press("drums", "num", -1) }, { cut.press("drums", "num", 1) })
+            stepper("last step", String(Int(cut.drum(DrumsAt.last))),
+                    { cut.press("drums", "set-last", Int(cut.drum(DrumsAt.last)) - 1) },
+                    { cut.press("drums", "set-last", Int(cut.drum(DrumsAt.last)) + 1) })
+            stepper("cycles", selected?.words ?? "loop",
                     { cut.press("sections", "length", Lists.sectionLength.clamp(length - 1)) },
                     { cut.press("sections", "length", Lists.sectionLength.clamp(length + 1)) })
             stepper("tempo", String(format: "%g", cut.tempo),
                     { cut.press("tempo", (cut.tempo - 1).rounded()) },
                     { cut.press("tempo", (cut.tempo + 1).rounded()) })
-            stepper("last step", String(Int(cut.drum(DrumsAt.last))),
-                    { cut.press("drums", "set-last", Int(cut.drum(DrumsAt.last)) - 1) },
-                    { cut.press("drums", "set-last", Int(cut.drum(DrumsAt.last)) + 1) })
-            stepper("time", "\(Int(cut.drum(DrumsAt.num)))/\(Int(cut.drum(DrumsAt.den)))",
-                    { cut.press("drums", "num", -1) }, { cut.press("drums", "num", 1) })
             stepper("swing", String(Int(cut.drum(DrumsAt.swing))),
                     { cut.press("drums", "set-swing", Lists.swing.clamp(Int(cut.drum(DrumsAt.swing)) - 1)) },
                     { cut.press("drums", "set-swing", Lists.swing.clamp(Int(cut.drum(DrumsAt.swing)) + 1)) })
             stepper("drunk", String(Int(cut.drum(DrumsAt.drunk))),
                     { cut.press("drums", "drunk", max(0, Int(cut.drum(DrumsAt.drunk)) - 5)) },
                     { cut.press("drums", "drunk", min(100, Int(cut.drum(DrumsAt.drunk)) + 5)) })
+            // What the voices' sound tweaks do when this section starts: snap back to what it saved for each
+            // voice, or carry on as they sound (voices.md).
             HStack {
-                Text("tweaks").font(.system(size: 13)).foregroundStyle(Theme.dim)
+                Text("tweaks").font(.system(size: 13)).foregroundStyle(.white)
                 Spacer()
                 HStack(spacing: 0) {
                     seg("snap back", cut.keepTweaks == 0) { cut.press("sections", "tweaks", 0) }
@@ -699,7 +709,6 @@ struct SongsView: View {
                 }
             }
             .frame(height: 36)
-            Spacer(minLength: 0)
         }
     }
 
@@ -719,10 +728,10 @@ struct SongsView: View {
 
     private func stepper(_ label: String, _ value: String, _ down: @escaping () -> Void, _ up: @escaping () -> Void) -> some View {
         HStack(spacing: 4) {
-            Text(label).font(.system(size: 13)).foregroundStyle(Theme.dim)
+            Text(label).font(.system(size: 13)).foregroundStyle(.white)
             Spacer(minLength: 2)
             arrow("minus", down)
-            Text(value).font(.system(size: 14, design: .monospaced)).frame(minWidth: 40)
+            Text(value).font(.system(size: 14, design: .monospaced)).foregroundStyle(.white).frame(minWidth: 40)
             arrow("plus", up)
         }
         .frame(height: 38)

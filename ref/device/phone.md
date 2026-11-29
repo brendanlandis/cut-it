@@ -185,7 +185,7 @@ is in [songs.md](../module/songs.md). A name is one OSC string, spaces and all.
 | `up` | Move it up; the app sends `move` instead | unknown | — |
 | `down` | Move it down; the same | unknown | — |
 | `move <from> <to>` | A row held and dragged: section *from* to place *to* | unknown | — |
-| `length <0-64>` | Its length in bars | unknown | — |
+| `length <0-64>` | How many times it plays from its first step to its last, 0 a loop: the app's **cycles** | unknown | — |
 | `delete` | Delete it | unknown | — |
 | `name <name>` | Its new name | unknown | — |
 | `tweaks <0 or 1>` | Whether the voices' sounds carry on into it, 1, or snap back, 0 ([voices.md](../module/voices.md)) | unknown | — |

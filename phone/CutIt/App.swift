@@ -185,11 +185,12 @@ struct Rail: View {
                 Tick.down()
                 cut.press("voices", side == .left ? "left" : "right", row)
             } label: {
+                // An empty row's + larger and brighter (Brendan, 2026-11-28).
                 Text(title(v, adding))
-                    .font(.system(size: 12, weight: lit ? .semibold : .regular))
+                    .font(.system(size: v == nil && side == .right ? 22 : 12, weight: lit ? .semibold : .regular))
                     .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
                     .frame(width: 58).frame(maxHeight: .infinity)
-                    .foregroundStyle(lit ? Color.black : (v == nil ? Color.white.opacity(adding ? 0.6 : 0.3) : Color.white))
+                    .foregroundStyle(lit ? Color.black : (v == nil ? Color.white.opacity(adding ? 0.9 : 0.75) : Color.white))
                     .background(fill(v, row, lit, adding), in: .rect(cornerRadius: 5))
             }
             .buttonStyle(.plain)
@@ -202,7 +203,8 @@ struct Rail: View {
     }
 
     private func fill(_ v: Cut.Voice?, _ row: Int, _ lit: Bool, _ adding: Bool) -> Color {
-        guard v != nil || adding else { return Color.white.opacity(0.05) }
+        // An empty row stands off the black (Brendan, 2026-11-28: more than 0.05 did).
+        guard v != nil || adding else { return Color.white.opacity(0.14) }
         return lit ? Theme.voice(row) : Theme.voice(row).opacity(0.24)
     }
 }

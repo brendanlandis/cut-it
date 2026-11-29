@@ -75,8 +75,11 @@ song: key N is the Nth song of the setlist, next bar while playing and at once w
 Aux opens it, or songs under the phone's left column, and both go white while it's open. Three columns:
 
 - **Songs:** the setlist's, numbered by Organelle key. The dropdown chooses another setlist, or all songs.
-- **Sections:** the selected song's. Green is playing, amber is queued.
+- **Sections:** the loaded song's. Green is playing, amber is queued.
 - **The section:** its length, tempo, last step, time signature, swing and drunkenness, and **tweaks**.
+
+Tap a song to load it. While playing, a tap only selects it, and **load** queues it for the next bar. Hold a song or a
+section, then drag it by its grip to move it; a song takes its Organelle key with it.
 
 **Tweaks** is what happens to a sound you've tweaked when this section starts. Snap back returns every voice to the sound
 this section holds for it. Carry on leaves it as it stands.

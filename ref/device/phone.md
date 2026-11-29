@@ -183,6 +183,7 @@ is in [songs.md](../module/songs.md). A name is one OSC string, spaces and all.
 | `saveas` | What's playing, as it stands, as a new section | verified | — |
 | `up` | Move it up | unknown | — |
 | `down` | Move it down | unknown | — |
+| `move <from> <to>` | A row held and dragged: section *from* to place *to* | unknown | — |
 | `length <0-64>` | Its length in bars | unknown | — |
 | `delete` | Delete it | unknown | — |
 | `name <name>` | Its new name | unknown | — |
@@ -192,16 +193,17 @@ What `songs` carries, each one `u_song`'s own (`R.songs_cmds` in `u_song.lua`).
 
 | Action | Is | Evidence | Item |
 |--------|----|----------|------|
-| `select <n>` | A song's row tapped: song *n* selected | unknown | — |
+| `select <n>` | A song's row tapped: song *n* selected, and loaded while stopped | unknown | — |
 | `load` | Load the selected song | unknown | — |
 | `new` | A new song | unknown | — |
 | `add` | Add it to the setlist | unknown | — |
 | `delete` | Delete it | unknown | — |
 | `name <name>` | The song's new name | unknown | — |
 | `choose <n>` | Setlist *n* chosen, its first entry selected | unknown | — |
-| `entry <n>` | An entry's row tapped: entry *n* selected | unknown | — |
+| `entry <n>` | An entry's row tapped: entry *n* and its song selected, and loaded while stopped | unknown | — |
 | `up` | Move the selected entry up | unknown | — |
 | `down` | Move it down | unknown | — |
+| `move <from> <to>` | An entry's row held and dragged: entry *from* to place *to* | unknown | — |
 | `new-set` | A new setlist | unknown | — |
 | `remove` | Take the entry out | unknown | — |
 | `set-name <name>` | The setlist's new name | unknown | — |

@@ -563,25 +563,28 @@ struct SongsView: View {
                 .foregroundStyle(.white)
                 .background(Theme.field, in: .rect(cornerRadius: 5))
             }
-            ScrollView {
-                VStack(spacing: 3) {
-                    if showAll {
-                        ForEach(cut.allSongs) { s in
-                            ListRow(number: nil, name: s.name, words: s.words, selected: s.id == cut.songSelected,
-                                    playing: s.words.contains("loaded"), queued: s.words.contains("next")) {
-                                cut.press("songs", "select", s.id)
-                            }
+            // A setlist's songs drag to reorder, held first (Brendan, 2026-11-28); the list of all songs doesn't.
+            List {
+                if showAll {
+                    ForEach(cut.allSongs) { s in
+                        ListRow(number: nil, name: s.name, words: s.words, selected: s.id == cut.songSelected,
+                                playing: s.words.contains("loaded"), queued: s.words.contains("next")) {
+                            cut.press("songs", "select", s.id)
                         }
-                    } else {
-                        ForEach(cut.setEntries) { e in
-                            ListRow(number: e.id, name: e.name, words: e.words, selected: e.id == cut.entrySelected,
-                                    playing: e.words.contains("loaded"), queued: e.words.contains("next")) {
-                                cut.press("songs", "entry", e.id)
-                            }
-                        }
+                        .rowInList()
                     }
+                } else {
+                    ForEach(cut.setEntries) { e in
+                        ListRow(number: e.id, name: e.name, words: e.words, selected: e.id == cut.entrySelected,
+                                playing: e.words.contains("loaded"), queued: e.words.contains("next"), grip: true) {
+                            cut.press("songs", "entry", e.id)
+                        }
+                        .rowInList()
+                    }
+                    .onMove { from, to in dragged("songs", from, to) }
                 }
             }
+            .rowsList()
             HStack(spacing: 4) {
                 small("load") { cut.press("songs", "load") }
                 // A new song joins the setlist on show and loads; a full setlist can't take it, so the
@@ -594,8 +597,6 @@ struct SongsView: View {
                     Button("name") { ask(.song, cut.allSongs.first { $0.id == cut.songSelected }?.name ?? "") }
                     Button("add to setlist") { cut.press("songs", "add") }
                     Button("take off setlist") { cut.press("songs", "remove") }
-                    Button("move up") { cut.press("songs", "up") }
-                    Button("move down") { cut.press("songs", "down") }
                     Button("delete song", role: .destructive) { deleting = true }
                 } label: {
                     Image(systemName: "ellipsis").frame(maxWidth: .infinity, minHeight: 36)
@@ -625,23 +626,22 @@ struct SongsView: View {
                 if cut.unsaved { Text("unsaved").font(.system(size: 12)).foregroundStyle(Theme.amber) }
             }
             .frame(height: 34)
-            ScrollView {
-                VStack(spacing: 3) {
-                    ForEach(cut.sections) { s in
-                        ListRow(number: s.id, name: s.name, words: s.words, selected: s.id == cut.sectionSelected,
-                                playing: s.id == cut.sectionPlaying, queued: s.id == cut.sectionQueued) {
-                            cut.press("sections", "select", s.id)
-                        }
+            List {
+                ForEach(cut.sections) { s in
+                    ListRow(number: s.id, name: s.name, words: s.words, selected: s.id == cut.sectionSelected,
+                            playing: s.id == cut.sectionPlaying, queued: s.id == cut.sectionQueued, grip: true) {
+                        cut.press("sections", "select", s.id)
                     }
+                    .rowInList()
                 }
+                .onMove { from, to in dragged("sections", from, to) }
             }
+            .rowsList()
             HStack(spacing: 4) {
                 small("new") { cut.press("sections", "new") }
                 small("save as new") { cut.press("sections", "saveas") }
                 Menu {
                     Button("name") { ask(.section, selected?.name ?? "") }
-                    Button("move up") { cut.press("sections", "up") }
-                    Button("move down") { cut.press("sections", "down") }
                     Button("delete section", role: .destructive) { cut.press("sections", "delete") }
                 } label: {
                     Image(systemName: "ellipsis").frame(width: 44, height: 36)
@@ -653,6 +653,12 @@ struct SongsView: View {
 
     private var selected: Cut.Row? {
         cut.sections.first { $0.id == cut.sectionSelected }
+    }
+
+    /// onMove's offsets, from 0, `to` counted before the row leaves, as places from 1 after it lands.
+    private func dragged(_ kind: String, _ from: IndexSet, _ to: Int) {
+        guard let i = from.first else { return }
+        cut.move(kind, from: i + 1, to: to > i ? to : to + 1)
     }
 
     private var detail: some View {
@@ -742,11 +748,15 @@ struct ListRow: View {
     let selected: Bool
     let playing: Bool
     let queued: Bool
+    var grip = false
     let tap: () -> Void
 
     var body: some View {
         Button { tap() } label: {
             HStack(spacing: 6) {
+                if grip {
+                    Image(systemName: "line.3.horizontal").font(.system(size: 11)).foregroundStyle(Theme.dim)
+                }
                 if let number {
                     Text(String(number)).font(.system(size: 12)).foregroundStyle(Theme.dim).frame(width: 18, alignment: .trailing)
                 }
@@ -768,6 +778,21 @@ struct ListRow: View {
 
     private var shownWords: String {
         words == "-" || words == "loaded" ? "" : words
+    }
+}
+
+/// A List that looks as the page's rows did in a stack, so its rows can drag to reorder (onMove).
+extension View {
+    func rowsList() -> some View {
+        listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .environment(\.defaultMinListRowHeight, 41)
+    }
+
+    func rowInList() -> some View {
+        listRowInsets(EdgeInsets(top: 1.5, leading: 0, bottom: 1.5, trailing: 0))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
     }
 }
 

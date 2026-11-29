@@ -177,6 +177,35 @@ final class Cut {
 
     /// A one-time press: sent until the Organelle says it heard. UDP can drop it, and a press lost on stage is a
     /// press that didn't happen. u_once lets each through only once, so one whose answer was lost isn't doubled.
+    /// A row dragged, `sections` or `songs` (a setlist's entries), 1 the first: the Organelle moves it with
+    /// `move <from> <to>`, and the list here moves now, so it doesn't jump back while the lists come.
+    func move(_ kind: String, from: Int, to: Int) {
+        let rows = kind == "sections" ? sections : setEntries
+        guard from != to, rows.indices.contains(from - 1), rows.indices.contains(to - 1) else { return }
+        func shift(_ k: Int) -> Int {
+            if k == from { return to }
+            if from < to && k > from && k <= to { return k - 1 }
+            if from > to && k >= to && k < from { return k + 1 }
+            return k
+        }
+        var r = rows
+        r.insert(r.remove(at: from - 1), at: to - 1)
+        r = r.enumerated().map { Row(id: $0.offset + 1, name: $0.element.name, words: $0.element.words) }
+        if kind == "sections" {
+            sections = r
+            if sectionLengths.count == rows.count {
+                sectionLengths.insert(sectionLengths.remove(at: from - 1), at: to - 1)
+            }
+            sectionPlaying = shift(sectionPlaying)
+            sectionQueued = shift(sectionQueued)
+            sectionSelected = to
+        } else {
+            setEntries = r
+            entrySelected = to
+        }
+        press(kind, "move", from, to)
+    }
+
     func press(_ words: Any...) {
         seq = seq >= 16_000_000 ? 1 : seq + 1
         let message: [OSCValue] = [.text("once"), .number(Float(seq))] + values(words)

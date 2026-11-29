@@ -79,7 +79,7 @@ Lines between `song` and the first `section` in its file. Sent on load and on re
 |---|---|---|
 | Creation arg 1 | The state directory, `u_state`'s: the songs' list and the setlists are `cut-it-songs.txt` there, and each song is two files (*The files*, below) | unknown |
 | Inlet 1 | From `u_map`'s fifth outlet: `top <1-8>`, a top-row button's press, `save` and `revert`, `key <1-25>`, an Organelle key's press ([map.md](map.md)) | unknown |
-| Inlet 2 | From `u_net`'s fourth outlet: the phone's sections, `select <n>`, `new`, `saveas`, `up`, `down`, `length <bars>`, `delete`, `name <name>`, `tweaks <0 or 1>`; and its songs and setlists, `songs <command> …` ([phone.md](../device/phone.md)) | unknown |
+| Inlet 2 | From `u_net`'s fourth outlet: the phone's sections, `select <n>`, `new`, `saveas`, `up`, `down`, `move <from> <to>`, `length <bars>`, `delete`, `name <name>`, `tweaks <0 or 1>`; and its songs and setlists, `songs <command> …` ([phone.md](../device/phone.md)) | unknown |
 | Inlet 3 | `bar`, from `c_steps`' fourth outlet, on the global loop's last step | unknown |
 | Inlet 4 | A bang meaning load now, from `u_init` after `u_state`'s restore, through a trigger in `u_root`: startup order is `u_init`'s | unknown |
 | Outlet 1 | To `g_grid`'s state inlet: `top <8 lamps>` and `unsaved <0 or 1>`, each when it changes ([display.md](display.md)) | unknown |
@@ -186,6 +186,7 @@ page (`R.lists` in `u_song.lua`).
 | `new` | A copy of the selected section, after it, named after it, "verse" to "verse 2", the first number from 2 the song does not have, and selected | unknown |
 | `saveas` | What's playing, as it stands, becomes a new section after it, named after it, playing and selected, and nothing heard changes. The section it was goes back to what it holds as saved, so playing around leaves it as it was; one never saved keeps what it has (Brendan, 2026-11-06) | verified |
 | `up` and `down` | The selected section a place earlier or later; the one playing and the one queued keep playing and queued | unknown |
+| `move` | `move <from> <to>`, a row dragged on the phone: the section at *from* goes to *to*, and is selected; the one playing and the one queued keep playing and queued (Brendan, 2026-11-28) | unknown |
 | `delete` | The selected section goes and the one now in its place is selected; a song keeps one section, so the last is `warn u_song last-section`; deleting the one playing starts the one now in its place, at once | unknown |
 | `name` | The name tab's done: the selected section renamed. A name is lowercase, A to Z, 0 to 9, space, - and ', single spaces, at most 20 characters | unknown |
 | `tweaks` | `tweaks <0 or 1>`: whether the voices' sounds carry on into the selected section, 1, or snap back, 0 ([voices.md](voices.md)) | unknown |
@@ -208,12 +209,13 @@ page (`R.lists` in `u_song.lua`).
 
 | | | Evidence |
 |---|---|---|
-| The selections | The phone's, held here: the song selected for `load`, `name`, `add` and `delete`, the entry selected for `up`, `down` and `remove` | unknown |
+| The selections | The phone's, held here: the song selected for `load`, `name`, `add` and `delete`, the entry selected for `up`, `down` and `remove`. An entry tapped selects its song too, so `load` loads what was tapped | unknown |
+| `select` and `entry` | A row tapped: stopped, it loads that song at once, as its key would, an entry's from that entry, so the next arrow goes on from it; playing, it only selects, and `load` asks for it at the bar. The song loaded, tapped, stays at the section it's at (Brendan, 2026-11-28: a tap that only selected looked like it did nothing) | unknown |
 | `load` | The selected song, as a key asks for it | unknown |
 | `new` | A song after the selected, "song 2", the first number from 2 no song has, of one blank section: "section 1", no length, each part as it was put before any song loaded, and no voices; its song parts the same way. Nothing of the song it was made from. Saved as it is and selected; the setlist chosen's last entry, and selected there, while it has room; and asked for as its key would ask, so loaded at once, or at the bar while playing (Brendan, 2026-11-25) (`test/gate/lua/u_song_test.lua`) | verified |
 | `add` | The selected song, the setlist chosen's last entry, from silence, and selected; past 25, `warn u_song set-full` | unknown |
 | `delete` | The selected song goes, from every setlist too, its files with it, and the one now in its place is selected; the last song is `warn u_song last-song`; deleting the song loaded loads the one now in its place, at once, its patches and kit before its section's parts (`test/gate/lua/u_song_test.lua`). The phone asks first (*Delete asks first*, below) | unknown |
-| `entry`, `up`, `down`, `remove` | A row tapped selects an entry; move up and down move it and its key; remove takes it out, the one now in its place selected | unknown |
+| `up`, `down`, `move`, `remove` | Move up and down move the selected entry and its key a place; `move <from> <to>`, a row dragged on the phone, the entry at *from* to *to*, its key with it, and selected, the entry a song was loaded from staying that entry; remove takes it out, the one now in its place selected | unknown |
 | `choose` | `choose <n>`: setlist *n* chosen, its first entry selected, none in an empty one; a number with no setlist does nothing | unknown |
 | `new-set` | An empty setlist after the one chosen, "set 2" the same way as songs, and chosen | unknown |
 | `name`, `set-name` | The name tab's done: the selected song, or the setlist chosen, renamed. A name is cleaned as a section's is | unknown |

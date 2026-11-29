@@ -538,9 +538,19 @@ equal("an index whose songs all have no files: the one song before there were se
 
 print("\n--- the songs tab: new, name, add to set, delete ---")
 st = load3()
+-- Playing, a tap only selects; the checks that want a song selected and not loaded tap it so.
+local function pick(s, n)
+  local was = s.running
+  s.running = true
+  R.song_select(s, n)
+  s.running = was
+end
+pick(st, 3)
+equal("a row tapped while playing selects that song, and loads nothing",
+      { st.sel_song.song.name, st.cur.id }, { "lantern", 3 })
 R.song_select(st, 3)
-equal("a row tapped selects that song, and loads nothing", { st.sel_song.song.name, st.cur.id },
-      { "lantern", 3 })
+equal("... stopped, it loads it at once too, as its key would", { st.sel_song.song.name, st.cur.id },
+      { "lantern", 7 })
 R.song_select(st, 1)
 R.put(st, { "tempo", 95 })
 local wrote = st.index_dirty
@@ -582,7 +592,7 @@ equal("... saved as it is, both its files to write, its id the next, and the ind
       { false, true, 9, 10, true })
 R.song_new(st)
 equal("another is song 3", st.sel_song.song.name, "song 3")
-R.song_select(st, 2)
+pick(st, 2)
 R.song_rename(st, { "Hollow", "Bell" })
 equal("the name tab's done renames the selected song, its draft and its save at once",
       { snames(st)[2], new.song.name, new.saved.name, R.differs(new.song, new.saved),
@@ -607,7 +617,7 @@ equal("a setlist holds 25, a song a key", { #st.sets[1].entries, R.song_add(st) 
       { 25, { { "err", "warn", { "u_song", "set-full" } } } })
 for _ = 1, 21 do st.entry = 5; R.entry_remove(st) end
 st.removed = {}
-R.song_select(st, 4)
+pick(st, 4)
 out = R.song_delete(st)
 equal("delete: the selected song goes, from the list and every setlist, and the one in its "
       .. "place is selected", { out, snames(st), entries(st), st.sel_song.song.name },

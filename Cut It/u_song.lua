@@ -923,6 +923,29 @@ end
 function R.up(st) return move(st, -1) end
 function R.down(st) return move(st, 1) end
 
+-- A place in a list, k, after the row at i is dragged to j: the row itself goes to j, and the rows
+-- between close up behind it.
+local function shift(k, i, j)
+  if k == i then return j end
+  if i < j and k > i and k <= j then return k - 1 end
+  if i > j and k >= j and k < i then return k + 1 end
+  return k
+end
+
+-- A row dragged on the phone (Brendan, 2026-11-28): the section at <from> goes to <to>, and is
+-- selected; the one playing and the one queued keep playing and queued.
+function R.move_section(st, from, to)
+  local secs = st.song.sections
+  local i, j = math.floor(num(from)), math.floor(num(to))
+  if not secs[i] or not secs[j] or i == j then return {} end
+  local s = table.remove(secs, i)
+  table.insert(secs, j, s)
+  st.selected = s
+  follow(st)
+  st.dirty = true
+  return {}
+end
+
 -- The selected section's length, as it stands: 0 loops, else bars, up to R.MAX_LENGTH.
 function R.length(st, v)
   if type(v) ~= "number" then return {} end
@@ -1016,11 +1039,20 @@ end
 
 -- ---- the songs
 
--- A row tapped: the nth song selected, for load, name, add to set and delete.
+-- A song's row tapped: selected, for load, name, add to set and delete; and, stopped, loaded at
+-- once, as its key would load it (Brendan, 2026-11-28: a tap that only selected looked like it did
+-- nothing). Playing, it only selects: load asks for it at the bar. The song loaded, tapped, stays
+-- at the section it's at.
+local function tapped(st, rec)
+  st.sel_song = rec
+  if st.running or rec == st.cur then return {} end
+  return R.ask(st, rec)
+end
+
 function R.song_select(st, n)
   local rec = st.songs[math.floor(num(n))]
-  if rec then st.sel_song = rec end
-  return {}
+  if not rec then return {} end
+  return tapped(st, rec)
 end
 
 -- load: the selected song.
@@ -1117,11 +1149,15 @@ end
 
 -- ---- the setlists
 
--- A row tapped: the nth entry of the setlist selected, for move up, move down and remove.
+-- An entry's row tapped: selected, for move up, move down and remove, its song selected for the
+-- rest, and loaded as a song's row is (above), from this entry, so the next arrow goes on from it.
 function R.entry_select(st, n)
   local k = math.floor(num(n))
-  if st.sets[st.set].entries[k] then st.entry = k end
-  return {}
+  local e = st.sets[st.set].entries[k]
+  if not e then return {} end
+  st.entry = k
+  if not st.running and e.song ~= st.cur then st.at_entry = k end
+  return tapped(st, e.song)
 end
 
 -- move up and move down: the selected entry a place earlier or later, its key with it.
@@ -1132,6 +1168,20 @@ local function move_entry(st, d)
   if not es[i] or j < 1 or j > #es then return {} end
   es[i], es[j] = es[j], es[i]
   st.entry = j
+  st.index_dirty = true
+  return {}
+end
+
+-- An entry's row dragged on the phone: the entry at <from> goes to <to>, its key with it, and is
+-- selected; the entry a song was loaded from stays that entry, so the next arrow goes on from it.
+function R.entry_move(st, from, to)
+  local es = st.sets[st.set].entries
+  local i, j = math.floor(num(from)), math.floor(num(to))
+  if not es[i] or not es[j] or i == j then return {} end
+  local e = table.remove(es, i)
+  table.insert(es, j, e)
+  st.entry = j
+  if st.at_entry then st.at_entry = shift(st.at_entry, i, j) end
   st.index_dirty = true
   return {}
 end
@@ -1237,6 +1287,7 @@ R.phone_cmds = {
   saveas = function(st) return R.save_new(st) end,
   up = function(st) return R.up(st) end,
   down = function(st) return R.down(st) end,
+  move = function(st, a) return R.move_section(st, a[1], a[2]) end,
   length = function(st, a) return R.length(st, a[1]) end,
   delete = function(st) return R.delete(st) end,
   name = function(st, a) return R.rename(st, a) end,
@@ -1260,6 +1311,7 @@ R.songs_cmds = {
   entry = function(st, a) return R.entry_select(st, a[1]) end,
   up = function(st) return move_entry(st, -1) end,
   down = function(st) return move_entry(st, 1) end,
+  move = function(st, a) return R.entry_move(st, a[1], a[2]) end,
   ["new-set"] = function(st) return R.set_new(st) end,
   remove = function(st) return R.entry_remove(st) end,
   ["set-name"] = function(st, a) return R.set_rename(st, a) end,

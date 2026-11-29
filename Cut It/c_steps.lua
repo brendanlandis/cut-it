@@ -1498,6 +1498,26 @@ local function take_kit(st, v)
   return out
 end
 
+-- A kit patch recalled, R.kit_line's atoms (u_sound): the kit's sound becomes it, said to c_kit, and what it
+-- snaps back to, and is put with the song as an edit is. A line of another length is no kit patch.
+function R.take_patch(st, line)
+  if #line ~= R.KIT then return { R.fail("bad-kit-patch") } end
+  local base = {}
+  for i = 1, R.KIT_SOUND do base[i] = line[i] end
+  base[R.KIT] = R.kit_name(line[R.KIT])
+  st.kit_on, st.kit_wanted, st.kit_base = true, false, base
+  local out = take_kit(st, base)
+  out[#out + 1] = R.save(st)
+  return out
+end
+
+-- u_sound: kit <engine> <R.kit_line's atoms>, the kit on show as it stands, what a patch saved takes.
+function R.kit_told(st)
+  local a = { st.engine }
+  for _, x in ipairs(R.kit_line(st)) do a[#a + 1] = x end
+  return a
+end
+
 -- restore kit <the line>, as a song loads: this song's kit, its name read as R.kit_name reads it. None:
 -- it has none yet, and the first section it starts gives it one, playing R.DEFAULT_KIT.
 function R.restore_kit(st, values)
@@ -1716,10 +1736,13 @@ R.internal = {
     local r = st.row and st.row >= 1 and a[st.row + 1] ~= nil and st.row + 1 or 1
     return R.restore_tweaks(st, a[r])
   end,
-  -- The sound saved on a drum voice's setup page: its kit's, which is on show, and not the other kits'
-  -- (every c_steps hears kit-save).
-  ["kit-save"] = function(st)
-    if st.active then st.kit_base = R.kit_line(st) end
+  -- From u_sound, for the drum voice on show's kit, and not the other kits' (every c_steps hears kit-save):
+  -- kit-save save, its sound saved on its setup page, what it snaps back to as a section starts; kit-save
+  -- take <atoms>, a song patch recalled (R.take_patch).
+  ["kit-save"] = function(st, a)
+    if not st.active then return {} end
+    if a and a[1] == "take" then return R.take_patch(st, { table.unpack(a, 2) }) end
+    st.kit_base = R.kit_line(st)
     return {}
   end,
   tick = function(st, a)

@@ -20,7 +20,7 @@ If you read nothing else here, read this. Each links to its reasoning below.
 | ID | Rule | |
 |---|---|---|
 | **C-1** | **`$0-` every send, receive, table and array name** inside an abstraction | [→](#0--mandatory) |
-| **C-2** | **Bare global names only from the allowlist** — `mode` `tempo` `clock` `start`/`stop` `panic` `recover` `param` `err` `disp` `state` `presence` `map-route` `perform-heard` `voices-rows`, plus mother's own | [→](#the-global-name-allowlist) |
+| **C-2** | **Bare global names only from the allowlist** — `mode` `tempo` `clock` `start`/`stop` `panic` `recover` `param` `err` `disp` `state` `presence` `map-route` `perform-heard` `voices-rows` `voices-sound` `sound-behavior` `kit-save`, plus mother's own | [→](#the-global-name-allowlist) |
 | **C-3** | **`[trigger]` on every fan-out**, even when the current order happens to work | [→](#trigger-on-every-fan-out) |
 | **C-4** | **Never `adc~` / `dac~`** — `[r~ inL]`/`[r~ inR]` in, `[throw~ outL]`/`[throw~ outR]` out | [→](#audio-io--never-adc-never-dac) |
 | **C-5** | **One owner per display surface** — `oscOut` / `screenLine*` are `g_oled`'s, `led` is its own. Everything else asks via `disp` | [→](#the-display-bus-and-who-owns-the-screen) |
@@ -173,6 +173,8 @@ exhaustive — adding to it is a deliberate change to this file, not a local dec
 | `perform-heard` | `<dest> <arg> <value>`, a live control moved | `u_map` → `u_perform` |
 | `voices-rows` | `rows <row> <8 engines>`, the row on show and each row's engine; `move <from> <to>`, a voice moved | `u_voices` → `u_perform` |
 | `voices-sound` | `rows <row> <8 of instrument, engine, line>`, the same and each row's instrument; `move <from> <to>` | `u_voices` → `u_sound` |
+| `sound-behavior` | `knobs <engine> <h or m> <knob value>...`, a harmony or melody line's playing knobs; `kit <engine> <its kit line>`, the kit on show's sound: what a song patch saved takes besides the sound | `c_melody`, `c_steps` → `u_sound` |
+| `kit-save` | `save`, the kit on show resets to how it sounds now; `take <its kit line>`, a song patch recalled on it | `u_sound` → `c_steps` |
 
 **Four of these are request buses, not publications.** `tempo`, `start`/`stop`, `mode` and
 `param` are written by whoever has something to say and *consumed* by one owner, exactly as `err`

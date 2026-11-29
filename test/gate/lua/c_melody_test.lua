@@ -275,4 +275,35 @@ do
   m.m88(st, { 0 })
 end
 
+print("\n--- a song patch's knobs (u_sound) ---")
+local kn = loop({ 0, 8 })
+kn.engine = 2
+equal("each line's playing knobs, told to u_sound", R.knobs(kn, "h"),
+      { 2, "h", "chord-lock", kn["chord-lock"], "smooth", kn.smooth, "tension", kn.tension, "home", kn.home,
+        "style", kn.style, "bass", kn.bass })
+equal("⛔ a patch's knobs for another engine change nothing", { R.inputs.knobs(kn, { 1, "h", "smooth", 9 }),
+      kn.smooth }, { {}, R.BOOT.smooth })
+local was_loop = kn.loop
+local got = R.inputs.knobs(kn, { 2, "h", "smooth", 9, "bass", 1, "loop", 3, "lock", 5 })
+local saves = 0
+for _, e in ipairs(got) do if e[1] == "save" then saves = saves + 1 end end
+equal("⛔ for this one, its line's knobs set as the phone sets them, bass pressed, put once; another line's "
+      .. "knob and the loop's length stay", { kn.smooth, kn.bass, kn.loop, kn.lock, saves },
+      { 9, 1, was_loop, R.BOOT.lock, 1 })
+equal("... and the same again changes nothing, and puts nothing", R.inputs.knobs(kn, { 2, "h", "smooth", 9, "bass", 1 }),
+      {})
+
+print("\n--- the Pd face: the knobs to u_sound ---")
+local mclass = T.load_class("Cut It/c_melody-lua.pd_lua", "Cut It/")
+local mo = T.new(mclass, { 1 })
+T.send(mo, 2, "init", {})
+local function on(sent, outlet)
+  local t = {}
+  for _, e in ipairs(sent) do if e[1] == outlet then t[#t + 1] = e[3][2] .. " " .. e[3][3] .. " " .. e[3][4] end end
+  return t
+end
+equal("⛔ the engine on show tells u_sound a line's knobs when one changes, out outlet 13, and only that line's",
+      on(T.send(mo, 1, "set", { "fit", 20 }), 13), { "m lock 75" })
+equal("... and nothing when none did", on(T.send(mo, 1, "set", { "key", 3 }), 13), {})
+
 os.exit(T.report() == 0)

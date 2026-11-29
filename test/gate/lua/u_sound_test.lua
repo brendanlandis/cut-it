@@ -280,4 +280,64 @@ R.rows(st, rows(4, { [4] = { "fm", 1, "h" } }))
 equal("⛔ the FM-1 isn't sent the voice it already holds, only what's set: each one is written into it",
       kinds(R.restore_sounds(st, moved)), { "cc 4 1", "cc 7 100" })
 
+print("\n--- a patch is a behavior's on an instrument (Brendan, 2026-11-29) ---")
+local bp = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
+R.rows(bp, rows(2, { [1] = { "kit", 0, "-" }, [2] = { "strings", 1, "h" }, [3] = { "strings", 1, "m" },
+                     [4] = { "sine", 0, "-" } }))
+R.restore_patches(bp, { "old", "strings", 1, "reverb", 0.5 })
+R.internal.knobs(bp, { 1, "h", "smooth", 20, "style", 2 })
+R.internal.knobs(bp, { 2, "m", "lock", 10 })
+R.recall(bp, "old")
+R.param(bp, "2:reverb", 1)
+R.save(bp, true)
+equal("⛔ saved, the patch holds the sound, the voice's behavior and its line's knobs as its c_melody told them",
+      { bp.patches["old-2"].behavior, bp.patches["old-2"].values.reverb, bp.patches["old-2"].knobs },
+      { "harmony", 1, { smooth = 20, style = 2 } })
+local hn = { table.unpack(R.phone(bp), 2, 4) }
+bp.at_row = 3
+equal("⛔ a voice lists its own pair's patches, and those saved before patches had a behavior: harmony's here, "
+      .. "not melody's on the same instrument", { hn, { table.unpack(R.phone(bp), 2, 3) } },
+      { { 2, "old", "old-2" }, { 1, "old" } })
+equal("... the Launchpad's patch row the same", R.grid(bp)[9], 1)
+equal("⛔ nor does it take another's: recalling harmony's on the melody voice does nothing", R.recall(bp, "old-2"), {})
+R.save(bp, true)
+equal("⛔ the knobs of another engine's line are not this voice's: none saved", bp.patches["strings-patch"].knobs, nil)
+bp.at_row = 2
+R.internal.knobs(bp, { 1, "h", "smooth", 70, "style", 1 })
+out = R.recall(bp, "old-2")
+equal("⛔ recalled, its knobs go to its voice's engine and line, after its sound", out[#out - 1],
+      { "engine", "knobs", { 1, "h", "smooth", 20, "style", 2 } })
+equal("an old patch recalled is the sound alone", (function()
+  for _, e in ipairs(R.recall(bp, "old")) do if e[2] == "knobs" then return true end end
+  return false
+end)(), false)
+R.copy_factory(bp, "wide")
+equal("⛔ a factory patch copied in is this voice's behavior's, with its knobs as they stand",
+      { bp.patches.wide.behavior, bp.patches.wide.knobs }, { "harmony", { smooth = 70, style = 1 } })
+bp.at_row = 4
+R.save(bp, false)
+equal("a keys voice's patch is the instrument's sound alone", { bp.patches["sine-patch"].behavior,
+      bp.patches["sine-patch"].knobs, bp.patches["sine-patch"].kit }, { "keys", nil, nil })
+
+print("\n--- a kit patch ---")
+bp.at_row = 1
+R.internal.kit(bp, { 1, -3, 0, "808" })
+out = R.save(bp, false)
+equal("⛔ saved, a sequencer voice's patch holds its kit as its c_steps told it, which snaps back to it",
+      { bp.patches["kit-patch"].behavior, bp.patches["kit-patch"].kit, out[1] },
+      { "sequencer", { -3, 0, "808" }, { "kit", "kit-save", { "save" } } })
+R.internal.kit(bp, { 1, 9, 9, "drums" })
+equal("⛔ recalled, the kit goes to c_steps", R.recall(bp, "kit-patch")[1], { "kit", "kit-save", { "take", -3, 0, "808" } })
+equal("... and the section keeps which patch the kit voice is on", { table.unpack(R.save_line(bp), 1, 5) },
+      { "sounds", 1, "kit-patch", "kit", 0 })
+
+print("\n--- the song's patches line ---")
+local back = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
+local pl
+for _, e in ipairs(R.save(bp, true)) do if e[2] == "song" then pl = e[3] end end
+R.restore_patches(back, { table.unpack(pl, 2) })
+equal("⛔ every patch comes back as it was saved: an old one, a harmony one, a kit one",
+      { back.order, back.patches.old.behavior, back.patches["old-2"].knobs, back.patches["kit-patch"].kit },
+      { bp.order, nil, { smooth = 20, style = 2 }, { -3, 0, "808" } })
+
 os.exit(T.report() == 0)

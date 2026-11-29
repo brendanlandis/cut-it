@@ -183,7 +183,7 @@
 #X obj 1800 690 list prepend restore-tweaks;
 #X obj 1800 740 list trim;
 #X obj 2000 640 r kit-save;
-#X msg 2000 690 kit-save;
+#X obj 2000 690 t a;
 #X obj 3400 1250 route song seed;
 #X obj 3400 1300 list prepend put song \$3;
 #X obj 3400 1350 list trim;
@@ -221,3 +221,5 @@
 #X obj 3500 1750 outlet;
 #X connect 112 0 26 2;
 #X connect 26 12 113 0;
+#X obj 3700 1750 s sound-behavior;
+#X connect 26 13 114 0;

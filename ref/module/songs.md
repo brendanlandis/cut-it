@@ -68,7 +68,7 @@ Lines between `song` and the first `section` in its file. Sent on load and on re
 
 | Key | Part | Atoms | Evidence |
 |-----|------|-------|----------|
-| `patches` | `u_sound` | The song's patches: each one's name, its instrument, how many values, then each parameter and its value ([voices.md](voices.md), *Instruments and patches*). A song with none is told so | unknown |
+| `patches` | `u_sound` | The song's patches: each one's name, its instrument, its behavior or `-`, how many values, then each parameter and its value, how many knobs, then each knob and its value, and how many kit atoms, then the kit line ([voices.md](voices.md), *Instruments and patches*). A line saved before 2026-11-29 has no behavior, knobs or kit, and still loads. A song with none is told so (`test/gate/lua/u_sound_test.lua`) | verified |
 | `kit` | `c_steps` | The kit's sound, 195 numbers and the name of the kit it plays ([sequencer.md](sequencer.md)). A song with none is told so, and takes its first section's (`put seed kit`) | unknown |
 | A song from before a section held its voices | Its own `voices` and `sounds` are given, at the read, to every section that holds none, and both its files are written without them (`test/gate/lua/u_song_test.lua`) | verified |
 

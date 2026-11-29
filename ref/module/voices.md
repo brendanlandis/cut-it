@@ -116,9 +116,12 @@ takes.
 
 **`u_sound` is what each voice sounds like** (Brendan, 2026-11-06). `cut-it-instruments.txt` lists each instrument's
 parameters and how each is said: a control change, a program change, a Pd voice's own or a DX7 voice of the library
-(below). A **patch** is an instrument's saved sound. `cut-it-factory.txt` holds factory patches, good starting points outside any song; a song copies one and
-depends on nothing after that. A song holds its patches (`put song patches`), and each section each voice's sound as it stands
-(`put section sounds`).
+(below). A **patch** is one behavior's on one instrument (Brendan, 2026-11-29): the instrument's sound and the behavior's
+playing knobs, never what the behavior wrote (its chords, notes or pattern), nor the song's swing, drunk or time. A keys
+patch is the sound alone; a sequencer's is its kit and the kit's sound. `cut-it-factory.txt` holds factory patches, good
+starting points outside any song, each a sound alone; a song copies one, as the behavior of the voice that chose it with
+its knobs as they stand, and depends on nothing after that. A song holds its patches (`put song patches`), and each
+section each voice's sound as it stands (`put section sounds`).
 
 | | | Evidence |
 |---|---|---|
@@ -126,7 +129,9 @@ depends on nothing after that. A song holds its patches (`put song patches`), an
 | An instrument taken up | A hardware synth is told nothing, so it keeps its own sound, and is told only what's then set; a Pd voice takes its defaults at once | unknown |
 | A control change's range | 0 to 127, or to the row's sixth word, its top, where a device's stops short (the FM-1's effects: 100, 107, 10 or 2). A seventh is a switch: that controller said first, 1 while the value is above 0 and 0 at 0, so one control brings an effect in and takes it out (`test/gate/lua/u_sound_test.lua`) | verified |
 | A program moved | Said, then every control change that's been set, again behind it: the voice a program brings has settings of its own (`test/gate/lua/u_sound_test.lua`) | verified |
-| `sound patch <name>` | The song's patch, recalled | unknown |
+| `sound patch <name>` | The song's patch, recalled: the sound, and on a harmony or melody voice its knobs, `knobs <engine> <h or m> <knob value>...` to every `c_melody`, which the engine named takes; on a sequencer voice its kit, `kit-save take <its kit line>`. A patch of another instrument or behavior is refused (`test/gate/lua/u_sound_test.lua`) | verified |
+| The patches a voice lists | Its own pair's, on the phone and the Launchpad: a patch of its instrument saved by its behavior, or one saved before patches had a behavior, which any voice on that instrument takes (`test/gate/lua/u_sound_test.lua`) | verified |
+| What a save takes besides the sound | What the voice's behavior says as it plays, on `sound-behavior`: each `c_melody` line's knobs, `R.KNOBS`, whenever one changes, and the `c_steps` on show's kit line whenever its sound or kit changes. A save with none yet keeps what the patch held | verified |
 | `sound copy <name>` | A factory patch copied into the song, under a name of its own, and recalled | unknown |
 | `sound save` | What the voice sounds like now is what its patch holds; with no patch yet, a new one | unknown |
 | `sound saveas` | The same, always a new one | unknown |
@@ -134,7 +139,7 @@ depends on nothing after that. A song holds its patches (`put song patches`), an
 | A section starting, a row's `tweaks` 0 | Reset: that voice's sound to what the section holds for it, only what differs said out. A value the section doesn't hold goes back to a Pd instrument's default, and stays as it sounds on a hardware synth, which is told nothing | verified |
 | A section starting, a row's `tweaks` 1 | Kept: as it stands. Each row has its own in each section (Brendan, 2026-11-28: "per voice, per section"), `tweaks <the kit's> <row 1> … <row 8>` from `u_song`, for `c_steps`, each of which keeps its kit's sound by its own voice's row ([songs.md](songs.md)) | unknown |
 | The kit | `c_steps` holds which kit it plays, a folder of samples chosen on the phone's setup page ([sequencer.md](sequencer.md), *Kits*), and its sound, each track's volume, pitch, effects and random pitch and the reverb, and puts it as `put song kit`; a section's `drums` line holds its pattern and a mute or solo. A song with no kit takes its first section's sound, which is no change to it | unknown |
-| A voice's save on the kit | What its kit resets to is what it sounds like now. Every `c_steps` hears `kit-save`, and only the one whose voice's page is on show takes it, so the other kits keep theirs (`test/gate/lua/c_steps_test.lua`) | verified |
+| A voice's save on the kit | What its kit resets to is what it sounds like now, and its patch holds it. Every `c_steps` hears `kit-save save` and `kit-save take`, and only the one whose voice's page is on show takes either, so the other kits keep theirs (`test/gate/lua/c_steps_test.lua`) | verified |
 | A Pd voice's effects | `e_line`, one a generator line and one for keys: `drive`, `drive-type`, `echo`, `echo-time`, `echo-fb`, `reverb` and `room`, each off until asked for, at its CPU cost then | unknown |
 | A keys voice on a Pd instrument | `c_keys`, four notes at once, from `c_synth` | unknown |
 | The fm synth's test | Pads 83 and 84 on the diagnostics page, or the phone's: a DX7 voice built here, sent as the library's are, into the voice kept for them (below) | verified |

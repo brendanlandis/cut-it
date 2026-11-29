@@ -1889,6 +1889,22 @@ do
   R.restore_tweaks(st, 0)
   equal("⛔ ... but only the kit of the drum voice on show: another's keeps what it was saved as", st.vol[3], 1)
   st.active = true
+  local patch = R.kit_line(st)
+  patch[3], patch[R.KIT] = -4, "808"
+  st.active = false
+  equal("⛔ a kit patch recalled (u_sound's kit-save take) goes to the drum voice on show only",
+        { R.internal["kit-save"](st, { "take", table.unpack(patch) }), st.vol[3] }, { {}, 1 })
+  st.active = true
+  local took = R.internal["kit-save"](st, { "take", table.unpack(patch) })
+  st.vol[3] = 5
+  R.restore_tweaks(st, 0)
+  equal("⛔ ... and there its sound and kit become the patch's, told to c_kit, put as an edit is, and what "
+        .. "it snaps back to", { st.vol[3], st.kit, (function()
+          local t = {}
+          for _, e in ipairs(took) do if e[1] == "save" or (e[2] == "vol" and e[3][1] == R.pad(st, 3)) or e[2] == "kit" then t[#t + 1] = e[1] .. " " .. e[2] end end
+          return t
+        end)() }, { -4, "808", { "note vol", "note kit", "save list" } })
+  equal("a line of another length is no kit patch", R.internal["kit-save"](st, { "take", 1, 2 })[1][2], "fail")
   R.restore_kit(st, kept)
   equal("⛔ a song's kit restored", st.vol[3], -6)
   equal("⛔ the kit it plays is the line's last, drums", R.kit_line(st)[R.KIT], "drums")
@@ -1930,11 +1946,11 @@ local class = T.load_class(DIR .. "c_steps-lua.pd_lua", DIR)
 check("c_steps-lua.pd_lua registers the class c_steps-lua", class and class._name == "c_steps-lua",
       class and class._name)
 local o = T.new(class, { 1 })
-check("an object has three inlets and thirteen outlets", o and o.inlets == 3 and o.outlets == 13,
+check("an object has three inlets and fourteen outlets", o and o.inlets == 3 and o.outlets == 14,
       o and (o.inlets .. " " .. o.outlets))
 equal("init: the page's selection on outlet 2, every effect on outlet 1, for c_kit, the global last "
       .. "step on outlet 11, for c_melody, the time on outlet 13, for the other engines, the drum "
-      .. "screen's state on outlet 7, then the bang on outlet 5 that says it loaded",
+      .. "screen's state on outlet 7, its kit on outlet 14, for u_sound, then the bang on outlet 5 that says it loaded",
       T.send(o, 2, "init", {}), cat({ { 2, "vel", { 6 } }, { 2, "track", { 1 } }, { 2, "last", { 16 } },
                                   { 2, "steps", zeros(32) }, { 2, "bar", { 4, 8 } }, { 2, "rep", { 0 } },
                                   { 8, "swing", { 0.5 } }, { 8, "rate", { 1 } },
@@ -1944,7 +1960,8 @@ equal("init: the page's selection on outlet 2, every effect on outlet 1, for c_k
         for _, e in ipairs(fx_all()) do out[#out + 1] = { 1, e[2], e[3] } end
         return out
       end)(), { { 11, "last", { 16 } }, { 13, "timing", { 4, 4, 50, 0, 16 } },
-                { 7, "list", phone(0, 16, 1, 0, {}, {}) }, { 5, "bang", {} } }))
+                { 7, "list", phone(0, 16, 1, 0, {}, {}) }, { 14, "kit", R.kit_told(R.new(1, 1)) },
+                { 5, "bang", {} } }))
 equal("knob 2 held: its row on outlet 6", T.send(o, 1, "last", { at(9) }),
       { { 6, "last-step", { 16, "(9)" } } })
 local sent = T.send(o, 1, "step", { 1, 100 })
@@ -2481,7 +2498,11 @@ equal("⛔ on show: the whole page, and the phone's state",
         local out = {}
         for _, e in ipairs(T.send(two, 2, "active", { 2 })) do out[#out + 1] = e[1] .. " " .. e[2] end
         return out
-      end)(), { "2 vel", "2 track", "2 last", "2 steps", "2 bar", "2 rep", "2 quiet", "7 list" })
+      end)(), { "2 vel", "2 track", "2 last", "2 steps", "2 bar", "2 rep", "2 quiet", "7 list", "14 kit" })
+T.send(two, 2, "start", {})
+equal("⛔ ... and its kit, to u_sound, only when something saved changes it: a step's hits tell nothing, a "
+      .. "volume does", { left(T.send(two, 3, "step", { 5, 120 }), 14), left(T.send(two, 1, "vol", { 1, -6 }), 14) },
+      { 0, 1 })
 local one = T.new(class, { 1 })
 T.send(one, 2, "init", {})
 T.send(one, 2, "active", { 2 })

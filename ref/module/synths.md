@@ -114,6 +114,7 @@ state bus, as `c_synth`'s are.
 | On | A part's on button, a press; on, it starts a stopped transport, the one thing here that does | unknown |
 | A step seen before | A repeat pad replaying it: what played plays again, nothing moves on and nothing rolls | unknown |
 | A saved line | One without the later fields, `R.LATER`, still loads, those as they stand; any other length keeps what plays and puts that back | unknown |
+| A song patch's knobs | Each line's playing knobs, `R.KNOBS` (harmony: chord-lock, smooth, tension, home, style, bass; melody: lock, fit, leap, notes, length, echo, range, arrive, octave), go to `u_sound` on `sound-behavior` as `knobs <engine> <h or m> <knob value>...` when one changes, for a patch saved on that voice. A patch recalled sends them back on the inlet, and only the engine named takes its line's, style and bass as their own presses, saved once (`test/gate/lua/c_melody_test.lua`) | verified |
 
 **`c_mono` is the Pd voice**, one note at a time: `note <n> <v>`, 0 a release only the note sounding
 answers, and `wave <0 sine, 1 saw, 2 square>`, -1 off, through a `vcf~` that opens with the envelope.

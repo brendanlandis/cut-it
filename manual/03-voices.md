@@ -34,11 +34,14 @@ their list. Its sound, its color, its place, what it has in play and whether its
 
 ## Patches
 
-A patch is an instrument's saved sound.
+A patch is a behavior on an instrument: the instrument's sound and how the behavior plays. A harmony patch holds its chord
+lock, smooth, tension, home, style and bass; a melody patch its lock, fit, leap, notes, length, echo, range, arrive and
+octave; a sequencer patch its kit and the kit's sound; a keys patch the sound alone. None holds what the voice wrote (its
+chords, notes or pattern), nor swing, drunk or the time signature, which are the song's.
 
-- **Factory patches** are starting points, outside any song. Choosing one copies it into the song, which depends on nothing
-  after that. They show in the patch dropdown with a +.
-- **Song patches** live with the song.
+- **Factory patches** are starting points, outside any song, a sound alone. Choosing one copies it into the song, with your
+  behavior's knobs as they are, and the song depends on nothing after that. They show in the patch dropdown with a +.
+- **Song patches** live with the song. A voice's dropdown lists only those of its own behavior on its own instrument.
 - **Save to patch** makes what you hear what the patch holds. **Save as new** makes another.
 
 A synth is only told what you've actually set, so a voice taking up the FM-1 keeps whatever sound it has until you change
@@ -64,7 +67,7 @@ A sine, saw or square voice's patch can hold **distortion** (drive and its type)
   notes to hear it with.
 
 The kit's sound (each pad's volume, pitch and effects) is on the phone's drum page. Save to patch on a sequencer voice makes that
-what it resets to.
+what it resets to, and what its patch brings back.
 
 {{instruments}}
 

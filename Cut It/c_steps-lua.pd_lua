@@ -37,7 +37,8 @@
 -- changes, or seed <the line>, what a song with no kit starts as, for put song kit and put seed kit.
 -- outlet 13, the first engine's, to the others' third inlets: step <place> <bpm>, each step it takes,
 -- timing <num> <den> <swing> <drunk> <last> when it changes, and rush's messages to its kit, as it
--- sends them.
+-- sends them. outlet 14: kit <engine> <its kit line>, to u_sound, from the engine on show, when what's
+-- saved or restored has changed it.
 --
 -- A Lua error leaves outlet 4 as fail c_steps lua-<selector>, and its text goes to Pd's console
 -- where there is one: the device has none (C-12).
@@ -58,7 +59,7 @@ F.carry(StepsLua, R, OUTLET, 3, 5)
 F.clocks(StepsLua, { "save" })
 
 function StepsLua:initialize(_, atoms)
-  self.inlets, self.outlets = 3, 13
+  self.inlets, self.outlets = 3, 14
   self.state = R.new(1, atoms[1])
   return true
 end
@@ -89,6 +90,8 @@ function StepsLua:hold(e)
     if not mine then return true end
   end
   if st.engine == 1 and e[1] == "note" and RUSH[e[2]] then self:outlet(13, e[2], e[3]) end
+  -- Anything saved may be the kit's sound; a tick saves nothing (answered tells u_sound).
+  if e[1] == "save" then self.kit_moved = true end
   if e[1] == "save" and self.holding then
     F.soon(self, "save", SAVE_EVERY)
     return true
@@ -136,9 +139,18 @@ function StepsLua:answered()
   if st.engine == 1 then F.changed(self, "timing", 13, "timing", R.timing, st) end
   if st.active ~= self.was_active then
     self.was_active = st.active
-    if st.active then F.forget(self, "phone") end
+    if st.active then
+      F.forget(self, "phone")
+      F.forget(self, "kit-told")
+      self.kit_moved = true
+    end
   end
   if st.active then F.changed(self, "phone", 7, "list", R.phone, st) end
+  -- The kit's sound, only when something saved or restored may have changed it: R.kit_line is 200 atoms.
+  if st.active and self.kit_moved then
+    self.kit_moved = false
+    F.changed(self, "kit-told", 14, "kit", R.kit_told, st)
+  end
 end
 
 -- A press, if it is this engine's (R.takes).
@@ -168,6 +180,8 @@ function StepsLua:in_2(sel, atoms)
   if sel == "tick" and self.state.engine > 1 then return end
   -- What waits for step 1 goes, and is answered, before the step is decided (R.one_waits).
   if sel == "tick" and R.one_waits(self.state) then self:answer(sel, R.take_one, self.state) end
+  -- What the patch says may change the kit's sound: a song's kit, a section's tweaks, a patch recalled.
+  if sel ~= "tick" and sel ~= "start" and sel ~= "stop" then self.kit_moved = true end
   if sel == "restore" or sel == "restore-old" then
     -- the pattern is replaced: what was held is the old one's, and u_song's sync put it already
     F.stop(self, "save")

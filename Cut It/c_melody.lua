@@ -944,6 +944,22 @@ end
 
 -- Added after the first lines were saved: a line without them still loads, with these as they stand.
 R.LATER = { "style", "v-main", "v-color", "pedal", "bass", "arrive", "octave" }
+
+-- Each line's playing knobs, what a song patch of its voice holds with the instrument's sound (u_sound,
+-- Brendan, 2026-11-29): how it plays, never what it wrote, so not the loop's length, the key or mode, or the
+-- chords and notes.
+R.KNOBS = { h = { "chord-lock", "smooth", "tension", "home", "style", "bass" },
+            m = { "lock", "fit", "leap", "notes", "length", "echo", "range", "arrive", "octave" } }
+
+-- u_sound: knobs <engine> <h or m> <name> <value> ..., a line's knobs as they stand.
+function R.knobs(st, line)
+  local a = { st.engine, line }
+  for _, k in ipairs(R.KNOBS[line]) do
+    a[#a + 1] = k
+    a[#a + 1] = st[k]
+  end
+  return a
+end
 local LINE = #R.ORDER + 4 * R.STEPS + (1 + R.MAX_NOTES + 4) * R.SLOTS
 
 -- A section's melody and chords, on its step 1: both loops start again from there. A line that isn't
@@ -1378,6 +1394,39 @@ local function flip_style(st, atoms)
   return out
 end
 
+-- knobs <engine> <h or m> <name> <value> ...: a song patch recalled on this engine's voice of that line
+-- (u_sound), each of its knobs set as the phone sets it, style and bass pressed when they differ. The line
+-- is put once.
+local function set_knobs(st, a)
+  if num(a[1]) ~= st.engine or not R.KNOBS[a[2]] then return {} end
+  local mine = {}
+  for _, k in ipairs(R.KNOBS[a[2]]) do mine[k] = true end
+  local out, saves = {}, false
+  for i = 3, #a - 1, 2 do
+    local k, v = a[i], num(a[i + 1])
+    if mine[k] then
+      local got
+      if k == "style" then
+        got = v ~= st.style and flip_style(st, { 1 }) or {}
+      elseif k == "bass" then
+        got = v ~= st.bass and flip_bass(st, { 1 }) or {}
+      else
+        got = assign(st, k, v)
+      end
+      for _, e in ipairs(got) do
+        if e[1] == "save" then
+          saves = true
+        elseif e[1] ~= "disp" then
+          out[#out + 1] = e
+        end
+      end
+    end
+  end
+  if saves then out[#out + 1] = R.save(st) end
+  st.show = true
+  return out
+end
+
 -- What the voices say this engine plays (Brendan, 2026-11-06): assign <engine> <h or m> <instrument or
 -- off>. A section's own word for the instrument is overruled: a voice's instrument is the song's.
 local function assign_line(st, a)
@@ -1536,6 +1585,7 @@ R.inputs = {
   assign = assign_line,
   tone = tone,
   hear = hear_tone,
+  knobs = set_knobs,
   set = set,
   audition = audition,
   move = move,

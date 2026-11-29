@@ -2,7 +2,8 @@
 -- messages into calls on the rules and the rules' answers into outlets, and nothing else.
 --
 -- inlet 1: <note> <velocity> from m_nanokey, <control> <0-1>, the roll pads and the home pad from u_map, and
--- step <count> <ms> from c_steps, and set <control> <value>, the roll pads and the home pad from u_net. inlet 2: c_melody.pd's own -- restore <the saved line>, sync,
+-- step <count> <ms> from c_steps, and set <control> <value>, the roll pads and the home pad from u_net, and
+-- u_sound's tone, hear and knobs, each for one engine. inlet 2: c_melody.pd's own -- restore <the saved line>, sync,
 -- start, stop, init.
 -- outlet 1: <synth> <note> <velocity> <ms>, to the note timing. outlet 2: melody <the line>, to
 -- put. outlet 3: err. outlet 4: a bang on init, the proof the Lua loaded. outlet 5: a control's row.
@@ -10,7 +11,8 @@
 -- Pd voices, c_mono: 3 the melody's, 4 the chords' four. outlet 8: a bang to start the transport.
 -- outlet 9: here <step> <melody step>, the loops' places, to u_net. outlet 10: notes <what the melody grid
 -- shows>, to u_net, at most every NOTES_EVERY ms. outlet 11: held <chord> <step> <note>, to g_grid.
--- outlet 12: <3 or 4> <param> <value>, a Pd voice's parameter, to c_mono.
+-- outlet 12: <3 or 4> <param> <value>, a Pd voice's parameter, to c_mono. outlet 13: knobs <engine> <h or m>
+-- <name> <value> ..., each line's playing knobs, to u_sound, when they change, from the engine on show.
 --
 -- There are as many of these as u_voices.lua's R.ENGINES. Only the one whose voice is on show hears the
 -- Launchpad, the phone and the nanoKEY, and speaks to them; a message e<n>-<name>, from u_perform, is for
@@ -35,7 +37,7 @@ local ROLL_EVERY = 12
 local NOTES_EVERY = 250
 
 function MelodyLua:initialize(_, atoms)
-  self.inlets, self.outlets = 2, 12
+  self.inlets, self.outlets = 2, 13
   self.engine = type(atoms[1]) == "number" and math.floor(atoms[1]) or 1
   self.part = self.engine == 1 and "melody" or ("melody-" .. self.engine)
   self.active = self.engine == 1
@@ -94,6 +96,8 @@ function MelodyLua:answered()
   if not self.state.show then return end
   self.state.show = false
   F.changed(self, "phone", 6, "melody", R.phone, self.state)
+  F.changed(self, "knobs-h", 13, "knobs", R.knobs, self.state, "h")
+  F.changed(self, "knobs-m", 13, "knobs", R.knobs, self.state, "m")
 end
 
 function MelodyLua:in_1(sel, atoms)
@@ -101,13 +105,15 @@ function MelodyLua:in_1(sel, atoms)
     local now = atoms[1] == self.engine
     if now and not self.active then
       F.forget(self, "phone")
+      F.forget(self, "knobs-h")
+      F.forget(self, "knobs-m")
       self.state.show, self.state.show_notes = true, true
     end
     self.active = now
     if now then self:answered() end
     return
   end
-  if sel ~= "step" and sel ~= "assign" and sel ~= "tone" and sel ~= "hear" then
+  if sel ~= "step" and sel ~= "assign" and sel ~= "tone" and sel ~= "hear" and sel ~= "knobs" then
     local e, name = tostring(sel):match("^e(%d+)%-(.+)$")
     if e then
       if tonumber(e) ~= self.engine then return end

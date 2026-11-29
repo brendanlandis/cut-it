@@ -20,7 +20,7 @@ word.
 
 ## One gate per module
 
-Twenty-five gates, and each answers for exactly one page: under `ref/`, or for `u_inject`, the
+Twenty-six gates, and each answers for exactly one page: under `ref/`, or for `u_inject`, the
 checklists' guide. That is the whole organizing principle: **a page that names a gate should be able
 to name one whose entire subject is that page**, or say `none` honestly. Five pages once named a single `phase6-assert.sh`, and two of those claims
 were false.
@@ -31,6 +31,7 @@ were false.
 | `init-assert.sh` | `module/boot` |
 | `audio-assert.sh` | `module/audio` |
 | `err-assert.sh` | `module/error` |
+| `nolua-assert.sh` | `conventions` — C-12's `no-lua` alarm, `u_nolua`, in every module with rules in Lua |
 | `display-assert.sh` | `module/display` — the grid and its painter, every page |
 | `oled-assert.sh` | `module/display` — the OLED |
 | `led-assert.sh` | `module/display` and `device/organelle` — the aux LED |

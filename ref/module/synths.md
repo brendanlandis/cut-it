@@ -161,8 +161,8 @@ strings.
 ⛔ Without pdlua, or with an error in the Lua, `[c_synth-lua]` fails to create and every key goes
 nowhere, in silence.
 
-**Fix:** `c_synth.pd` sends `init` at load and says `fail c_synth no-lua` when no bang comes back,
-as `c_steps` does; a throwing rule says `fail c_synth lua-<selector>`. The gates' side of it is the
+**Fix:** `c_synth.pd`'s `[u_nolua c_synth]` sends `init` at load and says `fail c_synth no-lua`
+when no bang comes back, as every Lua module's does (C-12); a throwing rule says `fail c_synth lua-<selector>`. The gates' side of it is the
 sequencer's trap, *A Lua that never loads is invisible to the gate's Pd half*
 ([sequencer.md](sequencer.md)).
 

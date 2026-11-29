@@ -471,7 +471,12 @@ carries the level as its selector; anything built with `[list prepend]` needs `[
 source: pdlua prints a script's errors on the console the device lacks, so the Pd face catches every
 rule's error and sends `fail <source> lua-<selector>` — `lua-<bus>` where an inlet's selectors are
 data, as `u_map`'s `lua-param` — and the abstraction says `no-lua` when its Lua never loaded
-([sequencer.md](module/sequencer.md)).
+([sequencer.md](module/sequencer.md)). That alarm is one abstraction, `[u_nolua <abstraction>]`
+in each module with rules in Lua, never a copy of its boxes (C-13): it sends the face `init` at load
+and says `fail <source> no-lua` unless the face's proof bang answers. ⛔ The module's own
+`[loadbang]` bangs it: one inside `u_nolua` would fire before the module's other loadbangs, as an
+abstraction's do, and `init` would come before what it reads. `nolua-assert.sh` breaks every
+module's Lua in a scratch copy and expects every alarm, by name.
 
 **Three levels, and they differ only in what the SCREEN does.** Every one of them is logged:
 `u_err`'s logfile tap hangs off the trigger *above* the level route, so the bus is unfiltered

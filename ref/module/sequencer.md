@@ -168,16 +168,17 @@ would make every `[c_steps]` the Lua object, and `c_steps.pd` would never load.
 
 **Fix:** `c_steps-lua` runs every rule under `pcall` and sends an error out as
 `fail c_steps lua-<selector>` (C-12). A Lua that never loads, from a syntax error or a missing pdlua,
-can't report itself, so `c_steps.pd` sends `init` at load and says `fail c_steps no-lua` when no
-bang comes back.
+can't report itself, so `c_steps.pd`'s `[u_nolua c_steps]` sends `init` at load and says
+`fail c_steps no-lua` when no bang comes back.
 
 ### A Lua that never loads is invisible to the gate's Pd half
 
 ⛔ `fail c_steps no-lua` is sent at load, before `sequencer-assert`'s driver and its `err` tap
 exist, so its "nothing on err" check can't see it; the run fails on silence instead.
 
-**Fix:** the syntax gate is the check for it: a `c_steps-lua` that fails to create prints
-`couldn't create`, and `u_err`'s `[print err]` prints the `fail` that its log takes.
+**Fix:** `nolua-assert.sh` is the check for it: it breaks every module's Lua in a scratch copy and
+opens its driver first, so its `err` tap is there for each module's `no-lua`, by name. On a healthy
+patch the syntax gate catches a face that fails to create (`couldn't create`).
 
 ## Design
 

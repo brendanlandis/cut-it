@@ -24,7 +24,7 @@ import lib_scratch                                              # noqa: E402
 # ---------------------------------------------------------------------------
 # The table's length is asserted, since a gate dropped in an edit is otherwise
 # silent. Update it deliberately, never to make a red run green (as MIDI_EXPECT).
-EXPECT = 30
+EXPECT = 31
 
 # The gates all run side by side and print whole in table order, so the log
 # reads as a serial run's and has one RESULT: line. None waits for another: no
@@ -53,6 +53,7 @@ GATES = [
     ("device presence and the bounded re-wire", "./test/gate/presence-assert.sh"),
     ("the audio path, as a SIGNAL", "./test/gate/audio-assert.sh"),
     ("the error bus", "./test/gate/err-assert.sh"),
+    ("every Lua module's no-lua alarm", "./test/gate/nolua-assert.sh"),
     ("the display arbiter", "./test/gate/display-assert.sh"),
     ("the OLED's four layers", "./test/gate/oled-assert.sh"),
     ("the aux LED", "./test/gate/led-assert.sh"),

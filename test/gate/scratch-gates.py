@@ -677,13 +677,34 @@ def song(g):
     return rc or rc_lua
 
 
+def nolua(g):
+    """Every module's Lua broken in a copy, so each module's u_nolua has to fire (C-12).
+
+    A rule file that errors stops its face's class loading, as pdlua missing would: the box
+    never makes, init reaches nothing, and no proof comes back. The faces name the modules."""
+    S.require("Cut It/u_nolua.pd")
+    s = g.copy()
+    s.state_dir()
+    faces = sorted(n[:-len("-lua.pd_lua")] for n in os.listdir(s.patch)
+                   if n.endswith("-lua.pd_lua"))
+    for m in faces:
+        with open(os.path.join(s.patch, m + ".lua"), "w") as fh:
+            fh.write('error("nolua-assert: broken on purpose")\n')
+    g.rewrite(s)
+    S.drive(GEN % "nolua-assert", s.path("drive.pd"))
+    # ⛔ The driver loads first, as init's: the alarms go at loadbang, and a driver opened
+    # second creates its err tap after them.
+    cap = g.pd(s, 30, s.path("drive.pd"), main_dev(s))
+    return g.analyze("test/gate/nolua-assert.py", *g.args, stdin=cap)
+
+
 RECIPES = {
     "init": init, "presence": presence, "audio": audio, "err": err,
     "display": display, "oled": oled, "led": led, "tempo": tempo,
     "clock": clock, "map": map_, "recover": recover, "launchpad": launchpad,
     "nano": nano, "organelle": organelle, "fm1": fm1,
     "debug": debug, "sequencer": sequencer, "kit": kit, "synths": synths, "song": song,
-    "voices": voices,
+    "voices": voices, "nolua": nolua,
 }
 
 

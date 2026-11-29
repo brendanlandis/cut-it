@@ -419,8 +419,8 @@ tempo from wherever knob 1 sat until the answer came. Lua's `io.open` fails in s
 ⛔ Without pdlua on the path, or with an error in the Lua, `[u_map-lua]` fails to create, and every
 control is dead: no page, no tempo knob, no PLAY or STOP, no keyboard.
 
-**Fix:** `u_map.pd` sends `init` at load and says `fail u_map no-lua` on the screen when no bang
-comes back; a throwing rule says `fail u_map lua-<rule>` — `lua-param`, `lua-mode` — and the object
+**Fix:** `u_map.pd`'s `[u_nolua u_map]` sends `init` at load and says `fail u_map no-lua` on the
+screen when no bang comes back (C-12); a throwing rule says `fail u_map lua-<rule>` — `lua-param`, `lua-mode` — and the object
 carries on. The gates' side of it is the sequencer's trap, *A Lua that never loads is invisible to
 the gate's Pd half* ([sequencer.md](sequencer.md)).
 

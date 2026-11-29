@@ -9,7 +9,7 @@
 -- <vel>, rep <n> <vel>, fast and recall <n> <vel>, the 500 BPM repeat and the saved tempo, and
 -- knobs 2 and 3, last and track-last <0-1>, and swing, if a row of the table names it -- rush <0-1>,
 -- rush-back <bpm> and rush-off, knob 4 past the handoff and back, from u_tempo, rush-at <0-1>, the
--- loop's place, from c_kit, and the phone's
+-- loop's place, and kit-dir <folder>, where its kit is, from c_kit, and the phone's
 -- sync, snap, select, vol, pitch, randomness, set-track-last, num, den, drunk, set-swing and
 -- set-last, its effects, drive, tone, dist, char, delay-note, delay-feel, feedback, delay, send,
 -- size, damping and verb-type, and each track's mute, solo and rnd-pitch, from u_net.
@@ -27,7 +27,7 @@
 -- and tape-off, and rush's rush <span> <hz>, rush-rate <hz>, rush-mix <loop> <sine>, rush-back, rush-off and tape-run <1 or 0>, to c_kit. outlet 2: the page, to g_grid. outlet 3: the pattern to save, at most once every
 -- SAVE_EVERY ms (below). outlet 4: err. outlet 5: a
 -- bang on init, the proof the Lua loaded. outlet 6: a knob's row, to disp. outlet 7: the phone's
--- state, R.phone's 149 atoms, whenever it changes, from the engine on show.
+-- state, R.phone's 165 atoms, whenever it changes, from the engine on show.
 -- outlet 8: the step clock's swing <0.5-0.75>, rate <x>, ticks <1 or 0> and place <phase>, to c_steps.pd's clock.
 -- outlet 9: bar, on the global loop's last step, to u_song: a bar is the pattern's loop, and a
 -- queued section starts as the loop comes round to its step 1; and recall <key>, a part's saved
@@ -156,8 +156,21 @@ function StepsLua:answered()
   end
 end
 
--- A press, if it is this engine's (R.taken).
+-- kit-dir <folder>, from this engine's c_kit each time it names a kit: its pads' names, a line each, from the
+-- names.txt tools/kits.py writes there, none where there is no file (R.internal.names).
+function StepsLua:kit_dir(atoms)
+  local names = {}
+  local fh = atoms[1] ~= nil and io.open(tostring(atoms[1]) .. "/names.txt", "r")
+  if fh then
+    for line in fh:lines() do names[#names + 1] = line end
+    fh:close()
+  end
+  self:internal("names", names)
+end
+
+-- A press, if it is this engine's (R.taken), and its kit's folder, whichever is on show.
 function StepsLua:in_1(sel, atoms)
+  if sel == "kit-dir" then return self:kit_dir(atoms) end
   sel = R.taken(self.state, sel)
   if not sel then return end
   self.holding, self.clock_press = true, R.CLOCK_PRESSES[sel]

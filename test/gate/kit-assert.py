@@ -664,7 +664,8 @@ def main():
     A.check("⛔ DOWN: the loop plays on over the first 40 ms, where a let go is gone in 5, and then it is the "
             "kit, pad 7 at its own pitch", still > TONE_RMS * 0.5 and abs(freq(kit) - G.SAMPLES[7]) < 60,
             "rms %.5f at 2-12 ms, %.1f Hz after 60" % (still, freq(kit)))
-    at = [float(l.split()[-1]) for l in cap.splitlines() if l.startswith("RUSHAT:")]
+    # c_kit's second outlet also names its kit's folder (kit-dir), which isn't a place.
+    at = [float(l.split()[-1]) for l in cap.splitlines() if l.startswith("RUSHAT: rush-at")]
     want = (G.WHERE_HZ * G.WHERE_MS / 1000.0) % 1
     A.check("⛔ DOWN: told back, it says where it is: %g Hz for %d ms is %.2f of the way round"
             % (G.WHERE_HZ, G.WHERE_MS, want), len(at) == 2 and abs(at[1] - want) < 0.02, at)

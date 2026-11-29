@@ -20,7 +20,15 @@ local OUTLET = { fm = 1, strings = 2, engine = 3, save = 5, err = 6, heard = 8, 
 
 local F = dofile(SoundLua._loadpath .. "lua-face.lua")
 F.carry(SoundLua, R, OUTLET, 3, 7)
-F.clocks(SoundLua, { "save", "show" })
+F.clocks(SoundLua, { "save", "show", "library" })
+
+-- A library seeded at load is written once the object is made: its outlets, which a failed write
+-- reports on, aren't there while initialize runs.
+local made = SoundLua.postinitialize
+function SoundLua:postinitialize()
+  made(self)
+  if self.lib_unwritten then F.soon(self, "library", 0) end
+end
 
 local SAVE_EVERY, SHOW_EVERY = 300, 60
 
@@ -62,11 +70,21 @@ function SoundLua:load_library()
     texts[#texts + 1] = read(self.dir .. "/" .. d) or read(self.dir .. "/" .. s)
   end
   R.seed_library(self.state, texts)
+  self.lib_unwritten = true
+end
+
+function SoundLua:library_due()
+  self.lib_unwritten = false
   self:write_library()
 end
 
--- The library written whole or not at all: into a neighbor, then renamed over it, as a song is.
+-- The library written whole or not at all: into a neighbor, then renamed over it, as a song is. Not while
+-- the state folder isn't there, which state-dir.sh makes at load on the device and nothing makes for main.pd
+-- on the Mac: it stays to write.
 function SoundLua:write_library()
+  local there = io.open(self.dir, "r")
+  if not there then return end
+  there:close()
   self.state.lib_dirty = false
   local ok, text = pcall(R.library_text, self.state)
   if not ok then return end

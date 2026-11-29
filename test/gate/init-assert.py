@@ -125,10 +125,10 @@ def run_asserts(cap):
             "the state bus carried %s, wanted %s" % (seeded, SEEDED))
     song = [v[1] for v in restores if v not in SEEDED]
     # What the song holds for its sections first, each said though it holds none; then the section's
-    # patches and their sounds, said though it holds none; then a section with no controls in play
-    # says so, and that its knobs reset.
+    # patches, the presets their sounds came from and their sounds, said though it holds none; then a
+    # section with no controls in play says so, and that its knobs reset.
     want = (["song-patches", "kit"] + ["kit-%d" % e for e in range(2, 5)]
-            + ["patches", "sounds", "perform", "tweaks"] + SECTION_PARTS)
+            + ["patches", "presets", "sounds", "perform", "tweaks"] + SECTION_PARTS)
     A.check("⛔ ...and then the song store's first section starts: every part, in order",
             song == want and restores[:len(SEEDED)] == SEEDED,
             "after u_state's: %s, wanted %s after %s" % (song, want, SEEDED))

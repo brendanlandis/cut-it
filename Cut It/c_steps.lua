@@ -238,6 +238,9 @@ function R.new(bank, engine)
   for _, f in ipairs(R.VERB) do st.verb[f[1]] = f[4] end
   st.verb_type = 0
   st.kit = R.DEFAULT_KIT
+  -- each pad's name, its file's, for the phone: none until c_kit says where the kit is (R.internal.names)
+  st.names = {}
+  for t = 1, R.TRACKS do st.names[t] = R.NO_NAME end
   -- nothing muted or soloed, and the page told so: g_grid starts with every pad sounding
   st.mute, st.solo = {}, {}
   for t = 1, R.TRACKS do st.mute[t], st.solo[t] = 0, 0 end
@@ -810,10 +813,13 @@ for _, f in ipairs({
   { "rolled", R.TRACKS, a_track("rolled") },
   -- the kit it plays, a name, for the setup page of the sequencer patch on show
   { "kit", 1, one(function(st) return st.kit end) },
+  -- each pad's name, R.NO_NAME for a pad the kit lacks or a kit with none, for the drum screens' pads
+  { "names", R.TRACKS, a_track("names") },
 }) do
   R.PHONE_FIELDS[#R.PHONE_FIELDS + 1] = f
 end
--- How many atoms that is, 149, 148 numbers and the kit's name, and where each field begins, 1 the first.
+-- How many atoms that is, 165, 148 numbers, the kit's name and its pads', and where each field begins, 1
+-- the first.
 R.PHONE, R.PHONE_AT = H.laid(R.PHONE_FIELDS)
 function R.phone(st) return H.written(R.PHONE_FIELDS, st) end
 
@@ -1375,6 +1381,14 @@ end
 -- The kit the drums play, from the sequencer patch's kit menu on the phone: a folder of the state
 -- directory's kits/, the song's, as its sound is (R.kit_line). Saved, and told to c_kit, which reads
 -- its sixteen pads and plays each from its next hit. The same kit again does nothing.
+function R.set_names(st, a)
+  for t = 1, R.TRACKS do
+    local n = a[t] ~= nil and tostring(a[t]) or ""
+    st.names[t] = n ~= "" and n or R.NO_NAME
+  end
+  return {}
+end
+
 function R.set_kit(st, v)
   local name = R.kit_name(v)
   if name == st.kit then return {} end
@@ -1466,6 +1480,8 @@ end
 R.KIT_SOUND = 2 * R.TRACKS + #R.FX * R.TRACKS + #R.VERB + 1 + R.TRACKS
 R.KIT = R.KIT_SOUND + 1
 R.DEFAULT_KIT = "drums"
+-- A pad's name where it has none (R.set_names).
+R.NO_NAME = "-"
 -- A kit's name as a line holds it: a symbol, or a number where a file read one back, as 808.
 function R.kit_name(v)
   if type(v) == "number" then return string.format("%g", v) end
@@ -1787,6 +1803,9 @@ R.presses["kit-swing"] = function(st, a) return R.set_swing(st, round_to(scale(a
 
 R.internal = {
   ["restore-kit"] = function(st, a) return R.restore_kit(st, a) end,
+  -- names <16 names>, the kit's pads', as c_steps-lua reads them from its folder's names.txt each time c_kit
+  -- names the kit: a pad with none, or past the lines there, is R.NO_NAME. The phone shows them on its pads.
+  names = function(st, a) return R.set_names(st, a) end,
   -- u_song's tweaks line, each row's: this engine's patch's row's, which u_patches said (seq-row) as the
   -- section's patches came, just before, so each kit resets or keeps its knobs as its own patch does. An
   -- engine with no patch plays nothing, and resets.

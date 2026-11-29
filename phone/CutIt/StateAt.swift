@@ -33,7 +33,8 @@ enum DrumsAt {
     static let verbType = 131
     static let rolled = 132
     static let kit = 148
-    static let count = 149
+    static let names = 149
+    static let count = 165
 }
 
 /// /cutit/melody, from c_melody.lua's R.PHONE_FIELDS.

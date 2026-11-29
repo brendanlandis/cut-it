@@ -8,8 +8,9 @@
 A kit is a folder in samples/ (samples/README.md): its name is the folder's, made one lowercase
 symbol, and its files are its pads, each name starting with the pad's two digits, 01 to 16, in any
 format ffmpeg reads. Each becomes NN.wav, mono 16-bit at 44.1 kHz, the device's rate, at most
-MAX_SECONDS long, which is the room each pad has in c_voice. The conversions are kept in CACHE, so a
-kit converts again only when one of its files changed.
+MAX_SECONDS long, which is the room each pad has in c_voice. Beside them, names.txt holds each
+pad's name, its file's past the digits, a line a pad, for the phone's drum screens. The
+conversions are kept in CACHE, so a kit converts again only when one of its files changed.
 
 Then the kits go to <state>/kits/<name>/ beside the songs: /sdcard/cut-it-state on the device, over
 scp, since it has no rsync, and /tmp on the Mac, main-dev.pd's state. Only a kit that changed is
@@ -41,6 +42,8 @@ MAX_SAMPLES = MAX_SECONDS * 44100
 # A kit's name, as a song saves it: one lowercase symbol, this long at most, as a patch's is.
 MAX_NAME = 16
 PADS = ["%02d" % n for n in range(1, 17)]
+# A pad's name on the phone, from its file's (names.txt).
+NAME_LONG = 24
 
 
 def say(text):
@@ -107,6 +110,14 @@ def pads(folder):
     return out
 
 
+def pad_name(path):
+    """01 Tom Lo_1.wav as Tom Lo 1: the file's name past its pad's digits, at most NAME_LONG long."""
+    s = os.path.splitext(os.path.basename(path))[0][2:]
+    s = re.sub(r"[\x00-\x1f\x7f]", "", s.replace("_", " "))
+    s = re.sub(r"\s+", " ", s).strip(" -.")
+    return s[:NAME_LONG].strip()
+
+
 def stamp(path):
     st = os.stat(path)
     return "%s|%d|%d" % (os.path.basename(path), st.st_size, int(st.st_mtime))
@@ -159,7 +170,12 @@ def convert(name, folder):
         meta[pad] = stamp(src)
     with open(meta_path, "w") as f:
         json.dump(meta, f)
+    # Each pad's name, line by line, for the phone's drum screens: c_steps reads it beside the pads.
+    names = "".join(pad_name(found[pad]) + "\n" if pad in found else "\n" for pad in PADS)
+    with open(os.path.join(out, "names.txt"), "w") as f:
+        f.write(names)
     h = hashlib.sha1()
+    h.update(names.encode())
     for pad in PADS:
         wav = os.path.join(out, pad + ".wav")
         if os.path.exists(wav):

@@ -1,106 +1,88 @@
 import SwiftUI
 
-/// The drum page's other half: what the Launchpad can't show. The sixteen pads, each what the show radio says,
-/// dragged; each pad's mute and solo; and the selected track's random pitch and effects.
-struct DrumsView: View {
-    enum Show: String, CaseIterable { case volume, pitch, last, random }
-    enum Effect: String, CaseIterable { case distortion, delay, reverb }
-    @State private var show = Show.volume
-    @State private var effect = Effect.distortion
+/// A sequencer patch's two tabs (Brendan, 2026-11-29): the drums tab, its instrument, plays each pad and shapes its
+/// sound; the sequencer tab, its behavior, mutes, solos and loops each pad. Both show the kit's sixteen pads by name,
+/// and the selected pad's settings on the right as bars; while one is dragged, every pad shows its own value of it
+/// under its name. The rig sends every pad's volume, pitch, last step and randomness, but only the selected pad's
+/// effects, so an effect's bar shows on the right alone.
+struct KitView: View {
     @Environment(Cut.self) private var cut
+    /// The bar being dragged.
+    @State private var held: PadValue?
+    @State private var dragging = false
 
     var body: some View {
-        HStack(spacing: 8) {
-            VStack(spacing: 6) {
-                Tabs(tab: $show)
-                // Counted from the bottom left, as the Launchpad's are.
-                VStack(spacing: 3) {
-                    ForEach([12, 8, 4, 0], id: \.self) { base in
-                        HStack(spacing: 3) {
-                            ForEach(1...4, id: \.self) { c in TrackPad(track: base + c, show: show) }
-                        }
-                    }
-                }
-                .frame(maxHeight: .infinity)
-                HStack(spacing: 6) {
-                    Pad(title: "sync", width: 70) { cut.press("drums", "sync") }
-                    Pad(title: "snap", width: 70) { cut.press("drums", "snap") }
-                    Spacer()
-                    // The selected track's random pitch, asking for the opposite of what it shows.
-                    Pad(title: "rnd pitch", on: rolled, width: 96) {
-                        cut.press("drums", "rnd-pitch", cut.drumTrack, rolled ? 0 : 1)
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity)
-            VStack(spacing: 6) {
-                Tabs(tab: $effect)
-                effects.frame(maxHeight: .infinity)
-            }
-            .frame(width: 236)
-        }
-    }
-
-    @ViewBuilder private var effects: some View {
         let t = cut.drumTrack
-        switch effect {
-        case .distortion:
-            VStack(spacing: 10) {
-                segments(Lists.chars.names, Lists.chars.index(Int(cut.drum(DrumsAt.fxChar)))) {
-                    cut.press("drums", "char", t, Lists.chars.value($0))
+        HStack(spacing: 8) {
+            // A pad touched plays and is selected, as the Launchpad's do.
+            PadGrid(under: held) { cut.press("drums", "pad", $0, 127) }
+            VStack(alignment: .leading, spacing: 6) {
+                PadHeading()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 4) {
+                        bar("volume", Int(cut.drum(DrumsAt.vol, track: t).rounded()), Lists.vol, per: 6, shows: .volume,
+                            text: { String(format: "%+d dB", $0) }) { cut.control("drums", "vol-\(t)", Lists.vol.fraction(Double($0))) }
+                        bar("pitch", Int(cut.drum(DrumsAt.pitch, track: t).rounded()), Lists.pitch, per: 8, shows: .pitch,
+                            text: { String(format: "%+d", $0) }) { cut.control("drums", "pitch-\(t)", Lists.pitch.fraction(Double($0))) }
+                        group("distortion")
+                        segments(Lists.chars.names, Lists.chars.index(Int(cut.drum(DrumsAt.fxChar)))) {
+                            cut.press("drums", "char", t, Lists.chars.value($0))
+                        }
+                        effect("drive", cut.drum(DrumsAt.fxDrive)) { cut.control("drums", "drive-\(t)", $0) }
+                        effect("tone", cut.drum(DrumsAt.fxTone)) { cut.control("drums", "tone-\(t)", $0) }
+                        effect("mix", cut.drum(DrumsAt.fxDist)) { cut.control("drums", "dist-\(t)", $0) }
+                        group("delay")
+                        segments(Lists.noteNames.names, Lists.noteNames.index(Int(cut.drum(DrumsAt.fxNote)))) {
+                            cut.press("drums", "delay-note", t, Lists.noteNames.value($0))
+                        }
+                        segments(Lists.feelNames.names, Lists.feelNames.index(Int(cut.drum(DrumsAt.fxFeel)))) {
+                            cut.press("drums", "delay-feel", t, Lists.feelNames.value($0))
+                        }
+                        effect("feedback", cut.drum(DrumsAt.fxFeedback)) { cut.control("drums", "feedback-\(t)", $0) }
+                        effect("level", cut.drum(DrumsAt.fxDelay)) { cut.control("drums", "delay-\(t)", $0) }
+                        group("reverb")
+                        // The engines' names without their "verb", as narrow as the segments are.
+                        segments(Lists.verbTypes.names.map { $0.replacingOccurrences(of: "verb", with: "") },
+                                 Lists.verbTypes.index(Int(cut.drum(DrumsAt.verbType)))) {
+                            cut.press("drums", "verb-type", Lists.verbTypes.value($0))
+                        }
+                        effect("send", cut.drum(DrumsAt.fxSend)) { cut.control("drums", "send-\(t)", $0) }
+                        // The kit's reverb, every pad's.
+                        effect("size", cut.drum(DrumsAt.verbSize)) { cut.control("drums", "kit-size", $0) }
+                        effect("damping", cut.drum(DrumsAt.verbDamping)) { cut.control("drums", "kit-damping", $0) }
+                    }
+                    .padding(.bottom, 28)
                 }
-                HStack {
-                    knob("drive", cut.drum(DrumsAt.fxDrive)) { cut.control("drums", "drive-\(t)", Double($0) / 100) }
-                    knob("tone", cut.drum(DrumsAt.fxTone)) { cut.control("drums", "tone-\(t)", Double($0) / 100) }
-                    knob("mix", cut.drum(DrumsAt.fxDist)) { cut.control("drums", "dist-\(t)", Double($0) / 100) }
-                }
-                Spacer(minLength: 0)
+                .scrollDisabled(dragging)
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0.86), .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
             }
-        case .delay:
-            VStack(spacing: 10) {
-                segments(Lists.noteNames.names, Lists.noteNames.index(Int(cut.drum(DrumsAt.fxNote)))) {
-                    cut.press("drums", "delay-note", t, Lists.noteNames.value($0))
-                }
-                segments(Lists.feelNames.names, Lists.feelNames.index(Int(cut.drum(DrumsAt.fxFeel)))) {
-                    cut.press("drums", "delay-feel", t, Lists.feelNames.value($0))
-                }
-                HStack {
-                    knob("feedback", cut.drum(DrumsAt.fxFeedback)) { cut.control("drums", "feedback-\(t)", Double($0) / 100) }
-                    knob("level", cut.drum(DrumsAt.fxDelay)) { cut.control("drums", "delay-\(t)", Double($0) / 100) }
-                }
-                Spacer(minLength: 0)
-            }
-        case .reverb:
-            VStack(spacing: 10) {
-                // The engines' names without their "verb", as narrow as the segments are.
-                segments(Lists.verbTypes.names.map { $0.replacingOccurrences(of: "verb", with: "") },
-                         Lists.verbTypes.index(Int(cut.drum(DrumsAt.verbType)))) {
-                    cut.press("drums", "verb-type", Lists.verbTypes.value($0))
-                }
-                HStack {
-                    knob("send", cut.drum(DrumsAt.fxSend)) { cut.control("drums", "send-\(t)", Double($0) / 100) }
-                    knob("size", cut.drum(DrumsAt.verbSize)) { cut.control("drums", "kit-size", Double($0) / 100) }
-                    knob("damping", cut.drum(DrumsAt.verbDamping)) { cut.control("drums", "kit-damping", Double($0) / 100) }
-                }
-                Spacer(minLength: 0)
-            }
+            .frame(width: 250)
         }
     }
 
-    /// The selected track's random pitch, 1 or 0.
-    private var rolled: Bool { cut.drum(DrumsAt.rolled, track: cut.drumTrack) == 1 }
+    private func bar(_ label: String, _ v: Int, _ range: ClosedRange<Int>, per: CGFloat, shows: PadValue? = nil,
+                     text: ((Int) -> String)? = nil, _ send: @escaping (Int) -> Void) -> some View {
+        Bar(label: label, value: v, range: range, per: per, text: text,
+            began: { dragging = true; held = shows }, ended: { dragging = false; held = nil },
+            height: 30, ring: true, inScroll: true) { now, _ in send(now) }
+    }
 
-    private func knob(_ label: String, _ v: Double, _ send: @escaping (Int) -> Void) -> some View {
-        Knob(label: label, value: v / 100, text: String(Int(v)), color: cut.color(cut.pageRow)) { send(Int(($0 * 100).rounded())) }
-            .frame(maxWidth: .infinity)
+    /// One of the selected pad's effects, or the kit's reverb, 0 to 100, sent as 0 to 1.
+    private func effect(_ label: String, _ v: Double, _ send: @escaping (Double) -> Void) -> some View {
+        bar(label, Int(v.rounded()), 0...100, per: 2) { send(Double($0) / 100) }
+    }
+
+    private func group(_ name: String) -> some View {
+        Text(name).font(.system(size: 12)).foregroundStyle(Theme.label).padding(.top, 4)
     }
 
     private func segments(_ names: [String], _ on: Int, _ pick: @escaping (Int) -> Void) -> some View {
         HStack(spacing: 2) {
             ForEach(Array(names.enumerated()), id: \.offset) { i, n in
-                Button { pick(i) } label: {
+                Button { Tick.down(); pick(i) } label: {
                     Text(n).font(.system(size: 12)).lineLimit(1).minimumScaleFactor(0.7)
-                        .frame(maxWidth: .infinity, minHeight: 30)
+                        .frame(maxWidth: .infinity, minHeight: 28)
                         .foregroundStyle(i == on ? Theme.ink : Theme.text)
                         .background(i == on ? Theme.selection : Theme.field, in: .rect(cornerRadius: 4))
                 }
@@ -110,75 +92,149 @@ struct DrumsView: View {
     }
 }
 
-/// A drum pad: tapped, it's the selected track; dragged, what the show radio says moves; M and S under it.
-struct TrackPad: View {
-    let track: Int
-    let show: DrumsView.Show
+/// The sequencer tab: a pad touched is selected; each pad's mute and solo under it; and the selected pad's last step
+/// or randomness, one bar at a time, its random pitch, and sync and snap for every pad.
+struct SequencerView: View {
+    enum Shown: String, CaseIterable { case last, random }
     @Environment(Cut.self) private var cut
-    @State private var from: Double?
+    @State private var shown = Shown.last
+    @State private var held = false
+
+    var body: some View {
+        let t = cut.drumTrack
+        HStack(spacing: 8) {
+            PadGrid(under: held ? (shown == .last ? .last : .random) : nil, flags: true) {
+                if $0 != cut.drumTrack { cut.press("drums", "select", $0) }
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                PadHeading()
+                Tabs(tab: $shown)
+                switch shown {
+                case .last:
+                    Bar(label: "last", value: Int(cut.drum(DrumsAt.lasts, track: t)), range: Lists.trackLast, per: 7,
+                        began: { held = true }, ended: { held = false }, height: 30, ring: true) { now, _ in
+                        cut.send("drums", "set-track-last", t, Lists.trackLast.clamp(now))
+                    }
+                case .random:
+                    // In fives, as the rig rounds it.
+                    Bar(label: "random", value: Int((cut.drum(DrumsAt.randomness, track: t) / 5).rounded()), range: 0...20,
+                        per: 10, text: { String($0 * 5) }, began: { held = true }, ended: { held = false }, height: 30,
+                        ring: true) { now, _ in
+                        cut.control("drums", "randomness-\(t)", Double(now * 5) / 100)
+                    }
+                }
+                // Asking for the opposite of what it shows.
+                Pad(title: "rnd pitch", on: rolled, width: nil) { cut.press("drums", "rnd-pitch", t, rolled ? 0 : 1) }
+                Spacer(minLength: 0)
+                // Lit while waiting for the loop's step 1.
+                HStack(spacing: 6) {
+                    Pad(title: "sync", on: pending == 1, width: nil) { cut.press("drums", "sync") }
+                    Pad(title: "snap", on: pending == 2, width: nil) { cut.press("drums", "snap") }
+                }
+            }
+            .frame(width: 250)
+        }
+    }
+
+    private var rolled: Bool { cut.drum(DrumsAt.rolled, track: cut.drumTrack) == 1 }
+    private var pending: Int { Int(cut.drum(DrumsAt.pending)) }
+}
+
+/// What every pad shows under its name while its bar is dragged.
+enum PadValue {
+    case volume, pitch, last, random
+
+    @MainActor func text(_ cut: Cut, _ t: Int) -> String {
+        switch self {
+        case .volume: return String(format: "%+d dB", Int(cut.drum(DrumsAt.vol, track: t).rounded()))
+        case .pitch: return String(format: "%+d", Int(cut.drum(DrumsAt.pitch, track: t).rounded()))
+        case .last: return String(Int(cut.drum(DrumsAt.lasts, track: t)))
+        case .random: return String(Int(cut.drum(DrumsAt.randomness, track: t).rounded()))
+        }
+    }
+}
+
+/// The selected pad's name and number, over the bars.
+struct PadHeading: View {
+    @Environment(Cut.self) private var cut
+
+    var body: some View {
+        let t = cut.drumTrack
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            if cut.padNames.indices.contains(t - 1) && !cut.padNames[t - 1].isEmpty {
+                Text(cut.padNames[t - 1]).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.text)
+            }
+            Text(String(format: "%02d", t)).font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.dim)
+        }
+        .lineLimit(1)
+        .frame(height: 20)
+    }
+}
+
+/// The kit's sixteen pads, counted from the bottom left as the Launchpad's are, the selected one lit; under each name,
+/// while a bar is dragged, its value of it; and, on the sequencer tab, its mute and solo.
+struct PadGrid: View {
+    var under: PadValue? = nil
+    var flags = false
+    let touch: (Int) -> Void
+
+    var body: some View {
+        VStack(spacing: 3) {
+            ForEach([12, 8, 4, 0], id: \.self) { base in
+                HStack(spacing: 3) {
+                    ForEach(1...4, id: \.self) { c in PadCell(track: base + c, under: under, flags: flags, touch: touch) }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// One pad: it answers as the finger lands, so a pad played sounds at once.
+private struct PadCell: View {
+    let track: Int
+    let under: PadValue?
+    let flags: Bool
+    let touch: (Int) -> Void
+    @Environment(Cut.self) private var cut
+    @State private var down = false
 
     var body: some View {
         let sel = cut.drumTrack == track
-        VStack(spacing: 1) {
-            Text(text).font(.system(size: 12, design: .monospaced)).lineLimit(1).minimumScaleFactor(0.6)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .foregroundStyle(sel ? Theme.ink : Theme.text)
-                .background(sel ? Theme.selection : cut.color(cut.pageRow).opacity(0.3), in: .rect(cornerRadius: 4))
-                .gesture(DragGesture(minimumDistance: 0)
-                    .onChanged { d in
-                        if from == nil {
-                            from = value
-                            if !sel { cut.press("drums", "select", track) }
-                        }
-                        drag(d.translation.height)
-                    }
-                    .onEnded { _ in from = nil })
-            HStack(spacing: 1) {
-                flag("M", muteOn) { cut.press("drums", "mute", track, muteOn ? 0 : 1) }
-                flag("S", soloOn) { cut.press("drums", "solo", track, soloOn ? 0 : 1) }
+        VStack(spacing: 2) {
+            VStack(spacing: 1) {
+                Text(cut.padName(track)).font(.system(size: 12)).lineLimit(1).minimumScaleFactor(0.7)
+                if let under {
+                    Text(under.text(cut, track)).font(.system(size: 11, design: .monospaced)).lineLimit(1)
+                        .foregroundStyle(sel ? Theme.ink.opacity(0.7) : Theme.dim)
+                }
+            }
+            .padding(.horizontal, 3)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .foregroundStyle(sel ? Theme.ink : Theme.text)
+            .background(sel ? Theme.selection : cut.color(cut.pageRow).opacity(down ? 0.5 : 0.3), in: .rect(cornerRadius: 4))
+            .contentShape(.rect)
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { _ in
+                    if !down { down = true; Tick.down(); touch(track) }
+                }
+                .onEnded { _ in down = false })
+            if flags {
+                HStack(spacing: 2) {
+                    flag("M", cut.drum(DrumsAt.mute, track: track) == 1) { cut.press("drums", "mute", track, $0 ? 0 : 1) }
+                    flag("S", cut.drum(DrumsAt.solo, track: track) == 1) { cut.press("drums", "solo", track, $0 ? 0 : 1) }
+                }
             }
         }
     }
 
-    private func flag(_ t: String, _ on: Bool, _ a: @escaping () -> Void) -> some View {
-        Button(action: a) {
-            Text(t).font(.system(size: 10)).frame(maxWidth: .infinity, minHeight: 16)
+    /// Asking for the opposite of what it shows.
+    private func flag(_ t: String, _ on: Bool, _ a: @escaping (Bool) -> Void) -> some View {
+        Button { Tick.down(); a(on) } label: {
+            Text(t).font(.system(size: 12)).frame(maxWidth: .infinity, minHeight: 22)
                 .foregroundStyle(on ? Theme.ink : Theme.text)
-                .background(on ? Theme.amber : Theme.field, in: .rect(cornerRadius: 2))
+                .background(on ? Theme.amber : Theme.field, in: .rect(cornerRadius: 3))
         }
         .buttonStyle(.plain)
-    }
-
-    private var value: Double {
-        switch show {
-        case .volume: return cut.drum(DrumsAt.vol, track: track)
-        case .pitch: return cut.drum(DrumsAt.pitch, track: track)
-        case .random: return cut.drum(DrumsAt.randomness, track: track)
-        case .last: return cut.drum(DrumsAt.lasts, track: track)
-        }
-    }
-    private var text: String {
-        let v = value
-        switch show {
-        case .volume: return String(format: "%+.0f", v)
-        case .pitch: return String(format: "%+.0f", v)
-        default: return String(Int(v))
-        }
-    }
-    private var muteOn: Bool { cut.drum(DrumsAt.mute, track: track) == 1 }
-    private var soloOn: Bool { cut.drum(DrumsAt.solo, track: track) == 1 }
-
-    private func drag(_ dy: Double) {
-        guard let from else { return }
-        switch show {
-        case .volume:
-            cut.control("drums", "vol-\(track)", Lists.vol.fraction((from - dy / 5).rounded()))
-        case .pitch:
-            cut.control("drums", "pitch-\(track)", Lists.pitch.fraction((from - dy / 8).rounded()))
-        case .last:
-            cut.send("drums", "set-track-last", track, Lists.trackLast.clamp(Int((from - dy / 6).rounded())))
-        case .random:
-            cut.control("drums", "randomness-\(track)", max(0, min(100, ((from - dy) / 5).rounded() * 5)) / 100)
-        }
     }
 }

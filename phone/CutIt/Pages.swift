@@ -452,7 +452,8 @@ struct PatchScreen: View {
                     Spacer()
                 }
             }
-            params.frame(maxHeight: .infinity)
+            // A sequencer patch's instrument is its kit: its pads, and each one's sound.
+            Group { if drums { KitView() } else { params } }.frame(maxHeight: .infinity)
             HStack(spacing: 8) {
                 Pad(title: "learn", on: cut.armed > 0, width: 90) { cut.press("perform", "arm") }
                 Spacer()
@@ -478,7 +479,7 @@ struct PatchScreen: View {
 
     @ViewBuilder private var behaviorTab: some View {
         switch patch?.behavior {
-        case "sequencer": DrumsView()
+        case "sequencer": SequencerView()
         case "harmony": HarmonyView()
         case "melody": MelodyView()
         default: KeysView()

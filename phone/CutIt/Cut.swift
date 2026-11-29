@@ -127,6 +127,8 @@ final class Cut {
     var drumTrack = 1
     var playing = false
     var drumRaw = [Double](repeating: 0, count: DrumsAt.count)
+    /// Each pad's name in the kit on show, "" for one it has none for (c_steps' names, from the kit's names.txt).
+    var padNames = [String](repeating: "", count: 16)
     var tempo = 120.0
 
     // The songs and sections page.
@@ -316,6 +318,11 @@ final class Cut {
     /// A number of the drums' state, at a place StateAt.swift names; and a track's, 1 the first, of a field
     /// that holds one a track.
     func drum(_ at: Int) -> Double { at < drumRaw.count ? drumRaw[at] : 0 }
+    /// A pad's name, 1 the first, or its number where the kit gives it none.
+    func padName(_ track: Int) -> String {
+        let n = padNames.indices.contains(track - 1) ? padNames[track - 1] : ""
+        return n.isEmpty ? String(format: "%02d", track) : n
+    }
     func drum(_ at: Int, track: Int) -> Double {
         let i = at + track - 1
         return i < drumRaw.count ? drumRaw[i] : 0
@@ -389,6 +396,9 @@ final class Cut {
             drumRaw = a.map(\.value)
             // The kit of the sequencer patch on show: each of the four plays its own (Brendan, 2026-11-29).
             if a.count > DrumsAt.kit { set(\.kit, a[DrumsAt.kit].text) }
+            if a.count >= DrumsAt.count {
+                set(\.padNames, (0..<16).map { a[DrumsAt.names + $0].text }.map { $0 == "-" ? "" : $0 })
+            }
         case "/cutit/tempo":
             if let v = a.first { tempo = v.value }
         case "/cutit/velocity":

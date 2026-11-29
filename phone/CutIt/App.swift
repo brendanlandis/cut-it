@@ -386,7 +386,8 @@ struct RailRow: View {
 struct Pad: View {
     let title: String
     var on = false
-    var width: CGFloat = 96
+    /// nil: as wide as there's room for.
+    var width: CGFloat? = 96
     var color: Color? = nil
     let action: () -> Void
 
@@ -394,6 +395,7 @@ struct Pad: View {
         Button(action: { Tick.down(); action() }) {
             Text(title).font(.system(size: 15, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7)
                 .frame(width: width, height: 40)
+                .frame(maxWidth: width == nil ? .infinity : nil)
                 .foregroundStyle(color == nil || on ? Theme.ink : Theme.text)
                 .background(face, in: .rect(cornerRadius: 6))
         }
@@ -557,15 +559,30 @@ struct Bar: View {
     /// A drag starting and ending, which the songs page's bars send so the drag is one edit to undo.
     var began: (() -> Void)? = nil
     var ended: (() -> Void)? = nil
+    var height: CGFloat = 40
+    /// Outlined while a finger is on it: the drum tabs', whose pads then show every pad's value of it.
+    var ring = false
+    /// In a scroll view (the drums tab's): taken only by a drag that starts sideways, so one up or down scrolls.
+    var inScroll = false
     /// The new value, and the one before it.
     let send: (Int, Int) -> Void
 
     @State private var held: Int?
     @State private var from = 0
+    /// How far the finger had gone when the bar took it, which a sideways pan's start leaves behind.
+    @State private var lead: CGFloat = 0
 
     var body: some View {
+        if inScroll {
+            face.gesture(SidewaysPan(moved: moved, ended: end))
+        } else {
+            face.gesture(DragGesture(minimumDistance: 0).onChanged { moved($0.translation.width) }.onEnded { _ in end() })
+        }
+    }
+
+    private var face: some View {
         let v = held ?? value
-        ZStack(alignment: .leading) {
+        return ZStack(alignment: .leading) {
             Theme.field
             GeometryReader { g in
                 Theme.slider.opacity(0.42).frame(width: g.size.width * (fill ?? range).fraction(Double(v)))
@@ -577,19 +594,54 @@ struct Bar: View {
             }
             .foregroundStyle(Theme.text).padding(.horizontal, 10)
         }
-        .frame(height: 40)
+        .frame(height: height)
         .clipShape(.rect(cornerRadius: 6))
+        .overlay { if ring && held != nil { RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.text, lineWidth: 2) } }
         .contentShape(.rect)
-        .gesture(DragGesture(minimumDistance: 0)
-            .onChanged { d in
-                if held == nil { from = value; held = value; Tick.down(); began?() }
-                let now = range.clamp(from + Int((d.translation.width / per).rounded()))
-                if let was = held, now != was { held = now; Tick.cell(); send(now, was) }
-            }
-            .onEnded { _ in
-                if held != nil { ended?() }
-                held = nil
-            })
+    }
+
+    /// The finger's way across since it landed.
+    private func moved(_ x: CGFloat) {
+        if held == nil { from = value; held = value; lead = x; Tick.down(); began?() }
+        let now = range.clamp(from + Int(((x - lead) / per).rounded()))
+        if let was = held, now != was { held = now; Tick.cell(); send(now, was) }
+    }
+
+    private func end() {
+        if held != nil { ended?() }
+        held = nil
+    }
+}
+
+/// A drag that only starts sideways, leaving one up or down to the scroll view it's in (Bar's inScroll): SwiftUI's own
+/// drag, on a view in a scroll view, takes every drag that starts on it, so the drums tab's bars kept it from scrolling.
+struct SidewaysPan: UIGestureRecognizerRepresentable {
+    /// The finger's way across since it landed, as it moves.
+    let moved: (CGFloat) -> Void
+    let ended: () -> Void
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
+        switch pan.state {
+        case .began, .changed: moved(pan.translation(in: pan.view).x)
+        case .ended, .cancelled, .failed: ended()
+        default: break
+        }
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
+            guard let pan = g as? UIPanGestureRecognizer else { return true }
+            let v = pan.velocity(in: pan.view)
+            return abs(v.x) > abs(v.y)
+        }
     }
 }
 

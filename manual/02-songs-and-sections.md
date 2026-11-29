@@ -28,7 +28,7 @@ Songs, under the phone's left column, opens it, and goes white while it's open. 
 
 - **Songs:** the setlist's, numbered by Organelle key. The dropdown chooses another setlist, or all songs.
 - **Sections:** the loaded song's. Green is playing, amber is queued.
-- **The section:** its time signature, last step, cycles, tempo, swing and drunkenness, and **tweaks**. Cycles is how
+- **The section:** its time signature, last step, cycles, tempo, swing and drunkenness, and **reset knob positions**. Cycles is how
   many times it plays from its first step to its last before the next section starts; none loops. Drag a bar sideways,
   anywhere along it, to change its setting.
 
@@ -45,8 +45,10 @@ it was saved; or **copy with changes**, the section as it stands, and it goes ba
 plays on if it was playing. Play around with a section until you like it, then copy it with changes. **Rename** names
 the section. The **…** deletes it, and has **save** and **discard changes**, for the whole song.
 
-**Tweaks** is what happens to a sound you've tweaked when this section starts. Snap back returns every voice to the sound
-this section holds for it. Carry on leaves it as it stands.
+**Reset knob positions** is what happens to the knobs you've turned when a section starts, for each voice in each
+section: a grid of the song's sections by its voices. Lit, that voice goes back to the sound that section saved for it.
+Dark, its knobs stay where you left them. **All** sets every voice in every section; it shows a dash when they differ. A
+new blank section resets every voice.
 
 A new song has one blank section, section 1: no voices yet, and every setting as Cut It
 starts. It joins the setlist and loads, at the next bar while playing.

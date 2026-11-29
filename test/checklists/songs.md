@@ -15,13 +15,13 @@ the phone's page under a finger, and the SD card across a real power cut.
   on the songs page its tempo; then tap **save** in the **…** under the sections.
 - A setlist of both: choose a setlist from the dropdown, then tap **+** under the list and each song in turn.
 
-13 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md).
+14 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md).
 Why each thing behaves as it does: [songs](../../ref/module/songs.md).
 
 - [ ] **1. The songs page**
   - **Need:** The songs page, songs on the phone, the phone showing it, the setlist chosen from the dropdown atop its left column.
   - **Do:** Look at the phone's songs page, then tap the second row of its left column. Then open the dropdown, and the **+** under the list.
-  - **Pass if:** Three columns: on the left the setlist's name over its songs, each a row with its key's number and its name, the song loaded named in green with a green bar at its left and a grip at each row's left, and **+**, **−** and rename under them; in the middle the loaded song's sections; on the right the selected section's length, tempo, last step, time, swing, drunk and tweaks. Stopped, the tapped row's song loads. The dropdown lists the setlists, then all songs, new setlist and name this setlist; the **+** new song, then the songs not in the setlist. No column has a heading over it.
+  - **Pass if:** Three columns: on the left the setlist's name over its songs, each a row with its key's number and its name, the song loaded named in green with a green bar at its left and a grip at each row's left, and **+**, **−** and rename under them; in the middle the loaded song's sections; on the right the selected section's time, last step, cycles, tempo, swing and drunk as bars, and reset knob positions. Stopped, the tapped row's song loads. The dropdown lists the setlists, then all songs, new setlist and name this setlist; the **+** new song, then the songs not in the setlist. No column has a heading over it.
 
 - [ ] **2. A new song, and naming it**
   - **Need:** The songs page, a setlist chosen from the dropdown, the transport stopped, the song loaded saved: its name not in italics.
@@ -83,3 +83,8 @@ Why each thing behaves as it does: [songs](../../ref/module/songs.md).
   - **Need:** Two songs or more, one with an unsaved change, the other loaded; a setlist rearranged since the last load.
   - **Do:** Wait three seconds, then pull the Organelle's power. Power it on and load Cut It.
   - **Pass if:** The song that was loaded loads again, at section 1. All songs lists every song in its order, the one changed in italics, and the setlist shows as it was rearranged.
+
+- [ ] **14. Reset knob positions, a voice at a time**
+  - **Need:** A song of two sections with the same voices, a synth voice among them; the transport running in section 1.
+  - **Do:** Tap **reset knob positions** on the songs page. Darken the synth voice's cell in section 2's row, leaving the rest lit, and tap **done**. Turn one of that voice's knobs, and one drum pad's volume on the drum page, then queue section 2.
+  - **Pass if:** The grid shows a row for each section and a column for each voice, named in its color. As section 2 starts, the synth voice keeps its knob where you turned it, and the drum pad goes back to the volume section 2 saved. With one cell dark, **all** shows a dash; tapping it lights every cell, and again darkens them all.

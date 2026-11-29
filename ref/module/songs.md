@@ -78,7 +78,7 @@ Lines between `song` and the first `section` in its file. Sent on load and on re
 |---|---|---|
 | Creation arg 1 | The state directory, `u_state`'s: the songs' list and the setlists are `cut-it-songs.txt` there, and each song is two files (*The files*, below) | unknown |
 | Inlet 1 | From `u_map`'s fifth outlet: `top <1-8>`, a top-row button's press, and `key <1-25>`, an Organelle key's press ([map.md](map.md)) | unknown |
-| Inlet 2 | From `u_net`'s fourth outlet: the phone's sections, `select <n>`, `blank`, `copy`, `saveas`, `up`, `down`, `move <from> <to>`, `length <bars>`, `delete`, `name <name>`, `tweaks <0 or 1>`; and its songs and setlists, `songs <command> …` ([phone.md](../device/phone.md)) | unknown |
+| Inlet 2 | From `u_net`'s fourth outlet: the phone's sections, `select <n>`, `blank`, `copy`, `saveas`, `up`, `down`, `move <from> <to>`, `length <bars>`, `delete`, `name <name>`, `tweaks <section> <row> <0 or 1>`; and its songs and setlists, `songs <command> …` ([phone.md](../device/phone.md)) | unknown |
 | Inlet 3 | `bar`, from `c_steps`' fourth outlet, on the global loop's last step | unknown |
 | Inlet 4 | A bang meaning load now, from `u_init` after `u_state`'s restore, through a trigger in `u_root`: startup order is `u_init`'s | unknown |
 | Outlet 1 | To `g_grid`'s state inlet: `top <8 lamps>`, when it changes ([display.md](display.md)) | unknown |
@@ -173,7 +173,7 @@ page (`R.lists` in `u_song.lua`).
 
 | | | Evidence |
 |---|---|---|
-| The state | `/cutit/lists`, sent when it changes and on every heartbeat: the setlist chosen and how many, each one's name; the entry selected and how many, each one's song and its words; the song selected and how many, each one's name and its words; then the song loaded, its name, 1 while it's unsaved, the section playing, the one queued, 0 for none, and the one selected, the selected one's `tweaks`, and how many sections, each one's name, its length and 1 while it's unsaved, so the phone shows it in italics (Brendan, 2026-11-28) | unknown |
+| The state | `/cutit/lists`, sent when it changes and on every heartbeat: the setlist chosen and how many, each one's name; the entry selected and how many, each one's song and its words; the song selected and how many, each one's name and its words; then the song loaded, its name, 1 while it's unsaved, the section playing, the one queued, 0 for none, and the one selected, and how many sections, each one's name, its length, 1 while it's unsaved, so the phone shows it in italics (Brendan, 2026-11-28), and each row's `tweaks` | unknown |
 | A song's words | `loaded`, `next bar` while it waits, and `unsaved` while its draft differs from its save, joined by a middle dot; `-` for none. The phone shows `unsaved` as the name in italics (Brendan, 2026-11-28) | unknown |
 | A section unsaved | One that differs from the saved section of its id, its name, length or parts, or that has never been saved. Moving one changes the song, not the section | unknown |
 
@@ -181,7 +181,7 @@ page (`R.lists` in `u_song.lua`).
 
 | | | Evidence |
 |---|---|---|
-| The selection | The phone's, held here: what `blank`, `copy`, `up`, `down`, `length`, `delete`, `name` and `tweaks` act on. Playing a section stays the top row's | unknown |
+| The selection | The phone's, held here: what `blank`, `copy`, `up`, `down`, `length`, `delete` and `name` act on. Playing a section stays the top row's | unknown |
 | `blank` | The **+** menu's blank: a section after the selected, "section 1", or the first "section 2" up the song does not have, of nothing: no length, each part as it was put before any song loaded, and no voices; selected (Brendan, 2026-11-28) (`test/gate/lua/u_song_test.lua`) | verified |
 | `copy` | The **+** menu's copy: the selected section as saved, after it, named after it, "verse" to "verse 2", the first number from 2 the song does not have, and selected. Its changes since the save stay with it, not the copy; one never saved is copied as it stands (Brendan, 2026-11-28) (`test/gate/lua/u_song_test.lua`) | verified |
 | `saveas` | The **+** menu's copy with changes: the selected section, as it stands, becomes a new section after it, named after it, and selected; if it was playing, the new one plays, and nothing heard changes. The section it was goes back to what it holds as saved, so playing around leaves it as it was; one never saved keeps what it has (Brendan, 2026-11-06; the selected section, not the one playing, since 2026-11-28) (`test/gate/lua/u_song_test.lua`) | verified |
@@ -189,7 +189,7 @@ page (`R.lists` in `u_song.lua`).
 | `move` | `move <from> <to>`, a row dragged on the phone: the section at *from* goes to *to*, and is selected; the one playing and the one queued keep playing and queued (Brendan, 2026-11-28) | unknown |
 | `delete` | The selected section goes and the one now in its place is selected; a song keeps one section, so the last is `warn u_song last-section`; deleting the one playing starts the one now in its place, at once | unknown |
 | `name` | The name tab's done: the selected section renamed. A name is lowercase, A to Z, 0 to 9, space, - and ', single spaces, at most 20 characters | unknown |
-| `tweaks` | `tweaks <0 or 1>`: whether the voices' sounds carry on into the selected section, 1, or snap back, 0 ([voices.md](voices.md)) | unknown |
+| `tweaks` | `tweaks <section> <row> <0 or 1>`: whether the voice on that row keeps its knobs as that section starts, 1, or resets them, 0, each by its place, 0 for every one (Brendan, 2026-11-28: "per voice, per section", and one setting for them all). A section that holds none resets every voice, and one saved with one for all its voices has it for each. A section starting says `tweaks <the kit's> <row 1> … <row 8>`, the kit's its drums voice's ([voices.md](voices.md)) | unknown |
 
 ### Songs and setlists
 

@@ -49,8 +49,9 @@ R.MAX_NAME = 20
 R.SONG, R.FIRST = "song 1", "section 1"
 -- A section with no voices, in u_voices' words: eight rows, each no name, no behavior, no instrument.
 -- A section that holds no voices line at all is given the seed's instead.
+R.ROWS = 8
 R.NO_VOICES = {}
-for i = 1, 24 do R.NO_VOICES[i] = "-" end
+for i = 1, R.ROWS * 3 do R.NO_VOICES[i] = "-" end
 -- A new setlist is "set 2", and the first "set 1".
 R.SET = "set 1"
 -- The Organelle's keys, og-key-60 to og-key-84: key N loads the Nth song of the setlist chosen,
@@ -202,6 +203,35 @@ R.ON_THE_ONE = { tempo = true, melody = true, ["melody-2"] = true, tweaks = true
                  voices = true, sounds = true }
 R.FIRST_PARTS = { "voices", "sounds" }
 
+-- Whether each voice's knobs reset as a section starts, a row's place in its voices: 0 resets them to the sound
+-- the section saved for it, 1 keeps them as they are (Brendan, 2026-11-28: "per voice, per section", where a
+-- section held one for all its voices from 2026-11-06). A section that holds none resets every voice, and one
+-- saved with one for all has it for each.
+function R.keeps(s)
+  local t = s.parts.tweaks or {}
+  local k = {}
+  for r = 1, R.ROWS do k[r] = num(t[#t == 1 and 1 or r]) == 1 and 1 or 0 end
+  return k
+end
+
+-- The row of the section's drums voice, which plays the kit: in a section that holds no voices, the seed's
+-- first row (u_voices' seed); in one with none, no row.
+function R.kit_row(s)
+  local v = s.parts.voices or {}
+  if #v == 0 then return 1 end
+  for r = 1, R.ROWS do
+    if v[(r - 1) * 3 + 2] == "drums" then return r end
+  end
+  return nil
+end
+
+-- What a section starting says of them: the kit's first, for c_steps, then each row's, for u_sound.
+function R.tweaks_line(s)
+  local k = R.keeps(s)
+  local r = R.kit_row(s)
+  return { r and k[r] or 0, table.unpack(k) }
+end
+
 local function begin(st, s)
   st.playing, st.queued, st.bars = s, nil, 0
   follow(st)
@@ -219,9 +249,9 @@ local function begin(st, s)
   end
   -- A section with no controls in play says so, or the last section's would stay.
   if not s.parts.perform then send("perform") end
-  -- And whether the voices' sounds snap back or carry on into it (Brendan, 2026-11-06), snap back unless
-  -- it says.
-  if not s.parts.tweaks then send("tweaks", { 0 }) end
+  -- And whether each voice's knobs reset as it starts, or are kept (R.keeps), always.
+  send("tweaks", R.tweaks_line(s))
+  first.tweaks = true
   local keys = {}
   for k in pairs(s.parts) do
     if not first[k] then keys[#keys + 1] = k end
@@ -1264,8 +1294,8 @@ end
 -- The whole lists, for the app, which scrolls: the setlist chosen and how many, their names; the entry
 -- selected and how many, each its song's name and words; the song selected and how many, each its name
 -- and words; then the song loaded: its name, whether it's unsaved, the section playing, queued (0 for
--- none) and selected, whether the selected one's tweaks carry on, and how many, each its name, its
--- length and 1 while it's unsaved.
+-- none) and selected, and how many, each its name, its length, 1 while it's unsaved, and each row's 1 to keep
+-- its voice's knobs or 0 to reset them (R.keeps).
 function R.lists(st, unsaved_now)
   if unsaved_now == nil then unsaved_now = R.unsaved(st) end
   local a = { st.set, #st.sets }
@@ -1289,15 +1319,34 @@ function R.lists(st, unsaved_now)
   a[#a + 1] = R.index(st, st.playing)
   a[#a + 1] = st.queued and R.index(st, st.queued) or 0
   a[#a + 1] = R.index(st, st.selected)
-  local t = st.selected.parts.tweaks
-  a[#a + 1] = t and t[1] or 0
   a[#a + 1] = #secs
   for _, s in ipairs(secs) do
     a[#a + 1] = s.name
     a[#a + 1] = s.length
     a[#a + 1] = R.section_unsaved(st, s) and 1 or 0
+    for _, k in ipairs(R.keeps(s)) do a[#a + 1] = k end
   end
   return a
+end
+
+-- tweaks <section> <row> <0 or 1>, from the phone: whether that row's voice keeps its knobs as that section
+-- starts (1) or resets them (0), a section and a row by place, 0 for every one.
+function R.set_keeps(st, section, row, keep)
+  local secs = st.cur.song.sections
+  local si, r = math.floor(num(section)), math.floor(num(row))
+  if si < 0 or si > #secs or r < 0 or r > R.ROWS then return {} end
+  local v = num(keep) == 1 and 1 or 0
+  for i, s in ipairs(secs) do
+    if si == 0 or si == i then
+      local k = R.keeps(s)
+      for j = 1, R.ROWS do
+        if r == 0 or r == j then k[j] = v end
+      end
+      s.parts.tweaks = k
+    end
+  end
+  st.cur.dirty = true
+  return {}
 end
 
 -- What arrives on the first inlet: u_map's top row, top <1-8>, and the Organelle's keys, key <1-25>.
@@ -1318,12 +1367,7 @@ R.phone_cmds = {
   length = function(st, a) return R.length(st, a[1]) end,
   delete = function(st) return R.delete(st) end,
   name = function(st, a) return R.rename(st, a) end,
-  tweaks = function(st, a)
-    local v = num(a[1]) == 1 and 1 or 0
-    st.selected.parts.tweaks = { v }
-    st.cur.dirty = true
-    return {}
-  end,
+  tweaks = function(st, a) return R.set_keeps(st, a[1], a[2], a[3]) end,
 }
 
 -- What arrives on the second after songs: the phone's songs and setlists, through u_net, and a

@@ -52,7 +52,7 @@ A sine, saw or square voice's patch can hold **distortion** (drive and its type)
   notes to hear it with.
 
 The kit's sound (each pad's volume, pitch and effects) is on the phone's drum page. Save to patch on a drum voice makes that
-what it snaps back to.
+what it resets to.
 
 {{instruments}}
 

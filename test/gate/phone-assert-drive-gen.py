@@ -210,11 +210,12 @@ DRUM_STATE = " ".join(str(v) for v in [1, 12, 2, 1, 16, 5] + [16] * 14 + [0, 1] 
                       + [0, 40] + [0] * 14)
 # u_song's lists (R.lists): the setlist chosen, 1 of 2, and their names; its entry selected, 1 of
 # 2, each entry's song and status; the song selected, 2 of 3, each song's name and status; then
-# the song loaded, unsaved, section 2 playing, none queued, section 2 selected, no tweaks, and
-# its three sections, each a name, a length and 1 while it's unsaved.
+# the song loaded, unsaved, section 2 playing, none queued, section 2 selected, and its three
+# sections, each a name, a length, 1 while it's unsaved, and each row's tweaks, here all reset.
 LISTS_STATE = ("lists 1 2 gig friday 1 2 lantern - night\\ drive loaded 2 3 lantern - "
-               "night\\ drive loaded hollow\\ bell next\\ bar night\\ drive 1 2 0 2 0 3 intro 4 0 "
-               "verse\\ 2 8 1 chorus 0 0")
+               "night\\ drive loaded hollow\\ bell next\\ bar night\\ drive 1 2 0 2 3 "
+               "intro 4 0 0 0 0 0 0 0 0 0 verse\\ 2 8 1 0 0 0 0 0 0 0 0 "
+               "chorus 0 0 0 0 0 0 0 0 0 0")
 # The songs commands as the phone sends them, all in one window, in order; two u_song will
 # refuse among them.
 SONGS_CMDS = ["select 2", "load", "new", "name hollow\\ bell", "add", "delete",

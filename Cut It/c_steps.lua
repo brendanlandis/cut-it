@@ -1412,7 +1412,8 @@ function R.restore_kit(st, values)
   return take_kit(st, values)
 end
 
--- A section starting, snap back (0) or carry on (1): snap back takes the kit to what it was last saved as.
+-- A section starting, the kit's first of u_song's tweaks line: 0 resets its knobs, to what it was last saved as,
+-- and 1 keeps them.
 function R.restore_tweaks(st, keep)
   if num(keep) == 1 or not st.kit_on or not st.kit_base then return {} end
   local now = R.kit_line(st)

@@ -47,13 +47,17 @@ equal("copied again it's a second song patch", st.rows[2].patch, "wide-2")
 R.save(st, true)
 equal("save as new takes a new name", st.rows[2].patch, "wide-2-2")
 
-print("\n--- a section: snap back or carry on ---")
+print("\n--- a section: each voice's knobs reset or kept ---")
+-- Every row's keep the same, as u_song's tweaks line has them after the kit's.
+local function all(v) local t = {} for r = 1, R.ROWS do t[r] = v end return t end
 R.recall(st, "wide")
 R.param(st, "2:reverb", 0.9)
-equal("carry on leaves a tweak", { R.tweaks(st, 1), st.rows[2].values.reverb }, { {}, 0.9 })
-out = R.tweaks(st, 0)
-equal("snap back takes it back to the patch, said out", { st.rows[2].values.reverb, out[1] },
-      { 0.5, { "strings", "cc", { 94, 64 } } })
+equal("kept leaves a tweak", { R.tweaks(st, all(1)), st.rows[2].values.reverb }, { {}, 0.9 })
+equal("⛔ each row by its own: row 2 kept while row 1 resets", { R.tweaks(st, { 0, 1 }), st.rows[2].values.reverb },
+      { {}, 0.9 })
+out = R.internal.restore(st, { "tweaks", 1, 1, 0, 1, 1, 1, 1, 1, 1 })
+equal("⛔ reset takes it back to the patch, said out; the line's first is the kit's, not row 1's",
+      { st.rows[2].values.reverb, out[1] }, { 0.5, { "strings", "cc", { 94, 64 } } })
 
 print("\n--- a Pd voice ---")
 st = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
@@ -84,8 +88,8 @@ equal("⛔ a section starting on the same voice says nothing yet: what it holds 
       { R.restore_sounds(s2, { 3, "-", "saw", 2, "bright", 0.8, "level", 0.6 }), s2.rows[3].values.bright },
       { {}, 0.15 })
 equal("carry on: the sound and its patch stay as they stand",
-      { R.tweaks(s2, 1), s2.rows[3].values.bright, s2.rows[3].patch }, { {}, 0.15, "pad" })
-out = R.tweaks(s2, 0)
+      { R.tweaks(s2, all(1)), s2.rows[3].values.bright, s2.rows[3].patch }, { {}, 0.15, "pad" })
+out = R.tweaks(s2, all(0))
 equal("⛔ snap back: what differs is said, what the section doesn't hold goes back to its default, and the "
       .. "patch is the section's", { out, s2.rows[3].values.attack, s2.rows[3].patch },
       { { { "engine", "tone", { 2, "m", "bright", 0.8 } }, { "engine", "tone", { 2, "m", "attack", 0.08 } },
@@ -93,9 +97,9 @@ equal("⛔ snap back: what differs is said, what the section doesn't hold goes b
 R.rows(s2, rows(3, { [3] = { "sine", 2, "m" } }))
 R.restore_sounds(s2, { 3, "-", "sine", 1, "bright", 0.3 })
 equal("⛔ a voice fresh on its instrument takes the section's sound at once, carry on or not",
-      { R.tweaks(s2, 1), s2.rows[3].values.bright }, { {}, 0.3 })
+      { R.tweaks(s2, all(1)), s2.rows[3].values.bright }, { {}, 0.3 })
 R.restore_sounds(s2, { 3, "-", "saw", 1, "bright", 0.9 })
-R.tweaks(s2, 0)
+R.tweaks(s2, all(0))
 equal("a section's sound for another instrument on that row is not this one's: nothing set",
       next(s2.rows[3].values), nil)
 
@@ -246,13 +250,13 @@ equal("⛔ a DX7 voice chosen lets go of the program, and goes again though it w
 equal("a recall says the voice first, then what's set", kinds(R.recall(st, "fm-patch")),
       { "program 12", "cc 4 1", "cc 7 100", "section sounds 3 fm-patch fm 2 program 0.098 reverb 1.0" })
 R.param(st, "3:dx7-bank", 1.5 / 32)
-out = R.tweaks(st, 0)
+out = R.tweaks(st, all(0))
 equal("⛔ a section snapping back takes the voice back to what was saved, and lets go of the other",
       { kinds(out), st.rows[3].values["dx7-bank"] }, { { "program 12", "cc 4 1", "cc 7 100" } })
 R.param(st, "3:dx7-bank", 1.5 / 32)
 R.save(st, false)
 R.param(st, "3:program", 0.5)
-equal("... a DX7 voice the same, sent whole", kinds(R.tweaks(st, 0)), { "byte", "cc 4 1", "cc 7 100" })
+equal("... a DX7 voice the same, sent whole", kinds(R.tweaks(st, all(0))), { "byte", "cc 4 1", "cc 7 100" })
 
 print("\n--- a section with the fm voice on another row ---")
 local moved = { table.unpack(R.save_line(st), 2) }

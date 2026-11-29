@@ -677,9 +677,10 @@ struct SongsView: View {
     }
 
     /// The selected section's settings as bars (Brendan, 2026-11-28), in his order: time, last step, cycles, tempo,
-    /// swing, drunk, then tweaks. Cycles is how many times it plays from its first step to its last before the next
-    /// section starts, 0 a loop (Brendan, 2026-11-28: "cycles", not "length"). Time drags its top number, which the
-    /// patch takes a step at a time; its bottom one changes nothing, so it has no control (phone.md).
+    /// swing, drunk, then reset knob positions, which opens a grid of every section's. Cycles is how many times it
+    /// plays from its first step to its last before the next section starts, 0 a loop (Brendan, 2026-11-28:
+    /// "cycles", not "length"). Time drags its top number, which the patch takes a step at a time; its bottom one
+    /// changes nothing, so it has no control (phone.md).
     private var detail: some View {
         VStack(spacing: 5) {
             Bar(label: "time", value: Int(cut.drum(DrumsAt.num)), range: Lists.timeTop, per: 8,
@@ -703,32 +704,26 @@ struct SongsView: View {
             Bar(label: "drunk", value: Int(cut.drum(DrumsAt.drunk)), range: 0...100, per: 3) { now, _ in
                 cut.press("drums", "drunk", now)
             }
-            // What the voices' sound tweaks do when this section starts: snap back to what it saved for each
-            // voice, or carry on as they sound (voices.md).
-            HStack {
-                Text("tweaks").font(.system(size: 13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-                Spacer()
-                HStack(spacing: 0) {
-                    seg("snap back", cut.keepTweaks == 0) { cut.press("sections", "tweaks", 0) }
-                    seg("carry on", cut.keepTweaks == 1) { cut.press("sections", "tweaks", 1) }
+            // Whether each voice's knobs reset as each section starts, set in a grid of them all (ResetsGrid).
+            Button { Tick.down(); cut.resetsOpen = true } label: {
+                HStack {
+                    Text("reset knob positions").font(.system(size: 13)).lineLimit(1).minimumScaleFactor(0.8)
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.dim)
                 }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 10)
+                .frame(height: 40)
+                .background(Theme.field, in: .rect(cornerRadius: 6))
             }
-            .frame(height: 36)
+            .buttonStyle(.plain)
         }
     }
 
     private var length: Int {
         let i = cut.sectionSelected - 1
         return cut.sectionLengths.indices.contains(i) ? cut.sectionLengths[i] : 0
-    }
-
-    private func seg(_ t: String, _ on: Bool, _ a: @escaping () -> Void) -> some View {
-        Button(action: a) {
-            Text(t).font(.system(size: 12)).lineLimit(1).fixedSize().padding(.horizontal, 7).frame(height: 28)
-                .foregroundStyle(on ? Color.black : Color.white)
-                .background(on ? Color.white : Theme.field)
-        }
-        .buttonStyle(.plain)
     }
 
     private func small(_ t: String, symbol: Bool = false, _ a: @escaping () -> Void) -> some View {

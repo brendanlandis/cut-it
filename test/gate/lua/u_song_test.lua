@@ -464,23 +464,32 @@ print("\n--- the lists: the song loaded ---")
 local function tail(a, n)
   return { table.unpack(a, #a - n + 1) }
 end
+-- The song loaded's atoms, then each section's name, length and unsaved, each with its rows' keeps: none set, 0.
+local function loaded(head, t)
+  local out = { table.unpack(head) }
+  for i = 1, #t, 3 do
+    for j = 0, 2 do out[#out + 1] = t[i + j] end
+    for _ = 1, 8 do out[#out + 1] = 0 end
+  end
+  return out
+end
 st = song({ "intro", "verse", "chorus", "verse 2", "bridge", "outro", "end" }, { 8, 16, 0 })
 R.select(st, 3)
 equal("the lists end with the song loaded: its name, unsaved or not, the section playing, queued "
-      .. "and selected, its tweaks, how many, then every section's name, length and unsaved or not",
-      tail(R.lists(st), 28),
-      { "song 1", 0, 1, 0, 3, 0, 7, "intro", 8, 0, "verse", 16, 0, "chorus", 0, 0, "verse 2", 0, 0,
-        "bridge", 0, 0, "outro", 0, 0, "end", 0, 0 })
+      .. "and selected, how many, then every section's name, length, unsaved or not and its rows' keeps",
+      tail(R.lists(st), 6 + 7 * 11),
+      loaded({ "song 1", 0, 1, 0, 3, 7 }, { "intro", 8, 0, "verse", 16, 0, "chorus", 0, 0, "verse 2", 0, 0,
+        "bridge", 0, 0, "outro", 0, 0, "end", 0, 0 }))
 R.start(st)
 R.press(st, 4)
 R.length(st, 4)
-equal("... a section queued, and a change unsaved, the section changed's alone", tail(R.lists(st), 28),
-      { "song 1", 1, 1, 2, 3, 0, 7, "intro", 8, 0, "verse", 16, 0, "chorus", 4, 1, "verse 2", 0, 0,
-        "bridge", 0, 0, "outro", 0, 0, "end", 0, 0 })
+equal("... a section queued, and a change unsaved, the section changed's alone", tail(R.lists(st), 6 + 7 * 11),
+      loaded({ "song 1", 1, 1, 2, 3, 7 }, { "intro", 8, 0, "verse", 16, 0, "chorus", 4, 1, "verse 2", 0, 0,
+        "bridge", 0, 0, "outro", 0, 0, "end", 0, 0 }))
 R.phone_cmds.copy(st)
 equal("⛔ a section never saved is unsaved; one moved isn't, though the song is",
       (function() R.phone_cmds.move(st, { 1, 2 }); local l = R.lists(st)
-        return { l[#l - 21], l[#l - 18], l[#l - 15], l[#l - 12] } end)(),
+        return { l[#l - 85], l[#l - 74], l[#l - 63], l[#l - 52] } end)(),
       { 0, 0, 1, 1 })
 
 print("\n--- several songs: a fresh load, and the index ---")
@@ -874,8 +883,35 @@ equal("the setlist chosen and how many, then their names", { li[1], li[2], li[3]
 equal("... the entry selected, how many and each its song", { li[5], li[6], li[7] }, { 2, 3, "lantern" })
 R.songs_cmds.choose(st, { 2 })
 equal("choose: another setlist, by its place", { st.set, R.lists(st)[1] }, { 2, 2 })
-R.phone_cmds.tweaks(st, { 1 })
-equal("⛔ a section's tweaks carry on: held by the section selected, said by the lists", st.selected.parts.tweaks, { 1 })
+print("\n--- each voice's knobs, reset or kept ---")
+local secs = st.cur.song.sections
+local function keeps() local t = {} for i, x in ipairs(secs) do t[i] = table.concat(R.keeps(x)) end return t end
+equal("a section that holds none resets every voice", keeps()[1], "00000000")
+R.phone_cmds.tweaks(st, { 2, 3, 1 })
+equal("⛔ tweaks <section> <row> 1: that section's voice on that row keeps its knobs, and no other",
+      { keeps(), st.cur.dirty }, { { "00000000", "00100000" }, true })
+local li2 = R.lists(st)
+equal("... said by the lists, after the section's name, length and unsaved",
+      { table.unpack(li2, #li2 - 7) }, { 0, 0, 1, 0, 0, 0, 0, 0 })
+R.phone_cmds.tweaks(st, { 1, 0, 1 })
+equal("row 0: every voice in the section", keeps(), { "11111111", "00100000" })
+R.phone_cmds.tweaks(st, { 0, 0, 0 })
+equal("⛔ section 0, row 0: every voice in every section, the all", keeps(), { "00000000", "00000000" })
+R.phone_cmds.tweaks(st, { 0, 5, 1 })
+equal("section 0: that row's voice in every section", keeps(), { "00001000", "00001000" })
+equal("one out of range: nothing", { R.phone_cmds.tweaks(st, { 3, 1, 1 }), R.phone_cmds.tweaks(st, { 1, 9, 1 }), keeps() },
+      { {}, {}, { "00001000", "00001000" } })
+secs[1].parts.tweaks = { 1 }
+equal("⛔ a section saved with one for all its voices has it for each", keeps()[1], "11111111")
+secs[1].parts.tweaks = { 0, 1, 0, 0, 0, 0, 0, 0 }
+secs[1].parts.voices = { "a", "harmony", "fm", "beat", "drums", "kit" }
+equal("⛔ a section starting says the kit's first, its drums voice's, then each row's", R.tweaks_line(secs[1]),
+      { 1, 0, 1, 0, 0, 0, 0, 0, 0 })
+secs[1].parts.voices = { "a", "harmony", "fm" }
+equal("... with no drums voice, the kit resets", R.tweaks_line(secs[1])[1], 0)
+secs[1].parts.voices = {}
+secs[1].parts.tweaks = { 1, 0, 0, 0, 0, 0, 0, 0 }
+equal("... and with no voices line, the seed's first row", R.tweaks_line(secs[1])[1], 1)
 out = R.phone_cmds.select(st, { 1 })
 out = R.stop(st)
 st.queued = nil
@@ -946,7 +982,7 @@ ph = R.lists(st)
 equal("eight songs, every one in the lists, each new one after the one selected, selected, and "
       .. "the setlist's last entry, playing, none loaded",
       { ph[24], ph[23], ph[6], ph[5], st.cur.song.name, #ph },
-      { 8, 6, 8, 8, "night drive", 22 + 2 + 16 + 7 + 3 * #st.cur.song.sections })
+      { 8, 6, 8, 8, "night drive", 22 + 2 + 16 + 6 + 11 * #st.cur.song.sections })
 
 print("\n--- the record, the one place a song lives ---")
 -- A song's draft, saved copy, next section id and files to write are its record's, loaded or not
@@ -1028,7 +1064,7 @@ equal("⛔ a phone command first asks the parts for what they hold back: sync on
 table.remove(sent, 1)
 local ph = phone(sent)
 equal("the phone's copy: the phone's lists, two sections, the copy selected, its name",
-      { ph[18], ph[16], ph[22] }, { 2, 2, "section 2" })
+      { ph[17], ph[16], ph[29] }, { 2, 2, "section 2" })
 equal("... and the top row's second section, and the forward arrow", sent[1],
       { 1, "top", { D, A, P, S, D, D, D, D } })
 sent = T.send(o, 1, "top", { 4 })

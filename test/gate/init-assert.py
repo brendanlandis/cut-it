@@ -124,7 +124,7 @@ def run_asserts(cap):
     song = [v[1] for v in restores if v not in SEEDED]
     # What the song holds for its sections first, each said though it holds none; then the section's
     # voices and their sounds, said though it holds none; then a section with no controls in play
-    # says so, and that its tweaks snap back.
+    # says so, and that its knobs reset.
     want = ["patches", "kit", "voices", "sounds", "perform", "tweaks"] + SECTION_PARTS
     A.check("⛔ ...and then the song store's first section starts: every part, in order",
             song == want and restores[:len(SEEDED)] == SEEDED,

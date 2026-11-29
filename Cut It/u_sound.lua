@@ -432,15 +432,15 @@ function R.save(st, as_new)
   return saved_patches(st, {})
 end
 
--- A section starts. Snap back (0): every voice's sound to what the section holds for it, saying only what
--- differs. Carry on (1): as it stands (Brendan, 2026-11-06: it depends on the song and section).
-function R.tweaks(st, keep)
-  if num(keep) == 1 then return {} end
+-- A section starts, each row's 0 or 1 in keeps (u_song's R.keeps). A row's 0 resets its knobs: its sound goes
+-- back to what the section holds for it, saying only what differs. Its 1 keeps them as they stand (Brendan,
+-- 2026-11-06: it depends on the song and section; 2026-11-28: and on the voice).
+function R.tweaks(st, keeps)
   local out = {}
   for r = 1, R.ROWS do
     local row = st.rows[r]
     local m = row and st.instruments[row.instrument]
-    if row and row.base and m then
+    if row and row.base and m and num(keeps[r]) ~= 1 then
       local moved, chosen = {}, false
       for k, v in pairs(row.base) do
         if row.values[k] ~= v then
@@ -684,7 +684,8 @@ R.internal = {
     local rest = { table.unpack(a, 2) }
     if key == "patches" then return R.restore_patches(st, rest) end
     if key == "sounds" then return R.restore_sounds(st, rest) end
-    if key == "tweaks" then return R.tweaks(st, rest[1]) end
+    -- The kit's first, which is c_steps', then each row's.
+    if key == "tweaks" then return R.tweaks(st, { table.unpack(rest, 2) }) end
     return {}
   end,
 }

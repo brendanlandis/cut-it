@@ -118,6 +118,16 @@ struct RootView: View {
         }
         .padding(.vertical, 4)
         .background(Color.black)
+        // The reset knob positions grid, over everything while it's open, from the songs page alone.
+        .overlay {
+            if cut.resetsOpen && cut.pageName == "songs" && !cut.testMode {
+                ZStack {
+                    Color.black.opacity(0.62).ignoresSafeArea().onTapGesture { cut.resetsOpen = false }
+                    ResetsGrid()
+                }
+            }
+        }
+        .onChange(of: cut.pageName) { cut.resetsOpen = false }
     }
 
     @ViewBuilder private var page: some View {

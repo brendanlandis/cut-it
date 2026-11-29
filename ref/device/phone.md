@@ -188,7 +188,7 @@ is in [songs.md](../module/songs.md). A name is one OSC string, spaces and all.
 | `length <0-64>` | How many times it plays from its first step to its last, 0 a loop: the app's **cycles** | unknown | — |
 | `delete` | Delete it | unknown | — |
 | `name <name>` | Its new name | unknown | — |
-| `tweaks <0 or 1>` | Whether the voices' sounds carry on into it, 1, or snap back, 0 ([voices.md](../module/voices.md)) | unknown | — |
+| `tweaks <section> <row> <0 or 1>` | Whether that row's voice keeps its knobs as that section starts, 1, or resets them, 0, 0 for every section or row ([songs.md](../module/songs.md)): the app's **reset knob positions** grid, a cell lit for 0, and its **all** | unknown | — |
 
 What `songs` carries, each one `u_song`'s own (`R.songs_cmds` in `u_song.lua`).
 

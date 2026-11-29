@@ -133,7 +133,11 @@ final class Cut {
     var sectionQueued = 0
     var sectionSelected = 0
     var sectionLengths: [Int] = []
-    var keepTweaks = 0
+    /// Each section's rows, 1 where its voice keeps its knobs as the section starts, 0 where they reset (u_song's
+    /// R.keeps).
+    var sectionKeeps: [[Int]] = []
+    /// The reset knob positions grid, open over the songs page.
+    var resetsOpen = false
     // The keys.
     var velocityOn = true
 
@@ -390,17 +394,20 @@ final class Cut {
         set(\.sectionPlaying, next().number)
         set(\.sectionQueued, next().number)
         set(\.sectionSelected, next().number)
-        set(\.keepTweaks, next().number)
         let nsec = next().number
         var lengths: [Int] = []
+        var keeps: [[Int]] = []
         let secs = (0..<max(0, nsec)).map { i in
             let name = next().text
             let len = next().number
             lengths.append(len)
-            return Row(id: i + 1, name: name, words: len == 0 ? "loop" : String(len), unsaved: next().number == 1)
+            let row = Row(id: i + 1, name: name, words: len == 0 ? "loop" : String(len), unsaved: next().number == 1)
+            keeps.append((0..<8).map { _ in next().number })
+            return row
         }
         set(\.sections, Self.keyed(secs))
         set(\.sectionLengths, lengths)
+        set(\.sectionKeeps, keeps)
     }
 
     /// A song's row: its name and words, unsaved when its words say so.

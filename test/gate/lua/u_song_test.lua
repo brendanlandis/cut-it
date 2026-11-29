@@ -22,19 +22,19 @@ local function song(names, lengths)
   local st = R.new()
   R.put(st, { "drums", 1 })
   R.load(st, nil, nil)
-  st.song.sections[1].name = names[1]
-  st.song.sections[1].length = (lengths or {})[1] or 0
+  st.cur.song.sections[1].name = names[1]
+  st.cur.song.sections[1].length = (lengths or {})[1] or 0
   for i = 2, #names do
-    st.selected = st.song.sections[i - 1]
+    st.selected = st.cur.song.sections[i - 1]
     R.add(st)
-    local s = st.song.sections[i]
+    local s = st.cur.song.sections[i]
     s.name, s.length, s.parts = names[i], (lengths or {})[i] or 0, { drums = { i } }
   end
-  st.selected = st.song.sections[1]
-  st.saved = nil
-  st.saved = (function()
-    local out = { name = st.song.name, sections = {} }
-    for i, s in ipairs(st.song.sections) do
+  st.selected = st.cur.song.sections[1]
+  st.cur.saved = nil
+  st.cur.saved = (function()
+    local out = { name = st.cur.song.name, sections = {} }
+    for i, s in ipairs(st.cur.song.sections) do
       local parts = {}
       for k, v in pairs(s.parts) do parts[k] = v end
       out.sections[i] = { id = s.id, name = s.name, length = s.length, parts = parts }
@@ -92,7 +92,7 @@ end
 
 local function names(st)
   local n = {}
-  for i, s in ipairs(st.song.sections) do n[i] = s.name end
+  for i, s in ipairs(st.cur.song.sections) do n[i] = s.name end
   return n
 end
 
@@ -105,7 +105,7 @@ local function at_one(out)
   return out
 end
 equal("before the load: one section, section 1, playing and selected",
-      { #st.song.sections, st.song.sections[1].name, st.playing == st.song.sections[1],
+      { #st.cur.song.sections, st.cur.song.sections[1].name, st.playing == st.cur.song.sections[1],
         st.selected == st.playing }, { 1, "section 1", true, true })
 equal("... nothing is unsaved before the files are read", R.unsaved(st), false)
 R.put(st, { "drums", 0, 0, 16 })
@@ -119,7 +119,7 @@ equal("with no files, the load starts section 1: every part it holds goes back o
 equal("... and its restores are restore <key> <atoms...> on the state bus", first_own(out),
       { "state", "restore", { "drums", 0, 0, 16 } })
 equal("... the song is saved as it is: nothing unsaved, both files to write",
-      { R.unsaved(st), st.write_saved }, { false, true })
+      { R.unsaved(st), st.cur.write_saved }, { false, true })
 equal("... one section on the top row: button 3 lit, playing, and neither arrow",
       R.top(st), { D, D, P, D, D, D, D, D })
 local tempo = st.playing.parts.tempo
@@ -127,7 +127,7 @@ R.put(st, { "tempo", 120.0 })
 equal("a part putting back the same atoms changes nothing: still saved, the same table",
       { R.unsaved(st), st.playing.parts.tempo == tempo }, { false, true })
 R.put(st, { "tempo", 132 })
-equal("a put that changes a part: unsaved, and the draft to write", { R.unsaved(st), st.dirty },
+equal("a put that changes a part: unsaved, and the draft to write", { R.unsaved(st), st.cur.dirty },
       { true, true })
 R.put(st, { "tempo", 120 })
 equal("⛔ changed back to what was saved: nothing unsaved again",
@@ -141,9 +141,9 @@ equal("a put with no key is fail u_song bad-put", R.put(st, { 3 }),
 
 print("\n--- the files ---")
 st = song({ "intro", "verse", "chorus" }, { 4, 8, 0 })
-st.song.sections[2].parts.synth = { "strings" }
-st.song.sections[2].parts.mixed = { "none", 20 }
-local text = R.text(st.song)
+st.cur.song.sections[2].parts.synth = { "strings" }
+st.cur.song.sections[2].parts.mixed = { "none", 20 }
+local text = R.text(st.cur.song)
 equal("a song is a line for its name, then each section's line and its parts, keys in order",
       text, "song song 1\nsection 1 4 intro\ndrums 1\nsection 2 8 verse\ndrums 2\n"
       .. "mixed none 20\nsynth strings\nsection 3 0 chorus\ndrums 3\n")
@@ -174,27 +174,27 @@ st = R.new()
 out = R.load(st, draft, saved)
 equal("both: the draft plays, its first section started", restores(out), { "drums 1", "tempo 110" })
 equal("... and it differs from the saved song, so save and revert are lit", R.unsaved(st), true)
-equal("... no file to write", { st.dirty, st.write_saved }, { false, false })
+equal("... no file to write", { st.cur.dirty, st.cur.write_saved }, { false, false })
 st = R.new()
 R.load(st, saved, saved)
 equal("both alike: nothing unsaved", R.unsaved(st), false)
 equal("... and their equal parts are one table, so comparing them costs a glance",
-      st.song.sections[2].parts.drums == st.saved.sections[2].parts.drums, true)
+      st.cur.song.sections[2].parts.drums == st.cur.saved.sections[2].parts.drums, true)
 st = R.new()
 R.load(st, nil, saved)
 equal("the saved song alone: it plays, and the draft is to be written",
-      { names(st), R.unsaved(st), st.dirty, st.write_saved }, { { "intro", "verse" }, false,
+      { names(st), R.unsaved(st), st.cur.dirty, st.cur.write_saved }, { { "intro", "verse" }, false,
       true, false })
 st = R.new()
 R.load(st, draft, nil)
 equal("the draft alone: it is saved as it is, both files written",
-      { R.unsaved(st), st.write_saved }, { false, true })
+      { R.unsaved(st), st.cur.write_saved }, { false, true })
 st = R.new()
 R.load(st, "song a\nsection 3 0 x\nsection 3 0 y\nsection 0 0 z\n", nil)
 local ids = {}
-for i, s in ipairs(st.song.sections) do ids[i] = s.id end
+for i, s in ipairs(st.cur.song.sections) do ids[i] = s.id end
 equal("a section with no id, or one another has, gets a new one", ids, { 3, 4, 5 })
-equal("... and the next new section another", st.next_id, 6)
+equal("... and the next new section another", st.cur.next_id, 6)
 
 print("\n--- the top row: stopped, a section starts at once ---")
 st = song({ "a", "b", "c" })
@@ -248,7 +248,7 @@ equal("a section of two bars: after one, nothing", R.bar(st), {})
 equal("... after two, the next starts by itself", restores(R.bar(st)), { "drums 2" })
 equal("b loops, with no length: bars go by and nothing starts",
       { #R.bar(st), #R.bar(st), #R.bar(st), R.index(st, st.playing) }, { 0, 0, 0, 2 })
-st.song.sections[3].length = 1
+st.cur.song.sections[3].length = 1
 R.press(st, 5)
 R.bar(st)
 equal("⛔ the last section with a length has no next: it plays on as a loop",
@@ -362,28 +362,28 @@ do
   R.save(st)
   R.put(st, { "melody", 5 })
   R.phone_cmds.saveas(st)
-  local a, b = st.song.sections[1], st.song.sections[2]
+  local a, b = st.cur.song.sections[1], st.cur.song.sections[2]
   equal("save as new: the new one holds what was playing, the old one what it had saved, and the new one "
         .. "plays, selected", { a.parts.melody[1], b.parts.melody[1], st.playing == b, st.selected == b },
         { 1, 5, true, true })
   local fresh = song({ "verse" })
   R.add(fresh)
-  fresh.playing = fresh.song.sections[2]
+  fresh.playing = fresh.cur.song.sections[2]
   R.put(fresh, { "melody", 5 })
   R.phone_cmds.saveas(fresh)
-  equal("... and one never saved keeps what it has", fresh.song.sections[2].parts.melody[1], 5)
+  equal("... and one never saved keeps what it has", fresh.cur.song.sections[2].parts.melody[1], 5)
   -- The selected section, not the one playing (Brendan, 2026-11-28): copied after itself, and the one
   -- playing plays on.
   local two = song({ "verse", "chorus" })
   R.save(two)
-  two.playing = two.song.sections[2]
+  two.playing = two.cur.song.sections[2]
   R.put(two, { "melody", 5 })
-  two.playing = two.song.sections[1]
+  two.playing = two.cur.song.sections[1]
   R.select(two, 2)
   R.phone_cmds.saveas(two)
-  local v, c, n = two.song.sections[1], two.song.sections[2], two.song.sections[3]
+  local v, c, n = two.cur.song.sections[1], two.cur.song.sections[2], two.cur.song.sections[3]
   equal("... it copies the selected section, after it, selected, its changes with it, and the one playing "
-        .. "plays on", { #two.song.sections, n and n.parts.melody[1], c.parts.melody and c.parts.melody[1], two.playing == v,
+        .. "plays on", { #two.cur.song.sections, n and n.parts.melody[1], c.parts.melody and c.parts.melody[1], two.playing == v,
         two.selected == n }, { 3, 5, nil, true, true })
 end
 
@@ -400,7 +400,7 @@ R.add(st)
 equal("a part changed and a section added: unsaved", R.unsaved(st), true)
 equal("save: the info line, and the saved file to write", R.save(st),
       { { "err", "info", { "u_song", "saved" } } })
-equal("... nothing unsaved now, both files written", { R.unsaved(st), st.write_saved },
+equal("... nothing unsaved now, both files written", { R.unsaved(st), st.cur.write_saved },
       { false, true })
 equal("save with nothing to save does nothing", R.save(st), {})
 equal("revert with nothing to revert does nothing", R.revert(st), {})
@@ -548,8 +548,8 @@ equal("... the other's: an entry naming a song that's gone is gone too",
       entries(st), { "lantern", "song 1", "night drive" })
 equal("each song its own draft against its save: lantern's differs", { st.songs[3].unsaved,
       st.songs[2].unsaved, R.unsaved(st) }, { true, false, false })
-equal("... nothing to write but the index, which lost a song", { st.index_dirty, st.dirty,
-      st.write_saved }, { true, false, false })
+equal("... nothing to write but the index, which lost a song", { st.index_dirty, st.cur.dirty,
+      st.cur.write_saved }, { true, false, false })
 equal("the next new song is 9, past every id", st.next_song, 9)
 st = load3("next 2\ncurrent 5\nsong 7\nsong 3\n")
 equal("a current the index lacks: the first song loads; no set: set 1, empty but for its first song",
@@ -612,7 +612,7 @@ do
           { "drums 0 0 16", "tempo 120" } })
 end
 equal("... saved as it is, both its files to write, its id the next, and the index",
-      { R.differs(new.song, new.saved), st.write_saved, new.id, st.next_song, st.index_dirty },
+      { R.differs(new.song, new.saved), st.cur.write_saved, new.id, st.next_song, st.index_dirty },
       { false, true, 9, 10, true })
 R.song_new(st)
 equal("another is song 3", st.sel_song.song.name, "song 3")
@@ -623,13 +623,13 @@ equal("the name tab's done renames the selected song, its draft and its save at 
         new.write_saved }, { "hollow bell", "hollow bell", "hollow bell", false, true })
 R.song_select(st, 1)
 R.song_load(st)
-st.write_saved = false
+st.cur.write_saved = false
 R.song_rename(st, { "night ride" })
 equal("... the song loaded too, its files written at once, nothing unsaved",
-      { st.song.name, st.saved.name, st.write_saved, R.unsaved(st) },
+      { st.cur.song.name, st.cur.saved.name, st.cur.write_saved, R.unsaved(st) },
       { "night ride", "night ride", true, true })
 equal("... a name with nothing in it changes nothing", { R.song_rename(st, { "!" }),
-      st.song.name }, { {}, "night ride" })
+      st.cur.song.name }, { {}, "night ride" })
 R.song_select(st, 2)
 st.set = 1
 R.song_add(st)
@@ -714,10 +714,10 @@ print("\n--- the next arrow: the setlist's next song ---")
 st = load3()
 st.set = 1
 local function last_section(s)
-  s.playing, s.queued = s.song.sections[#s.song.sections], nil
+  s.playing, s.queued = s.cur.song.sections[#s.cur.song.sections], nil
 end
 R.key(st, 1)
-equal("on lantern's first section of three, the arrow is a section's", { #st.song.sections,
+equal("on lantern's first section of three, the arrow is a section's", { #st.cur.song.sections,
       R.top(st)[2] }, { 3, R.ARROW })
 last_section(st)
 equal("⛔ on its last section, the arrow is blue, for the next song", R.top(st)[2], R.NEXT_SONG)
@@ -757,13 +757,13 @@ print("\n--- a section starts on the 1 ---")
 -- The old section's last step plays out at its own tempo (Brendan, 2026-11-05): "the next section
 -- begins just a fraction of a second too early".
 st = R.new()
-st.song.sections[1].parts = { drums = { 1 }, tempo = { 100 }, melody = { 3 } }
-st.running, st.queued = true, st.song.sections[1]
+st.cur.song.sections[1].parts = { drums = { 1 }, tempo = { 100 }, melody = { 3 } }
+st.running, st.queued = true, st.cur.song.sections[1]
 equal("⛔ the bar, running: the pattern now, and the melody and tempo held for step 1",
       restores(R.bar(st)), { "drums 1" })
 equal("⛔ ... and step 1 lets them go", restores(R.one(st)), { "melody 3", "tempo 100" })
 equal("... once", R.one(st), {})
-st.running, st.queued = false, st.song.sections[1]
+st.running, st.queued = false, st.cur.song.sections[1]
 equal("⛔ stopped, everything at once", restores(R.stop(st)),
       { "drums 1", "melody 3", "tempo 100" })
 
@@ -782,8 +782,8 @@ equal("⛔ a song with no patches or kit and a section with no voices, sounds or
       .. "last song's and section's would stay",
       { table.unpack(keys(out), 1, 5) }, { "patches", "kit", "voices", "sounds", "perform" })
 st = R.new()
-st.song.sections[1].parts = { drums = { 1 }, perform = { "slider-1", "tempo", 0, 0, 0.5 } }
-st.queued = st.song.sections[1]
+st.cur.song.sections[1].parts = { drums = { 1 }, perform = { "slider-1", "tempo", 0, 0, 0.5 } }
+st.queued = st.cur.song.sections[1]
 out = R.stop(st)
 equal("... a section that holds some says only that", (function()
   local n = 0
@@ -795,16 +795,16 @@ R.load(st, nil, nil)
 equal("nothing unsaved before a song part is put", R.unsaved(st), false)
 R.put_song(st, { "patches", "pad", "saw", 0 })
 equal("⛔ put song patches: the song holds it, not the section playing, and it shows as unsaved",
-      { st.song.parts.patches, st.playing.parts.patches, R.unsaved(st) },
+      { st.cur.song.parts.patches, st.playing.parts.patches, R.unsaved(st) },
       { { "pad", "saw", 0 }, nil, true })
-local text = R.text(st.song)
+local text = R.text(st.cur.song)
 equal("⛔ ... and is saved between the song's name and its first section",
       text, "song song 1\npatches pad saw 0\nsection 1 0 section 1\n")
 equal("⛔ ... and reads back as the song's", R.parse(text).parts, { patches = { "pad", "saw", 0 } })
 equal("... with its sections no different", R.parse(text).sections[1].parts, {})
 out = R.revert(st)
 equal("⛔ revert takes it back and says so: no patches in the saved song, so an empty restore",
-      { st.song.parts.patches, R.unsaved(st), keys(out)[1] }, { nil, false, "patches" })
+      { st.cur.song.parts.patches, R.unsaved(st), keys(out)[1] }, { nil, false, "patches" })
 R.put_song(st, { "patches", "a", "fm", 0 })
 R.save(st)
 equal("once saved it is not unsaved, and the same atoms put back leave it that way",
@@ -822,33 +822,33 @@ st = R.new()
 R.load(st, nil, nil)
 out = R.seed_section(st, { "voices", table.unpack(V1) })
 equal("⛔ put seed-section voices: the section playing holds them, and what's saved of it, so nothing is unsaved",
-      { out, st.playing.parts.voices, st.saved.sections[1].parts.voices, st.song.parts.voices, R.unsaved(st),
-        st.write_saved }, { {}, V1, V1, nil, false, true })
+      { out, st.playing.parts.voices, st.cur.saved.sections[1].parts.voices, st.cur.song.parts.voices, R.unsaved(st),
+        st.cur.write_saved }, { {}, V1, V1, nil, false, true })
 R.put(st, { "sounds", 1, "-", "kit", 0 })
 R.add(st)
 equal("⛔ copy: the selected one as it's saved, so not the sounds put since",
-      { st.song.sections[2].parts.voices, st.song.sections[2].parts.sounds }, { V1, nil })
+      { st.cur.song.sections[2].parts.voices, st.cur.song.sections[2].parts.sounds }, { V1, nil })
 R.delete(st)
 R.select(st, 1)
 R.save(st)
 R.add(st)
 equal("... and once saved, a copy of its voices and sounds",
-      { st.song.sections[2].parts.voices, st.song.sections[2].parts.sounds }, { V1, { 1, "-", "kit", 0 } })
+      { st.cur.song.sections[2].parts.voices, st.cur.song.sections[2].parts.sounds }, { V1, { 1, "-", "kit", 0 } })
 R.blank(st)
 equal("⛔ blank: after the selected one, \"section 1\" and \"section 2\" taken, so \"section 3\"; no voices, no sounds, no length, "
-      .. "selected", { #st.song.sections, st.song.sections[3].name, st.song.sections[3].parts.voices,
-      st.song.sections[3].parts.sounds, st.song.sections[3].length, st.selected == st.song.sections[3] },
+      .. "selected", { #st.cur.song.sections, st.cur.song.sections[3].name, st.cur.song.sections[3].parts.voices,
+      st.cur.song.sections[3].parts.sounds, st.cur.song.sections[3].length, st.selected == st.cur.song.sections[3] },
       { 3, "section 3", R.NO_VOICES, nil, 0, true })
 R.delete(st)
 R.select(st, 2)
-st.song.sections[2].parts.voices = V2
-st.song.sections[2].parts.tempo = { 90 }
-out = R.go(st, st.song.sections[2])
+st.cur.song.sections[2].parts.voices = V2
+st.cur.song.sections[2].parts.tempo = { 90 }
+out = R.go(st, st.cur.song.sections[2])
 equal("⛔ a section starting says its voices first, then their sounds, then the rest: what follows plays on them",
       { table.unpack(keys(out), 1, 5) }, { "voices", "sounds", "perform", "tweaks", "tempo" })
 equal("... the voices its own", out[1][3], { "voices", table.unpack(V2) })
 R.start(st)
-st.queued = st.song.sections[1]
+st.queued = st.cur.song.sections[1]
 out = R.bar(st)
 equal("⛔ playing, the voices and their sounds wait for the next step 1 with the tempo, so the last step plays "
       .. "out on the old section's", { keys(out), { table.unpack(keys(R.one(st)), 1, 3) } },
@@ -860,10 +860,10 @@ st = R.new()
 R.load(st, R.text(old), R.text(old))
 equal("⛔ a song saved while its voices were the song's: each section with none takes them, and their sounds, "
       .. "and the song lets go of them, keeping what is still its own",
-      { st.song.sections[1].parts.voices, st.song.sections[2].parts.voices, st.song.sections[2].parts.sounds,
-        st.song.parts.voices, st.song.parts.sounds, st.song.parts.kit, R.unsaved(st) },
+      { st.cur.song.sections[1].parts.voices, st.cur.song.sections[2].parts.voices, st.cur.song.sections[2].parts.sounds,
+        st.cur.song.parts.voices, st.cur.song.parts.sounds, st.cur.song.parts.kit, R.unsaved(st) },
       { { "a", "keys", "fm" }, { "b", "keys", "saw" }, { 1, "-", "fm", 0 }, nil, nil, { 1, 2 }, false })
-equal("... and both its files are written again, as it is now", { st.dirty, st.write_saved }, { true, true })
+equal("... and both its files are written again, as it is now", { st.cur.dirty, st.cur.write_saved }, { true, true })
 
 print("\n--- the whole lists ---")
 st = load3()
@@ -946,7 +946,33 @@ ph = R.lists(st)
 equal("eight songs, every one in the lists, each new one after the one selected, selected, and "
       .. "the setlist's last entry, playing, none loaded",
       { ph[24], ph[23], ph[6], ph[5], st.cur.song.name, #ph },
-      { 8, 6, 8, 8, "night drive", 22 + 2 + 16 + 7 + 3 * #st.song.sections })
+      { 8, 6, 8, 8, "night drive", 22 + 2 + 16 + 7 + 3 * #st.cur.song.sections })
+
+print("\n--- the record, the one place a song lives ---")
+-- A song's draft, saved copy, next section id and files to write are its record's, loaded or not
+-- (2026-11-28): st kept a copy of the loaded song's, put back by hand, and a missed put back lost
+-- a write after a power cut.
+do
+  local function mirrored(s)
+    local out = {}
+    for _, k in ipairs({ "song", "saved", "next_id", "dirty", "write_saved" }) do
+      if s[k] ~= nil then out[#out + 1] = k end
+    end
+    return out
+  end
+  local s = R.new()
+  local seen = { mirrored(s) }
+  R.load(s, nil, nil)
+  seen[2] = mirrored(s)
+  R.song_new(s)
+  seen[3] = mirrored(s)
+  local out = R.song_delete(s)
+  seen[4] = mirrored(s)
+  equal("⛔ st holds none of a song: at R.new, the load, a song loaded, a song deleted", seen,
+        { {}, {}, {}, {} })
+  equal("... the song loaded deleted, the one in its place loads as a key would load it",
+        { s.cur.song.name, out[1] }, { "song 1", { "err", "info", { "u_song", "loaded-song-1" } } })
+end
 
 print("\n--- the Pd face ---")
 local tmp = os.tmpname()
@@ -1020,18 +1046,18 @@ local o2 = T.new(class, { tmp })
 T.send(o2, 3, "init", {})
 T.send(o2, 3, "load", {})
 equal("⛔ a reload before the draft is flushed: the saved song, which is all the files hold",
-      R.text(o2.state.song), "song song 1\nsection 1 0 section 1\ndrums 8\nsection 2 0 section 2\n"
+      R.text(o2.state.cur.song), "song song 1\nsection 1 0 section 1\ndrums 8\nsection 2 0 section 2\n"
       .. "drums 7\n")
 T.send(o, 3, "flush", {})
 local o3 = T.new(class, { tmp })
 T.send(o3, 3, "init", {})
 sent = T.send(o3, 3, "load", {})
 equal("⛔ after the flush, a reload has the draft, its change unsaved",
-      { o3.state.song.sections[2].parts.drums, unsaved_of(sent) }, { { 9 }, 1 })
+      { o3.state.cur.song.sections[2].parts.drums, unsaved_of(sent) }, { { 9 }, 1 })
 equal("... and section 1 starts", first_restore(sent), { 3, "restore", { "drums", 8 } })
 sent = T.send(o3, 2, "songs", { "revert" })
 equal("the phone's discard: back to the save, nothing unsaved",
-      { unsaved_of(sent), o3.state.song.sections[2].parts.drums }, { 0, { 7 } })
+      { unsaved_of(sent), o3.state.cur.song.sections[2].parts.drums }, { 0, { 7 } })
 equal("⛔ STOP first asks the parts for what they hold back, since it can start a queued section",
       T.send(o3, 3, "stop", {})[1], { 3, "sync", {} })
 equal("a message the store does not know is fail u_song bad-selector",
@@ -1063,7 +1089,7 @@ o = T.new(class, { tmp })
 T.send(o, 3, "init", {})
 sent = T.send(o, 3, "load", {})
 equal("⛔ a state directory from before several songs: its one song is song 1, as it stands",
-      { o.state.cur.id, o.state.song.name, #o.state.songs, file("cut-it-songs.txt") },
+      { o.state.cur.id, o.state.cur.song.name, #o.state.songs, file("cut-it-songs.txt") },
       { 1, "song 1", 1 })
 T.send(o, 3, "flush", {})
 equal("... and the first flush writes the index, song 1 the first setlist's opener",
@@ -1103,7 +1129,7 @@ equal("⛔ a reload: both songs, song 2 loaded, song 1 unsaved", { o2.state.cur.
       ss[14], ss[15] }, { 2, "song 1", "unsaved", "song 2", "loaded" })
 sent = T.send(o2, 1, "key", { 1 })
 equal("⛔ key 1 loads song 1 again, its change still unsaved",
-      { unsaved_of(sent), o2.state.song.sections[1].parts.tempo }, { 1, { 120 } })
+      { unsaved_of(sent), o2.state.cur.song.sections[1].parts.tempo }, { 1, { 120 } })
 sent = T.send(o2, 2, "songs", { "select", 2 })
 sent = T.send(o2, 2, "songs", { "delete" })
 equal("songs delete: song 2's files go", { file("cut-it-song-2.txt"), file("cut-it-song-2-draft.txt"),

@@ -669,11 +669,20 @@ def song(g):
     print("   and three songs, played from the Organelle's keys and the next arrow ...")
     cap4 = s4.path("capture.txt")
     S.run(cap4, 40, *FLAGS, "-path", s4.patch, main_dev(s4), s4.path("drive.pd"))
+    # Then what it left, booted again with nothing but what its draft timer wrote, as a power cut
+    # leaves it. The files are read as the songs run left them, from a copy: the reload writes
+    # the index again once key 2 loads another song.
+    after4 = s4.path("after-songs")
+    shutil.copytree(s4.state, after4)
+    S.drive(GEN % "song-assert", s4.path("drive-reload.pd"), "songs-reload")
+    print("   and their state booted again, as a power cut leaves it ...")
+    cap5 = s4.path("capture-reload.txt")
+    S.run(cap5, 30, *FLAGS, "-path", s4.patch, main_dev(s4), s4.path("drive-reload.pd"))
     print()
     rc = g.analyze("test/gate/song-assert.py", *g.args, "--seed", s.path("seed-song.txt"),
                    "--state", s.state, "--after", after, "--reload", cap2,
                    "--legacy", s3.state, "--legacy-seed", s3.path("legacy-seed.txt"),
-                   "--songs", cap4, "--songs-state", s4.state, stdin=cap)
+                   "--songs", cap4, "--songs-state", after4, "--songs-reload", cap5, stdin=cap)
     return rc or rc_lua
 
 

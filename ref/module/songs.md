@@ -351,6 +351,12 @@ marked to be written, so its draft file has the changes within 2 s and a reload 
 every song costs memory, not time: a load at the bar is a change of tables, with no file read on the
 downbeat.
 
+⛔ **A song lives in one place, its record**: its draft, its saved copy, its next section id and the
+files it has still to write, whether it is loaded or not (2026-11-28). The store once kept the loaded
+song's beside its record and put them back by hand at a load, a save and a revert; a missed put back
+is a draft a power cut loses. `u_song_test.lua` checks the state holds none of a song, and
+`song-assert` boots the songs run's files again to find the song left with its change.
+
 ### Song 1 keeps the one song's file names
 
 `cut-it-song.txt` and its draft are song 1's, as they stand, so a state directory from before

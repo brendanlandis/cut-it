@@ -73,8 +73,8 @@ function SongLua:write_song(id, saved, draft)
 end
 
 -- After every answer: the top row's lamps and the phone's lists, each when it differs from the
--- last sent; the saved song loaded, when a save or a rename asked for it, with the draft beside
--- it, and a new or renamed song's two files; and the files of a song deleted, gone.
+-- last sent; a song's two files, the saved song and the draft beside it, when a save, a rename or
+-- a new song asked for them; and the files of a song deleted, gone.
 function SongLua:answered()
   local st = self.state
   F.changed(self, "top", 1, "top", R.top, st)
@@ -85,12 +85,8 @@ function SongLua:answered()
     self.lists_unsaved = ok2 and unsaved
     F.changed(self, "lists", 2, "lists", R.lists, st, ok2 and unsaved)
   end
-  if st.write_saved then
-    st.write_saved, st.dirty = false, false
-    self:write_song(st.cur.id, st.saved, st.song)
-  end
   for _, rec in ipairs(st.songs or {}) do
-    if rec.write_saved and rec ~= st.cur then
+    if rec.write_saved then
       rec.write_saved, rec.dirty = false, false
       self:write_song(rec.id, rec.saved, rec.song)
     end
@@ -152,13 +148,8 @@ function SongLua:in_3(sel, atoms)
                 index, files)
   elseif sel == "flush" then
     if not st.loaded then return end
-    if st.dirty then
-      st.dirty = false
-      local ok, text = pcall(R.text, st.song)
-      if ok then self:write(select(2, R.files(st.cur.id)), text) end
-    end
     for _, rec in ipairs(st.songs) do
-      if rec.dirty and rec ~= st.cur then
+      if rec.dirty then
         rec.dirty = false
         local ok, text = pcall(R.text, rec.song)
         if ok then self:write(select(2, R.files(rec.id)), text) end

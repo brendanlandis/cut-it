@@ -13,10 +13,11 @@
 -- state bus, which lands in the playing section, and a section starting sends every part it holds
 -- back as `restore <key> <atoms...>`.
 --
--- Several songs (Brendan, 2026-11-05), each its own draft: the one loaded is st.song, its saved
--- copy st.saved, and the rules for one song work on those; the rest wait in st.songs, each a
--- record of its draft and its saved copy, until a key or the phone loads one. Setlists are songs
--- in order.
+-- Several songs (Brendan, 2026-11-05), each its own draft: every song is a record in st.songs, of
+-- its draft and its saved copy, and the one loaded is st.cur, its draft st.cur.song and its saved
+-- copy st.cur.saved, which the rules for one song work on. The record is the only place a song
+-- lives, loaded or not (2026-11-28): nothing of it is kept beside it in st to be put back by hand.
+-- Setlists are songs in order.
 --
 -- The state is a plain table and every rule a function of it, so a live reload of the rules keeps
 -- the songs. Every rule returns what leaves, in order, as {outlet, selector, atoms}:
@@ -24,8 +25,8 @@
 --   {"err", "fail" | "warn" | "info", {"u_song", text}}   to err (C-12)
 -- The top row's lamps (R.top) and the phone's lists (R.lists), with whether the song loaded is
 -- unsaved (R.unsaved), are worked out from the state after every answer, by the face, and sent
--- when they change; and the face writes the files the state asks for (st.dirty, st.write_saved, and a
--- song's own dirty and write_saved, st.index_dirty, st.removed).
+-- when they change; and the face writes the files the state asks for (each song's dirty and
+-- write_saved, st.index_dirty, st.removed).
 
 local R = {}
 -- The rules' shared helpers, from beside this file (lua-rules.lua).
@@ -134,36 +135,35 @@ local function copy_song(song)
 end
 
 local function section(st, name, length, parts)
-  local s = { id = st.next_id, name = name, length = length or 0, parts = parts or {} }
-  st.next_id = st.next_id + 1
+  local s = { id = st.cur.next_id, name = name, length = length or 0, parts = parts or {} }
+  st.cur.next_id = st.cur.next_id + 1
   return s
 end
 
--- A song's record: its id, which names its files, its draft and its saved copy, and what the
--- face has to write for it. The record of the song loaded holds the same draft and saved copy as
--- st.song and st.saved, but its next section id, and whether its draft or both files are to be
--- written, are st's while it is loaded.
+-- A song's record: its id, which names its files, its draft and its saved copy, its next section
+-- id, and what the face has to write for it: dirty its draft, write_saved both files. unsaved is
+-- whether the draft differed from the saved copy when the song was last left, for a song not
+-- loaded, as the lists show it (R.lists): the song loaded's is worked out (R.unsaved).
 local function record(id, song, saved)
   return { id = id, song = song, saved = saved, next_id = 1, dirty = false, write_saved = false,
            unsaved = false }
 end
 
 function R.new()
-  local st = { next_id = 1, first = 1, bars = 0, running = false, loaded = false,
-               dirty = false, write_saved = false, next_song = 2, set = 1, entry = 1,
-               index_dirty = false, removed = {} }
-  local s = section(st, R.FIRST, 0, {})
-  st.song = { name = R.SONG, parts = {}, sections = { s } }
-  st.playing, st.selected = s, s
-  local rec = record(1, st.song, nil)
+  local st = { first = 1, bars = 0, running = false, loaded = false, next_song = 2, set = 1,
+               entry = 1, index_dirty = false, removed = {} }
+  local rec = record(1, nil, nil)
   st.songs, st.cur, st.sel_song = { rec }, rec, rec
+  local s = section(st, R.FIRST, 0, {})
+  rec.song = { name = R.SONG, parts = {}, sections = { s } }
+  st.playing, st.selected = s, s
   st.sets = { { name = R.SET, entries = { { song = rec } } } }
   return st
 end
 
 -- Where a section is in the song, 1 the first.
 function R.index(st, s)
-  for i, x in ipairs(st.song.sections) do
+  for i, x in ipairs(st.cur.song.sections) do
     if x == s then return i end
   end
   return nil
@@ -172,7 +172,7 @@ end
 -- The six buttons' window, moved as little as it can be: the playing section always in it,
 -- and a queued one too where both fit.
 local function follow(st)
-  local n, w = #st.song.sections, R.BUTTONS
+  local n, w = #st.cur.song.sections, R.BUTTONS
   local function show(first, i)
     if i < first then return i end
     if i > first + w - 1 then return i - w + 1 end
@@ -236,7 +236,7 @@ end
 -- starts on its song's patches: each of these always, so a song that has none says so.
 R.SONG_PARTS = { "patches", "kit" }
 local function song_parts(st, after)
-  local parts = st.song.parts or {}
+  local parts = st.cur.song.parts or {}
   local out, known = {}, {}
   for _, k in ipairs(R.SONG_PARTS) do
     known[k] = true
@@ -274,8 +274,8 @@ function R.fail(text) return report("fail", text) end
 -- True when the draft differs from the saved song: its name, its sections' order, a section's
 -- name, length or parts. Nothing is unsaved before the files are read.
 function R.unsaved(st)
-  if not st.loaded or not st.saved then return false end
-  return R.differs(st.song, st.saved)
+  if not st.loaded or not st.cur.saved then return false end
+  return R.differs(st.cur.song, st.cur.saved)
 end
 
 -- True when a section differs from its saved copy: its name, length or parts.
@@ -317,8 +317,8 @@ end
 -- id, or has never been saved: the phone shows it in italics (Brendan, 2026-11-28). Moving one changes
 -- the song, not the section.
 function R.section_unsaved(st, s)
-  if not st.loaded or not st.saved then return false end
-  for _, t in ipairs(st.saved.sections) do
+  if not st.loaded or not st.cur.saved then return false end
+  for _, t in ipairs(st.cur.saved.sections) do
     if t.id == s.id then return section_differs(s, t) end
   end
   return true
@@ -330,11 +330,11 @@ function R.put_song(st, atoms)
   if type(key) ~= "string" then return { R.fail("bad-put") } end
   local a = {}
   for i = 2, #atoms do a[#a + 1] = atoms[i] end
-  st.song.parts = st.song.parts or {}
-  local cur = st.song.parts[key]
+  st.cur.song.parts = st.cur.song.parts or {}
+  local cur = st.cur.song.parts[key]
   if cur and same_atoms(cur, a) then return {} end
-  st.song.parts[key] = a
-  st.dirty = true
+  st.cur.song.parts[key] = a
+  st.cur.dirty = true
   return {}
 end
 
@@ -345,14 +345,14 @@ function R.seed_song(st, atoms)
   if type(key) ~= "string" then return { R.fail("bad-put") } end
   local a = {}
   for i = 2, #atoms do a[#a + 1] = atoms[i] end
-  st.song.parts = st.song.parts or {}
-  st.song.parts[key] = a
-  if st.saved then
-    st.saved.parts = st.saved.parts or {}
-    st.saved.parts[key] = { table.unpack(a) }
-    st.write_saved = true
+  st.cur.song.parts = st.cur.song.parts or {}
+  st.cur.song.parts[key] = a
+  if st.cur.saved then
+    st.cur.saved.parts = st.cur.saved.parts or {}
+    st.cur.saved.parts[key] = { table.unpack(a) }
+    st.cur.write_saved = true
   end
-  st.dirty = true
+  st.cur.dirty = true
   return {}
 end
 
@@ -366,13 +366,13 @@ function R.seed_section(st, atoms)
   for i = 2, #atoms do a[#a + 1] = atoms[i] end
   local s = st.playing
   s.parts[key] = a
-  for _, t in ipairs(st.saved and st.saved.sections or {}) do
+  for _, t in ipairs(st.cur.saved and st.cur.saved.sections or {}) do
     if t.id == s.id and not t.parts[key] then
       t.parts[key] = a
-      st.write_saved = true
+      st.cur.write_saved = true
     end
   end
-  st.dirty = true
+  st.cur.dirty = true
   return {}
 end
 
@@ -404,7 +404,7 @@ function R.put(st, atoms)
   local cur = st.playing.parts[key]
   if cur and same_atoms(cur, a) then return {} end
   st.playing.parts[key] = a
-  st.dirty = true
+  st.cur.dirty = true
   return {}
 end
 
@@ -412,9 +412,8 @@ end
 -- written at once, both files. Nothing to save, nothing happens.
 function R.save(st)
   if not R.unsaved(st) then return {} end
-  st.saved = copy_song(st.song)
-  st.cur.saved = st.saved
-  st.write_saved, st.dirty = true, true
+  st.cur.saved = copy_song(st.cur.song)
+  st.cur.write_saved, st.cur.dirty = true, true
   return { report("info", "saved") }
 end
 
@@ -425,16 +424,15 @@ function R.revert(st)
   if not R.unsaved(st) then return {} end
   local pi, si = R.index(st, st.playing), R.index(st, st.selected)
   local p, s = st.playing.id, st.selected.id
-  st.song = copy_song(st.saved)
-  st.cur.song = st.song
+  st.cur.song = copy_song(st.cur.saved)
   local function find(id, i)
-    for _, x in ipairs(st.song.sections) do
+    for _, x in ipairs(st.cur.song.sections) do
       if x.id == id then return x end
     end
-    return st.song.sections[math.min(i, #st.song.sections)]
+    return st.cur.song.sections[math.min(i, #st.cur.song.sections)]
   end
   st.selected = find(s, si)
-  st.dirty = true
+  st.cur.dirty = true
   local out = song_parts(st, begin(st, find(p, pi)))
   table.insert(out, 1, report("info", "reverted"))
   return out
@@ -447,7 +445,7 @@ end
 -- back what it restores, as ever, so what comes back is in the draft like any change.
 function R.recall(st, key)
   local a
-  for _, s in ipairs(st.saved and st.saved.sections or {}) do
+  for _, s in ipairs(st.cur.saved and st.cur.saved.sections or {}) do
     if s.id == st.playing.id then a = s.parts[key] end
   end
   a = a or st.playing.parts[key]
@@ -671,22 +669,10 @@ function R.files(id)
 end
 R.INDEX = "cut-it-songs.txt"
 
--- The song loaded: its draft and saved copy are st's, its next section id and what is to be
--- written for it too, and the record keeps them while another is loaded.
-local function take(st, rec)
-  st.cur = rec
-  st.song, st.saved, st.next_id = rec.song, rec.saved, rec.next_id
-  st.dirty, st.write_saved = rec.dirty, rec.write_saved
-  rec.dirty, rec.write_saved = false, false
-end
-
+-- A song left keeps what the lists show of it: whether its draft differs from its saved copy. Its
+-- draft, its saved copy and its files still to write stay on its record, where they always are.
 local function leave(st)
-  local old = st.cur
-  old.song, old.saved, old.next_id = st.song, st.saved, st.next_id
-  old.dirty = old.dirty or st.dirty
-  old.write_saved = old.write_saved or st.write_saved
-  old.unsaved = R.differs(st.song, st.saved)
-  st.dirty, st.write_saved = false, false
+  st.cur.unsaved = R.differs(st.cur.song, st.cur.saved)
 end
 
 -- The files, read at load (~3.5 s, after u_state's restore): the index, and each song's draft and
@@ -699,8 +685,8 @@ end
 function R.load(st, draft_text, saved_text, index_text, files)
   -- What every part put before any song loaded is what it starts as: a blank song's one section, and
   -- the store still knows nothing of what any of it means.
-  st.blank = st.blank or { parts = copy_parts(st.song.parts or {}),
-                           section = copy_parts(st.song.sections[1].parts) }
+  st.blank = st.blank or { parts = copy_parts(st.cur.song.parts or {}),
+                           section = copy_parts(st.cur.song.sections[1].parts) }
   local ix = R.parse_index(index_text)
   files = files or {}
   local recs, by = {}, {}
@@ -716,8 +702,8 @@ function R.load(st, draft_text, saved_text, index_text, files)
   if #recs == 0 then
     local rec = read_song(1, draft_text, saved_text)
     if not rec then
-      rec = record(1, st.song, copy_song(st.song))
-      rec.next_id = number({ st.song })
+      rec = record(1, st.cur.song, copy_song(st.cur.song))
+      rec.next_id = number({ st.cur.song })
       rec.dirty, rec.write_saved = false, true
     end
     recs, by = { rec }, { [1] = rec }
@@ -743,12 +729,11 @@ function R.load(st, draft_text, saved_text, index_text, files)
   st.index_dirty = ix == nil or #recs < #ix.songs
   st.removed = {}
   local cur = ix and by[ix.current] or recs[1]
-  take(st, cur)
-  st.sel_song = cur
+  st.cur, st.sel_song = cur, cur
   st.pending = nil
   st.loaded = true
-  st.selected, st.first = st.song.sections[1], 1
-  return song_parts(st, begin(st, st.song.sections[1]))
+  st.selected, st.first = st.cur.song.sections[1], 1
+  return song_parts(st, begin(st, st.cur.song.sections[1]))
 end
 
 -- ------------------------------------------------------------------ playing the song
@@ -789,7 +774,7 @@ end
 -- section is the next song of the setlist (Brendan, 2026-11-06), and back takes back a song queued.
 function R.press(st, n)
   local b = math.floor(num(n))
-  local count = #st.song.sections
+  local count = #st.cur.song.sections
   local at = R.index(st, st.queued or st.playing)
   local target
   if b == 1 then
@@ -812,7 +797,7 @@ function R.press(st, n)
     return { R.fail("bad-button") }
   end
   if target < 1 or target > count then return {} end
-  return R.go(st, st.song.sections[target])
+  return R.go(st, st.cur.song.sections[target])
 end
 
 -- The end of a bar, from c_steps. A bar is the pattern's loop (Brendan, 2026-11-05): the global
@@ -825,7 +810,7 @@ end
 function R.moves_at_bar(st)
   if st.pending or st.queued then return true end
   local len = st.playing.length
-  return len > 0 and st.bars + 1 >= len and st.song.sections[R.index(st, st.playing) + 1] ~= nil
+  return len > 0 and st.bars + 1 >= len and st.cur.song.sections[R.index(st, st.playing) + 1] ~= nil
 end
 
 function R.bar(st)
@@ -834,7 +819,7 @@ function R.bar(st)
   if st.queued then return begin(st, st.queued) end
   local len = st.playing.length
   if len > 0 and st.bars >= len then
-    local nxt = st.song.sections[R.index(st, st.playing) + 1]
+    local nxt = st.cur.song.sections[R.index(st, st.playing) + 1]
     if nxt then return begin(st, nxt) end
   end
   return {}
@@ -859,7 +844,7 @@ end
 -- queued, or the one playing; forward, past the last section, blue for the setlist's next song, and
 -- blinking whenever a song is queued, which back takes back; then the six buttons' sections.
 function R.top(st)
-  local n = #st.song.sections
+  local n = #st.cur.song.sections
   local p = R.index(st, st.playing)
   local q = st.queued and R.index(st, st.queued)
   local at = q or p
@@ -891,7 +876,7 @@ end
 
 -- A row tapped: that section selected for editing. Playing it stays the top row's.
 function R.select(st, n)
-  local s = st.song.sections[math.floor(num(n))]
+  local s = st.cur.song.sections[math.floor(num(n))]
   if not s then return {} end
   st.selected = s
   return {}
@@ -905,14 +890,14 @@ function R.add(st)
   local src = st.selected
   local i = R.index(st, src)
   local length, parts = src.length, src.parts
-  for _, t in ipairs(st.saved and st.saved.sections or {}) do
+  for _, t in ipairs(st.cur.saved and st.cur.saved.sections or {}) do
     if t.id == src.id then length, parts = t.length, t.parts end
   end
-  local s = section(st, R.copy_name(st.song, src.name), length, copy_parts(parts))
-  table.insert(st.song.sections, i + 1, s)
+  local s = section(st, R.copy_name(st.cur.song, src.name), length, copy_parts(parts))
+  table.insert(st.cur.song.sections, i + 1, s)
   st.selected = s
   follow(st)
-  st.dirty = true
+  st.cur.dirty = true
   return {}
 end
 
@@ -923,15 +908,15 @@ function R.blank(st)
   local parts = copy_parts(b.section)
   parts.voices = R.NO_VOICES
   local names, has = {}, false
-  for k, s in ipairs(st.song.sections) do
+  for k, s in ipairs(st.cur.song.sections) do
     names[k] = s.name
     has = has or s.name == R.FIRST
   end
   local s = section(st, has and R.next_name(names, R.FIRST) or R.FIRST, 0, parts)
-  table.insert(st.song.sections, R.index(st, st.selected) + 1, s)
+  table.insert(st.cur.song.sections, R.index(st, st.selected) + 1, s)
   st.selected = s
   follow(st)
-  st.dirty = true
+  st.cur.dirty = true
   return {}
 end
 
@@ -943,27 +928,27 @@ end
 function R.save_new(st)
   local src = st.selected
   local i = R.index(st, src)
-  local s = section(st, R.copy_name(st.song, src.name), src.length, copy_parts(src.parts))
-  table.insert(st.song.sections, i + 1, s)
-  for _, t in ipairs(st.saved and st.saved.sections or {}) do
+  local s = section(st, R.copy_name(st.cur.song, src.name), src.length, copy_parts(src.parts))
+  table.insert(st.cur.song.sections, i + 1, s)
+  for _, t in ipairs(st.cur.saved and st.cur.saved.sections or {}) do
     if t.id == src.id then src.parts = copy_parts(t.parts) end
   end
   if st.playing == src then st.playing = s end
   st.selected = s
   follow(st)
-  st.dirty = true
+  st.cur.dirty = true
   return {}
 end
 
 -- move up and move down: the selected section a place earlier or later, still selected.
 local function move(st, d)
-  local secs = st.song.sections
+  local secs = st.cur.song.sections
   local i = R.index(st, st.selected)
   local j = i + d
   if j < 1 or j > #secs then return {} end
   secs[i], secs[j] = secs[j], secs[i]
   follow(st)
-  st.dirty = true
+  st.cur.dirty = true
   return {}
 end
 function R.up(st) return move(st, -1) end
@@ -981,14 +966,14 @@ end
 -- A row dragged on the phone (Brendan, 2026-11-28): the section at <from> goes to <to>, and is
 -- selected; the one playing and the one queued keep playing and queued.
 function R.move_section(st, from, to)
-  local secs = st.song.sections
+  local secs = st.cur.song.sections
   local i, j = math.floor(num(from)), math.floor(num(to))
   if not secs[i] or not secs[j] or i == j then return {} end
   local s = table.remove(secs, i)
   table.insert(secs, j, s)
   st.selected = s
   follow(st)
-  st.dirty = true
+  st.cur.dirty = true
   return {}
 end
 
@@ -998,21 +983,21 @@ function R.length(st, v)
   local n = math.floor(clip(v, 0, R.MAX_LENGTH) + 0.5)
   if n == st.selected.length then return {} end
   st.selected.length = n
-  st.dirty = true
+  st.cur.dirty = true
   return {}
 end
 
 -- delete: the selected section goes, and the one now in its place is selected. A song keeps one
 -- section at least. Deleting the section playing starts the one now in its place, at once.
 function R.delete(st)
-  local secs = st.song.sections
+  local secs = st.cur.song.sections
   if #secs == 1 then return { report("warn", "last-section") } end
   local i = R.index(st, st.selected)
   local gone = table.remove(secs, i)
   local k = math.min(i, #secs)
   st.selected = secs[k]
   if st.queued == gone then st.queued = nil end
-  st.dirty = true
+  st.cur.dirty = true
   if st.playing == gone then return begin(st, secs[k]) end
   follow(st)
   return {}
@@ -1024,7 +1009,7 @@ function R.rename(st, atoms)
   local name = R.clean(atoms)
   if not name or name == st.selected.name then return {} end
   st.selected.name = name
-  st.dirty = true
+  st.cur.dirty = true
   return {}
 end
 
@@ -1050,14 +1035,14 @@ function R.load_now(st, rec)
   st.pending, st.queued = nil, nil
   if rec ~= st.cur then
     leave(st)
-    take(st, rec)
+    st.cur = rec
     st.index_dirty = true
-    st.selected, st.first = st.song.sections[1], 1
-    local out = song_parts(st, begin(st, st.song.sections[1]))
+    st.selected, st.first = st.cur.song.sections[1], 1
+    local out = song_parts(st, begin(st, st.cur.song.sections[1]))
     table.insert(out, 1, loaded(rec))
     return out
   end
-  return begin(st, st.song.sections[1])
+  return begin(st, st.cur.song.sections[1])
 end
 
 -- A song asked for (Brendan, 2026-11-06). Stopped, it loads at once; the song loaded, at its section
@@ -1066,7 +1051,7 @@ end
 function R.ask(st, rec)
   if not st.running then
     st.pending = nil
-    if rec == st.cur and st.playing == st.song.sections[1] and not st.queued then return {} end
+    if rec == st.cur and st.playing == st.cur.song.sections[1] and not st.queued then return {} end
     return R.load_now(st, rec)
   end
   st.pending = { rec = rec }
@@ -1146,7 +1131,7 @@ function R.song_rename(st, atoms)
   if not name or name == rec.song.name then return {} end
   rec.song.name = name
   if rec.saved then rec.saved.name = name end
-  if rec == st.cur then st.write_saved = true else rec.write_saved = true end
+  rec.write_saved = true
   return {}
 end
 
@@ -1185,14 +1170,7 @@ function R.song_delete(st)
   st.index_dirty = true
   local k = math.min(i, #st.songs)
   st.sel_song = st.songs[k]
-  if gone == st.cur then
-    st.pending, st.queued = nil, nil
-    take(st, st.songs[k])
-    st.selected, st.first = st.song.sections[1], 1
-    local out = song_parts(st, begin(st, st.song.sections[1]))
-    table.insert(out, 1, loaded(st.cur))
-    return out
-  end
+  if gone == st.cur then return R.load_now(st, st.songs[k]) end
   return {}
 end
 
@@ -1305,8 +1283,8 @@ function R.lists(st, unsaved_now)
     a[#a + 1] = rec.song.name
     a[#a + 1] = status(st, rec, unsaved_now)
   end
-  local secs = st.song.sections
-  a[#a + 1] = st.song.name
+  local secs = st.cur.song.sections
+  a[#a + 1] = st.cur.song.name
   a[#a + 1] = unsaved_now and 1 or 0
   a[#a + 1] = R.index(st, st.playing)
   a[#a + 1] = st.queued and R.index(st, st.queued) or 0
@@ -1343,7 +1321,7 @@ R.phone_cmds = {
   tweaks = function(st, a)
     local v = num(a[1]) == 1 and 1 or 0
     st.selected.parts.tweaks = { v }
-    st.dirty = true
+    st.cur.dirty = true
     return {}
   end,
 }

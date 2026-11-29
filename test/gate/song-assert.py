@@ -2,7 +2,8 @@
 """The song store's analyzer -- ref/module/songs.md. Reads the first run's capture on stdin.
 
     song-assert.py [-v] --seed SONG --state DIR --after DIR --reload CAPTURE
-                   --legacy DIR --legacy-seed LINE --songs CAPTURE --songs-state DIR  < capture
+                   --legacy DIR --legacy-seed LINE --songs CAPTURE --songs-state DIR
+                   --songs-reload CAPTURE  < capture
 
 It asserts on what leaves the patch and what lands on disk: the state bus, where a section starting
 restores its parts; the tempo bus; the program changes, as the synths' layers send them, of which a
@@ -21,6 +22,8 @@ unsaved flag its save and discard follow; the stop bus; and the songs' files and
   the songs run   three songs and a setlist saved: the Organelle's keys load songs, at once
                   when stopped and at the next bar while playing; a song left keeps its draft;
                   the next arrow blinks while one waits
+  the songs reload  what the songs run left, booted again as a power cut leaves it: the song
+                  loaded loads, and a song left with a change comes back with it, unsaved
 """
 import argparse
 import os
@@ -36,6 +39,7 @@ WINDOWS = ["LOADED", "PRESS-STOPPED", "EDIT", "REVERT", "EDIT-2", "SAVE", "PLAY"
 RELOAD_WINDOWS = ["LOADED", "REVERT", "FLUSHED"]
 SONGS_WINDOWS = ["LOADED", "KEY-STOPPED", "EDIT", "KEY-BACK", "PLAY", "KEY-BAR", "AT-BAR", "NEXT",
                  "BACK", "NEXT-AGAIN", "AT-NEXT-BAR", "KEY-STOP", "KEY-PAST", "FLUSHED"]
+SONGS_RELOAD_WINDOWS = ["LOADED", "KEY-2", "DONE"]
 FM, STRINGS = 49, 33            # the FM-1's and the Streichfett's Pd channels, args 5 and 4
 PARTS = ["drums", "synth", "tempo", "velocity"]
 # What a section started with no voices is given: the starting three, the other five rows empty.
@@ -50,7 +54,7 @@ DARK, ARROW, SEC, ON = 0, 1, G.SECTION_DIM, G.SECTION_ON
 def args():
     p = argparse.ArgumentParser()
     for k in ("--seed", "--state", "--after", "--reload", "--legacy", "--legacy-seed", "--songs",
-              "--songs-state"):
+              "--songs-state", "--songs-reload"):
         p.add_argument(k, required=True)
     p.add_argument("-v", action="store_true")
     return p.parse_args()
@@ -292,6 +296,7 @@ def main():
             index(os.path.join(opt.state, "cut-it-songs.txt")) == ix,
             index(os.path.join(opt.state, "cut-it-songs.txt")))
     songs(opt)
+    songs_reload(opt)
     return A.report()
 
 
@@ -377,6 +382,31 @@ def songs(opt):
             and saved[0][2].get("tempo") == ["220"],
             "draft %s, saved %s" % (draft and draft[0][2].get("tempo"),
                                     saved and saved[0][2].get("tempo")))
+
+
+
+def songs_reload(opt):
+    """The songs run's state booted again, with nothing but what its draft timer wrote: a song
+    left with a change keeps it on disk, which its record alone holds while another is loaded
+    (u_song.lua, 2026-11-28), and it comes back with it."""
+    print("\n--- the songs run's state, booted again as a power cut leaves it ---")
+    cap = open(opt.songs_reload, encoding="utf-8", errors="replace").read()
+    order, by = A.parse(cap, TAG)
+    A.check("the songs reload's driver reached every window", order == SONGS_RELOAD_WINDOWS, order)
+    W = lambda k: by.get(k, [])
+    U = lambda k: A.unsaved(by, SONGS_RELOAD_WINDOWS, k)
+    A.check("⛔ lantern loads, the song loaded when the power went: its section 1, 240, as saved",
+            section_keys(W("PRE")) == PARTS and tempos(W("PRE"))[-1:] == [240.0]
+            and U("LOADED") == 0,
+            "restores %s, tempo %s, unsaved %s" % (section_keys(W("PRE")), tempos(W("PRE")),
+                                                   U("LOADED")))
+    A.check("⛔ key 2: hollow bell comes back with its change, 230, its draft, and unsaved",
+            section_keys(W("KEY-2")) == PARTS and tempos(W("KEY-2")) == [230.0]
+            and U("KEY-2") == 1,
+            "restores %s, tempo %s, unsaved %s" % (section_keys(W("KEY-2")), tempos(W("KEY-2")),
+                                                   U("KEY-2")))
+    other = [x for k in ["PRE"] + order for x in errs(W(k)) if x[:1] != ["info"]]
+    A.check("nothing else on err", not other, other)
 
 
 if __name__ == "__main__":

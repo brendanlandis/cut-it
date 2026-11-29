@@ -563,7 +563,7 @@ half is unchanged since its layer was Pd: **it is the proof the port changed not
 ## `song-assert.sh` — the song store, played from the Launchpad's edges
 
 ```sh
-./test/gate/song-assert.sh           ~50 s — u_song's rules in Lua, then four runs of the instrument
+./test/gate/song-assert.sh           ~55 s — u_song's rules in Lua, then five runs of the instrument
 ```
 
 **Two halves, two tallies.** First `test/gate/lua/u_song_test.lua`, with lua.org's Lua 5.4 and no
@@ -571,11 +571,11 @@ Pd: a fresh load, the files' text both ways, a load from the draft, the saved so
 row stopped and playing, lengths and the last one with a length, the six buttons scrolling, the
 phone's section commands, names, save and revert; several songs, the index both
 ways, a load with and without one, the phone's song and setlist commands, the keys stopped
-and playing, the next arrow, a song left keeping its draft, the lists the phone is sent, and the old
-pagers refused; and
+and playing, the next arrow, a song left keeping its draft, the lists the phone is sent, the old
+pagers refused, and the record the one place a song lives, `st` holding none of it; and
 `u_song-lua.pd_lua` through `lib_test.lua`'s stand-in for pdlua, reading and writing real files in a
 folder of its own, across reloads, a song's own files made, flushed and deleted, a write that fails,
-and a throwing rule. Then **four runs of a scratch copy of the instrument**, one analyzer reading
+and a throwing rule. Then **five runs of a scratch copy of the instrument**, one analyzer reading
 them all:
 
 - **The song**, booted on the drum page with three sections saved, intro, verse of two loops and chorus,
@@ -596,6 +596,10 @@ them all:
   loads at once; a song changed and left keeps its change as its draft,
   and comes back with it, unsaved; playing, the next arrow blinks while the song waits and it loads on the
   step 1; a key past the setlist's end does nothing. The index and the songs' own files on disk after it.
+- **A reload of the three songs** as a power cut leaves them, with nothing but what the draft timer
+  wrote: the song loaded loads, and key 2 brings back the song changed and left, its change its
+  draft, unsaved. The files above are read from a copy taken before it, since its load writes the
+  index again.
 
 ⚠️ **The driver turns DSP on**: the steps are cut from a `phasor~`, and the queued lamp blinks on
 the grid's own clock, which is one too. Without it the transport plays nothing and no bar comes.

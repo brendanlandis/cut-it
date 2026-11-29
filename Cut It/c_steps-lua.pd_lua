@@ -142,14 +142,17 @@ function StepsLua:answered()
     if st.active then
       F.forget(self, "phone")
       F.forget(self, "kit-told")
+      F.forget(self, "seq-told")
       self.kit_moved = true
     end
   end
   if st.active then F.changed(self, "phone", 7, "list", R.phone, st) end
-  -- The kit's sound, only when something saved or restored may have changed it: R.kit_line is 200 atoms.
+  -- The kit's sound and the sequencer's values, only when something saved or restored may have changed them:
+  -- R.kit_line is 200 atoms.
   if st.active and self.kit_moved then
     self.kit_moved = false
     F.changed(self, "kit-told", 14, "kit", R.kit_told, st)
+    F.changed(self, "seq-told", 14, "seq", R.seq_told, st)
   end
 end
 

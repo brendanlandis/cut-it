@@ -1522,11 +1522,57 @@ function R.take_patch(st, line)
   return out
 end
 
--- u_sound: kit <engine> <R.kit_line's atoms>, the kit on show as it stands, what a patch saved takes.
+-- A kit's instrument preset chosen (u_sound): R.take_patch, but each track's random pitch left as it is,
+-- since that is the sequencer's (R.seq_line).
+function R.take_sound(st, line)
+  if #line ~= R.KIT then return { R.fail("bad-kit-patch") } end
+  local l = { table.unpack(line) }
+  local at = R.KIT_SOUND - R.TRACKS
+  for t = 1, R.TRACKS do l[at + t] = st.rolled[t] end
+  return R.take_patch(st, l)
+end
+
+-- u_sound: kit <engine> <R.kit_line's atoms>, the kit on show as it stands, what a preset saved takes.
 function R.kit_told(st)
   local a = { st.engine }
   for _, x in ipairs(R.kit_line(st)) do a[#a + 1] = x end
   return a
+end
+
+-- The sequencer's values, what its behavior preset holds (Brendan, 2026-11-29: "Everything editable in that
+-- page"): each track's own last step (0, the global one's), its randomness, its random pitch, its mute and its
+-- solo, R.SEQ numbers.
+R.SEQ_PARTS = { "own", "randomness", "rolled", "mute", "solo" }
+R.SEQ = #R.SEQ_PARTS * R.TRACKS
+function R.seq_line(st)
+  local a = {}
+  for _, which in ipairs(R.SEQ_PARTS) do
+    for t = 1, R.TRACKS do a[#a + 1] = st[which][t] end
+  end
+  return a
+end
+
+-- u_sound: seq <engine> <R.seq_line's atoms>, as it stands.
+function R.seq_told(st)
+  local a = { st.engine }
+  for _, x in ipairs(R.seq_line(st)) do a[#a + 1] = x end
+  return a
+end
+
+-- A behavior preset chosen (u_sound): the sequencer's values become its, saved as an edit is, and the page told
+-- its last step and its quiet pads. A line of another length is no preset.
+function R.take_seq(st, line)
+  if #line ~= R.SEQ then return { R.fail("bad-seq-preset") } end
+  local k = 0
+  local function nxt() k = k + 1; return line[k] end
+  for t = 1, R.TRACKS do st.own[t] = whole(nxt(), 0, R.STEPS) end
+  for t = 1, R.TRACKS do st.randomness[t] = percent(nxt()) end
+  for _, which in ipairs({ "rolled", "mute", "solo" }) do
+    for t = 1, R.TRACKS do st[which][t] = whole(nxt(), 0, 1) end
+  end
+  local out = { R.save(st), R.page_last(st) }
+  tell_quiet(st, out)
+  return out
 end
 
 -- restore kit <the line>, as a song loads: this song's kit, its name read as R.kit_name reads it. None:
@@ -1749,10 +1795,13 @@ R.internal = {
   end,
   -- From u_sound, for the sequencer patch on show's kit, and not the other kits' (every c_steps hears kit-save):
   -- kit-save save, its sound saved on its setup page, what it snaps back to as a section starts; kit-save
-  -- take <atoms>, a song patch recalled (R.take_patch).
+  -- take <atoms>, a patch preset recalled (R.take_patch); take-sound <atoms>, an instrument preset (R.take_sound);
+  -- take-seq <atoms>, a behavior preset (R.take_seq).
   ["kit-save"] = function(st, a)
     if not st.active then return {} end
     if a and a[1] == "take" then return R.take_patch(st, { table.unpack(a, 2) }) end
+    if a and a[1] == "take-sound" then return R.take_sound(st, { table.unpack(a, 2) }) end
+    if a and a[1] == "take-seq" then return R.take_seq(st, { table.unpack(a, 2) }) end
     st.kit_base = R.kit_line(st)
     return {}
   end,

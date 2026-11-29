@@ -1,17 +1,20 @@
--- u_sound-lua -- u_sound.lua's Pd face, made inside u_sound.pd as [u_sound-lua]. It reads the instruments'
--- and the factory's tables and the DX7 library, turns messages into calls on the rules and the rules' answers into outlets,
--- and nothing else. ref/module/patches.md.
+-- u_sound-lua -- u_sound.lua's Pd face, made inside u_sound.pd as [u_sound-lua <state directory>]. It reads the
+-- instruments' and the factory's tables, the DX7 library and the library of presets beside the songs (seeding it
+-- from the factory and the songs the first time), writes that library whole when it changes, turns messages into
+-- calls on the rules and the rules' answers into outlets, and nothing else. ref/module/patches.md.
 --
 -- inlet 1: u_map's <row>:<param> <value>. inlet 2: the phone's sound <cmd> ..., through u_net. inlet 3:
 -- u_sound.pd's own -- restore <key> <atoms...>, rows, init. outlet 1: to m_fm1. outlet 2: to m_streich.
 -- outlet 3: tone, to the c_melody engines. outlet 4: sound <atoms>, to u_net. outlet 5: section sounds <atoms> or
--- song song-patches <atoms>, to put on the state bus. outlet 6: err. outlet 7: a bang on init, the proof the Lua loaded. outlet 8: heard, to u_perform.
+-- section presets <atoms>, to put on the state bus. outlet 6: err. outlet 7: a bang on init, the proof the Lua loaded. outlet 8: heard, to u_perform.
 -- outlet 9: a bang when the kit's sound is saved, to c_steps. outlet 10: sound <11 atoms>, to g_grid. outlet 11: to c_keys.
 -- outlet 12: name <row> <name>, to u_patches, a row named after the saved patch it plays.
 
 local SoundLua = pd.Class:new():register("u_sound-lua")
 
 local R = dofile(SoundLua._loadpath .. "u_sound.lua")
+-- u_song's rules, for where its songs' files are: the library is seeded from them.
+local Song = dofile(SoundLua._loadpath .. "u_song.lua")
 
 local OUTLET = { fm = 1, strings = 2, engine = 3, save = 5, err = 6, heard = 8, kit = 9, keys = 11, patches = 12 }
 
@@ -21,8 +24,18 @@ F.clocks(SoundLua, { "save", "show" })
 
 local SAVE_EVERY, SHOW_EVERY = 300, 60
 
-function SoundLua:initialize()
+local function read(path)
+  local fh = io.open(path, "r")
+  if not fh then return nil end
+  local text = fh:read("a")
+  fh:close()
+  return text
+end
+
+function SoundLua:initialize(_, atoms)
   self.inlets, self.outlets = 3, 12
+  -- With no state directory (a gate's u_sound alone), there is no library file: nothing read or written.
+  self.dir = type(atoms[1]) == "string" and atoms[1] or nil
   self.state = R.new(F.read(self, "cut-it-instruments.txt"), F.read(self, "cut-it-factory.txt"))
   -- The DX7 library's banks, in cut-it-dx7.txt's order. One that isn't there is no error: the files are
   -- outside git, and its voices just aren't sent (ref/module/patches.md).
@@ -30,12 +43,48 @@ function SoundLua:initialize()
     local bank = F.read(self, "dx7/" .. name, true)
     if bank and not R.bank(self.state, i, bank) then self:error("u_sound-lua: not a DX7 bank: " .. name) end
   end
+  if self.dir then self:load_library() end
   return true
 end
 
+-- The library of presets, or, the first time, the library seeded from the factory and every song's saved
+-- patches, each song's draft or else its saved file, and written at once.
+function SoundLua:load_library()
+  local text = read(self.dir .. "/" .. R.LIBRARY)
+  if text then
+    R.load_library(self.state, text)
+    return
+  end
+  local ix = Song.parse_index(read(self.dir .. "/" .. Song.INDEX))
+  local texts = {}
+  for _, id in ipairs(ix and ix.songs or { 1 }) do
+    local s, d = Song.files(id)
+    texts[#texts + 1] = read(self.dir .. "/" .. d) or read(self.dir .. "/" .. s)
+  end
+  R.seed_library(self.state, texts)
+  self:write_library()
+end
+
+-- The library written whole or not at all: into a neighbor, then renamed over it, as a song is.
+function SoundLua:write_library()
+  self.state.lib_dirty = false
+  local ok, text = pcall(R.library_text, self.state)
+  if not ok then return end
+  local path = self.dir .. "/" .. R.LIBRARY
+  local tmp = path .. ".tmp"
+  local fh = io.open(tmp, "w")
+  local done = fh and fh:write(text) and fh:close()
+  if done then done = os.rename(tmp, path) end
+  if not done then
+    if fh then os.remove(tmp) end
+    self:outlet(6, "fail", { "u_sound", "library-write-failed" })
+  end
+end
+
 function SoundLua:save_due()
-  local ok, out = pcall(R.save_line, self.state)
-  if ok then self:outlet(5, "section", out) end
+  local ok, lines = pcall(R.save_lines, self.state)
+  if not ok then return end
+  for _, line in ipairs(lines) do self:outlet(5, "section", line) end
 end
 
 -- What the phone and the grid show, each when it differs from the last sent.
@@ -45,6 +94,7 @@ function SoundLua:show_due()
 end
 
 function SoundLua:answered()
+  if self.state.lib_dirty and self.dir then self:write_library() end
   F.soon(self, "show", SHOW_EVERY)
   if self.state.dirty_sounds and F.soon(self, "save", SAVE_EVERY) then self.state.dirty_sounds = false end
 end

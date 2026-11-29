@@ -1,13 +1,13 @@
 #N canvas 20 20 3000 1400 12;
 #X declare -lib pdlua;
-#X text 20 20 u_sound -- a patch's sound: each instrument's parameters \, the song's saved patches and the factory's. The rules are in u_sound.lua \, the instruments in cut-it-instruments.txt and the factory's patches in cut-it-factory.txt. ref/module/patches.md, f 58;
-#X text 700 20 inlet 1: u_map's <row>:<param> <value>. inlet 2: the phone's sound <cmd> ... \, through u_net. Outlet 1: to m_fm1. Outlet 2: to m_streich. Outlet 3: tone \, to the c_melody engines. Outlet 4: sound <atoms> \, to u_net. It hears patches-sound \, and sound-behavior: knobs and kit \, what a song patch saved takes from the c_melody and c_steps on show. It says sound-patches: name <row> <name> \, a row named after the saved patch it plays \, to u_patches. The song's saved patches are its part song-patches \, patches until 2026-11-29 (u_song reads either)., f 58;
+#X text 20 20 u_sound -- a patch's sound: each instrument's parameters \, and the library of presets beside the songs \, in the state directory \$1. The rules are in u_sound.lua \, the instruments in cut-it-instruments.txt and the factory's instrument presets \, which seed the library \, in cut-it-factory.txt. ref/module/patches.md, f 58;
+#X text 700 20 inlet 1: u_map's <row>:<param> <value>. inlet 2: the phone's sound <cmd> ... \, through u_net. Outlet 1: to m_fm1. Outlet 2: to m_streich. Outlet 3: tone \, to the c_melody engines. Outlet 4: sound <atoms> \, to u_net. It hears patches-sound \, and sound-behavior: knobs and kit \, what a song patch saved takes from the c_melody and c_steps on show. It says sound-patches: name <row> <name> \, a row named after the saved patch it plays \, to u_patches. It puts section sounds and section presets \, the presets each row's sound came from. A song's part song-patches (patches until 2026-11-29) \, its saved patches before the library \, seeds the library once and is read no more., f 58;
 #X obj 20 300 inlet;
 #X obj 300 300 inlet;
-#X obj 20 800 u_sound-lua, f 60;
+#X obj 20 800 u_sound-lua \$1, f 60;
 #X obj 600 300 r state;
 #X obj 600 350 route restore;
-#X obj 600 400 route song-patches sounds tweaks;
+#X obj 600 400 route song-patches sounds tweaks presets;
 #X obj 600 450 list prepend restore song-patches;
 #X obj 600 500 list trim;
 #X obj 800 450 list prepend restore sounds;
@@ -66,3 +66,8 @@
 #X connect 31 0 16 0;
 #X obj 1700 1000 s sound-patches;
 #X connect 4 11 32 0;
+#X obj 1200 450 list prepend restore presets;
+#X obj 1200 500 list trim;
+#X connect 7 3 33 0;
+#X connect 33 0 34 0;
+#X connect 34 0 4 2;

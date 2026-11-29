@@ -190,18 +190,19 @@ local function follow(st)
 end
 
 -- A section starting: it plays, nothing is queued, its bars count from 0, and every part it
--- holds goes back out, so each part plays what the section saved. Its patches go first, then their
--- sounds, since what follows plays on them (Brendan, 2026-11-25: a section holds its own patches, a
--- behavior on an instrument a row, where the song held one set for all its sections); each of the
--- two always, so a section that holds none says so, and is given some. The rest follow in the keys'
+-- holds goes back out, so each part plays what the section saved. Its patches go first, then the
+-- presets their sounds came from, then their sounds, since what follows plays on them (Brendan,
+-- 2026-11-25: a section holds its own patches, a behavior on an instrument a row, where the song held
+-- one set for all its sections); each of the three always, so a section that holds none says so, and
+-- is given some. The rest follow in the keys'
 -- order. A part puts straight back what it restores (ref/module/state.md), and that put lands here,
 -- in the section now playing.
 -- A part in R.ON_THE_ONE, while the transport runs, waits for the next step 1 (R.one), so it lands
 -- on the beat and the old section's last step plays out at its own tempo (Brendan, 2026-11-05), on
 -- its own patches.
-R.ON_THE_ONE = { tempo = true, tweaks = true, patches = true, sounds = true }
+R.ON_THE_ONE = { tempo = true, tweaks = true, patches = true, presets = true, sounds = true }
 for e = 1, H.ENGINES do R.ON_THE_ONE[H.engine_part(e)] = true end
-R.FIRST_PARTS = { "patches", "sounds" }
+R.FIRST_PARTS = { "patches", "presets", "sounds" }
 
 -- Whether each patch's knobs reset as a section starts, a row's place in its patches: 0 resets them to the sound
 -- the section saved for it, 1 keeps them as they are (Brendan, 2026-11-28: "per voice, per section", where a

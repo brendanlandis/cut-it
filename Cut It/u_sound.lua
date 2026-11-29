@@ -1,10 +1,13 @@
--- u_sound.lua -- a patch's sound: each instrument's parameters, the song's saved patches and the factory's
--- (Brendan, 2026-11-06). A song patch is one behavior's on one instrument (Brendan, 2026-11-29: "it should
--- cover both"): the instrument's sound, and the behavior's playing knobs, never what it wrote. A harmony or
--- melody patch's are its line's knobs in its c_melody (R.KNOBS), a sequencer patch's its kit (c_steps'
--- R.kit_line), and a keys patch has none. Factory patches are an instrument's sound alone, starting points
--- in a library outside songs; song patches live with the song, copied and depending on nothing after that.
--- Each patch's sound as it stands is its section's, as its patches are (Brendan, 2026-11-25).
+-- u_sound.lua -- a patch's sound: each instrument's parameters, and the library of presets (Brendan,
+-- 2026-11-06; the library 2026-11-29). A patch is one behavior on one instrument, and three kinds of
+-- preset start one: an instrument preset is an instrument's sound (a kit's, its kit line from c_steps); a
+-- behavior preset a behavior's playing knobs, a harmony or melody line's in its c_melody (R.KNOBS) or the
+-- sequencer's values in its c_steps, and keys has none; a patch preset (a saved patch) both, its own copy
+-- (Brendan, 2026-11-29: "Own copy"). Each preset is a main or a sub under one (one level), and depends on
+-- nothing after it is saved: "Changing the main preset will not change the presets underneath it, nor the
+-- other way around." The library is every song's, one file beside the songs (R.LIBRARY), seeded once from
+-- the factory's and every song's saved patches. Each patch's sound as it stands is its section's, as its
+-- patches are (Brendan, 2026-11-25), with the presets it came from.
 -- Plain Lua with no Pd in it, so test/gate/lua/u_sound_test.lua runs it on the Mac with lua.org's
 -- interpreter. u_sound-lua.pd_lua is its Pd face, and u_sound.pd keeps the cords. ref/module/patches.md.
 --
@@ -12,17 +15,19 @@
 -- order, as {outlet, selector, atoms}:
 --   {"fm" | "strings", "cc" | "program", {...}}   that synth's device layer
 --   {"engine", "tone", {engine, line, param, value}}   c_melody: a Pd instrument's parameter
---   {"engine", "knobs", {engine, line, name, value, ...}}   c_melody: a song patch's knobs, recalled
---   {"save", "section", {"sounds", atoms}}        the state bus: put section sounds
---   {"save", "song", {"song-patches", atoms}}     the state bus: put song song-patches
+--   {"engine", "knobs", {engine, line, name, value, ...}}   c_melody: a preset's knobs, recalled
+--   {"save", "section", {"sounds" | "presets", atoms}}   the state bus: put section sounds, or presets
 --   {"heard", "list", {"instrument", param, value}}   u_perform: a parameter moved on the Launchpad
 --   {"kit", "kit-save", {"save"}}                 c_steps: the kit's sound as it stands is what it snaps back to
---   {"kit", "kit-save", {"take", atoms}}          c_steps: a kit patch recalled, R.kit_line's atoms
+--   {"kit", "kit-save", {"take", atoms}}          c_steps: a kit recalled whole, R.kit_line's atoms
+--   {"kit", "kit-save", {"take-sound", atoms}}    c_steps: the same, its random pitch left as it is
+--   {"kit", "kit-save", {"take-seq", atoms}}      c_steps: the sequencer's values, R.seq_line's atoms
 --   {"keys", "tone" | "list", {...}}              c_keys: a keys patch on a Pd instrument
 --   {"fm", "byte", {b}}                           m_fm1: a whole DX7 voice a byte at a time, from the library
 --   {"patches", "name", {row, name}}              u_patches: the row takes the name of the saved patch it plays
 --   {"err", "warn" | "fail", {"u_sound", text}}   err (C-12)
--- The phone's state (R.phone) is worked out by the face, and sent when it changes.
+-- The phone's state (R.phone) is worked out by the face, and sent when it changes; the library's file
+-- (R.library_text) is written by the face when st.lib_dirty says it changed.
 
 local R = {}
 -- The rules' shared helpers, from beside this file (lua-rules.lua).
@@ -79,7 +84,7 @@ end
 function R.new(instruments_text, factory_text)
   local st = { instruments = R.parse_instruments(instruments_text), factory = R.parse_factory(factory_text),
                rows = {}, patches = {}, order = {}, at_row = 0, last_sent = {}, library = {}, voiced = {},
-               knobs = {}, names = {} }
+               knobs = {}, names = {}, presets = { instrument = {}, behavior = {} } }
   return st
 end
 
@@ -164,6 +169,13 @@ local function copy(t)
   local o = {}
   for k, x in pairs(t) do o[k] = x end
   return o
+end
+
+local function sorted_keys(t)
+  local keys = {}
+  for k in pairs(t or {}) do keys[#keys + 1] = k end
+  table.sort(keys)
+  return keys
 end
 
 -- A parameter that counts in steps: which of its n a value is, from 0.
@@ -282,9 +294,7 @@ end
 
 -- Name and value pairs behind their count, by name.
 local function pairs_into(a, t)
-  local keys = {}
-  for k in pairs(t or {}) do keys[#keys + 1] = k end
-  table.sort(keys)
+  local keys = sorted_keys(t)
   a[#a + 1] = #keys
   for _, k in ipairs(keys) do
     a[#a + 1] = k
@@ -293,20 +303,10 @@ local function pairs_into(a, t)
   return a
 end
 
--- Each patch: its name, instrument and behavior (- for one saved before patches had one), its sound's
--- parameters, its knobs, each behind its count, and its kit's atoms behind theirs.
-local function patches_line(st)
-  local a = {}
-  for _, name in ipairs(st.order) do
-    local p = st.patches[name]
-    a[#a + 1] = name
-    a[#a + 1] = p.instrument
-    a[#a + 1] = p.behavior or "-"
-    pairs_into(a, p.values)
-    pairs_into(a, p.knobs)
-    a[#a + 1] = p.kit and #p.kit or 0
-    for _, x in ipairs(p.kit or {}) do a[#a + 1] = x end
-  end
+-- A list behind its count.
+local function list_into(a, l)
+  a[#a + 1] = l and #l or 0
+  for _, x in ipairs(l or {}) do a[#a + 1] = x end
   return a
 end
 
@@ -317,16 +317,33 @@ local function keyed(key, line)
   return a
 end
 
--- The sounds are the section's, the saved patches the song's.
+-- The presets each row's sound came from, its instrument's and its behavior's, - for none: <row> <instrument
+-- preset> <behavior preset> for each row with either.
+local function presets_line(st)
+  local a = {}
+  for r = 1, R.ROWS do
+    local row = st.rows[r]
+    if row and (row.inst or row.bhvr) then
+      a[#a + 1] = r
+      a[#a + 1] = row.inst or "-"
+      a[#a + 1] = row.bhvr or "-"
+    end
+  end
+  return a
+end
+
+-- The sounds, and the presets they came from, are the section's.
 function R.save_line(st) return keyed("sounds", sounds_line(st)) end
+function R.save_lines(st) return { R.save_line(st), keyed("presets", presets_line(st)) } end
 
 local function saved(st, out)
-  out[#out + 1] = { "save", "section", R.save_line(st) }
+  for _, line in ipairs(R.save_lines(st)) do out[#out + 1] = { "save", "section", line } end
   return out
 end
 
-local function saved_patches(st, out)
-  out[#out + 1] = { "save", "song", keyed("song-patches", patches_line(st)) }
+-- The library changed: the face writes its file. And the section its sounds.
+local function saved_lib(st, out)
+  st.lib_dirty = true
   return saved(st, out)
 end
 
@@ -334,7 +351,8 @@ end
 -- has just taken up starts from its defaults, and is fresh until it is touched; the rest is as it was. A
 -- patch keeps the sound of each instrument it leaves, and one it goes back to sounds as it left it (Brendan,
 -- 2026-11-29: "if I switch from fm to sine, then back to fm again, my previous fm settings should remain
--- intact"), still fresh, so a section starting gives it the section's own. The patch gone, they go too.
+-- intact"), still fresh, so a section starting gives it the section's own, and the instrument preset it came from
+-- with it. The patch gone, they go too. A behavior preset stays with its behavior, and goes when that changes.
 function R.rows(st, a)
   st.at_row = math.floor(num(a[1]))
   local out = {}
@@ -345,10 +363,12 @@ function R.rows(st, a)
       st.rows[r] = nil
     else
       local row = st.rows[r]
+      local was = row and R.behavior_of(row)
       if not row or row.instrument ~= instrument then
         local kept = row and row.kept or {}
         if row then
-          kept[row.instrument] = { patch = row.patch, values = row.values, base = row.base, base_patch = row.base_patch }
+          kept[row.instrument] = { patch = row.patch, values = row.values, base = row.base, base_patch = row.base_patch,
+                                   inst = row.inst, base_inst = row.base_inst }
         end
         local k = kept[instrument]
         kept[instrument] = nil
@@ -357,7 +377,8 @@ function R.rows(st, a)
         local patch = k and (name == nil or k.patch == name) and k.patch or nil
         st.rows[r] = { instrument = instrument, engine = engine, line = line, patch = patch,
                        values = k and k.values or {}, base = k and k.base or {}, base_patch = k and k.base_patch,
-                       fresh = true, kept = kept }
+                       inst = k and k.inst, base_inst = k and k.base_inst,
+                       bhvr = row and row.bhvr, base_bhvr = row and row.base_bhvr, fresh = true, kept = kept }
         -- What it went back to is the section's sound now, as a tweak is.
         if k then st.dirty_sounds = true end
         say_all(st, r, out)
@@ -366,6 +387,8 @@ function R.rows(st, a)
         row.engine, row.line = engine, line
         if moved then say_all(st, r, out) end
       end
+      local now = st.rows[r]
+      if R.behavior_of(now) ~= was then now.bhvr, now.base_bhvr = nil, nil end
     end
   end
   return out
@@ -414,10 +437,32 @@ function R.param(st, row_param, value)
   return out
 end
 
--- A name no other saved patch has, but self: name, else name-2, name-3 ..., cut to fit a patch's name, so
--- the row taking it gets it as it is.
-local function unique(st, name, self)
-  local function free(n) return n == self or not st.patches[n] end
+-- The presets of one kind: the patch presets, all in one; an instrument's, one for each instrument; a
+-- behavior's, one for each behavior. { order = {names}, by = {name = preset} }, a preset's parent the main
+-- it is a sub of, or nil for a main.
+local function group(st, kind, key)
+  if kind == "patch" then return { order = st.order, by = st.patches } end
+  local t = st.presets[kind]
+  if not t[key] then t[key] = { order = {}, by = {} } end
+  return t[key]
+end
+
+-- Which presets of a kind a row takes: its instrument's, its behavior's (keys has none), or nil.
+local function key_of(row, kind)
+  if kind == "instrument" then return row.instrument end
+  if kind == "patch" then return true end
+  local b = R.behavior_of(row)
+  return b ~= "keys" and b or nil
+end
+
+-- The row's field that names its preset of each kind; base_<it>, the section's.
+local FIELD = { patch = "patch", instrument = "inst", behavior = "bhvr" }
+
+-- A name no other preset of the group has, but self: name, else name-2, name-3 ..., cut to fit a patch's
+-- name, so the row taking it gets it as it is.
+local function unique_in(g, name, self)
+  name = name:sub(1, H.MAX_NAME)
+  local function free(n) return n == self or not g.by[n] end
   if free(name) then return name end
   local k = 2
   while true do
@@ -425,6 +470,37 @@ local function unique(st, name, self)
     local n = name:sub(1, H.MAX_NAME - #tail) .. tail
     if free(n) then return n end
     k = k + 1
+  end
+end
+
+local function unique(st, name, self) return unique_in(group(st, "patch"), name, self) end
+
+-- A group's names as the phone lists them: each main, then its subs; those keep says yes to, or all.
+local function nested(g, keep)
+  local out = {}
+  local function add(n)
+    if not keep or keep(g.by[n]) then out[#out + 1] = n end
+  end
+  for _, n in ipairs(g.order) do
+    if not g.by[n].parent then
+      add(n)
+      for _, s in ipairs(g.order) do
+        if g.by[s].parent == n then add(s) end
+      end
+    end
+  end
+  return out
+end
+
+-- One level (Brendan, 2026-11-29): a sub's main is a main of its group, or it is a main itself.
+local function one_level(g)
+  for _, n in ipairs(g.order) do
+    local p = g.by[n]
+    if p.parent and not g.by[p.parent] then p.parent = nil end
+  end
+  for _, n in ipairs(g.order) do
+    local p = g.by[n]
+    if p.parent and g.by[p.parent].parent then p.parent = nil end
   end
 end
 
@@ -438,13 +514,16 @@ local function row_on_show(st)
   return st.at_row > 0 and st.rows[st.at_row] or nil
 end
 
--- The saved patch from renamed to, and every row that plays it, or went back to it, with it. A row whose name
--- isn't that yet takes it.
+-- The saved patch from renamed to, its subs' main with it, and every row that plays it, or went back to it,
+-- with it. A row whose name isn't that yet takes it.
 local function rename_saved(st, from, to, out)
   if from == to then return out end
   st.patches[to], st.patches[from] = st.patches[from], nil
   for i, n in ipairs(st.order) do
     if n == from then st.order[i] = to end
+  end
+  for _, p in pairs(st.patches) do
+    if p.parent == from then p.parent = to end
   end
   for r = 1, R.ROWS do
     local row = st.rows[r]
@@ -461,6 +540,89 @@ local function rename_saved(st, from, to, out)
     end
   end
   st.dirty_sounds = true
+  st.lib_dirty = true
+  return out
+end
+
+-- Every name that points at an instrument or behavior preset, from rewritten to: a row's and the section's
+-- (and what a row kept of an instrument it left), and the patch presets' that came from it. to nil: it's gone.
+local function repoint(st, kind, key, from, to)
+  local f = FIELD[kind]
+  for r = 1, R.ROWS do
+    local row = st.rows[r]
+    if row then
+      if key_of(row, kind) == key then
+        if row[f] == from then row[f] = to end
+        if row["base_" .. f] == from then row["base_" .. f] = to end
+      end
+      local k = kind == "instrument" and row.kept and row.kept[key]
+      if k then
+        if k.inst == from then k.inst = to end
+        if k.base_inst == from then k.base_inst = to end
+      end
+    end
+  end
+  for _, p in pairs(st.patches) do
+    if (kind == "instrument" and p.instrument == key) or (kind == "behavior" and p.behavior == key) then
+      if p[f] == from then p[f] = to end
+    end
+  end
+  st.dirty_sounds = true
+end
+
+-- An instrument or behavior preset renamed, its subs' main with it.
+local function rename_preset(st, kind, key, from, to)
+  local g = group(st, kind, key)
+  if from == to or not g.by[from] then return end
+  g.by[to], g.by[from] = g.by[from], nil
+  for i, n in ipairs(g.order) do
+    if n == from then g.order[i] = to end
+  end
+  for _, p in pairs(g.by) do
+    if p.parent == from then p.parent = to end
+  end
+  repoint(st, kind, key, from, to)
+  st.lib_dirty = true
+end
+
+-- A preset deleted from the library, and what played it plays none. Its subs become mains, each named after
+-- it (Brendan, 2026-11-29: "They become mains, prepended with the old main's name"), <main>-<sub>.
+local function delete(st, kind, key, name, out)
+  local g = group(st, kind, key)
+  if not g.by[name] then return out end
+  g.by[name] = nil
+  for i, n in ipairs(g.order) do
+    if n == name then
+      table.remove(g.order, i)
+      break
+    end
+  end
+  local subs = {}
+  for _, n in ipairs(g.order) do
+    if g.by[n].parent == name then subs[#subs + 1] = n end
+  end
+  for _, s in ipairs(subs) do
+    g.by[s].parent = nil
+    local to = unique_in(g, name .. "-" .. s, s)
+    if kind == "patch" then rename_saved(st, s, to, out) else rename_preset(st, kind, key, s, to) end
+  end
+  if kind == "patch" then
+    for r = 1, R.ROWS do
+      local row = st.rows[r]
+      if row then
+        if row.patch == name then row.patch = nil end
+        if row.base_patch == name then row.base_patch = nil end
+        for _, k in pairs(row.kept or {}) do
+          if k.patch == name then k.patch = nil end
+          if k.base_patch == name then k.base_patch = nil end
+        end
+      end
+    end
+    st.dirty_sounds = true
+  else
+    repoint(st, kind, key, name, nil)
+  end
+  st.lib_dirty = true
   return out
 end
 
@@ -473,29 +635,20 @@ function R.behavior_of(row)
   return "keys"
 end
 
--- The song patches a row can take: its instrument's, saved from a patch of its behavior, and those saved
+-- The patch presets a row can take: its instrument's, saved from a patch of its behavior, and those saved
 -- before a song patch had a behavior, which are an instrument's sound alone and go with any.
 local function takes(row, p)
   return p.instrument == row.instrument and (p.behavior == nil or p.behavior == R.behavior_of(row))
 end
 
 local function listed(st, row)
-  local names = {}
-  for _, n in ipairs(st.order) do
-    if takes(row, st.patches[n]) then names[#names + 1] = n end
-  end
-  return names
+  return nested(group(st, "patch"), function(p) return takes(row, p) end)
 end
 
--- The song patches of a row's instrument saved from another behavior: the phone lists them too (Brendan,
+-- The patch presets of a row's instrument saved from another behavior: the phone lists them too (Brendan,
 -- 2026-11-29: the instrument's, not just the behavior's), for their sound alone (R.choose).
 local function others(st, row)
-  local names = {}
-  for _, n in ipairs(st.order) do
-    local p = st.patches[n]
-    if p.instrument == row.instrument and not takes(row, p) then names[#names + 1] = n end
-  end
-  return names
+  return nested(group(st, "patch"), function(p) return p.instrument == row.instrument and not takes(row, p) end)
 end
 
 -- The knobs of the line a row's patch plays, as its c_melody last told them (R.internal.knobs), or nil.
@@ -504,98 +657,173 @@ local function knobs_of(st, row)
   return k and k.engine == row.engine and copy(k.values) or nil
 end
 
--- The row's sound becomes that song patch, recalled, and its behavior's knobs or kit with it, each set as
--- the phone sets it.
+-- A preset's knobs to the row's engine and line, by name.
+local function say_knobs(row, knobs, out)
+  if not (knobs and (row.line == "h" or row.line == "m") and row.engine and row.engine > 0) then return out end
+  local a = { row.engine, row.line }
+  for _, k in ipairs(sorted_keys(knobs)) do
+    a[#a + 1] = k
+    a[#a + 1] = knobs[k]
+  end
+  out[#out + 1] = { "engine", "knobs", a }
+  return out
+end
+
+-- The row's sound becomes that patch preset, recalled, and its behavior's knobs, or its kit and the
+-- sequencer's values, with it, each set as the phone sets it; and the presets it came from are the row's.
 function R.recall(st, name)
   local row = row_on_show(st)
   local p = st.patches[name]
   if not row or not p or not takes(row, p) then return {} end
   row.patch, row.base_patch, row.fresh = name, name, nil
   row.values, row.base = copy(p.values), copy(p.values)
+  row.inst, row.base_inst, row.bhvr, row.base_bhvr = p.inst, p.inst, p.bhvr, p.bhvr
   local out = {}
   say_all(st, st.at_row, out)
-  if p.knobs and (row.line == "h" or row.line == "m") and row.engine and row.engine > 0 then
-    local a = { row.engine, row.line }
-    local keys = {}
-    for k in pairs(p.knobs) do keys[#keys + 1] = k end
-    table.sort(keys)
-    for _, k in ipairs(keys) do
-      a[#a + 1] = k
-      a[#a + 1] = p.knobs[k]
-    end
-    out[#out + 1] = { "engine", "knobs", a }
-  end
-  if p.kit and row.instrument == H.KIT then
-    out[#out + 1] = { "kit", "kit-save", { "take", table.unpack(p.kit) } }
+  say_knobs(row, p.knobs, out)
+  if row.instrument == H.KIT then
+    if p.kit then out[#out + 1] = { "kit", "kit-save", { "take", table.unpack(p.kit) } } end
+    if p.seq then out[#out + 1] = { "kit", "kit-save", { "take-seq", table.unpack(p.seq) } } end
   end
   -- The row is named after it (Brendan, 2026-11-29: one name for both).
   if st.names[st.at_row] ~= name then out[#out + 1] = { "patches", "name", { st.at_row, name } } end
   return saved(st, out)
 end
 
--- A sound copied into the song as a new saved patch, under its name or the next free one, and recalled: it
--- depends on nothing after that. A sound alone, so the copy takes the behavior of the patch on show, with its
--- knobs as they stand.
-local function copy_in(st, row, name, values)
-  local n = unique(st, name)
-  st.patches[n] = { instrument = row.instrument, behavior = R.behavior_of(row), values = copy(values),
-                    knobs = knobs_of(st, row) }
-  st.order[#st.order + 1] = n
-  local out = R.recall(st, n)
-  return saved_patches(st, out)
-end
-
--- A factory patch copied into the song.
-function R.copy_factory(st, name)
-  local row = row_on_show(st)
-  if not row then return {} end
-  local f = st.factory[row.instrument]
-  local p = f and f.by[name]
-  if not p then return { report("warn", "no-factory-patch") } end
-  return copy_in(st, row, name, p)
-end
-
--- A song patch chosen on the phone: one the patch on show takes, recalled; one of its instrument saved from
--- another behavior, its sound copied in as a factory patch's is, since its knobs are another behavior's.
+-- A patch preset chosen on the phone: one the patch on show takes, recalled; one of its instrument saved from
+-- another behavior, its sound alone, as an instrument preset's, since its knobs are another behavior's.
 function R.choose(st, name)
   local row = row_on_show(st)
   local p = row and st.patches[name]
-  if p and p.instrument == row.instrument and not takes(row, p) then return copy_in(st, row, name, p.values) end
+  if p and p.instrument == row.instrument and not takes(row, p) then
+    row.values, row.base, row.fresh = copy(p.values), copy(p.values), nil
+    row.inst, row.base_inst = p.inst, p.inst
+    return saved(st, say_all(st, st.at_row, {}))
+  end
   return R.recall(st, name)
 end
 
--- save to patch: what its saved patch holds becomes the row's sound, and its behavior's knobs or kit as
--- they stand; with no saved patch yet, a new one. One its c_melody or c_steps hasn't told keeps what it held. A kit's
--- sound as it stands is also what it snaps back to as a section starts (c_steps' kit-save). The saved patch
--- is the row's name (Brendan, 2026-11-29: "The patch was already named "606", shouldn't it save as that?"):
--- one saved under another name takes the row's, and a new one is the row's name unless a saved patch has it,
--- then the row takes the new one's.
-function R.save(st, as_new)
+-- An instrument preset chosen: the row's sound becomes its copy, said as a recall says it; a kit's kit line to
+-- c_steps, its random pitch left as it is, which is the sequencer's.
+local function choose_inst(st, name)
+  local row = row_on_show(st)
+  local p = row and group(st, "instrument", row.instrument).by[name]
+  if not p then return {} end
+  row.inst, row.base_inst, row.fresh = name, name, nil
+  row.values, row.base = copy(p.values), copy(p.values)
+  local out = say_all(st, st.at_row, {})
+  if p.kit and row.instrument == H.KIT then
+    out[#out + 1] = { "kit", "kit-save", { "take-sound", table.unpack(p.kit) } }
+  end
+  return saved(st, out)
+end
+
+-- A behavior preset chosen: its knobs to the row's line, or its values to the sequencer.
+local function choose_bhvr(st, name)
+  local row = row_on_show(st)
+  local b = row and key_of(row, "behavior")
+  local p = b and group(st, "behavior", b).by[name]
+  if not p then return {} end
+  row.bhvr, row.base_bhvr = name, name
+  local out = say_knobs(row, p.knobs, {})
+  if p.seq and row.instrument == H.KIT then
+    out[#out + 1] = { "kit", "kit-save", { "take-seq", table.unpack(p.seq) } }
+  end
+  return saved(st, out)
+end
+
+-- Save, or save as new, a new one under the preset's main or on its own (Brendan, 2026-11-29: "Ask each
+-- time"): where the new one goes, and its main. -> name, main.
+local function new_in(g, cur, own, under)
+  local name = unique_in(g, own)
+  g.order[#g.order + 1] = name
+  return name, under and cur and (g.by[cur].parent or cur) or nil
+end
+
+-- save to patch: what its saved patch holds becomes the row's sound, its behavior's knobs or its kit and the
+-- sequencer's values as they stand, and the presets they came from; with no saved patch yet, a new one. One
+-- its c_melody or c_steps hasn't told keeps what it held. A kit's sound as it stands is also what it snaps back
+-- to as a section starts (c_steps' kit-save). The saved patch is the row's name (Brendan, 2026-11-29: "The
+-- patch was already named "606", shouldn't it save as that?"): one saved under another name takes the row's,
+-- and a new one is the row's name unless a saved patch has it, then the row takes the new one's.
+function R.save(st, as_new, under)
   local r = st.at_row
   local row = row_on_show(st)
   if not row then return {} end
   local own = st.names[r] or row.patch or (row.instrument .. "-patch")
   local out = {}
-  local name = row.patch
-  if as_new or not (name and st.patches[name]) then
-    name = unique(st, own)
-    st.order[#st.order + 1] = name
+  local cur = row.patch and st.patches[row.patch] and row.patch
+  local name, parent = cur, cur and st.patches[cur].parent
+  if as_new or not cur then
+    name, parent = new_in(group(st, "patch"), cur, own, as_new and under)
   elseif name ~= own then
     local to = unique(st, own, name)
     rename_saved(st, name, to, out)
     name = to
   end
   local was = st.patches[name] or {}
-  local p = { instrument = row.instrument, behavior = R.behavior_of(row), values = copy(row.values) }
+  local p = { parent = parent, instrument = row.instrument, behavior = R.behavior_of(row), values = copy(row.values),
+              inst = row.inst, bhvr = row.bhvr }
   if row.line == "h" or row.line == "m" then p.knobs = knobs_of(st, row) or was.knobs end
   if row.instrument == H.KIT then
     p.kit = st.kit and copy(st.kit) or was.kit
+    p.seq = st.seq and copy(st.seq) or was.seq
     out[#out + 1] = { "kit", "kit-save", { "save" } }
   end
   st.patches[name] = p
   row.patch, row.base_patch, row.base, row.fresh = name, name, copy(row.values), nil
   if name ~= (st.names[r] or own) then out[#out + 1] = { "patches", "name", { r, name } } end
-  return saved_patches(st, out)
+  return saved_lib(st, out)
+end
+
+-- The same for an instrument preset, the row's sound (a kit's, its kit line as c_steps told it, which it snaps
+-- back to), or a behavior preset, its knobs or the sequencer's values. A new one is named after the preset's
+-- main, or else the row, the next free name.
+local function save_preset(st, kind, as_new, under)
+  local r, row = st.at_row, row_on_show(st)
+  local key = row and key_of(row, kind)
+  if not key then return {} end
+  local g, f = group(st, kind, key), FIELD[kind]
+  local cur = row[f] and g.by[row[f]] and row[f]
+  local name, parent = cur, cur and g.by[cur].parent
+  if as_new or not cur then
+    name, parent = new_in(g, cur, cur and (g.by[cur].parent or cur) or st.names[r] or key, as_new and under)
+  end
+  local was = g.by[name] or {}
+  local p, out = { parent = parent }, {}
+  if kind == "instrument" then
+    p.values = copy(row.values)
+    row.base, row.fresh = copy(row.values), nil
+    if row.instrument == H.KIT then
+      p.kit = st.kit and copy(st.kit) or was.kit
+      out[#out + 1] = { "kit", "kit-save", { "save" } }
+    end
+  else
+    p.knobs = knobs_of(st, row) or was.knobs
+    if row.instrument == H.KIT then p.seq = st.seq and copy(st.seq) or was.seq end
+  end
+  g.by[name] = p
+  row[f], row["base_" .. f] = name, name
+  return saved_lib(st, out)
+end
+
+-- The row on show's instrument or behavior preset renamed from the phone, to a name its group doesn't have.
+local function name_preset(st, kind, words)
+  local row = row_on_show(st)
+  local key = row and key_of(row, kind)
+  local name, from = H.name(words), row and row[FIELD[kind]]
+  if not (key and name and from and group(st, kind, key).by[from]) then return {} end
+  rename_preset(st, kind, key, from, unique_in(group(st, kind, key), name, from))
+  return saved_lib(st, {})
+end
+
+-- The row on show's preset of a kind deleted from the library.
+local function delete_on_show(st, kind)
+  local row = row_on_show(st)
+  local key = row and key_of(row, kind)
+  local name = row and row[FIELD[kind]]
+  if not (key and name) then return {} end
+  return saved_lib(st, delete(st, kind, key, name, {}))
 end
 
 -- rename <row> <name>, from u_patches: the row renamed, and the saved patch it plays with it, unless another
@@ -607,7 +835,7 @@ local function rename(st, a)
   local row = st.rows[r]
   if not (row and name and row.patch and st.patches[row.patch]) or row.patch == name then return {} end
   local out = rename_saved(st, row.patch, unique(st, name, row.patch), {})
-  return saved_patches(st, out)
+  return saved_lib(st, out)
 end
 
 -- A section starts, each row's 0 or 1 in keeps (u_song's R.keeps). A row's 0 resets its knobs: its sound goes
@@ -635,7 +863,7 @@ function R.tweaks(st, keeps)
       end
       table.sort(gone)
       for _, k in ipairs(gone) do row.values[k] = nil end
-      row.patch = row.base_patch
+      row.patch, row.inst, row.bhvr = row.base_patch, row.base_inst, row.base_bhvr
       if chosen then
         -- Its synth's voice went back: what the section holds chooses it alone, and the rest is said behind it.
         say_all(st, r, out, true)
@@ -650,10 +878,12 @@ function R.tweaks(st, keeps)
   return out
 end
 
--- restore song-patches, as a song loads (patches_line). A song patch saved before they had a behavior is
--- its name, instrument and sound alone, a count where the behavior is now.
-function R.restore_patches(st, a)
-  st.patches, st.order = {}, {}
+-- A song's saved patches as its song-patches line held them, before the library (2026-11-29): each one's
+-- name, instrument and behavior, its sound's parameters and its knobs, each behind its count, and its kit's
+-- atoms behind theirs. One saved before they had a behavior is its name, instrument and sound alone, a count
+-- where the behavior is now. -> order, by.
+local function parse_patches(a)
+  local order, by = {}, {}
   local i = 1
   local function take_pairs()
     local n = math.floor(num(a[i]))
@@ -666,8 +896,7 @@ function R.restore_patches(st, a)
     return v
   end
   while i <= #a do
-    local name, instrument, behavior = a[i], a[i + 1], a[i + 2]
-    if type(name) == "number" then name = string.format("%g", name) end
+    local name, instrument, behavior = nameof(a[i]), a[i + 1], a[i + 2]
     local p = { instrument = instrument }
     if type(behavior) == "string" then
       i = i + 3
@@ -683,10 +912,189 @@ function R.restore_patches(st, a)
       i = i + 2
       p.values = take_pairs()
     end
-    if type(name) == "string" and type(instrument) == "string" then
-      st.patches[name] = p
-      st.order[#st.order + 1] = name
+    if name and type(instrument) == "string" then
+      if not by[name] then order[#order + 1] = name end
+      by[name] = p
     end
+  end
+  return order, by
+end
+
+-- restore song-patches, as a song loads: a song's saved patches from before the library, which seeded it
+-- once (R.seed_library) and are read no more once it has loaded. With none loaded, the song's are its patches.
+function R.restore_patches(st, a)
+  if st.lib_loaded then return {} end
+  st.order, st.patches = parse_patches(a)
+  return {}
+end
+
+-- The library's file, beside the songs.
+R.LIBRARY = "cut-it-library.txt"
+
+-- A number as the file writes it: a whole one with no point, the rest to six figures.
+local function word(x)
+  if type(x) ~= "number" then return tostring(x) end
+  if x == math.floor(x) and math.abs(x) < 1e15 then return string.format("%d", x) end
+  return string.format("%.6g", x)
+end
+
+-- A patch preset as the library holds it, but for its name and main.
+local function patch_words(p)
+  local a = { p.instrument, p.behavior or "-", p.inst or "-", p.bhvr or "-" }
+  pairs_into(a, p.values)
+  pairs_into(a, p.knobs)
+  list_into(a, p.kit)
+  return list_into(a, p.seq)
+end
+
+-- The library as its file holds it, a preset a line, each field by its place, so a name like 606 stays a name:
+--   instrument <instrument> <name> <main or -> <n> <param value>... <k> <kit atoms>...
+--   behavior <behavior> <name> <main or -> <n> <knob value>... <k> <sequencer atoms>...
+--   patch <name> <main or -> <instrument> <behavior> <instrument preset> <behavior preset> <n> <param value>...
+--     <n> <knob value>... <k> <kit atoms>... <k> <sequencer atoms>...
+-- Instruments, then behaviors, by name, then the patch presets, each group in its order.
+function R.library_text(st)
+  local lines = {}
+  local function line(a)
+    local w = {}
+    for i, x in ipairs(a) do w[i] = word(x) end
+    lines[#lines + 1] = table.concat(w, " ")
+  end
+  for _, kind in ipairs({ "instrument", "behavior" }) do
+    for _, key in ipairs(sorted_keys(st.presets[kind])) do
+      local g = st.presets[kind][key]
+      for _, n in ipairs(g.order) do
+        local p = g.by[n]
+        local a = { kind, key, n, p.parent or "-" }
+        if kind == "instrument" then
+          pairs_into(a, p.values)
+          list_into(a, p.kit)
+        else
+          pairs_into(a, p.knobs)
+          list_into(a, p.seq)
+        end
+        line(a)
+      end
+    end
+  end
+  for _, n in ipairs(st.order) do
+    local a = { "patch", n, st.patches[n].parent or "-" }
+    for _, x in ipairs(patch_words(st.patches[n])) do a[#a + 1] = x end
+    line(a)
+  end
+  return table.concat(lines, "\n") .. "\n"
+end
+
+-- A word off the file: a number where it reads as one, else itself.
+local function atom(w) return tonumber(w) or w end
+
+local function empty_library(st)
+  st.patches, st.order = {}, {}
+  st.presets = { instrument = {}, behavior = {} }
+end
+
+-- The library's file read, as R.library_text writes it. A line it can't read is left out.
+function R.load_library(st, text)
+  empty_library(st)
+  for l in (text or ""):gmatch("[^\r\n]+") do
+    local w = {}
+    for x in l:gmatch("%S+") do w[#w + 1] = x end
+    local i = 1
+    local function take_pairs()
+      local n = math.floor(tonumber(w[i]) or 0)
+      i = i + 1
+      local v = {}
+      for _ = 1, n do
+        if w[i] and w[i + 1] then v[w[i]] = tonumber(w[i + 1]) or 0 end
+        i = i + 2
+      end
+      return next(v) and v or nil
+    end
+    local function take_list()
+      local n = math.floor(tonumber(w[i]) or 0)
+      i = i + 1
+      local t = {}
+      for k = 1, n do t[k] = atom(w[i + k - 1]) end
+      i = i + n
+      return n > 0 and t or nil
+    end
+    local function main(x) return x ~= "-" and x or nil end
+    local kind = w[1]
+    if (kind == "instrument" or kind == "behavior") and #w >= 6 then
+      i = 5
+      local p = { parent = main(w[4]) }
+      if kind == "instrument" then
+        p.values = take_pairs() or {}
+        p.kit = take_list()
+      else
+        p.knobs = take_pairs()
+        p.seq = take_list()
+      end
+      local g = group(st, kind, w[2])
+      if not g.by[w[3]] then g.order[#g.order + 1] = w[3] end
+      g.by[w[3]] = p
+    elseif kind == "patch" and #w >= 11 then
+      i = 8
+      local p = { parent = main(w[3]), instrument = w[4], behavior = main(w[5]), inst = main(w[6]), bhvr = main(w[7]) }
+      p.values = take_pairs() or {}
+      p.knobs = take_pairs()
+      p.kit = take_list()
+      p.seq = take_list()
+      if not st.patches[w[2]] then st.order[#st.order + 1] = w[2] end
+      st.patches[w[2]] = p
+    end
+  end
+  one_level(group(st, "patch"))
+  for _, kind in ipairs({ "instrument", "behavior" }) do
+    for _, g in pairs(st.presets[kind]) do one_level(g) end
+  end
+  st.lib_loaded = true
+  return {}
+end
+
+-- The library's first (Brendan, 2026-11-29: "Library, all songs"): the factory's, as instrument presets, and
+-- every song's saved patches, its song-patches line (patches until 2026-11-29). One already in under its name
+-- as it is, is in; one whose name is taken comes in under the next free one. texts: each song's file.
+function R.seed_library(st, texts)
+  empty_library(st)
+  for _, m in ipairs(sorted_keys(st.factory)) do
+    local g = group(st, "instrument", m)
+    for _, n in ipairs(st.factory[m].list) do
+      g.order[#g.order + 1] = n
+      g.by[n] = { values = copy(st.factory[m].by[n]) }
+    end
+  end
+  for _, text in ipairs(texts) do
+    for l in (text or ""):gmatch("[^\r\n]+") do
+      if l:match("^section%s") then break end
+      local rest = l:match("^song%-patches%s+(.*)$") or l:match("^patches%s+(.*)$")
+      if rest then
+        local a = {}
+        for x in rest:gmatch("%S+") do a[#a + 1] = atom(x) end
+        local order, by = parse_patches(a)
+        for _, n in ipairs(order) do
+          local had = st.patches[n]
+          if not (had and table.concat(patch_words(had), " ") == table.concat(patch_words(by[n]), " ")) then
+            local name = unique(st, n)
+            st.order[#st.order + 1] = name
+            st.patches[name] = by[n]
+          end
+        end
+      end
+    end
+  end
+  st.lib_loaded, st.lib_dirty = true, true
+  return {}
+end
+
+-- restore presets, as a section starts, just before its sounds: the presets each row's sound came from, which
+-- R.restore_sounds keeps with the sound.
+function R.restore_presets(st, a)
+  st.got_presets = {}
+  for i = 1, #a - 2, 3 do
+    local r = math.floor(num(a[i]))
+    st.got_presets[r] = { inst = a[i + 1] ~= "-" and nameof(a[i + 1]) or nil,
+                          bhvr = a[i + 2] ~= "-" and nameof(a[i + 2]) or nil }
   end
   return {}
 end
@@ -698,6 +1106,8 @@ end
 function R.restore_sounds(st, a)
   local i = 1
   local out, got = {}, {}
+  local presets = st.got_presets or {}
+  st.got_presets = nil
   st.loaded = true
   while i <= #a do
     local r, patch, instrument, n = math.floor(num(a[i])), a[i + 1], a[i + 2], math.floor(num(a[i + 3]))
@@ -713,15 +1123,16 @@ function R.restore_sounds(st, a)
   for r = 1, R.ROWS do
     local row = st.rows[r]
     if row then
-      local g = got[r]
+      local g, p = got[r], presets[r] or {}
       if g and g.instrument == row.instrument then
-        row.base, row.base_patch = g.values, g.patch
+        row.base, row.base_patch, row.base_inst = g.values, g.patch, p.inst
       else
-        row.base, row.base_patch = {}, nil
+        row.base, row.base_patch, row.base_inst = {}, nil, nil
       end
+      row.base_bhvr = p.bhvr
       if row.fresh then
         row.fresh = nil
-        row.values, row.patch = copy(row.base), row.base_patch
+        row.values, row.patch, row.inst, row.bhvr = copy(row.base), row.base_patch, row.base_inst, row.base_bhvr
         say_all(st, r, out, true)
       end
     end
@@ -729,25 +1140,35 @@ function R.restore_sounds(st, a)
   return out
 end
 
--- /cutit/sound: the saved patch the patch on show came from, the song's patches it can take, those of its
--- instrument saved from another behavior, each with that behavior, its instrument's factory's, then its
--- parameters, name and value.
+-- /cutit/sound: the patch preset the patch on show came from, those it can take, each with its main (- for a
+-- main), those of its instrument saved from another behavior, each with that behavior; the instrument preset
+-- it came from, its instrument's, each with its main; the behavior preset, its behavior's, the same; then its
+-- parameters, name and value. Each group's subs follow their main.
 function R.phone(st)
   local row = row_on_show(st)
-  if not row then return { "-", 0, 0, 0, 0 } end
+  if not row then return { "-", 0, 0, "-", 0, "-", 0, 0 } end
+  local function with_mains(a, g, names)
+    a[#a + 1] = #names
+    for _, n in ipairs(names) do
+      a[#a + 1] = n
+      a[#a + 1] = g.by[n].parent or "-"
+    end
+  end
   local a = { row.patch or "-" }
-  local names = listed(st, row)
-  a[#a + 1] = #names
-  for _, n in ipairs(names) do a[#a + 1] = n end
+  with_mains(a, group(st, "patch"), listed(st, row))
   local more = others(st, row)
   a[#a + 1] = #more
   for _, n in ipairs(more) do
     a[#a + 1] = n
     a[#a + 1] = st.patches[n].behavior
   end
-  local f = st.factory[row.instrument]
-  a[#a + 1] = f and #f.list or 0
-  for _, n in ipairs(f and f.list or {}) do a[#a + 1] = n end
+  a[#a + 1] = row.inst or "-"
+  local ig = group(st, "instrument", row.instrument)
+  with_mains(a, ig, nested(ig))
+  a[#a + 1] = row.bhvr or "-"
+  local b = key_of(row, "behavior")
+  local bg = b and group(st, "behavior", b)
+  with_mains(a, bg or {}, bg and nested(bg) or {})
   local m = st.instruments[row.instrument]
   a[#a + 1] = m and #m.list or 0
   for _, p in ipairs(m and m.list or {}) do
@@ -865,12 +1286,24 @@ function R.test_voice(st, n)
   return out
 end
 
+-- The phone's: each kind's choose, save, save as new (under 1: under the preset's main, 0: on its own),
+-- rename (a patch preset's is its row's, u_patches' rename) and delete.
 R.phone_cmds = {
   vox = function(st, a) return R.test_voice(st, a[1]) end,
   patch = function(st, a) return R.choose(st, nameof(a[1])) end,
-  copy = function(st, a) return R.copy_factory(st, a[1]) end,
   save = function(st) return R.save(st, false) end,
-  saveas = function(st) return R.save(st, true) end,
+  saveas = function(st, a) return R.save(st, true, num(a[1]) == 1) end,
+  ["patch-delete"] = function(st) return delete_on_show(st, "patch") end,
+  inst = function(st, a) return choose_inst(st, nameof(a[1])) end,
+  ["inst-save"] = function(st) return save_preset(st, "instrument", false) end,
+  ["inst-saveas"] = function(st, a) return save_preset(st, "instrument", true, num(a[1]) == 1) end,
+  ["inst-name"] = function(st, a) return name_preset(st, "instrument", a) end,
+  ["inst-delete"] = function(st) return delete_on_show(st, "instrument") end,
+  bhvr = function(st, a) return choose_bhvr(st, nameof(a[1])) end,
+  ["bhvr-save"] = function(st) return save_preset(st, "behavior", false) end,
+  ["bhvr-saveas"] = function(st, a) return save_preset(st, "behavior", true, num(a[1]) == 1) end,
+  ["bhvr-name"] = function(st, a) return name_preset(st, "behavior", a) end,
+  ["bhvr-delete"] = function(st) return delete_on_show(st, "behavior") end,
 }
 
 -- move <from> <to>, from u_patches: a patch moved to another row (its R.move), and its sound with it, which the
@@ -887,7 +1320,8 @@ end
 R.internal = {
   init = function() return {} end,
   -- knobs <engine> <h or m> <name> <value> ...: the knobs of a line of the c_melody on show, as they stand,
-  -- told when they change; kit <engine> <atoms>, the c_steps on show's kit. What a song patch saved takes.
+  -- told when they change; kit <engine> <atoms>, the c_steps on show's kit, and seq <engine> <atoms>, its
+  -- sequencer's values. What a preset saved takes.
   knobs = function(st, a)
     local v = {}
     for i = 3, #a - 1, 2 do v[a[i]] = num(a[i + 1]) end
@@ -896,6 +1330,10 @@ R.internal = {
   end,
   kit = function(st, a)
     st.kit = { table.unpack(a, 2) }
+    return {}
+  end,
+  seq = function(st, a)
+    st.seq = { table.unpack(a, 2) }
     return {}
   end,
   -- names <8 names>, from u_patches just before rows: each row's, - for none. A saved patch takes the name of
@@ -911,6 +1349,7 @@ R.internal = {
     local key = a[1]
     local rest = { table.unpack(a, 2) }
     if key == "song-patches" then return R.restore_patches(st, rest) end
+    if key == "presets" then return R.restore_presets(st, rest) end
     if key == "sounds" then return R.restore_sounds(st, rest) end
     if key == "tweaks" then return R.tweaks(st, rest) end
     return {}

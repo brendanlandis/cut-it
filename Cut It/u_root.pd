@@ -92,7 +92,7 @@
 #X obj 1620 1660 c_melody 2 melody-2;
 #X obj 2300 1640 u_patches;
 #X obj 2300 1760 u_perform;
-#X obj 2300 1880 u_sound;
+#X obj 2300 1880 u_sound \$3;
 #X obj 1620 1780 c_keys;
 #X connect 41 0 45 0;
 #X connect 44 3 45 1;

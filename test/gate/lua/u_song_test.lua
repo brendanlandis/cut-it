@@ -52,7 +52,7 @@ for _, k in ipairs(R.SONG_PARTS) do SONG[k] = true end
 local function own(e)
   local k = e[3] and e[3][1]
   return e[1] == "state" and k ~= "patches" and k ~= "perform" and not SONG[k] and k ~= "sounds"
-    and k ~= "tweaks"
+    and k ~= "tweaks" and k ~= "presets"
 end
 
 local function restores(out)
@@ -616,7 +616,7 @@ do
         { { 120 }, { 0, 0, 16 }, { 5, 5 }, nil, string.rep("-", 24, " ") })
   equal("... and it loads at once: the song's parts, the section's patches, none, and each part as it starts",
         { b.cur.song.name, restore_keys(made), restores(made) },
-        { "song 2", { "song-patches", "kit", "kit-2", "kit-3", "kit-4", "patches", "sounds", "perform", "tweaks", "drums",
+        { "song 2", { "song-patches", "kit", "kit-2", "kit-3", "kit-4", "patches", "presets", "sounds", "perform", "tweaks", "drums",
                      "tempo" },
           { "drums 0 0 16", "tempo 120" } })
 end
@@ -662,7 +662,7 @@ R.song_select(st, 1)
 out = R.song_delete(st)
 equal("⛔ deleting the song loaded loads the one now in its place, at once, and says so",
       { restore_keys(out), out[1], st.cur.song.name },
-      { { "song-patches", "kit", "kit-2", "kit-3", "kit-4", "patches", "sounds", "perform", "tweaks" }, { "err", "info",
+      { { "song-patches", "kit", "kit-2", "kit-3", "kit-4", "patches", "presets", "sounds", "perform", "tweaks" }, { "err", "info",
       { "u_song", "loaded-hollow-bell" } }, "hollow bell" })
 for _ = 1, 2 do R.song_delete(st) end
 equal("⛔ there is always a song: deleting the last is warn u_song last-song",
@@ -790,7 +790,7 @@ out = R.load(st, nil, nil)
 equal("⛔ a song with no saved patches or kit and a section with no patches, sounds or controls in play still say "
       .. "so: the song's first, then the section's patches and their sounds before the rest; without them the "
       .. "last song's and section's would stay",
-      { table.unpack(keys(out), 1, 8) }, { "song-patches", "kit", "kit-2", "kit-3", "kit-4", "patches", "sounds", "perform" })
+      { table.unpack(keys(out), 1, 9) }, { "song-patches", "kit", "kit-2", "kit-3", "kit-4", "patches", "presets", "sounds", "perform" })
 st = R.new()
 st.cur.song.sections[1].parts = { drums = { 1 }, perform = { "slider-1", "tempo", 0, 0, 0.5 } }
 st.queued = st.cur.song.sections[1]
@@ -856,16 +856,17 @@ st.cur.song.sections[2].parts.tempo = { 90 }
 st.cur.song.sections[2].parts.tweaks = { 0, 1, 0, 0, 0, 0, 0, 0 }
 out = R.go(st, st.cur.song.sections[2])
 st.cur.song.sections[2].parts.tweaks = nil
-equal("⛔ a section starting says its patches first, then their sounds, then the rest: what follows plays on them",
-      { table.unpack(keys(out), 1, 5) }, { "patches", "sounds", "perform", "tweaks", "tempo" })
-equal("⛔ ... whether each row's knobs reset, row 1's first", out[4][3], { "tweaks", 0, 1, 0, 0, 0, 0, 0, 0 })
+equal("⛔ a section starting says its patches first, then the presets their sounds came from, then their sounds, "
+      .. "then the rest: what follows plays on them",
+      { table.unpack(keys(out), 1, 6) }, { "patches", "presets", "sounds", "perform", "tweaks", "tempo" })
+equal("⛔ ... whether each row's knobs reset, row 1's first", out[5][3], { "tweaks", 0, 1, 0, 0, 0, 0, 0, 0 })
 equal("... the patches its own", out[1][3], { "patches", table.unpack(V2) })
 R.start(st)
 st.queued = st.cur.song.sections[1]
 out = R.bar(st)
 equal("⛔ playing, the patches and their sounds wait for the next step 1 with the tempo, so the last step plays "
-      .. "out on the old section's", { keys(out), { table.unpack(keys(R.one(st)), 1, 3) } },
-      { { "perform" }, { "patches", "sounds", "tweaks" } })
+      .. "out on the old section's", { keys(out), { table.unpack(keys(R.one(st)), 1, 4) } },
+      { { "perform" }, { "patches", "presets", "sounds", "tweaks" } })
 R.stop(st)
 local old = "song old\nvoices a keys fm\nsounds 1 - fm 0\nkit 1 2\nsection 1 0 one\ndrums 1\n"
             .. "section 2 0 two\nvoices b keys saw\n"

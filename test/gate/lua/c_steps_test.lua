@@ -1939,6 +1939,27 @@ do
   local told = R.restore_kit(st, kept)
   equal("⛔ a song with a kit plays it, and tells c_kit only what changed: the kit",
         { st.kit, told }, { "808x", { { "note", "kit", { "808x" } } } })
+  st = R.new(1)
+  st.active = true
+  equal("the sequencer's values are this long", #R.seq_line(st), R.SEQ)
+  local seq = R.seq_line(st)
+  seq[3], seq[R.TRACKS + 2], seq[2 * R.TRACKS + 5], seq[3 * R.TRACKS + 1], seq[4 * R.TRACKS + 7] = 8, 40, 1, 1, 1
+  local got = R.internal["kit-save"](st, { "take-seq", table.unpack(seq) })
+  equal("⛔ a behavior preset chosen (kit-save take-seq): each track's own last step, randomness, random pitch, "
+        .. "mute and solo become its", { st.own[3], st.randomness[2], st.rolled[5], st.mute[1], st.solo[7] },
+        { 8, 40, 1, 1, 1 })
+  equal("... saved as an edit is", got[1][1], "save")
+  equal("... and told back as it was taken", R.seq_line(st), seq)
+  equal("⛔ u_sound is told seq <engine> <its values>", R.seq_told(st), cat({ st.engine }, seq))
+  equal("a line of another length is no behavior preset",
+        R.internal["kit-save"](st, { "take-seq", 1, 2 })[1][2], "fail")
+  local snd = R.kit_line(st)
+  snd[3], snd[R.KIT_SOUND - R.TRACKS + 5] = -9, 0
+  R.internal["kit-save"](st, { "take-sound", table.unpack(snd) })
+  equal("⛔ an instrument preset chosen (kit-save take-sound) takes the sound, but leaves each track's random "
+        .. "pitch, the sequencer's", { st.vol[3], st.rolled[5] }, { -9, 1 })
+  equal("a line of another length is no instrument preset",
+        R.internal["kit-save"](st, { "take-sound", 1, 2 })[1][2], "fail")
 end
 
 print("\n--- the Pd face ---")
@@ -1950,7 +1971,7 @@ check("an object has three inlets and fourteen outlets", o and o.inlets == 3 and
       o and (o.inlets .. " " .. o.outlets))
 equal("init: the page's selection on outlet 2, every effect on outlet 1, for c_kit, the global last "
       .. "step on outlet 11, for c_melody, the time on outlet 13, for the other engines, the drum "
-      .. "screen's state on outlet 7, its kit on outlet 14, for u_sound, then the bang on outlet 5 that says it loaded",
+      .. "screen's state on outlet 7, its kit and its sequencer's values on outlet 14, for u_sound, then the bang on outlet 5 that says it loaded",
       T.send(o, 2, "init", {}), cat({ { 2, "vel", { 6 } }, { 2, "track", { 1 } }, { 2, "last", { 16 } },
                                   { 2, "steps", zeros(32) }, { 2, "bar", { 4, 8 } }, { 2, "rep", { 0 } },
                                   { 8, "swing", { 0.5 } }, { 8, "rate", { 1 } },
@@ -1961,7 +1982,7 @@ equal("init: the page's selection on outlet 2, every effect on outlet 1, for c_k
         return out
       end)(), { { 11, "last", { 16 } }, { 13, "timing", { 4, 4, 50, 0, 16 } },
                 { 7, "list", phone(0, 16, 1, 0, {}, {}) }, { 14, "kit", R.kit_told(R.new(1, 1)) },
-                { 5, "bang", {} } }))
+                { 14, "seq", R.seq_told(R.new(1, 1)) }, { 5, "bang", {} } }))
 equal("knob 2 held: its row on outlet 6", T.send(o, 1, "last", { at(9) }),
       { { 6, "last-step", { 16, "(9)" } } })
 local sent = T.send(o, 1, "step", { 1, 100 })
@@ -2509,7 +2530,7 @@ equal("⛔ on show: the whole page, and the phone's state",
         local out = {}
         for _, e in ipairs(T.send(two, 2, "active", { 2 })) do out[#out + 1] = e[1] .. " " .. e[2] end
         return out
-      end)(), { "2 vel", "2 track", "2 last", "2 steps", "2 bar", "2 rep", "2 quiet", "7 list", "14 kit" })
+      end)(), { "2 vel", "2 track", "2 last", "2 steps", "2 bar", "2 rep", "2 quiet", "7 list", "14 kit", "14 seq" })
 T.send(two, 2, "start", {})
 equal("⛔ ... and its kit, to u_sound, only when something saved changes it: a step's hits tell nothing, a "
       .. "volume does", { left(T.send(two, 3, "step", { 5, 120 }), 14), left(T.send(two, 1, "vol", { 1, -6 }), 14) },

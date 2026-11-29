@@ -13,6 +13,13 @@ local function read(n)
 end
 
 local st = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
+-- A library seeded from the factory alone, as a first start with no songs seeds it.
+local function lib(s)
+  R.seed_library(s, {})
+  s.lib_dirty = false
+  return s
+end
+lib(st)
 local function rows(at, list)
   local a = { at }
   for r = 1, 8 do
@@ -32,26 +39,35 @@ equal("<row>:<param> <value> says its CC", R.param(st, "2:reverb", 1), { { "stri
 equal("... a parameter it doesn't have warns", R.param(st, "2:nope", 1)[1][2], "warn")
 equal("... a row with no patch does nothing", R.param(st, "5:reverb", 1), {})
 
-print("\n--- save, patches and the factory ---")
+print("\n--- save, patch presets and instrument presets ---")
 out = R.save(st, false)
-equal("save with no patch yet makes one, for the instrument", st.rows[2].patch, "strings-patch")
+equal("save with no patch yet makes one, for the instrument, and the library's file to write",
+      { st.rows[2].patch, st.lib_dirty }, { "strings-patch", true })
 R.param(st, "2:reverb", 0)
 out = R.recall(st, "strings-patch")
 equal("recalled, it has what was saved", st.rows[2].values.reverb, 1)
 equal("⛔ ... and says only what was set, and names the row after it", { #out, out[2] },
-      { 3, { "patches", "name", { 2, "strings-patch" } } })
-out = R.copy_factory(st, "wide")
-equal("a factory patch copied in, and in use", st.rows[2].patch, "wide")
-equal("... its own copy in the song", st.patches.wide.values.ensemble, 0.8)
-R.copy_factory(st, "wide")
-equal("copied again it's a second song patch", st.rows[2].patch, "wide-2")
+      { 4, { "patches", "name", { 2, "strings-patch" } } })
+out = R.phone_cmds.inst(st, { "wide" })
+equal("⛔ an instrument preset chosen: the row's sound is a copy of it, on the patch it plays",
+      { st.rows[2].values.ensemble, st.rows[2].inst, st.rows[2].patch }, { 0.8, "wide", "strings-patch" })
+st.rows[2].values.ensemble = 0.1
+equal("... a copy: the preset is as it was", st.presets.instrument.strings.by.wide.values.ensemble, 0.8)
+st.rows[2].values.ensemble = 0.8
+R.phone_cmds["inst-saveas"](st, { 1 })
+equal("⛔ save as new, under: a sub of the preset, named after it, which the row plays now",
+      { st.rows[2].inst, st.presets.instrument.strings.by["wide-2"].parent }, { "wide-2", "wide" })
+R.phone_cmds["inst-saveas"](st, { 1 })
+equal("⛔ ... under a sub: one level, a sub of its main", st.presets.instrument.strings.by["wide-3"].parent, "wide")
+R.phone_cmds["inst-saveas"](st, { 0 })
+equal("... on its own: a main", st.presets.instrument.strings.by["wide-4"].parent, nil)
 R.save(st, true)
-equal("save as new takes a new name", st.rows[2].patch, "wide-2-2")
+equal("save as new takes a new name", st.rows[2].patch, "strings-patch-2")
 
 print("\n--- a section: each patch's knobs reset or kept ---")
 -- Every row's keep the same, as u_song's tweaks line has them.
 local function all(v) local t = {} for r = 1, R.ROWS do t[r] = v end return t end
-R.recall(st, "wide")
+R.recall(st, "strings-patch-2")
 R.param(st, "2:reverb", 0.9)
 equal("kept leaves a tweak", { R.tweaks(st, all(1)), st.rows[2].values.reverb }, { {}, 0.9 })
 equal("⛔ each row by its own: row 2 kept while row 1 resets", { R.tweaks(st, { 0, 1 }), st.rows[2].values.reverb },
@@ -61,7 +77,7 @@ equal("⛔ reset takes it back to the patch, said out; the line's second is row 
       { st.rows[2].values.reverb, out[1] }, { 0.5, { "strings", "cc", { 94, 64 } } })
 
 print("\n--- a patch on a Pd instrument ---")
-st = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
+st = lib(R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt")))
 R.rows(st, rows(3, { [3] = { "saw", 2, "m" } }))
 equal("its parameter goes to its engine and line", R.param(st, "3:bright", 0.5),
       { { "engine", "tone", { 2, "m", "bright", 0.5 } } })
@@ -81,33 +97,34 @@ equal("... nor lose what was set", sm.rows[6].values.bright, 0.8)
 equal("to the same row, or off the eight, nothing", { R.internal.move(sm, { 6, 6 }), R.internal.move(sm, { 6, 9 }) },
       { {}, {} })
 
-print("\n--- a song's files ---")
-local copied = R.copy_factory(st, "pad")
+print("\n--- a section's files ---")
+local copied = R.phone_cmds.inst(st, { "pad" })
 local s2 = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
 R.rows(s2, rows(3, { [3] = { "saw", 2, "m" } }))
-R.restore_patches(s2, R.save_patches and {} or {})
-local line = R.save_line(st)
-equal("⛔ the sounds are the section's, and the patches the song's", (function()
+local lines = R.save_lines(st)
+equal("⛔ the sounds are the section's, and the presets they came from", (function()
   local t = {}
   for _, e in ipairs(copied) do
     if e[1] == "save" then t[#t + 1] = e[2] .. " " .. e[3][1] end
   end
   return t
-end)(), { "section sounds", "song song-patches", "section sounds" })
-out = R.restore_sounds(s2, { table.unpack(line, 2) })
-equal("a section's sounds restored to a patch fresh on its instrument: the same values, the same saved patch",
-      { s2.rows[3].patch, s2.rows[3].values.bright }, { "pad", 0.15 })
+end)(), { "section sounds", "section presets" })
+equal("... the presets line: <row> <instrument preset> <behavior preset>", lines[2], { "presets", 3, "pad", "-" })
+R.internal.restore(s2, lines[2])
+out = R.restore_sounds(s2, { table.unpack(lines[1], 2) })
+equal("a section's sounds restored to a patch fresh on its instrument: the same values, the same preset",
+      { s2.rows[3].inst, s2.rows[3].values.bright }, { "pad", 0.15 })
 equal("... said out to the instrument", out[1][1], "engine")
 
 print("\n--- a section's sounds ---")
 equal("⛔ a section starting on the same patch says nothing yet: what it holds waits for snap back or carry on",
       { R.restore_sounds(s2, { 3, "-", "saw", 2, "bright", 0.8, "level", 0.6 }), s2.rows[3].values.bright },
       { {}, 0.15 })
-equal("carry on: the sound and its patch stay as they stand",
-      { R.tweaks(s2, all(1)), s2.rows[3].values.bright, s2.rows[3].patch }, { {}, 0.15, "pad" })
+equal("carry on: the sound and its preset stay as they stand",
+      { R.tweaks(s2, all(1)), s2.rows[3].values.bright, s2.rows[3].inst }, { {}, 0.15, "pad" })
 out = R.tweaks(s2, all(0))
 equal("⛔ snap back: what differs is said, what the section doesn't hold goes back to its default, and the "
-      .. "patch is the section's", { out, s2.rows[3].values.attack, s2.rows[3].patch },
+      .. "preset is the section's", { out, s2.rows[3].values.attack, s2.rows[3].inst },
       { { { "engine", "tone", { 2, "m", "bright", 0.8 } }, { "engine", "tone", { 2, "m", "attack", 0.08 } },
           { "engine", "tone", { 2, "m", "release", 0.21 } } } })
 R.rows(s2, rows(3, { [3] = { "sine", 2, "m" } }))
@@ -121,8 +138,10 @@ equal("a section's sound for another instrument on that row is not this one's: n
 
 print("\n--- the phone ---")
 local ph = R.phone(st)
-equal("the patch, the song's patches for this instrument, other behaviors' on it, the factory's, the parameters",
-      { ph[1], ph[2], ph[3], ph[4], ph[5] }, { "pad", 1, "pad", 0, 3 })
+equal("the patch preset, those it takes, other behaviors' on it, the instrument preset, its instrument's, each "
+      .. "with its main, the behavior preset, its behavior's, the parameters",
+      { table.unpack(ph, 1, 13) }, { "-", 0, 0, "pad", 3, "pluck", "-", "pad", "-", "brass", "-", "-", 0 })
+equal("... and nothing on show", R.phone(R.new("", "")), { "-", 0, 0, "-", 0, "-", 0, 0 })
 
 print("\n--- a Pd instrument's default is said ---")
 st = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
@@ -265,7 +284,7 @@ equal("⛔ a DX7 voice chosen lets go of the program, and goes again though it w
       { st.rows[3].values.program, #bytes(out) }, { nil, 165 })
 equal("a recall says the voice first, then what's set", kinds(R.recall(st, "fm-patch")),
       { "program 12", "cc 4 1", "cc 7 100", "name 3 fm-patch",
-        "section sounds 3 fm-patch fm 2 program 0.098 reverb 1.0" })
+        "section sounds 3 fm-patch fm 2 program 0.098 reverb 1.0", "section presets" })
 R.param(st, "3:dx7-bank", 1.5 / 32)
 out = R.tweaks(st, all(0))
 equal("⛔ a section snapping back takes the voice back to what was saved, and lets go of the other",
@@ -295,11 +314,11 @@ R.save(bp, true)
 equal("⛔ saved, the song patch holds the sound, the behavior and the line's knobs as its c_melody told them",
       { bp.patches["old-2"].behavior, bp.patches["old-2"].values.reverb, bp.patches["old-2"].knobs },
       { "harmony", 1, { smooth = 20, style = 2 } })
-local hn = { table.unpack(R.phone(bp), 2, 4) }
+local hn = { table.unpack(R.phone(bp), 2, 6) }
 bp.at_row = 3
 equal("⛔ a patch lists its own pair's song patches, and those saved before they had a behavior: harmony's here, "
       .. "not melody's on the same instrument", { hn, { table.unpack(R.phone(bp), 2, 3) } },
-      { { 2, "old", "old-2" }, { 1, "old" } })
+      { { 2, "old", "-", "old-2", "-" }, { 1, "old" } })
 equal("... the Launchpad's patch row the same", R.grid(bp)[9], 1)
 equal("⛔ nor does it take another's: recalling harmony's on the melody patch does nothing", R.recall(bp, "old-2"), {})
 R.save(bp, true)
@@ -307,15 +326,19 @@ equal("⛔ the knobs of another engine's line are not this patch's: none saved",
 bp.at_row = 2
 R.internal.knobs(bp, { 1, "h", "smooth", 70, "style", 1 })
 out = R.recall(bp, "old-2")
-equal("⛔ recalled, its knobs go to the row's engine and line, after its sound", out[#out - 2],
+equal("⛔ recalled, its knobs go to the row's engine and line, after its sound", out[#out - 3],
       { "engine", "knobs", { 1, "h", "smooth", 20, "style", 2 } })
 equal("an old patch recalled is the sound alone", (function()
   for _, e in ipairs(R.recall(bp, "old")) do if e[2] == "knobs" then return true end end
   return false
 end)(), false)
-R.copy_factory(bp, "wide")
-equal("⛔ a factory patch copied in is this row's behavior's, with its knobs as they stand",
-      { bp.patches.wide.behavior, bp.patches.wide.knobs }, { "harmony", { smooth = 70, style = 1 } })
+R.phone_cmds["bhvr-save"](bp)
+equal("⛔ a behavior preset saved holds the line's knobs as they stand, under the behavior",
+      { bp.rows[2].bhvr, bp.presets.behavior.harmony.by.harmony.knobs }, { "harmony", { smooth = 70, style = 1 } })
+R.internal.knobs(bp, { 1, "h", "smooth", 5, "style", 3 })
+equal("⛔ ... chosen, its knobs go to the row's engine and line", R.phone_cmds.bhvr(bp, { "harmony" })[1],
+      { "engine", "knobs", { 1, "h", "smooth", 70, "style", 1 } })
+equal("... and none for melody", #(bp.presets.behavior.melody or { order = {} }).order, 0)
 bp.at_row = 4
 R.save(bp, false)
 equal("a keys patch saves the instrument's sound alone", { bp.patches["sine-patch"].behavior,
@@ -324,26 +347,60 @@ equal("a keys patch saves the instrument's sound alone", { bp.patches["sine-patc
 print("\n--- a kit patch ---")
 bp.at_row = 1
 R.internal.kit(bp, { 1, -3, 0, "808" })
+R.internal.seq(bp, { 1, 16, 0, 1 })
 out = R.save(bp, false)
-equal("⛔ saved, a song patch from a sequencer patch holds its kit as its c_steps told it, which snaps back to it",
-      { bp.patches["kit-patch"].behavior, bp.patches["kit-patch"].kit, out[1] },
-      { "sequencer", { -3, 0, "808" }, { "kit", "kit-save", { "save" } } })
+equal("⛔ saved, a patch preset from a sequencer patch holds its kit and its values as its c_steps told them, "
+      .. "and the kit snaps back to it", { bp.patches["kit-patch"].behavior, bp.patches["kit-patch"].kit,
+      bp.patches["kit-patch"].seq, out[1] },
+      { "sequencer", { -3, 0, "808" }, { 16, 0, 1 }, { "kit", "kit-save", { "save" } } })
 R.internal.kit(bp, { 1, 9, 9, "drums" })
-equal("⛔ recalled, the kit goes to c_steps", R.recall(bp, "kit-patch")[1], { "kit", "kit-save", { "take", -3, 0, "808" } })
+out = R.recall(bp, "kit-patch")
+equal("⛔ recalled, the kit goes to c_steps whole, and the values after it",
+      { out[1], out[2] }, { { "kit", "kit-save", { "take", -3, 0, "808" } }, { "kit", "kit-save", { "take-seq", 16, 0, 1 } } })
+R.internal.kit(bp, { 1, -3, 0, "808" })
+R.phone_cmds["inst-save"](bp)
+R.internal.kit(bp, { 1, 9, 9, "drums" })
+equal("⛔ a kit's instrument preset chosen: its kit to c_steps, the random pitch left to the sequencer's",
+      R.phone_cmds.inst(bp, { "kit" })[1], { "kit", "kit-save", { "take-sound", -3, 0, "808" } })
 equal("... and the section keeps which saved patch the kit's row is on", { table.unpack(R.save_line(bp), 1, 5) },
       { "sounds", 1, "kit-patch", "kit", 0 })
 
-print("\n--- the song's patches line ---")
+print("\n--- the library's file ---")
+bp.at_row = 2
+R.phone_cmds["bhvr-saveas"](bp, { 1 })
+R.save(bp, true, true)
+local text = R.library_text(bp)
 local back = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
-local pl
-for _, e in ipairs(R.save(bp, true)) do if e[2] == "song" then pl = e[3] end end
-R.restore_patches(back, { table.unpack(pl, 2) })
-equal("⛔ every patch comes back as it was saved: an old one, a harmony one, a kit one",
-      { back.order, back.patches.old.behavior, back.patches["old-2"].knobs, back.patches["kit-patch"].kit },
-      { bp.order, nil, { smooth = 20, style = 2 }, { -3, 0, "808" } })
-local again = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
-R.internal.restore(again, pl)
-equal("⛔ saved and restored as song-patches, the song's part since 2026-11-29", { pl[1], again.order }, { "song-patches", bp.order })
+R.load_library(back, text)
+equal("⛔ every preset comes back as it was saved: an old patch, a harmony one, a kit one, a sub, behavior presets",
+      { back.order, back.patches.old.behavior, back.patches["old-2"].knobs, back.patches["kit-patch"].kit,
+        back.patches["kit-patch"].seq, back.patches["old-3"].parent, back.patches["old-3"].bhvr,
+        back.presets.behavior.harmony.order, back.presets.behavior.harmony.by["harmony-2"].parent },
+      { bp.order, nil, { smooth = 20, style = 2 }, { -3, 0, 808 }, { 16, 0, 1 }, "old", "harmony-2",
+        { "harmony", "harmony-2" }, "harmony" })
+equal("⛔ ... and writes the same file again", R.library_text(back), text)
+equal("⛔ loaded, a song's own saved patches are no longer read", (function()
+  R.internal.restore(back, { "song-patches", "x", "saw", 0 })
+  return back.patches.x
+end)(), nil)
+R.load_library(back, "patch 606 nope saw keys - - 1 bright 0.5 0 0 0\npatch a 606 saw keys - - 0 0 0 0\n"
+               .. "patch b a saw keys - - 0 0 0 0\nnot a line\n")
+equal("⛔ a name like 606 stays a name; a main that isn't there, or is a sub, makes a main: one level",
+      { back.order, back.patches["606"].parent, back.patches["606"].values.bright, back.patches.a.parent,
+        back.patches.b.parent }, { { "606", "a", "b" }, nil, 0.5, "606", nil })
+
+print("\n--- the library seeded once, from the factory and every song (Brendan, 2026-11-29) ---")
+local sd = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
+R.seed_library(sd, {
+  "song one\nsong-patches 606 kit sequencer 0 0 2 -3 808\nsection 1 4 a\nsong-patches nope saw 0\n",
+  "song two\nsong-patches 606 kit sequencer 0 0 2 -3 808 lead saw melody 1 bright 0.5 0 0\n",
+  "song three\npatches 606 kit sequencer 0 0 2 9 909\n",
+  nil,
+})
+equal("⛔ the factory's are instrument presets; every song's saved patches are patch presets, one the same as one "
+      .. "in under its name left out, one whose name is taken under the next free one",
+      { sd.presets.instrument.saw.order, sd.order, sd.patches["606-2"].kit, sd.lib_loaded, sd.lib_dirty },
+      { { "pluck", "pad", "brass" }, { "606", "lead", "606-2" }, { 9, 909 }, true, true })
 
 print("\n--- an instrument left and gone back to (Brendan, 2026-11-29) ---")
 st = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
@@ -389,9 +446,9 @@ out = R.save(st, false)
 equal("⛔ a row named 606 that saved as kit-patch: saved again, the saved patch takes the row's name",
       { st.rows[1].patch, st.patches["kit-patch"], st.order, named(out) }, { "606", nil, { "606" }, {} })
 out = R.internal.rename(st, { 1, "808" })
-equal("⛔ the row renamed: the saved patch it plays with it, and the song's to save",
-      { st.rows[1].patch, st.order, st.patches["606"], out[1][2], out[1][3][1] },
-      { "808", { "808" }, nil, "song", "song-patches" })
+equal("⛔ the row renamed: the saved patch it plays with it, and the library's to write",
+      { st.rows[1].patch, st.order, st.patches["606"], out[1][2], out[1][3][1], st.lib_dirty },
+      { "808", { "808" }, nil, "section", "sounds", true })
 R.internal.names(st, names({ [1] = "808", [2] = "two" }))
 R.rows(st, rows(2, { [1] = { "kit", 1, "-" }, [2] = { "kit", 2, "-" } }))
 equal("a saved patch recalled names the row after it", named(R.recall(st, "808")), { { 2, "808" } })
@@ -441,21 +498,41 @@ ob.at_row = 3
 equal("... and a patch on another instrument lists neither", { table.unpack(R.phone(ob), 2, 3) }, { 0, 0 })
 equal("the Launchpad's patch row keeps to what loads whole", (function() ob.at_row = 2; return R.grid(ob)[9] end)(), 0)
 out = R.choose(ob, pad)
-local copied = ob.order[#ob.order]
-equal("⛔ chosen, it comes in as a copy: its sound, this behavior's, this line's knobs, under a name of its own",
-      { copied, ob.patches[copied].behavior, ob.patches[copied].values.bright, ob.patches[copied].knobs },
-      { pad .. "-2", "melody", 0.9, { lock = 10 } })
-local said = {}
-for _, e in ipairs(out) do said[e[1] .. " " .. e[2]] = e[3] end
-equal("... which the patch plays and is named after, and the song keeps",
-      { ob.rows[2].patch, said["patches name"], said["save song"] and said["save song"][1] },
-      { copied, { 2, copied }, "song-patches" })
+equal("⛔ chosen, its sound alone comes in, as an instrument preset's: nothing saved, the patch's own as it was",
+      { #ob.order, ob.rows[2].values.bright, ob.rows[2].patch, out[1][1] }, { 1, 0.9, nil, "engine" })
 equal("⛔ the harmony one is left as it was", { ob.patches[pad].behavior, ob.patches[pad].knobs },
       { "harmony", { smooth = 20 } })
-equal("a song patch the patch takes is recalled, not copied", (function()
-  local n = #ob.order
-  R.choose(ob, copied)
-  return #ob.order - n
-end)(), 0)
+
+print("\n--- presets renamed and deleted ---")
+local dl = lib(R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt")))
+R.rows(dl, rows(1, { [1] = { "saw", 1, "h" }, [2] = { "saw", 2, "m" } }))
+R.internal.names(dl, names({ [1] = "lead" }))
+R.phone_cmds.inst(dl, { "pad" })
+R.phone_cmds["inst-saveas"](dl, { 1 })
+R.phone_cmds["inst-saveas"](dl, { 1 })
+R.save(dl, false)
+equal("⛔ the phone lists each main, then its subs", { table.unpack(R.phone(dl), 7, 17) },
+      { 5, "pluck", "-", "pad", "-", "pad-2", "pad", "pad-3", "pad", "brass", "-" })
+R.phone_cmds["inst-name"](dl, { "fat", "pad" })
+equal("⛔ renamed, its name made as a patch's is, still a sub; the patch preset that came from it, with it",
+      { dl.rows[1].inst, dl.presets.instrument.saw.by.fat_pad.parent, dl.patches.lead.inst,
+        dl.presets.instrument.saw.by["pad-3"] }, { "fat_pad", "pad", "fat_pad", nil })
+dl.at_row = 2
+R.phone_cmds.inst(dl, { "pad" })
+R.phone_cmds["inst-delete"](dl)
+equal("⛔ a main deleted: its subs become mains named after it, and what played it plays none",
+      { dl.presets.instrument.saw.order, dl.presets.instrument.saw.by["pad-pad-2"].parent, dl.rows[2].inst,
+        dl.rows[1].inst, dl.patches.lead.inst },
+      { { "pluck", "brass", "pad-pad-2", "pad-fat_pad" }, nil, nil, "pad-fat_pad", "pad-fat_pad" })
+dl.at_row = 1
+R.save(dl, true, true)
+R.internal.names(dl, names({ [1] = "lead-2" }))
+R.recall(dl, "lead")
+out = R.phone_cmds["patch-delete"](dl)
+equal("⛔ a patch preset deleted: its sub a main named after it, the patch on show plays none",
+      { dl.order, dl.rows[1].patch, named(out), dl.lib_dirty }, { { "lead-lead-2" }, nil, {}, true })
+R.internal.names(dl, names({ [1] = "lead-lead-2" }))
+equal("... and is recalled under that name", named(R.recall(dl, "lead-lead-2")), {})
+equal("nothing to delete, nothing done", (function() dl.at_row = 2; return R.phone_cmds["bhvr-delete"](dl) end)(), {})
 
 os.exit(T.report() == 0)

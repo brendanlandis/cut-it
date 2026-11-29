@@ -112,15 +112,21 @@ Voices are the section's: each section has its own, and a new section starts wit
 | Behavior | Plays on | There can be |
 |---|---|---|
 | drums | The kit | One, for now |
-| harmony | FM, strings, sine, saw or square | Two |
-| melody | FM, strings, sine, saw or square | Two |
-| keys | FM, strings, sine, saw or square | As many as you like |
+| harmony | FM, strings, sine, saw or square | As many as there are rows |
+| melody | FM, strings, sine, saw or square | As many as there are rows |
+| keys | FM, strings, sine, saw or square | As many as there are rows |
 
 A section with no drums voice plays no drums. Removing its drums voice, or giving it another behavior, clears the section's
 drum pattern, so a drums voice added back starts from an empty one; discard changes brings the pattern back until you save.
 
-A melody follows the chords of the harmony voice in the same place: the first melody the first harmony, the second the
-second. Choosing a synth another voice has asks first, since it can only play one part.
+Each harmony and melody voice has a place of its own, and a melody follows the chords of the harmony in the same place. A
+new voice takes the first free place, so the first melody follows the first harmony, the second the second. Choosing a synth
+another voice has asks first, since it can only play one part.
+
+### Moving a voice
+
+Hold a voice's button in either column on the phone, then drag it up or down: the rows between close up, as sections do in
+their list. Its sound, its place, what it has in play and whether its knobs reset in this section all go with it.
 
 ### Patches
 

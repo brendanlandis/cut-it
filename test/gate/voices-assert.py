@@ -20,9 +20,11 @@ WINDOWS = ["LOADED", "LEFT-2", "LEFT-2-AGAIN", "LEFT-EMPTY", "RIGHT-5", "RIGHT-5
            "SETUP", "SETUP-AGAIN", "BEHAVIOR", "TOO-MANY", "ON-PAGE", "PLAY", "PLAY-AGAIN", "STOP",
            "BACK-PERFORM", "ARM", "HEARD", "BIND", "BOUND", "MOVE", "ON-ROW-2", "ARM-2", "HEARD-2",
            "BIND-2", "ON-ROW-5", "ACTIVE-2", "ON-PERFORM", "PLAYED-2", "LAMP-2", "NEW", "SECTION-2",
-           "HELD", "CAUGHT", "TAP", "SECTION-NONE", "FLUSHED"]
-SEED = ["drums", "drums", "kit", "chords", "harmony", "strings", "melody", "melody", "fm"]
-BLANK = ["-"] * 15
+           "HELD", "CAUGHT", "TAP", "SECTION-NONE", "KEEP-5", "VOICE-MOVED", "FLUSHED"]
+# Four atoms a row, the last its engine: 0 for none (u_voices' R.line).
+SEED = ["drums", "drums", "kit", "0", "chords", "harmony", "strings", "1", "melody", "melody", "fm", "1"]
+NONE = ["-", "-", "-", "0"]
+BLANK = NONE * 5
 
 
 def arg(name):
@@ -74,14 +76,15 @@ def run_asserts(cap, state):
     print("\n--- from the phone ---")
     v = puts("BEHAVIOR", "put", "section", "voices")
     A.check("⛔ a voice added, through u_net: row 5 as the phone chose it, named for what it does, and its setup page",
-            v[:1] == [["put", "section", "voices"] + SEED + ["-"] * 3 + ["keys", "keys", "sine"] + ["-"] * 9]
+            v[:1] == [["put", "section", "voices"] + SEED + NONE + ["keys", "keys", "sine", "0"] + NONE * 3]
             and pages("BEHAVIOR")[:1] == [["sound"]], "%s, %s" % (v[:1], pages("BEHAVIOR")))
-    A.check("⛔ a voice's behavior and name, through u_net: row 5 a harmony voice, second_chords",
-            v[-1:] == [["put", "section", "voices"] + SEED + ["-"] * 3 + ["second_chords", "harmony", "sine"]
-                       + ["-"] * 9], v)
-    A.check("⛔ a third harmony voice and a second drum voice warn, and change nothing",
+    A.check("⛔ a voice's behavior and name, through u_net: row 5 a harmony voice, second_chords, on the "
+            "second engine",
+            v[-1:] == [["put", "section", "voices"] + SEED + NONE + ["second_chords", "harmony", "sine", "2"]
+                       + NONE * 3], v)
+    A.check("⛔ a second drum voice warns, and changes nothing",
             [e for e in errs("TOO-MANY") if e[:2] == ["warn", "u_voices"]]
-            == [["warn", "u_voices", "too-many-harmony"], ["warn", "u_voices", "too-many-drums"]]
+            == [["warn", "u_voices", "too-many-drums"]]
             and not puts("TOO-MANY", "put", "section", "voices"), errs("TOO-MANY"))
 
     print("\n--- PLAY ---")
@@ -136,6 +139,19 @@ def run_asserts(cap, state):
     A.check("⛔ turned through its value, it's caught", tempos("CAUGHT") == [250.0], tempos("CAUGHT"))
     A.check("⛔ a tap on its column sets it too, row 4 of 8: 145 BPM", tempos("TAP") == [145.0], tempos("TAP"))
 
+    print("\n--- a voice moved on the phone's rails ---")
+    A.check("⛔ voices move 5 4: u_song told, put rows 5 4, through u_voices.pd's own route",
+            puts("VOICE-MOVED", "put", "rows") == [["put", "rows", "5", "4"]], puts("VOICE-MOVED", "put", "rows"))
+    v = puts("VOICE-MOVED", "put", "section", "voices")
+    A.check("⛔ ... the section's voices saved with second_chords on row 4, still the second engine's",
+            v == [["put", "section", "voices"] + SEED + ["second_chords", "harmony", "sine", "2"] + NONE * 4], v)
+    snd = puts("VOICE-MOVED", "put", "section", "sounds")
+    at = lambda line, r: next((i for i in range(3, len(line) - 2) if line[i] == r and line[i + 2] == "sine"), None)
+    A.check("⛔ ... its sound with it: u_sound, by voices-sound, saves the sine on row 4 and none on row 5",
+            len(snd) == 1 and at(snd[0], "4") is not None and at(snd[0], "5") is None, snd)
+    A.check("... and nothing assigned: it plays on its own engine as it did",
+            not [s for s in states("VOICE-MOVED") if s[:1] == ["assign"]], states("VOICE-MOVED"))
+
     print("\n--- what the song holds ---")
     path = os.path.join(state, "cut-it-song-draft.txt")
     lines = open(path).read().splitlines() if os.path.exists(path) else []
@@ -145,6 +161,15 @@ def run_asserts(cap, state):
     A.check("⛔ each section's voices, in the section, as the phone left them: the new section's a copy",
             len(voices) == 2 and all("second_chords" in v for v in voices) and "voices" not in heads,
             "%s, before the first section %s" % ([v[:4] for v in voices], heads))
+    at4 = lambda v: v[1 + 3 * 4] if len(v) > 13 else None
+    at5 = lambda v: v[1 + 4 * 4] if len(v) > 17 else None
+    A.check("⛔ ... the section playing holds second_chords on row 4, where it moved; the other on row 5",
+            sorted((at4(v), at5(v)) for v in voices) == [("-", "second_chords"), ("second_chords", "-")],
+            [v[13:18] for v in voices])
+    tweaks = sorted(" ".join(ln.split()[1:]) for ln in lines[first:] if ln.split()[:1] == ["tweaks"])
+    A.check("⛔ ... and whether its knobs reset moved with it there, by put rows into u_song: row 5's kept "
+            "knobs are row 4's in that section alone",
+            tweaks == ["0 0 0 0 1 0 0 0", "0 0 0 1 0 0 0 0"], tweaks)
     perform = [ln.split() for ln in lines if ln.split()[:1] == ["perform"]]
     A.check("⛔ and each section's list, the two of them", len(perform) == 2 and all("slider-1" in p for p in perform),
             perform)

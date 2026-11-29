@@ -53,6 +53,33 @@ H.PD_VOICES = { "sine", "saw", "square" }
 H.KIT = "kit"
 H.HARDWARE = { fm = true, strings = true }
 
+-- How many generator engines there are, c_melody built this many times in u_root.pd, each a harmony line and
+-- a melody line: one a row, so every row's voice can be either (Brendan, 2026-11-28). A section saves each
+-- one's part, melody, then melody-2 to melody-8.
+H.ENGINES = 8
+
+-- An engine's part, as a section saves it.
+function H.engine_part(e)
+  return e == 1 and "melody" or ("melody-" .. e)
+end
+
+-- A row's place after a voice is moved from one row to another, the rows between closing up behind it as
+-- a list's do (the phone's rails, Brendan, 2026-11-28: "just as with songs and sections"). Row 0, none,
+-- stays 0.
+function H.row_moved(r, from, to)
+  if r == from then return to end
+  if from < to and r > from and r <= to then return r - 1 end
+  if from > to and r >= to and r < from then return r + 1 end
+  return r
+end
+
+-- A table kept by row, 1 to n, after that move: each row's entry where its row now is.
+function H.moved(t, from, to, n)
+  local out = {}
+  for r = 1, n do out[H.row_moved(r, from, to)] = t[r] end
+  return out
+end
+
 -- The synths and then the Pd voices, the order c_melody numbers them in.
 function H.melodic()
   local all = {}

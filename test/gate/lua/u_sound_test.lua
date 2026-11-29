@@ -65,6 +65,21 @@ R.rows(st, rows(3, { [3] = { "saw", 2, "m" } }))
 equal("its parameter goes to its engine and line", R.param(st, "3:bright", 0.5),
       { { "engine", "tone", { 2, "m", "bright", 0.5 } } })
 
+print("\n--- a voice moved ---")
+-- u_voices' R.move: the voice on row 3 dragged to row 6, the rows between closing up behind it.
+local sm = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
+R.rows(sm, rows(3, { [3] = { "saw", 2, "m" }, [5] = { "sine", 1, "h" } }))
+R.param(sm, "3:bright", 0.8)
+out = R.internal.move(sm, { 3, 6 })
+equal("⛔ move 3 6: its sound goes with it, and the section keeps it on row 6", { sm.rows[6].values.bright,
+      sm.rows[4].instrument, sm.rows[3], out[1][1], out[1][3][1], out[1][3][2], out[1][3][4] },
+      { 0.8, "sine", nil, "save", "sounds", 4, "sine" })
+equal("⛔ ... and the rows that follow, from u_voices, say nothing again: each finds its own instrument",
+      R.rows(sm, rows(6, { [6] = { "saw", 2, "m" }, [4] = { "sine", 1, "h" } })), {})
+equal("... nor lose what was set", sm.rows[6].values.bright, 0.8)
+equal("to the same row, or off the eight, nothing", { R.internal.move(sm, { 6, 6 }), R.internal.move(sm, { 6, 9 }) },
+      { {}, {} })
+
 print("\n--- a song's files ---")
 local copied = R.copy_factory(st, "pad")
 local s2 = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))

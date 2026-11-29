@@ -238,25 +238,98 @@ struct Rail: View {
         }
     }
 
+    /// The rows' pitch, top to top, measured: they share the rail's height.
+    @State private var pitch: CGFloat = 60
+
     private var rows: some View {
-        ForEach(1...8, id: \.self) { row in
-            let v = cut.voices[row - 1]
-            let lit = cut.pageRow == row && cut.pageKind == (side == .left ? "voice" : "setup")
-            let adding = v == nil && cut.pageRow == row && cut.pageKind == "setup"
-            Button {
-                Tick.down()
-                cut.press("voices", side == .left ? "left" : "right", row)
-            } label: {
-                // An empty row's + larger and brighter (Brendan, 2026-11-28).
-                Text(title(v, adding))
-                    .font(.system(size: v == nil && side == .right ? 22 : 12, weight: lit ? .semibold : .regular))
-                    .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
-                    .frame(width: 58).frame(maxHeight: .infinity)
-                    .foregroundStyle(lit ? Theme.ink : (v == nil ? Theme.text.opacity(adding ? 1 : 0.8) : Theme.text))
-                    .background(fill(v, row, lit, adding), in: .rect(cornerRadius: 5))
-            }
-            .buttonStyle(.plain)
+        VStack(spacing: 3) {
+            ForEach(1...8, id: \.self) { row in RailRow(side: side, row: row, pitch: pitch) }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pitch = ($0 + 3) / 8 }
+    }
+}
+
+/// A rail's row: tapped, the voice's page (left) or its setup (right); held and dragged, the voice moves to another
+/// row, the rows between closing up, as a section or a song does in its list (Brendan, 2026-11-28). Both rails show a
+/// drag on either, so a voice's two buttons move as one.
+struct RailRow: View {
+    let side: Rail.Side
+    let row: Int
+    let pitch: CGFloat
+    @Environment(Cut.self) private var cut
+    /// How far the finger has gone since the hold took, while it's held here.
+    @GestureState private var held: CGFloat?
+
+    var body: some View {
+        let v = cut.voices[row - 1]
+        let lit = cut.pageRow == row && cut.pageKind == (side == .left ? "voice" : "setup")
+        let adding = v == nil && cut.pageRow == row && cut.pageKind == "setup"
+        let lifted = cut.railDrag?.from == row
+        // An empty row's + larger and brighter (Brendan, 2026-11-28).
+        let face = Text(title(v, adding))
+            .font(.system(size: v == nil && side == .right ? 22 : 12, weight: lit ? .semibold : .regular))
+            .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
+            .frame(width: 58).frame(maxHeight: .infinity)
+            .foregroundStyle(lit ? Theme.ink : (v == nil ? Theme.text.opacity(adding ? 1 : 0.8) : Theme.text))
+            .background(fill(v, lit, adding), in: .rect(cornerRadius: 5))
+            .contentShape(.rect)
+            .scaleEffect(lifted ? 1.06 : 1)
+            .shadow(color: .black.opacity(lifted ? 0.5 : 0), radius: 6, y: 3)
+            .offset(y: offset)
+            .zIndex(lifted ? 1 : 0)
+            .animation(lifted ? nil : .easeOut(duration: 0.15), value: offset)
+        Group {
+            if v == nil {
+                face.onTapGesture { tap() }
+            } else {
+                // Side by side: a tap waiting on the hold to fail never fires (tried, 2026-11-28). A drag of half a
+                // row is too far for a tap, and a hold let go where it took moves nothing.
+                face.onTapGesture { tap() }.simultaneousGesture(drag)
+            }
+        }
+        .onChange(of: held) { was, now in
+            if let now {
+                if was == nil { Tick.down() }
+                let d = Cut.RailDrag(from: row, offset: now, pitch: pitch)
+                if was != nil, d.to != cut.railDrag?.to { Tick.cell() }
+                cut.railDrag = d
+            } else if cut.railDrag?.from == row {
+                cut.railDrag = nil
+            }
+        }
+    }
+
+    private func tap() {
+        Tick.down()
+        cut.press("voices", side == .left ? "left" : "right", row)
+    }
+
+    /// Held a moment, then dragged up or down, kept to the rows.
+    private var drag: some Gesture {
+        LongPressGesture(minimumDuration: 0.35)
+            .sequenced(before: DragGesture(minimumDistance: 0))
+            .updating($held) { value, state, _ in
+                guard case .second(true, let d) = value else { return }
+                let y = d?.translation.height ?? 0
+                state = min(CGFloat(8 - row) * pitch, max(CGFloat(1 - row) * pitch, y))
+            }
+            .onEnded { value in
+                guard case .second(true, let d?) = value else { return }
+                let to = Cut.RailDrag(from: row, offset: d.translation.height, pitch: pitch).to
+                cut.railDrag = nil
+                cut.moveVoice(from: row, to: to)
+            }
+    }
+
+    /// Where the row sits while a voice is dragged: the one held under the finger, the rows it has passed a row
+    /// over, closing up behind it.
+    private var offset: CGFloat {
+        guard let d = cut.railDrag else { return 0 }
+        if d.from == row { return d.offset }
+        let to = d.to
+        if d.from < to && row > d.from && row <= to { return -d.pitch }
+        if d.from > to && row >= to && row < d.from { return d.pitch }
+        return 0
     }
 
     private func title(_ v: Cut.Voice?, _ adding: Bool) -> String {
@@ -264,7 +337,7 @@ struct Rail: View {
         return side == .left ? v.shown : v.instrument
     }
 
-    private func fill(_ v: Cut.Voice?, _ row: Int, _ lit: Bool, _ adding: Bool) -> Color {
+    private func fill(_ v: Cut.Voice?, _ lit: Bool, _ adding: Bool) -> Color {
         // An empty row stands off the background (Brendan, 2026-11-28).
         guard v != nil || adding else { return Theme.field }
         return lit ? Theme.voice(row) : Theme.voice(row).opacity(0.24)

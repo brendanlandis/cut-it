@@ -97,7 +97,9 @@ def collect():
 
     print("listening on 127.0.0.1:%d, launching pd ..." % PORT)
     cap = os.path.join(WORK, "capture.txt")
-    S.run(cap, 90, "-nogui", "-noaudio", "-nomidi", "-path", "mac-stubs",
+    # A watchdog for a hang, well past the drive's 66 s: in the suite's parallel run, eight engines' load
+    # (2026-11-28) took it past 90 s.
+    S.run(cap, 120, "-nogui", "-noaudio", "-nomidi", "-path", "mac-stubs",
           "-path", "Cut It", DRIVE)
     time.sleep(0.4)          # drain anything still in flight
     stop.set()

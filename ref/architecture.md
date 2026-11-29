@@ -77,7 +77,7 @@ file decides what that means; and nothing below that file knows what hardware ex
 - **`u_voices` holds the playing section's voices and writes the page on the `mode` bus**, told by `u_map` and `u_net`, and `u_perform`
   is what the nanoKONTROL means this section, its moves going back into `u_map`'s route on `map-route`; each hands its
   state to `g_grid` and `u_net` by cords. See [voices.md](module/voices.md).
-- **`c_melody` generates chords and a melody**, twice over, one per engine, on `c_steps`' clock, by cords from `c_steps`, `u_map`
+- **`c_melody` generates chords and a melody**, eight times over, one per engine, on `c_steps`' clock, by cords from `c_steps`, `u_map`
   and `u_net`, and plays them on `m_fm1`, `m_streich` or its own Pd voices, whose signal goes up to
   `u_root`. See [synths.md](module/synths.md), *The generator*.
 - **The phone reads nothing on `disp`** (Brendan, 2026-11-04): `u_net` takes each module's state on

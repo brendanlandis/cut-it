@@ -87,11 +87,13 @@ or functional. The melody page: a step on the top four rows, held, takes its pit
 tapped alone turns on or off; a note there alone sounds. Its commands: on, roll and clear pins. These are the map's
 `h<NN>` and `m<NN>`, from one `pad-*` row each ([map.md](map.md)).
 
-**There are two engines**, `[c_melody 1 melody]` and `[c_melody 2 melody-2]`, each a harmony line and a melody line,
-and `u_voices` says what each plays on: `assign <e> <h or m> <instrument or off>`, `off` silencing that line. **Only the
+**There are eight engines**, `[c_melody 1 melody]` to `[c_melody 8 melody-8]`, a row's worth, each a harmony line and a
+melody line (Brendan, 2026-11-28: any number of any voice but hardware). Each harmony and melody voice keeps one of its
+own ([voices.md](voices.md)), and `u_voices` says what each plays on: `assign <e> <h or m> <instrument or off>`, `off` silencing that line. **Only the
 engine whose voice is on show hears the Launchpad, the phone and the nanoKEY and speaks to them**, told by `active
 <e>`; a message `e<n>-<name>`, from `u_perform`, is for engine n, on show or not. A section holds each under its own
-key, `melody` and `melody-2`. The section's own word for an instrument is overruled by the voice's.
+key, `melody`, then `melody-2` to `melody-8`. An engine with no voice costs next to nothing: its Pd voices are off by
+`switch~` until they sound. The section's own word for an instrument is overruled by the voice's.
 
 **`c_melody` rolls a loop of up to 8 chords and a loop of up to 32 notes in a key and mode, by
 weighted dice, and a lock on each keeps or drifts what it rolled** (Brendan, 2026-11-05). `c_steps`'

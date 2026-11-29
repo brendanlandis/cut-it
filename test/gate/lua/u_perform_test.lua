@@ -105,6 +105,19 @@ end)(), { nil, { dest = "rush", arg = 0, row = 0, value = 0.25, live = false },
 R.arm(st, 1)
 equal("⛔ one with none: none in play, and not armed", { R.restore(st, {}), next(st.list), st.armed }, { {}, nil, 0 })
 
+print("\n--- a voice moved ---")
+-- u_voices' R.move: the voice on row 2 dragged to row 4, the rows between closing up behind it.
+st = bound("btn-a-3", "melody", "on-h", 2, 1)
+R.restore(st, { "btn-a-3", "melody", "on-h", 2, 1, "knob-1", "instrument", "bright", 3, 0.4, "slider-1", "tempo", 0, 0, 0.5 })
+st.dirty = false
+R.internal.move(st, { 2, 4 })
+equal("⛔ move 2 4: its controls in play go with it, the row below closes up, and one in no voice stays",
+      { st.list["btn-a-3"].row, st.list["knob-1"].row, st.list["slider-1"].row, st.dirty }, { 4, 2, 0, true })
+R.internal.rows(st, { 0, 0, 0, 0, 1, 0, 0, 0, 0 })
+equal("⛔ ... and with the rows that follow, it plays its own engine still", R.control(st, "btn-a-3", 1),
+      route("melody", "e1-on-h", 1))
+equal("to the same row, nothing", { R.internal.move(st, { 4, 4 }), st.list["btn-a-3"].row }, { {}, 4 })
+
 print("\n--- toggle and hit ---")
 st = bound("btn-a-1", "melody", "on-h", 2, 0)
 R.internal.rows(st, { 2, 0, 1, 0, 0, 0, 0, 0, 0 })

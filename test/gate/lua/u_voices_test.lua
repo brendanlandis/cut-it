@@ -57,11 +57,11 @@ local out = R.restore(st, {})
 equal("⛔ a song with none is seeded: its old drum page and the generator's two lines",
       { st.voices[1], st.voices[2], st.voices[3], st.voices[4] },
       { { name = "drums", behavior = "drums", instrument = "kit" },
-        { name = "chords", behavior = "harmony", instrument = "strings" },
-        { name = "melody", behavior = "melody", instrument = "fm" } })
-equal("⛔ ... and saved so, first, as a seed: no change to the song", out[1],
-      { "seed", "seed", { "drums", "drums", "kit", "chords", "harmony", "strings", "melody", "melody", "fm",
-        "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-" } })
+        { name = "chords", behavior = "harmony", instrument = "strings", engine = 1 },
+        { name = "melody", behavior = "melody", instrument = "fm", engine = 1 } })
+equal("⛔ ... and saved so, first, as a seed, four atoms a row with its engine: no change to the song", out[1],
+      { "seed", "seed", { "drums", "drums", "kit", 0, "chords", "harmony", "strings", 1, "melody", "melody", "fm", 1,
+        "-", "-", "-", 0, "-", "-", "-", 0, "-", "-", "-", 0, "-", "-", "-", 0, "-", "-", "-", 0 } })
 equal("... and says the page, which is the performance page's", page(out), "perform")
 local line = R.line(st)
 local other = R.new()
@@ -73,6 +73,32 @@ equal("a row with a behavior or instrument it doesn't know is no voice", (functi
   R.restore(s, { "a", "organ", "fm", "b", "keys", "fm" })
   return { s.voices[1], s.voices[2].name }
 end)(), { nil, "b" })
+local function engines(s)
+  local t = {}
+  for r = 1, R.ROWS do t[r] = s.voices[r] and s.voices[r].engine or 0 end
+  return t
+end
+equal("⛔ a section saved before a voice kept its engine, three atoms a row: each line's voices take them by row "
+      .. "order, as they had them", (function()
+  local s = R.new()
+  R.restore(s, { "a", "harmony", "sine", "b", "melody", "fm", "c", "harmony", "saw", "d", "keys", "fm",
+                 "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-" })
+  return engines(s)
+end)(), { 1, 1, 2, 0, 0, 0, 0, 0 })
+local kept = { "a", "harmony", "sine", 3, "b", "harmony", "saw", 1, "c", "melody", "fm", 5, "d", "drums", "kit", 4 }
+for _ = 5, 8 do for _, x in ipairs({ "-", "-", "-", 0 }) do kept[#kept + 1] = x end end
+equal("⛔ one saved since keeps them, and a voice in no line has none", (function()
+  local s = R.new()
+  R.restore(s, kept)
+  return engines(s)
+end)(), { 3, 1, 5, 0, 0, 0, 0, 0 })
+equal("⛔ two voices of a line on one engine: the later row takes the first free", (function()
+  local s = R.new()
+  local dup = { table.unpack(kept) }
+  dup[8] = 3
+  R.restore(s, dup)
+  return engines(s)
+end)(), { 3, 1, 5, 0, 0, 0, 0, 0 })
 
 print("\n--- the left button ---")
 st = seeded()
@@ -106,7 +132,7 @@ R.right(st, 5)
 out = R.add(st, { 5, "melody", "saw" })
 equal("⛔ add: the voice as the phone chose it, named for what it does, the first number free; the section holds "
       .. "it, and its setup page shows", { st.voices[5], #of(out, "save"), page(out), st.kind, st.row },
-      { { name = "melody_2", behavior = "melody", instrument = "saw" }, 1, "sound", "setup", 5 })
+      { { name = "melody_2", behavior = "melody", instrument = "saw", engine = 2 }, 1, "sound", "setup", 5 })
 equal("a row that has a voice takes none", R.add(st, { 5, "keys", "sine" }), {})
 equal("⛔ a behavior with no room warns, and adds nothing", { R.add(st, { 6, "drums", "kit" }), st.voices[6] },
       { { { "err", "warn", { "u_voices", "too-many-drums" } } } })
@@ -147,7 +173,7 @@ R.setup(st)
 print("\n--- the engines ---")
 st = seeded()
 out = R.add(st, { 5, "melody", "sine" })
-equal("⛔ each line of each engine is told its voice's instrument, by row order: row 3 and row 5 the melody's",
+equal("⛔ each line of each engine is told its voice's instrument: row 3 the first melody's, row 5 the second's",
       { table.unpack(of(out, "engine"), 1, 4) },
       { { "engine", "assign", { 1, "h", "strings" } }, { "engine", "assign", { 1, "m", "fm" } },
         { "engine", "assign", { 2, "h", "off" } }, { "engine", "assign", { 2, "m", "sine" } } })
@@ -170,11 +196,23 @@ st = seeded()
 R.add(st, { 4, "keys", "sine" })
 R.add(st, { 5, "keys", "saw" })
 R.add(st, { 6, "keys", "square" })
-equal("a second harmony voice is fine: there are two engines", #of(R.set_behavior(st, { 4, "harmony" }), "save"), 1)
-equal("⛔ a third warns, and changes nothing", { R.set_behavior(st, { 5, "harmony" }), st.voices[5].behavior },
-      { { { "err", "warn", { "u_voices", "too-many-harmony" } } }, "keys" })
-equal("⛔ so does a second drum voice", R.set_behavior(st, { 6, "drums" }),
-      { { "err", "warn", { "u_voices", "too-many-drums" } } })
+equal("a second harmony voice is fine, on an engine of its own", { #of(R.set_behavior(st, { 4, "harmony" }), "save"),
+      st.voices[4].engine }, { 1, 2 })
+equal("⛔ so is a third, and any number of them: there are as many engines as rows (Brendan, 2026-11-28)",
+      { #of(R.set_behavior(st, { 5, "harmony" }), "save"), st.voices[5].engine }, { 1, 3 })
+equal("⛔ ... each line of them told its instrument", of(R.set_instrument(st, { 5, "square" }), "engine")[5],
+      { "engine", "assign", { 3, "h", "square" } })
+R.remove(st, { 4 })
+equal("⛔ an engine let go is the next one taken", (function()
+  R.add(st, { 7, "harmony", "sine" })
+  return st.voices[7].engine
+end)(), 2)
+equal("⛔ a voice made keys plays no line", (function()
+  R.set_behavior(st, { 7, "keys" })
+  return { st.voices[7].engine, of(R.left(st, 7), "engine")[1] }
+end)(), { nil, { "engine", "active", { 0 } } })
+equal("⛔ a second drum voice warns, and changes nothing", { R.set_behavior(st, { 6, "drums" }), st.voices[6].behavior },
+      { { { "err", "warn", { "u_voices", "too-many-drums" } } }, "keys" })
 st = seeded()
 R.add(st, { 4, "keys", "sine" })
 equal("as many keys voices as there are rows", #of(R.set_behavior(st, { 4, "keys" }), "save"), 0)
@@ -228,12 +266,12 @@ local same = R.line(st)
 equal("⛔ a section starting on the same voices says nothing: they come at every section's start",
       R.restore(st, same), {})
 local differ = { table.unpack(same) }
-differ[6] = "sine"
+differ[7] = "sine"
 out = R.restore(st, differ)
 equal("⛔ voices that differ are assigned and the rows told, and the page stays as it is: nothing it hangs on "
       .. "changed", { #of(out, "engine"), #of(out, "sound"), #of(out, "perform"), page(out), #of(out, "save") },
-      { 4, 1, 1, nil, 0 })
-differ[8] = "keys"
+      { 2 * R.ENGINES, 1, 1, nil, 0 })
+differ[10] = "keys"
 equal("⛔ ... and the page follows when its own voice's behavior does", page(R.restore(st, differ)), "keys")
 st = seeded()
 out = R.restore(st, {})
@@ -254,7 +292,44 @@ for r = 1, 3 do R.remove(st, { r }) end
 local line = R.line(st)
 equal("⛔ the last voice removed stays removed when the section starts again",
       { table.concat(line, " "), next((function() R.restore(st, line) return st.voices end)()) },
-      { string.rep("-", 24, " "), nil })
+      { string.rep("- - - 0", 8, " "), nil })
+
+print("\n--- a voice moved ---")
+-- Held on the phone's rails and dragged to another row (Brendan, 2026-11-28: "just as with songs and
+-- sections"): the rows between close up behind it, and all that is kept a row goes with it.
+st = seeded()
+R.left(st, 2)
+out = R.move(st, { 2, 5 })
+local function names(s)
+  local t = {}
+  for r = 1, R.ROWS do t[r] = s.voices[r] and s.voices[r].name or "-" end
+  return table.concat(t, " ")
+end
+equal("⛔ move 2 5: the chords to row 5, the rows between closing up behind it", names(st),
+      "drums melody - - chords - - -")
+equal("⛔ ... u_sound and u_perform told first, then u_song, then the section's voices saved",
+      { out[1], out[2], out[3], out[4][1], out[4][2] },
+      { { "sound", "move", { 2, 5 } }, { "perform", "move", { 2, 5 } }, { "save", "rows", { 2, 5 } }, "save", "voices" })
+equal("⛔ ... each keeps its engine, so nothing is assigned: they play on as they were",
+      { #of(out, "engine"), st.voices[5].engine, st.voices[2].engine }, { 0, 1, 1 })
+equal("⛔ ... the page on show was the chords', and follows them", { st.kind, st.row, of(out, "page")[1] },
+      { "voice", 5, { "page", "page", { "voice", 5 } } })
+equal("⛔ ... and the rows told last, where u_sound and u_perform have them now", of(out, "perform")[2],
+      { "perform", "rows", { 5, 0, 1, 0, 0, 1, 0, 0, 0 } })
+equal("⛔ up the list the same way: move 5 1", (function()
+  R.move(st, { 5, 1 })
+  return { names(st), st.row }
+end)(), { "chords drums melody - - - - -", 1 })
+equal("⛔ a page of its own stays up, and its way back follows the voice", (function()
+  R.aux(st)
+  local o = R.move(st, { 1, 3 })
+  return { st.kind, #of(o, "page"), page(R.aux(st)), st.row }
+end)(), { "songs", 0, "harmony", 3 })
+equal("from a row with no voice, nothing", R.move(st, { 6, 2 }), {})
+equal("to the same row, nothing", R.move(st, { 3, 3 }), {})
+equal("off the eight, nothing", { R.move(st, { 3, 9 }), R.move(st, { 0, 3 }) }, { {}, {} })
+equal("⛔ a section starting again on the moved voices says nothing: they are what it holds",
+      R.restore(st, R.line(st)), {})
 
 print("\n--- the drums voice, for c_steps ---")
 -- A section with no drums voice plays no drums, and losing its drums voice throws the section's
@@ -306,6 +381,12 @@ end
 equal("⛔ a song's voices: outlet 1 the page, 2 the grid, 3 the seed, 4 the engines, 6 the phone, 9 u_perform",
       { sel(sent, 1), sel(sent, 2)[1], sel(sent, 3), sel(sent, 4)[1], sel(sent, 6)[1], sel(sent, 9) },
       { { "perform" }, "voices", { "seed", "page" }, "assign", "voices", { "rows" } })
+local moved = T.send(o, 2, "move", { 2, 5 })
+local function at(sent, n) local t = {} for _, e in ipairs(sent) do if e[1] == n then t[#t + 1] = e end end return t end
+equal("⛔ move on inlet 2: outlet 10 hears move before rows, outlet 9 the same, outlet 3 put rows",
+      { at(moved, 10)[1], at(moved, 10)[2][2], at(moved, 9)[1], at(moved, 3)[1] },
+      { { 10, "move", { 2, 5 } }, "rows", { 9, "move", { 2, 5 } }, { 3, "rows", { 2, 5 } } })
+T.send(o, 2, "move", { 5, 2 })
 sent = T.send(o, 1, "left-1", { 1 })
 equal("u_map's left-1: its page on outlet 1, and the grid and the phone hear it", { sel(sent, 1), sel(sent, 2), sel(sent, 6) },
       { { "drums" }, { "voices" }, { "voices" } })

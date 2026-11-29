@@ -171,7 +171,8 @@ exhaustive — adding to it is a deliberate change to this file, not a local dec
 | `presence` | device presence, **six selectors** — see below | any ↔ `u_present` |
 | `map-route` | `<dest> <arg> <value> <target> <live>`, into `u_map`'s destination route | `u_perform` → `u_map` |
 | `perform-heard` | `<dest> <arg> <value>`, a live control moved | `u_map` → `u_perform` |
-| `voices-rows` | `rows <row> <8 engines>`, the row on show and each row's engine | `u_voices` → `u_perform` |
+| `voices-rows` | `rows <row> <8 engines>`, the row on show and each row's engine; `move <from> <to>`, a voice moved | `u_voices` → `u_perform` |
+| `voices-sound` | `rows <row> <8 of instrument, engine, line>`, the same and each row's instrument; `move <from> <to>` | `u_voices` → `u_sound` |
 
 **Four of these are request buses, not publications.** `tempo`, `start`/`stop`, `mode` and
 `param` are written by whoever has something to say and *consumed* by one owner, exactly as `err`

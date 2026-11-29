@@ -201,19 +201,21 @@ final class Cut {
         link.send(values(words))
     }
 
-    /// A one-time press: sent until the Organelle says it heard. UDP can drop it, and a press lost on stage is a
-    /// press that didn't happen. u_once lets each through only once, so one whose answer was lost isn't doubled.
+    /// Where row `k` lands when row `from` moves to `to` and the rows between close up, 1 the first (lua-rules'
+    /// H.row_moved).
+    static func shifted(_ k: Int, from: Int, to: Int) -> Int {
+        if k == from { return to }
+        if from < to && k > from && k <= to { return k - 1 }
+        if from > to && k >= to && k < from { return k + 1 }
+        return k
+    }
+
     /// A row dragged, `sections` or `songs` (a setlist's entries), 1 the first: the Organelle moves it with
     /// `move <from> <to>`, and the list here moves now, so it doesn't jump back while the lists come.
     func move(_ kind: String, from: Int, to: Int) {
         let rows = kind == "sections" ? sections : setEntries
         guard from != to, rows.indices.contains(from - 1), rows.indices.contains(to - 1) else { return }
-        func shift(_ k: Int) -> Int {
-            if k == from { return to }
-            if from < to && k > from && k <= to { return k - 1 }
-            if from > to && k >= to && k < from { return k + 1 }
-            return k
-        }
+        func shift(_ k: Int) -> Int { Cut.shifted(k, from: from, to: to) }
         var r = rows
         r.insert(r.remove(at: from - 1), at: to - 1)
         r = r.enumerated().map { Row(id: $0.offset + 1, name: $0.element.name, words: $0.element.words, key: $0.element.key,
@@ -234,6 +236,27 @@ final class Cut {
         }
     }
 
+    /// A voice held and dragged on the rails (Brendan, 2026-11-28: "hold and drag voices to reorder them, just as
+    /// with songs and sections"): the Organelle moves it with `voices move <from> <to>`, the rows between closing
+    /// up, and its sound, its engine and what it has in play go with it (u_voices' R.move). The rails move now.
+    func moveVoice(from: Int, to: Int) {
+        guard from != to, (1...8).contains(from), (1...8).contains(to), voices[from - 1] != nil else { return }
+        voices.insert(voices.remove(at: from - 1), at: to - 1)
+        if (1...8).contains(pageRow) { pageRow = Cut.shifted(pageRow, from: from, to: to) }
+        press("voices", "move", from, to)
+    }
+
+    /// A voice being dragged on either rail, so both move together: its row, how far the finger has gone, and the
+    /// rows' pitch, top to top.
+    struct RailDrag: Equatable {
+        var from: Int, offset: CGFloat, pitch: CGFloat
+        /// The row it would land on, let go now.
+        var to: Int { min(8, max(1, from + Int((offset / max(1, pitch)).rounded()))) }
+    }
+    var railDrag: RailDrag?
+
+    /// A one-time press: sent until the Organelle says it heard. UDP can drop it, and a press lost on stage is a
+    /// press that didn't happen. u_once lets each through only once, so one whose answer was lost isn't doubled.
     func press(_ words: Any...) {
         seq = seq >= 16_000_000 ? 1 : seq + 1
         let message: [OSCValue] = [.text("once"), .number(Float(seq))] + values(words)

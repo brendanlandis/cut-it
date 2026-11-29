@@ -14,7 +14,9 @@ moves; the phone shows the page `u_voices` names on `/cutit/voices`: `perform`, 
 play; `drums`, the drum screen; `harmony`, `melody`, `keys` and `sound`, a voice's pages; `songs`,
 the songs and the sections, where the tempo, the last step, the time signature, the swing and the
 drunkenness are set; and `diag`, which Setup opens. The Launchpad's two columns run down either
-side of it, headed behaviors and instruments, and a press on either moves both (`cut-it/cut-it-app`).
+side of it, headed behaviors and instruments, and a press on either moves both (`cut-it/cut-it-app`). A voice held
+and dragged on either moves to another row, the rows between closing up, and sends `voices move <from> <to>` (Brendan,
+2026-11-28).
 Under the left one, songs opens and closes the songs page by sending `voices aux` (Brendan, 2026-11-24;
 the Organelle's aux did too until 2026-11-28). `sound` on a row with no voice is where one is added: the phone asks for a behavior and an
 instrument, and sends `voices add` (Brendan, 2026-11-25; [voices.md](../module/voices.md)). The phone was a mirror of `disp` until 2026-11-04, with a remote screen of

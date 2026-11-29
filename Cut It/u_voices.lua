@@ -9,6 +9,7 @@
 --   {"mode", <page>, {}}                     the mode bus: the page, the map's key and g_grid's
 --   {"grid", "voices", {row, kind, 8 kinds}} g_grid: the row on show and each row's behavior
 --   {"save", "voices", {atoms}}              the state bus: put section voices, with the section
+--   {"save", "rows", {from, to}}             the state bus: put rows, a voice moved, to u_song
 --   {"seed", "seed", {atoms}}                the state bus: put seed-section voices, what it starts as
 --   {"page", "page", {kind, row}}            the state bus: put auto page, across a power cycle
 --   {"engine", "assign", {e, line, instrument}}   c_melody <e>: this line plays on this instrument, or off
@@ -16,6 +17,7 @@
 --   {"synth", "instrument", {instrument}}    c_synth: the instrument the nanoKEY plays
 --   {"perform", "rows", {row, 8 engines}}    u_perform: the row on show and each row's engine
 --   {"sound", "rows", {row, 8 of instrument, engine, line}}   u_sound: the same, and each row's instrument
+--   {"perform" | "sound", "move", {from, to}}   u_perform, u_sound: a voice moved, and what they keep of it
 --   {"phone", "voices", {atoms}}             u_net: /cutit/voices
 --   {"drums", "voiced", {1 or 0}}            c_steps: whether a row is a drums voice, so the kit plays
 --   {"drums", "clear", {}}                   c_steps: the drums voice went, and the section's pattern
@@ -27,8 +29,8 @@ local H = dofile((debug.getinfo(1, "S").source:match("^@(.*[/\\])") or "") .. "l
 
 R.ROWS = 8
 -- How many of each generator line there are: c_melody is built this many times, a harmony line and
--- a melody line in each (u_root.pd).
-R.ENGINES = 2
+-- a melody line in each (u_root.pd), as many as there are rows.
+R.ENGINES = H.ENGINES
 -- What a voice does, and what it can do that on. Harmony, melody and the drum page are ways of doing
 -- that, not voices. There is one drum sequencer for now, and so one voice of it.
 R.BEHAVIORS = { "drums", "harmony", "melody", "keys" }
@@ -42,9 +44,12 @@ for behavior, list in pairs(R.PLAYS) do
   FOR[behavior] = {}
   for _, m in ipairs(list) do FOR[behavior][m] = true end
 end
--- How many voices a behavior takes: one drum sequencer, a line of each engine, and any number of
--- keys, which have none here.
+-- How many voices a behavior takes: one drum sequencer, a line of each engine, which is a row's worth,
+-- and any number of keys, which have none here (Brendan, 2026-11-28: as many as like of any voice but
+-- hardware).
 R.ROOM = { drums = 1, harmony = R.ENGINES, melody = R.ENGINES }
+-- The behaviors that play a generator line, each voice of them on an engine of its own.
+local LINED = { harmony = true, melody = true }
 -- Hardware is one voice's; the phone warns before a second voice takes it (Brendan, 2026-11-06).
 R.HARDWARE = H.HARDWARE
 
@@ -83,7 +88,8 @@ function R.page_name(st)
   return st.kind
 end
 
--- The voices as atoms: name, behavior and instrument a row, - for one with none.
+-- The voices as a section saves them: name, behavior, instrument and engine a row, - - - 0 for one with
+-- none, and 0 for a voice in no engine.
 function R.line(st)
   local a = {}
   for r = 1, R.ROWS do
@@ -91,31 +97,38 @@ function R.line(st)
     a[#a + 1] = v and v.name or "-"
     a[#a + 1] = v and v.behavior or "-"
     a[#a + 1] = v and v.instrument or "-"
+    a[#a + 1] = v and v.engine or 0
   end
   return a
 end
 
--- Each generator line's voice, by row order: { harmony = {[e] = row}, melody = {[e] = row} }.
+-- Each generator line's voice: { harmony = {[e] = row}, melody = {[e] = row} }.
 local function lines(st)
   local out = { harmony = {}, melody = {} }
   for r = 1, R.ROWS do
     local v = st.voices[r]
-    if v and out[v.behavior] then
-      local t = out[v.behavior]
-      t[#t + 1] = r
-    end
+    if v and v.engine and out[v.behavior] then out[v.behavior][v.engine] = r end
   end
   return out
 end
 
--- The engine a row's voice is in, or nil.
+-- The engine a row's voice is in, or nil. A voice keeps its own, wherever it moves, so it plays on as it
+-- was; a voice made, or made to play a line, takes the first one free (free_engine).
 function R.engine_of(st, row)
   local v = st.voices[row]
-  if not v then return nil end
-  local t = lines(st)[v.behavior]
-  if not t then return nil end
-  for e, r in ipairs(t) do
-    if r == row then return e end
+  return v and LINED[v.behavior] and v.engine or nil
+end
+
+-- The first engine whose line of this behavior no voice but row r's plays, or nil for none.
+local function free_engine(st, behavior, r)
+  if not LINED[behavior] then return nil end
+  local used = {}
+  for x = 1, R.ROWS do
+    local v = st.voices[x]
+    if x ~= r and v and v.behavior == behavior and v.engine then used[v.engine] = true end
+  end
+  for e = 1, R.ENGINES do
+    if not used[e] then return e end
   end
   return nil
 end
@@ -312,6 +325,7 @@ function R.set_behavior(st, a)
   if full(st, m, r) then return { report("warn", "too-many-" .. m) } end
   local was = v.behavior
   v.behavior = m
+  v.engine = free_engine(st, m, r)
   if not FOR[m][v.instrument] then v.instrument = first_free(st, m, r) end
   local out = lost_drums(was, changed(st, {}))
   if st.row == r then show(st, out) end
@@ -353,7 +367,7 @@ function R.add(st, a)
   if not FOR[m] then return { R.fail("bad-behavior") } end
   if not FOR[m][i] then return { R.fail("bad-instrument") } end
   if full(st, m, r) then return { report("warn", "too-many-" .. m) } end
-  st.voices[r] = { name = new_name(st, m), behavior = m, instrument = i }
+  st.voices[r] = { name = new_name(st, m), behavior = m, instrument = i, engine = free_engine(st, m, r) }
   return go(st, "setup", r, changed(st, {}))
 end
 
@@ -368,6 +382,23 @@ function R.remove(st, a)
   return out
 end
 
+-- move <from> <to>: a voice held on the phone's rails and dragged to another row (Brendan, 2026-11-28:
+-- "just as with songs and sections"), the rows between closing up behind it (H.row_moved). Its engine
+-- goes with it, so it plays on as it was, and so does all that is kept a row: its sound (u_sound), its
+-- controls in play (u_perform), whether its knobs reset as each section starts (u_song), and the page on
+-- show, if it was this voice's. Those are told first, so the rows that follow find them in place.
+function R.move(st, a)
+  local from, to = math.floor(num(a[1])), math.floor(num(a[2]))
+  if from == to or from < 1 or from > R.ROWS or to < 1 or to > R.ROWS or not st.voices[from] then return {} end
+  st.voices = H.moved(st.voices, from, to, R.ROWS)
+  st.row = H.row_moved(st.row, from, to)
+  for _, b in pairs(st.back) do b.row = H.row_moved(b.row, from, to) end
+  local out = { { "sound", "move", { from, to } }, { "perform", "move", { from, to } },
+                { "save", "rows", { from, to } }, { "save", "voices", R.line(st) } }
+  if st.kind == "voice" or st.kind == "setup" then out[#out + 1] = { "page", "page", { st.kind, st.row } } end
+  return tell_rows(st, out)
+end
+
 -- ------------------------------------------------------------------ a section's voices
 
 -- A section with no voices yet, one from before there were any: what a song held then, a drum page,
@@ -376,8 +407,8 @@ end
 local function seed(st)
   st.voices = {
     [1] = { name = "drums", behavior = "drums", instrument = "kit" },
-    [2] = { name = "chords", behavior = "harmony", instrument = "strings" },
-    [3] = { name = "melody", behavior = "melody", instrument = "fm" },
+    [2] = { name = "chords", behavior = "harmony", instrument = "strings", engine = 1 },
+    [3] = { name = "melody", behavior = "melody", instrument = "fm", engine = 1 },
   }
 end
 
@@ -389,8 +420,9 @@ local function shown(st)
 end
 
 -- restore voices <atoms>: the section starting holds these (Brendan, 2026-11-25: a section's own,
--- where the song held one set for all of them). None: it is seeded, and saved so, which is no change
--- to it. It comes at every section's start, so the same voices again say nothing; voices that differ
+-- where the song held one set for all of them), four atoms a row (R.line), or three in a section saved
+-- before a voice kept its engine (2026-11-28), whose voices take theirs by row order, as they had them.
+-- None: it is seeded, and saved so, which is no change to it. It comes at every section's start, so the same voices again say nothing; voices that differ
 -- are assigned, and the page on show follows only if what it hangs on changed. A voice's page from
 -- the last power-off waited for the first: the auto file is read before the song is.
 function R.restore(st, a)
@@ -398,12 +430,27 @@ function R.restore(st, a)
   local page = shown(st)
   st.restored = true
   st.voices = {}
+  local stride = #a >= 4 * R.ROWS and 4 or 3
   for r = 1, R.ROWS do
-    local i = (r - 1) * 3
+    local i = (r - 1) * stride
     local name, behavior, instrument = a[i + 1], a[i + 2], a[i + 3]
     if type(name) == "number" then name = string.format("%g", name) end
     if type(name) == "string" and name ~= "-" and FOR[behavior] and FOR[behavior][instrument] then
-      st.voices[r] = { name = name, behavior = behavior, instrument = instrument }
+      local e = stride == 4 and math.floor(num(a[i + 4])) or 0
+      st.voices[r] = { name = name, behavior = behavior, instrument = instrument,
+                       engine = LINED[behavior] and e >= 1 and e <= R.ENGINES and e or nil }
+    end
+  end
+  -- A voice of a line with no engine, or one an earlier row's voice has, takes the first free.
+  local had = { harmony = {}, melody = {} }
+  for r = 1, R.ROWS do
+    local v = st.voices[r]
+    if v and LINED[v.behavior] then
+      if not v.engine or had[v.behavior][v.engine] then
+        v.engine = nil
+        v.engine = free_engine(st, v.behavior, r)
+      end
+      if v.engine then had[v.behavior][v.engine] = true end
     end
   end
   -- A section that holds no line is given the seed's. One whose line names no voice has none: a new
@@ -455,8 +502,8 @@ end
 
 -- /cutit/voices, field by field, in the order it goes: a name, how many atoms it takes, what writes
 -- them and, for a field of groups, what each group holds. The page's name, its kind and row, then the
--- section's voices, name, behavior and instrument a row. The phone knows from these which rows to light and
--- what an instrument's other voice is. 27 atoms. The app reads the list by position, and takes each
+-- section's voices, name, behavior and instrument a row (not their engines, which the phone needn't know).
+-- The phone knows from these which rows to light and what an instrument's other voice is. 27 atoms. The app reads the list by position, and takes each
 -- field's place from this table: phone/state-at.py writes them into phone/CutIt/StateAt.swift, and
 -- test/gate/app-assert.py fails when that file is behind.
 R.PHONE_FIELDS = {
@@ -464,7 +511,12 @@ R.PHONE_FIELDS = {
   { "kind", 1, function(st, a) a[#a + 1] = st.kind end },
   { "row", 1, function(st, a) a[#a + 1] = st.row end },
   { "voice", 3 * R.ROWS, function(st, a)
-    for _, x in ipairs(R.line(st)) do a[#a + 1] = x end
+    for r = 1, R.ROWS do
+      local v = st.voices[r]
+      a[#a + 1] = v and v.name or "-"
+      a[#a + 1] = v and v.behavior or "-"
+      a[#a + 1] = v and v.instrument or "-"
+    end
   end, { "name", "behavior", "instrument" } },
 }
 R.PHONE, R.PHONE_AT = H.laid(R.PHONE_FIELDS)
@@ -491,6 +543,7 @@ R.phone_cmds = {
   behavior = function(st, a) return R.set_behavior(st, a) end,
   instrument = function(st, a) return R.set_instrument(st, a) end,
   remove = function(st, a) return R.remove(st, a) end,
+  move = function(st, a) return R.move(st, a) end,
 }
 
 R.internal = {

@@ -912,6 +912,21 @@ equal("... with no drums voice, the kit resets", R.tweaks_line(secs[1])[1], 0)
 secs[1].parts.voices = {}
 secs[1].parts.tweaks = { 1, 0, 0, 0, 0, 0, 0, 0 }
 equal("... and with no voices line, the seed's first row", R.tweaks_line(secs[1])[1], 1)
+secs[1].parts.voices = { "a", "harmony", "fm", 1, "beat", "drums", "kit", 0 }
+for _ = 3, 8 do for _, x in ipairs({ "-", "-", "-", 0 }) do secs[1].parts.voices[#secs[1].parts.voices + 1] = x end end
+secs[1].parts.tweaks = { 0, 1, 0, 0, 0, 0, 0, 0 }
+equal("⛔ ... read four atoms a row, as a section saves them since a voice kept its engine",
+      R.tweaks_line(secs[1]), { 1, 0, 1, 0, 0, 0, 0, 0, 0 })
+local pl = st.playing
+pl.parts.tweaks = { 0, 1, 0, 0, 1, 0, 0, 0 }
+st.cur.dirty = false
+equal("⛔ rows 2 5, from u_voices: the keeps of the section playing follow its voices, the rows between closing up",
+      { R.internal.rows(st, { 2, 5 }), table.concat(R.keeps(pl)), st.cur.dirty }, { {}, "00011000", true })
+pl.parts.tweaks = nil
+st.cur.dirty = false
+equal("... a section that holds none resets them all, which a move doesn't change",
+      { R.internal.rows(st, { 2, 5 }), pl.parts.tweaks, st.cur.dirty }, { {}, nil, false })
+equal("⛔ every engine's part waits for the one, the eighth's too", R.ON_THE_ONE["melody-8"], true)
 out = R.phone_cmds.select(st, { 1 })
 out = R.stop(st)
 st.queued = nil

@@ -323,6 +323,17 @@ R.phone_cmds = {
 R.internal = {
   init = function() return {} end,
   restore = function(st, a) return R.restore(st, a) end,
+  -- move <from> <to>, from u_voices: a voice moved to another row (its R.move), and its controls in play with
+  -- it, which the section keeps so.
+  move = function(st, a)
+    local from, to = math.floor(num(a[1])), math.floor(num(a[2]))
+    if from == to or from < 1 or from > 8 or to < 1 or to > 8 then return {} end
+    for _, c in pairs(st.list) do c.row = H.row_moved(c.row, from, to) end
+    if st.heard then st.heard.row = H.row_moved(st.heard.row, from, to) end
+    st.at_row = H.row_moved(st.at_row, from, to)
+    st.dirty = true
+    return {}
+  end,
   -- rows <the row on show> <8 engines>, from u_voices.
   rows = function(st, a)
     st.at_row = math.floor(num(a[1]))

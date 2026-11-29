@@ -676,9 +676,21 @@ R.phone_cmds = {
   saveas = function(st) return R.save(st, true) end,
 }
 
+-- move <from> <to>, from u_voices: a voice moved to another row (its R.move), and its sound with it, which the
+-- section keeps where it now is. The rows that follow find each sound on its own instrument, so nothing is
+-- said again.
+function R.move(st, a)
+  local from, to = math.floor(num(a[1])), math.floor(num(a[2]))
+  if from == to or from < 1 or from > R.ROWS or to < 1 or to > R.ROWS then return {} end
+  st.rows = H.moved(st.rows, from, to, R.ROWS)
+  st.at_row = H.row_moved(st.at_row, from, to)
+  return saved(st, {})
+end
+
 R.internal = {
   init = function() return {} end,
   rows = function(st, a) return R.rows(st, a) end,
+  move = function(st, a) return R.move(st, a) end,
   restore = function(st, a)
     local key = a[1]
     local rest = { table.unpack(a, 2) }

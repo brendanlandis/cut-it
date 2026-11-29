@@ -199,8 +199,8 @@ end
 -- A part in R.ON_THE_ONE, while the transport runs, waits for the next step 1 (R.one), so it lands
 -- on the beat and the old section's last step plays out at its own tempo (Brendan, 2026-11-05), on
 -- its own voices.
-R.ON_THE_ONE = { tempo = true, melody = true, ["melody-2"] = true, tweaks = true,
-                 voices = true, sounds = true }
+R.ON_THE_ONE = { tempo = true, tweaks = true, voices = true, sounds = true }
+for e = 1, H.ENGINES do R.ON_THE_ONE[H.engine_part(e)] = true end
 R.FIRST_PARTS = { "voices", "sounds" }
 
 -- Whether each voice's knobs reset as a section starts, a row's place in its voices: 0 resets them to the sound
@@ -219,8 +219,10 @@ end
 function R.kit_row(s)
   local v = s.parts.voices or {}
   if #v == 0 then return 1 end
+  -- Four atoms a row, or three in a section saved before a voice kept its engine (u_voices' R.restore).
+  local stride = #v >= 4 * R.ROWS and 4 or 3
   for r = 1, R.ROWS do
-    if v[(r - 1) * 3 + 2] == "drums" then return r end
+    if v[(r - 1) * stride + 2] == "drums" then return r end
   end
   return nil
 end
@@ -1349,6 +1351,18 @@ function R.set_keeps(st, section, row, keep)
   return {}
 end
 
+-- rows <from> <to>, from u_voices: a voice of the section playing moved to another row (its R.move), and
+-- whether each voice's knobs reset as the section starts moves with it. A section that holds none resets
+-- them all, which a move doesn't change.
+function R.move_rows(st, from, to)
+  local f, t = math.floor(num(from)), math.floor(num(to))
+  local s = st.playing
+  if f == t or f < 1 or f > R.ROWS or t < 1 or t > R.ROWS or not s.parts.tweaks then return {} end
+  s.parts.tweaks = H.moved(R.keeps(s), f, t, R.ROWS)
+  st.cur.dirty = true
+  return {}
+end
+
 -- What arrives on the first inlet: u_map's top row, top <1-8>, and the Organelle's keys, key <1-25>.
 R.presses = {
   top = function(st, a) return R.press(st, a[1]) end,
@@ -1408,6 +1422,7 @@ R.internal = {
   ["seed-song"] = function(st, a) return R.seed_song(st, a) end,
   ["seed-section"] = function(st, a) return R.seed_section(st, a) end,
   recall = function(st, a) return R.recall(st, a[1]) end,
+  rows = function(st, a) return R.move_rows(st, a[1], a[2]) end,
   bar = function(st) return R.bar(st) end,
   one = function(st) return R.one(st) end,
   start = function(st) return R.start(st) end,

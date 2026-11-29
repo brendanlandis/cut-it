@@ -173,8 +173,8 @@ A sine, saw or square voice's patch can hold **distortion** (drive and its type)
 Either of a voice's buttons on the phone opens its screen, and both stay lit while it's open. It has three tabs:
 
 - **Behavior**, on the left: the behavior's page, as the left button opens it.
-- **Patch**, in the middle: the voice's name, the song's patches and the factory's to tap, **save to patch**, **save as
-  new** and **remove voice**.
+- **Patch**, in the middle: the voice's name, the song's patches and the factory's to tap, **save to patch** (the
+  disk), **save as new** (the disk with a +) and **remove voice**.
 - **Instrument**, on the right, titled with its name (on a sequencer voice, its kit's): every parameter as a knob, and
   **perform**.
 

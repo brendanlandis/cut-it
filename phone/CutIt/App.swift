@@ -404,6 +404,94 @@ struct Pad: View {
     }
 }
 
+/// A pad with a drawing in place of its word: square, as tall as a pad.
+struct IconPad<Face: View>: View {
+    let label: String
+    let action: () -> Void
+    @ViewBuilder let face: () -> Face
+
+    var body: some View {
+        Button(action: { Tick.down(); action() }) {
+            face()
+                .frame(width: 40, height: 40)
+                .foregroundStyle(Theme.ink)
+                .background(Theme.button, in: .rect(cornerRadius: 6))
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain).accessibilityLabel(label)
+    }
+}
+
+/// A floppy disk, a save; with a + at its corner, a save as new (Brendan, 2026-11-29). Drawn, since SF Symbols has no
+/// disk, at the weight of the symbols beside it.
+struct Disk: View {
+    var plus = false
+    var size: CGFloat = 20
+    private var line: CGFloat { size * 0.09 }
+
+    var body: some View {
+        ZStack(alignment: .bottomTrailing) {
+            Floppy()
+                .stroke(style: StrokeStyle(lineWidth: line, lineCap: .round, lineJoin: .round))
+                .padding(line / 2)
+                .mask {
+                    // The + stands clear of the disk, in a gap a line wide.
+                    Rectangle().overlay(alignment: .bottomTrailing) {
+                        if plus {
+                            Circle().frame(width: size * 0.62, height: size * 0.62)
+                                .offset(x: size * 0.14, y: size * 0.14).blendMode(.destinationOut)
+                        }
+                    }
+                    .compositingGroup()
+                }
+            if plus {
+                Cross()
+                    .stroke(style: StrokeStyle(lineWidth: line, lineCap: .round))
+                    .frame(width: size * 0.34, height: size * 0.34)
+            }
+        }
+        .frame(width: size, height: size)
+    }
+
+    private struct Floppy: Shape {
+        func path(in r: CGRect) -> Path {
+            let w = r.width, h = r.height
+            func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + w * x, y: r.minY + h * y) }
+            var p = Path()
+            // The body, its top right corner cut.
+            p.move(to: at(0.14, 0))
+            p.addLine(to: at(0.76, 0))
+            p.addLine(to: at(1, 0.24))
+            p.addArc(tangent1End: at(1, 1), tangent2End: at(0, 1), radius: w * 0.14)
+            p.addArc(tangent1End: at(0, 1), tangent2End: at(0, 0), radius: w * 0.14)
+            p.addArc(tangent1End: at(0, 0), tangent2End: at(1, 0), radius: w * 0.14)
+            p.closeSubpath()
+            // The shutter, from the top edge.
+            p.move(to: at(0.28, 0))
+            p.addLine(to: at(0.28, 0.3))
+            p.addLine(to: at(0.64, 0.3))
+            p.addLine(to: at(0.64, 0))
+            // The label, on the bottom edge.
+            p.move(to: at(0.22, 1))
+            p.addLine(to: at(0.22, 0.58))
+            p.addLine(to: at(0.78, 0.58))
+            p.addLine(to: at(0.78, 1))
+            return p
+        }
+    }
+
+    private struct Cross: Shape {
+        func path(in r: CGRect) -> Path {
+            var p = Path()
+            p.move(to: CGPoint(x: r.midX, y: r.minY))
+            p.addLine(to: CGPoint(x: r.midX, y: r.maxY))
+            p.move(to: CGPoint(x: r.minX, y: r.midY))
+            p.addLine(to: CGPoint(x: r.maxX, y: r.midY))
+            return p
+        }
+    }
+}
+
 /// A knob, dragged up and down. Its value is what Cut It last said, 0 to 1, unless a finger is on it.
 struct Knob: View {
     let label: String

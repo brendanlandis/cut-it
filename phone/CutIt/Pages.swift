@@ -503,8 +503,8 @@ struct PatchTab: View {
             }
             .frame(maxHeight: .infinity)
             HStack(spacing: 8) {
-                Pad(title: "save to patch", width: 120) { cut.press("sound", "save") }
-                Pad(title: "save as new", width: 110) { cut.press("sound", "saveas") }
+                IconPad(label: "save to patch", action: { cut.press("sound", "save") }) { Disk() }
+                IconPad(label: "save as new", action: { cut.press("sound", "saveas") }) { Disk(plus: true) }
                 Spacer()
                 Pad(title: "remove voice", width: 110) { cut.press("voices", "remove", cut.pageRow) }
             }

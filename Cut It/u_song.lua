@@ -934,19 +934,21 @@ function R.blank(st)
   return {}
 end
 
--- save as new (Brendan, 2026-11-06): what is playing, as it stands now, becomes a new section after the
--- one it was, which goes back to what it holds as saved, so playing around leaves it as it was. Nothing
--- heard changes: the new section just takes over, and is selected. A section never saved has nothing to go
--- back to, and keeps what it has.
+-- copy with changes, the + menu's (Brendan, 2026-11-06 as save as new; the selected section since
+-- 2026-11-28, as the menu's other adds): the selected section, as it stands now, becomes a new section
+-- after it, which goes back to what it holds as saved, so playing around leaves it as it was. The new one
+-- is selected; if the one copied was playing, the new one takes over, and nothing heard changes. A section
+-- never saved has nothing to go back to, and keeps what it has.
 function R.save_new(st)
-  local src = st.playing
+  local src = st.selected
   local i = R.index(st, src)
   local s = section(st, R.copy_name(st.song, src.name), src.length, copy_parts(src.parts))
   table.insert(st.song.sections, i + 1, s)
   for _, t in ipairs(st.saved and st.saved.sections or {}) do
     if t.id == src.id then src.parts = copy_parts(t.parts) end
   end
-  st.playing, st.selected = s, s
+  if st.playing == src then st.playing = s end
+  st.selected = s
   follow(st)
   st.dirty = true
   return {}

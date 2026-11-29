@@ -366,6 +366,19 @@ do
   R.put(fresh, { "melody", 5 })
   R.phone_cmds.saveas(fresh)
   equal("... and one never saved keeps what it has", fresh.song.sections[2].parts.melody[1], 5)
+  -- The selected section, not the one playing (Brendan, 2026-11-28): copied after itself, and the one
+  -- playing plays on.
+  local two = song({ "verse", "chorus" })
+  R.save(two)
+  two.playing = two.song.sections[2]
+  R.put(two, { "melody", 5 })
+  two.playing = two.song.sections[1]
+  R.select(two, 2)
+  R.phone_cmds.saveas(two)
+  local v, c, n = two.song.sections[1], two.song.sections[2], two.song.sections[3]
+  equal("... it copies the selected section, after it, selected, its changes with it, and the one playing "
+        .. "plays on", { #two.song.sections, n and n.parts.melody[1], c.parts.melody and c.parts.melody[1], two.playing == v,
+        two.selected == n }, { 3, 5, nil, true, true })
 end
 
 equal("a copy's name fits in 20, the number kept", R.copy_name({ sections = {} },

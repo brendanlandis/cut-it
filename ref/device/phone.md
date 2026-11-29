@@ -181,7 +181,7 @@ is in [songs.md](../module/songs.md). A name is one OSC string, spaces and all.
 | `select <n>` | A row tapped: section *n* selected | unknown | — |
 | `blank` | A new section of nothing, the **+** menu's blank | verified | — |
 | `copy` | A copy of the selected section as saved, its copy | verified | — |
-| `saveas` | What's playing, as it stands, as a new section, its copy with changes | verified | — |
+| `saveas` | The selected section, as it stands, as a new section, its copy with changes | verified | — |
 | `up` | Move it up; the app sends `move` instead | unknown | — |
 | `down` | Move it down; the same | unknown | — |
 | `move <from> <to>` | A row held and dragged: section *from* to place *to* | unknown | — |

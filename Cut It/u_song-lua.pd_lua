@@ -8,7 +8,7 @@
 -- draft, cut-it-song.txt and cut-it-song-draft.txt for song 1 and cut-it-song-<id>.txt and
 -- cut-it-song-<id>-draft.txt for the rest (R.files).
 -- inlet 1: u_map's top row and the Organelle's keys -- top <1-8>, key <1-25>.
--- inlet 2: the phone's sections, through u_net -- select, new, saveas, up, down, length, delete,
+-- inlet 2: the phone's sections, through u_net -- select, blank, copy, saveas, up, down, length, delete,
 -- name, tweaks (R.phone_cmds); and its songs and setlists, songs <command> ... (R.songs_cmds).
 -- inlet 3: u_song.pd's own -- put <key> <atoms...> off the state bus, bar and recall <key> from
 -- c_steps, start and stop, load at the restore, flush on the draft's timer, init.

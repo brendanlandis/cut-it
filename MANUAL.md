@@ -86,9 +86,9 @@ Under the songs, **+** in a setlist offers a new song, then the songs that aren'
 off. In all songs, **+** makes a new song and **−** deletes the selected one, after asking. **Rename** names it.
 
 Under the sections, **+** adds one after the selected section: **blank**, with nothing in it; **copy**, the section as
-it was saved; or **copy with changes**, what's playing as it stands, and the section it came from goes back to how it
-was saved. Play around with a section until you like it, then copy it with changes. The **…** names or deletes the
-section, and has **save** and **discard changes**, for the whole song.
+it was saved; or **copy with changes**, the section as it stands, and it goes back to how it was saved; the new one
+plays on if it was playing. Play around with a section until you like it, then copy it with changes. The **…** names or
+deletes the section, and has **save** and **discard changes**, for the whole song.
 
 **Tweaks** is what happens to a sound you've tweaked when this section starts. Snap back returns every voice to the sound
 this section holds for it. Carry on leaves it as it stands.

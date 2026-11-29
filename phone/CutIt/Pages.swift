@@ -32,7 +32,7 @@ struct PerformView: View {
         switch cut.armed {
         case 1: return "move a control"
         case 2: return "move the nano"
-        default: return "take into play"
+        default: return "learn"
         }
     }
 }
@@ -454,10 +454,6 @@ struct PatchScreen: View {
             }
             // A sequencer patch's instrument is its kit: its pads, and each one's sound.
             Group { if drums { KitView() } else { params } }.frame(maxHeight: .infinity)
-            HStack(spacing: 8) {
-                Pad(title: "learn", on: cut.armed > 0, width: 90) { cut.press("perform", "arm") }
-                Spacer()
-            }
         }
     }
 

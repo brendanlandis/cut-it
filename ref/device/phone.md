@@ -256,6 +256,13 @@ What the keys page's velocity button sends after `velocity`, `c_synth.lua`'s `R.
 sends a pushed commit to TestFlight, which installs it on the phone by itself. What each page shows
 and sends is its own code, `phone/CutIt/Pages.swift` and the views beside it.
 
+### The app in the Simulator drives the rig
+
+⚠️ **The app sends to the Organelle's address wherever it runs** (`Link.host`, `phone/CutIt/Link.swift`), so a build
+run in the iOS Simulator on the Mac, on the house network, presses the real rig's buttons: a row dragged there moves a
+voice in the song the Organelle has loaded. **Fix:** run the Simulator from a copy whose `Link.host` is `127.0.0.1`,
+with a stand-in for the Organelle answering on the Mac (`cut-it/inbox`, to build both into the repo).
+
 ### The app reads each state by name
 
 **A state's fields are named once, in the Lua that writes it, and the app's places come from that

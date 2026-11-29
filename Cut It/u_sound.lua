@@ -487,6 +487,17 @@ local function listed(st, row)
   return names
 end
 
+-- The song patches of a row's instrument saved from another behavior: the phone lists them too (Brendan,
+-- 2026-11-29: the instrument's, not just the behavior's), for their sound alone (R.choose).
+local function others(st, row)
+  local names = {}
+  for _, n in ipairs(st.order) do
+    local p = st.patches[n]
+    if p.instrument == row.instrument and not takes(row, p) then names[#names + 1] = n end
+  end
+  return names
+end
+
 -- The knobs of the line a row's patch plays, as its c_melody last told them (R.internal.knobs), or nil.
 local function knobs_of(st, row)
   local k = (row.line == "h" or row.line == "m") and st.knobs[row.line]
@@ -522,21 +533,35 @@ function R.recall(st, name)
   return saved(st, out)
 end
 
--- A factory patch copied into the song, and recalled: it depends on nothing after that.
+-- A sound copied into the song as a new saved patch, under its name or the next free one, and recalled: it
+-- depends on nothing after that. A sound alone, so the copy takes the behavior of the patch on show, with its
+-- knobs as they stand.
+local function copy_in(st, row, name, values)
+  local n = unique(st, name)
+  st.patches[n] = { instrument = row.instrument, behavior = R.behavior_of(row), values = copy(values),
+                    knobs = knobs_of(st, row) }
+  st.order[#st.order + 1] = n
+  local out = R.recall(st, n)
+  return saved_patches(st, out)
+end
+
+-- A factory patch copied into the song.
 function R.copy_factory(st, name)
   local row = row_on_show(st)
   if not row then return {} end
   local f = st.factory[row.instrument]
   local p = f and f.by[name]
   if not p then return { report("warn", "no-factory-patch") } end
-  local n = unique(st, name)
-  -- The factory's is a sound alone: the copy takes the behavior of the patch on show, with its knobs as
-  -- they stand.
-  st.patches[n] = { instrument = row.instrument, behavior = R.behavior_of(row), values = copy(p),
-                    knobs = knobs_of(st, row) }
-  st.order[#st.order + 1] = n
-  local out = R.recall(st, n)
-  return saved_patches(st, out)
+  return copy_in(st, row, name, p)
+end
+
+-- A song patch chosen on the phone: one the patch on show takes, recalled; one of its instrument saved from
+-- another behavior, its sound copied in as a factory patch's is, since its knobs are another behavior's.
+function R.choose(st, name)
+  local row = row_on_show(st)
+  local p = row and st.patches[name]
+  if p and p.instrument == row.instrument and not takes(row, p) then return copy_in(st, row, name, p.values) end
+  return R.recall(st, name)
 end
 
 -- save to patch: what its saved patch holds becomes the row's sound, and its behavior's knobs or kit as
@@ -704,15 +729,22 @@ function R.restore_sounds(st, a)
   return out
 end
 
--- /cutit/sound: the saved patch the patch on show came from, the song's patches it can take, its
--- instrument's factory's, then its parameters, name and value.
+-- /cutit/sound: the saved patch the patch on show came from, the song's patches it can take, those of its
+-- instrument saved from another behavior, each with that behavior, its instrument's factory's, then its
+-- parameters, name and value.
 function R.phone(st)
   local row = row_on_show(st)
-  if not row then return { "-", 0, 0, 0 } end
+  if not row then return { "-", 0, 0, 0, 0 } end
   local a = { row.patch or "-" }
   local names = listed(st, row)
   a[#a + 1] = #names
   for _, n in ipairs(names) do a[#a + 1] = n end
+  local more = others(st, row)
+  a[#a + 1] = #more
+  for _, n in ipairs(more) do
+    a[#a + 1] = n
+    a[#a + 1] = st.patches[n].behavior
+  end
   local f = st.factory[row.instrument]
   a[#a + 1] = f and #f.list or 0
   for _, n in ipairs(f and f.list or {}) do a[#a + 1] = n end
@@ -835,7 +867,7 @@ end
 
 R.phone_cmds = {
   vox = function(st, a) return R.test_voice(st, a[1]) end,
-  patch = function(st, a) return R.recall(st, nameof(a[1])) end,
+  patch = function(st, a) return R.choose(st, nameof(a[1])) end,
   copy = function(st, a) return R.copy_factory(st, a[1]) end,
   save = function(st) return R.save(st, false) end,
   saveas = function(st) return R.save(st, true) end,

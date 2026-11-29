@@ -157,8 +157,15 @@ final class Cut {
     // An instrument's parameters, and the saved patches: the song's, the factory's, the one the patch came from.
     var params: [Param] = []
     var songPatches: [String] = []
+    /// The song's on the patch's instrument saved from another behavior: their sound alone comes in, as a copy.
+    var otherPatches: [Other] = []
     var songPatch = "-"
     var factory: [String] = []
+
+    struct Other: Identifiable, Equatable {
+        var id: String { name }
+        var name: String, behavior: String
+    }
 
     struct Param: Identifiable, Equatable {
         var id: String { name }
@@ -462,12 +469,17 @@ final class Cut {
         Row(id: i + 1, name: name, words: words, unsaved: words.split(separator: " ").contains("unsaved"))
     }
 
-    /// The saved patch the patch on show came from, the song's and the factory's, and its instrument's parameters.
+    /// The saved patch the patch on show came from, the song's, other behaviors' on its instrument, the factory's, and
+    /// its instrument's parameters.
     private func sound(_ a: [OSCValue]) {
         var at = 0
         func next() -> OSCValue { defer { at += 1 }; return at < a.count ? a[at] : .number(0) }
         songPatch = next().text
         songPatches = (0..<max(0, next().number)).map { _ in next().text }
+        otherPatches = (0..<max(0, next().number)).map { _ in
+            let name = next().text
+            return Other(name: name, behavior: next().text)
+        }
         factory = (0..<max(0, next().number)).map { _ in next().text }
         let n = next().number
         params = (0..<max(0, n)).map { _ in

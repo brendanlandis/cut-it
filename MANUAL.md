@@ -149,8 +149,11 @@ alone. None holds what the patch wrote (its chords, notes or pattern), nor swing
 the song's.
 
 - **Factory patches** are starting points, outside any song, a sound alone. Choosing one copies it into the song, with your
-  behavior's knobs as they are, and the song depends on nothing after that. They show on the patch tab with a +.
-- **Song patches** live with the song. The patch tab lists only those of the patch's own behavior on its own instrument.
+  behavior's knobs as they are, and the song depends on nothing after that. They're under **factory** in the name's
+  dropdown.
+- **Song patches** live with the song. The name's dropdown lists those on the patch's own instrument: its behavior's
+  first, then other behaviors', each named under it. Choosing another behavior's brings its sound alone, as a new saved
+  patch with your behavior's knobs as they are, as a factory patch does: its knobs are another behavior's.
 - **Save to patch** makes what you hear what the saved patch holds. **Save as new** makes another.
 - **A patch and its saved patch share one name.** Saving uses the patch's name, renaming the patch renames its saved
   patch, and tapping a saved patch names the patch after it. A name another saved patch has gets a `-2`.
@@ -176,7 +179,7 @@ A patch on sine, saw or square can hold **distortion** (drive and its type), **e
 Either of a patch's buttons on the phone opens its screen, and both stay lit while it's open. It has three tabs:
 
 - **Behavior**, on the left: the behavior's page, as the left button opens it.
-- **Patch**, in the middle: the patch's name, the song's saved patches and the factory's to tap, **save to patch** (the
+- **Patch**, in the middle: the patch's name, with the saved patches in a dropdown at its end, **save to patch** (the
   disk), **save as new** (the disk with a +) and **remove patch** (the trash can, which asks first).
 - **Instrument**, on the right, titled with its name (on a sequencer patch, its kit's): every parameter as a knob, and
   **perform**.

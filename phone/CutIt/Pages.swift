@@ -480,27 +480,21 @@ struct PatchTab: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            // The label left of its field (Brendan, 2026-11-29), on the name's baseline: a prefix and its value.
+            // The label left of its field (Brendan, 2026-11-29), on the name's baseline: a prefix and its value. The saved
+            // patches drop down from the field's end (Brendan, 2026-11-29, from three mocks), over it, so the name's
+            // baseline is the field's text alone.
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("name").font(.system(size: 12)).foregroundStyle(Theme.label)
                 TextField("", text: $name)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                     .focused($typing).submitLabel(.done)
-                    .padding(.horizontal, 8).frame(width: 150, height: 32)
+                    .padding(.leading, 8).padding(.trailing, 32).frame(width: 180, height: 32)
                     .background(Theme.field, in: .rect(cornerRadius: 5))
+                    .overlay(alignment: .trailing) { saved }
                     .onSubmit { cut.press("patches", "name", cut.pageRow, name) }
                 Spacer(minLength: 0)
             }
-            ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 6)], spacing: 6) {
-                    ForEach(cut.songPatches, id: \.self) { p in tile(p, p, factory: false) }
-                    // Known by its title, "+ wide": a copy keeps its factory patch's name, and one id twice in a lazy
-                    // grid draws a tile blank.
-                    ForEach(cut.factory.map { "+ \($0)" }, id: \.self) { t in tile(t, String(t.dropFirst(2)), factory: true) }
-                }
-                .padding(.vertical, 2)
-            }
-            .frame(maxHeight: .infinity)
+            Spacer(minLength: 0)
             HStack(spacing: 8) {
                 IconPad(label: "save to patch", action: { cut.press("sound", "save") }) { Disk() }
                 IconPad(label: "save as new", action: { cut.press("sound", "saveas") }) { Disk(plus: true) }
@@ -520,21 +514,35 @@ struct PatchTab: View {
         .onChange(of: patch?.name) { _, _ in if !typing { name = patch?.shown ?? "" } }
     }
 
-    /// A song patch, recalled, lit while it's the one the patch came from; a factory one, copied into the song and
-    /// recalled.
-    private func tile(_ title: String, _ p: String, factory: Bool) -> some View {
-        let on = !factory && p == cut.songPatch
-        return Button {
-            Tick.down()
-            if factory { cut.press("sound", "copy", p) } else { cut.press("sound", "patch", p) }
+    /// The saved patches the patch can play, from the field's end: the song's of its behavior, the one it came from
+    /// checked; the song's on its instrument from another behavior, that behavior under each, whose sound alone comes
+    /// in, as a copy; then the factory's, copied in.
+    private var saved: some View {
+        Menu {
+            Section {
+                ForEach(cut.songPatches, id: \.self) { p in
+                    Button { cut.press("sound", "patch", p) } label: {
+                        if p == cut.songPatch { Label(p, systemImage: "checkmark") } else { Text(p) }
+                    }
+                }
+                ForEach(cut.otherPatches) { o in
+                    Button { cut.press("sound", "patch", o.name) } label: {
+                        Text(o.name)
+                        Text(o.behavior)
+                    }
+                }
+            }
+            if !cut.factory.isEmpty {
+                Section("factory") {
+                    ForEach(cut.factory, id: \.self) { f in Button(f) { cut.press("sound", "copy", f) } }
+                }
+            }
         } label: {
-            Text(title).font(.system(size: 15, weight: on ? .medium : .regular)).lineLimit(1).minimumScaleFactor(0.7)
-                .padding(.horizontal, 8)
-                .frame(maxWidth: .infinity, minHeight: 40)
-                .foregroundStyle(on ? Theme.ink : (factory ? Theme.dim : Theme.text))
-                .background(on ? cut.color(cut.pageRow) : Theme.field, in: .rect(cornerRadius: 6))
+            Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Theme.text)
+                .frame(width: 32, height: 32).contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .menuOrder(.fixed)
     }
 }
 

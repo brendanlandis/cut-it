@@ -121,8 +121,8 @@ equal("a section's sound for another instrument on that row is not this one's: n
 
 print("\n--- the phone ---")
 local ph = R.phone(st)
-equal("the patch, the song's patches for this instrument, the factory's, the parameters",
-      { ph[1], ph[2], ph[3], ph[4] }, { "pad", 1, "pad", 3 })
+equal("the patch, the song's patches for this instrument, other behaviors' on it, the factory's, the parameters",
+      { ph[1], ph[2], ph[3], ph[4], ph[5] }, { "pad", 1, "pad", 0, 3 })
 
 print("\n--- a Pd instrument's default is said ---")
 st = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
@@ -423,5 +423,39 @@ R.rows(st, rows(3, { [3] = { "saw", 2, "m" } }))
 equal("⛔ ... and not once the row has another name", st.rows[3].patch, nil)
 R.restore_sounds(st, { 3, 606, "saw", 0 })
 equal("⛔ a saved patch named like a number comes back from the song's file by its name", st.rows[3].patch, "606")
+
+
+print("\n--- the phone lists the instrument's patches, other behaviors' for their sound (Brendan, 2026-11-29) ---")
+local ob = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
+R.rows(ob, rows(1, { [1] = { "saw", 1, "h" }, [2] = { "saw", 2, "m" }, [3] = { "sine", 0, "-" } }))
+R.internal.knobs(ob, { 1, "h", "smooth", 20 })
+R.internal.knobs(ob, { 2, "m", "lock", 10 })
+R.param(ob, "1:bright", 0.9)
+R.save(ob, false)
+local pad = ob.rows[1].patch
+ob.at_row = 2
+local mel = R.phone(ob)
+equal("⛔ a melody patch lists the harmony one on its instrument after its own, with its behavior",
+      { table.unpack(mel, 2, 5) }, { 0, 1, pad, "harmony" })
+ob.at_row = 3
+equal("... and a patch on another instrument lists neither", { table.unpack(R.phone(ob), 2, 3) }, { 0, 0 })
+equal("the Launchpad's patch row keeps to what loads whole", (function() ob.at_row = 2; return R.grid(ob)[9] end)(), 0)
+out = R.choose(ob, pad)
+local copied = ob.order[#ob.order]
+equal("⛔ chosen, it comes in as a copy: its sound, this behavior's, this line's knobs, under a name of its own",
+      { copied, ob.patches[copied].behavior, ob.patches[copied].values.bright, ob.patches[copied].knobs },
+      { pad .. "-2", "melody", 0.9, { lock = 10 } })
+local said = {}
+for _, e in ipairs(out) do said[e[1] .. " " .. e[2]] = e[3] end
+equal("... which the patch plays and is named after, and the song keeps",
+      { ob.rows[2].patch, said["patches name"], said["save song"] and said["save song"][1] },
+      { copied, { 2, copied }, "song-patches" })
+equal("⛔ the harmony one is left as it was", { ob.patches[pad].behavior, ob.patches[pad].knobs },
+      { "harmony", { smooth = 20 } })
+equal("a song patch the patch takes is recalled, not copied", (function()
+  local n = #ob.order
+  R.choose(ob, copied)
+  return #ob.order - n
+end)(), 0)
 
 os.exit(T.report() == 0)

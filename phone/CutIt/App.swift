@@ -111,6 +111,9 @@ struct RootView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            // The page outlined, apart from the columns either side (Brendan, 2026-11-28, from three drafts).
+            .padding(6)
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.white.opacity(0.3), lineWidth: 1))
             Rail(side: .right)
         }
         .padding(.vertical, 4)

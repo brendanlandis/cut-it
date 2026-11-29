@@ -706,7 +706,7 @@ struct SongsView: View {
             // What the voices' sound tweaks do when this section starts: snap back to what it saved for each
             // voice, or carry on as they sound (voices.md).
             HStack {
-                Text("tweaks").font(.system(size: 13)).foregroundStyle(.white)
+                Text("tweaks").font(.system(size: 13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
                 Spacer()
                 HStack(spacing: 0) {
                     seg("snap back", cut.keepTweaks == 0) { cut.press("sections", "tweaks", 0) }
@@ -724,7 +724,7 @@ struct SongsView: View {
 
     private func seg(_ t: String, _ on: Bool, _ a: @escaping () -> Void) -> some View {
         Button(action: a) {
-            Text(t).font(.system(size: 12)).padding(.horizontal, 7).frame(height: 28)
+            Text(t).font(.system(size: 12)).lineLimit(1).fixedSize().padding(.horizontal, 7).frame(height: 28)
                 .foregroundStyle(on ? Color.black : Color.white)
                 .background(on ? Color.white : Theme.field)
         }

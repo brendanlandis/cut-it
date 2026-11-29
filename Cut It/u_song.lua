@@ -284,6 +284,23 @@ function R.unsaved(st)
   return R.differs(st.song, st.saved)
 end
 
+-- True when a section differs from its saved copy: its name, length or parts.
+local function section_differs(s, t)
+  if s.name ~= t.name or s.length ~= t.length then return true end
+  for k, v in pairs(s.parts) do
+    local w = t.parts[k]
+    if not w or not same_atoms(v, w) then return true end
+    -- Equal, so they share one table from here on, and the next look is a glance. The draft and
+    -- the save come from two files, so nothing shared at load, and this ran on every message,
+    -- every number of every section (2026-11-05). Atoms are never changed in place.
+    s.parts[k] = w
+  end
+  for k in pairs(t.parts) do
+    if not s.parts[k] then return true end
+  end
+  return false
+end
+
 -- True when a draft differs from its saved copy, as R.unsaved has it.
 function R.differs(a, b)
   if not b then return false end
@@ -297,20 +314,20 @@ function R.differs(a, b)
   end
   for i, s in ipairs(a.sections) do
     local t = b.sections[i]
-    if s.id ~= t.id or s.name ~= t.name or s.length ~= t.length then return true end
-    for k, v in pairs(s.parts) do
-      local w = t.parts[k]
-      if not w or not same_atoms(v, w) then return true end
-      -- Equal, so they share one table from here on, and the next look is a glance. The draft and
-      -- the save come from two files, so nothing shared at load, and this ran on every message,
-      -- every number of every section (2026-11-05). Atoms are never changed in place.
-      s.parts[k] = w
-    end
-    for k in pairs(t.parts) do
-      if not s.parts[k] then return true end
-    end
+    if s.id ~= t.id or section_differs(s, t) then return true end
   end
   return false
+end
+
+-- True when a section of the song loaded differs from what's saved of it, the saved section of its
+-- id, or has never been saved: the phone shows it in italics (Brendan, 2026-11-28). Moving one changes
+-- the song, not the section.
+function R.section_unsaved(st, s)
+  if not st.loaded or not st.saved then return false end
+  for _, t in ipairs(st.saved.sections) do
+    if t.id == s.id then return section_differs(s, t) end
+  end
+  return true
 end
 
 -- A part's put to the song itself, `put song <key> <atoms...>`: what every section shares.
@@ -879,12 +896,38 @@ function R.select(st, n)
   return {}
 end
 
--- new: a copy of the selected section, after it, named after it, and selected.
+-- The phone's + (Brendan, 2026-11-28): blank, copy, and copy with changes, which is save as new.
+
+-- copy: the selected section as it's saved, its length and parts, after it, named after it, and
+-- selected; one never saved as it stands.
 function R.add(st)
   local src = st.selected
   local i = R.index(st, src)
-  local s = section(st, R.copy_name(st.song, src.name), src.length, copy_parts(src.parts))
+  local length, parts = src.length, src.parts
+  for _, t in ipairs(st.saved and st.saved.sections or {}) do
+    if t.id == src.id then length, parts = t.length, t.parts end
+  end
+  local s = section(st, R.copy_name(st.song, src.name), length, copy_parts(parts))
   table.insert(st.song.sections, i + 1, s)
+  st.selected = s
+  follow(st)
+  st.dirty = true
+  return {}
+end
+
+-- blank: a section of every part as it starts and no voices, as a new song's, after the selected
+-- one, named "section 1", or the first number on from it the song doesn't have, and selected.
+function R.blank(st)
+  local b = st.blank or { parts = {}, section = {} }
+  local parts = copy_parts(b.section)
+  parts.voices = R.NO_VOICES
+  local names, has = {}, false
+  for k, s in ipairs(st.song.sections) do
+    names[k] = s.name
+    has = has or s.name == R.FIRST
+  end
+  local s = section(st, has and R.next_name(names, R.FIRST) or R.FIRST, 0, parts)
+  table.insert(st.song.sections, R.index(st, st.selected) + 1, s)
   st.selected = s
   follow(st)
   st.dirty = true
@@ -1240,7 +1283,8 @@ end
 -- The whole lists, for the app, which scrolls: the setlist chosen and how many, their names; the entry
 -- selected and how many, each its song's name and words; the song selected and how many, each its name
 -- and words; then the song loaded: its name, whether it's unsaved, the section playing, queued (0 for
--- none) and selected, whether the selected one's tweaks carry on, and how many, each its name and length.
+-- none) and selected, whether the selected one's tweaks carry on, and how many, each its name, its
+-- length and 1 while it's unsaved.
 function R.lists(st, unsaved_now)
   if unsaved_now == nil then unsaved_now = R.unsaved(st) end
   local a = { st.set, #st.sets }
@@ -1270,6 +1314,7 @@ function R.lists(st, unsaved_now)
   for _, s in ipairs(secs) do
     a[#a + 1] = s.name
     a[#a + 1] = s.length
+    a[#a + 1] = R.section_unsaved(st, s) and 1 or 0
   end
   return a
 end
@@ -1283,7 +1328,8 @@ R.presses = {
 -- What arrives on the second: the phone's sections, through u_net.
 R.phone_cmds = {
   select = function(st, a) return R.select(st, a[1]) end,
-  new = function(st) return R.add(st) end,
+  blank = function(st) return R.blank(st) end,
+  copy = function(st) return R.add(st) end,
   saveas = function(st) return R.save_new(st) end,
   up = function(st) return R.up(st) end,
   down = function(st) return R.down(st) end,

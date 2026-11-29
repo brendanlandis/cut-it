@@ -12,8 +12,7 @@
 - **The phone says "not heard"** when a press got no answer from the Organelle, though its heartbeat still arrives. If
   it stays, the phone is blocking what the app sends: in the phone's Settings, Privacy & Security, Local Network, switch
   Cut It off and on, then quit the app and open it.
-- **The aux LED** is green while running and blue while stopped, so a stopped patch can't look like a dead one, and white
-  while the songs page is open.
+- **The aux LED** is green while running and blue while stopped, so a stopped patch can't look like a dead one.
 - **A warning or failure** draws on the Organelle's screen, on every page.
 
 ## Trying a whole voice on the FM-1

@@ -25,7 +25,7 @@ Steps 22 to 24 are the three hot-swap cases, as on the [nanoKONTROL](nanokontrol
 
 - [ ] **5. An unused row**
   - **Do:** Press the fifth button down the left column. Then the fifth down the right column.
-  - **Pass if:** The left one does nothing. The right one goes bright violet, alone: the left stays dark, and the grid goes dark but for the lamps and the edges. The phone asks what the voice does and what it plays on. Save and revert stay dark: no voice has been made.
+  - **Pass if:** The left one does nothing. The right one goes bright violet, alone: the left stays dark, and the grid goes dark but for the lamps and the edges. The phone asks what the voice does and what it plays on. On the songs page no name goes into italics: no voice has been made.
 
 - [ ] **6. The lit button again**
   - **Do:** Press the bright button.

@@ -382,7 +382,7 @@ def main():
 
     # -- the sections (ref/module/songs.md) ------------------------------------
     for win, cmd, rest in (("cmdsecsel", "select", [2.0]),
-                           ("cmdsecnew", "new", []), ("cmdsecup", "up", []),
+                           ("cmdsecnew", "copy", []), ("cmdsecup", "up", []),
                            ("cmdsecdown", "down", []), ("cmdseclen", "length", [8.0]),
                            ("cmdsecdel", "delete", []), ("cmdsecname", "name", ["verse 2"]),
                            ("cmdsecnew2", "shuffle", [])):
@@ -411,8 +411,8 @@ def main():
             "and they reach nothing else")
     lists_ = [1.0, 2.0, "gig", "friday", 1.0, 2.0, "lantern", "-", "night drive", "loaded",
               2.0, 3.0, "lantern", "-", "night drive", "loaded", "hollow bell", "next bar",
-              "night drive", 1.0, 2.0, 0.0, 2.0, 0.0, 3.0, "intro", 4.0, "verse 2", 8.0,
-              "chorus", 0.0]
+              "night drive", 1.0, 2.0, 0.0, 2.0, 0.0, 3.0, "intro", 4.0, 0.0, "verse 2", 8.0,
+              1.0, "chorus", 0.0, 0.0]
     sent = args("liststate", "/cutit/lists")
     A.check("⛔ liststate: u_song's lists leave as /cutit/lists, at once and on the heartbeat, "
             "a name with a space one string", len(sent) >= 2 and all(g == lists_ for g in sent),

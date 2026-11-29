@@ -10,11 +10,11 @@ across a real power cut.
 **Before you start:**
 
 - The drums audible through the PA, the FM-1 and the Streichfett on, and the phone showing Cut It.
-- A song of at least two sections that sound different: on the phone's songs page, aux on the Organelle, tap **new**
-  under the middle column, the sections; then on the drum page change the drum pattern while the new section plays
+- A song of at least two sections that sound different: on the phone's songs page, songs on the phone, tap **+**
+  under the middle column, the sections, and **copy**; then on the drum page change the drum pattern while the new section plays
   (step 3 says how to play it), and on the songs page its tempo, with the plus or minus beside tempo.
 
-13 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md). Why
+14 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md). Why
 each thing behaves as it does: [songs](../../ref/module/songs.md).
 
 - [ ] **1. The top row at rest**
@@ -43,33 +43,33 @@ each thing behaves as it does: [songs](../../ref/module/songs.md).
   - **Pass if:** Section 1 plays its pattern twice and section 2 starts on the next step 1 by itself, with nothing pressed. Section 2, a loop, plays on until a button is pressed.
 
 - [ ] **6. A change is unsaved**
-  - **Need:** The phone on the songs page, nothing changed since the last save: no unsaved above the sections.
+  - **Need:** The phone on the songs page, nothing changed since the last save: no name in italics.
   - **Do:** On the drum page, turn on one step of the playing section's drum pattern. Then tap the **…** under the sections.
-  - **Pass if:** Unsaved shows in amber above the sections, at once, and the menu's **save** and **discard changes** can be tapped. Turning the step off again takes unsaved away, and both are gray in the menu.
+  - **Pass if:** The section's name goes into italics, and the song's in the left column, at once, and the menu's **save** and **discard changes** can be tapped. Turning the step off again sets both upright, and both menu items are gray.
 
 - [ ] **7. Discard changes**
-  - **Need:** A step turned on since the last save, unsaved showing.
+  - **Need:** A step turned on since the last save, its section's name in italics.
   - **Do:** Tap the **…** under the sections, then **discard changes**.
-  - **Pass if:** The step goes off on the drum page and the drums play the saved pattern, at once; unsaved goes away.
+  - **Pass if:** The step goes off on the drum page and the drums play the saved pattern, at once; the italics go.
 
 - [ ] **8. Save, and a reload**
-  - **Need:** A change made, unsaved showing.
+  - **Need:** A change made, its section's name in italics.
   - **Do:** Tap the **…** under the sections, then **save**. Then load Cut It again from the Organelle menu.
-  - **Pass if:** Unsaved goes away at the tap. After the reload the change is still there, and not unsaved.
+  - **Pass if:** The italics go at the tap. After the reload the change is still there, its name upright.
 
 - [ ] **9. A power cut keeps the draft**
-  - **Need:** A change made since the last save, unsaved showing.
+  - **Need:** A change made since the last save, its section's name in italics.
   - **Do:** Wait five seconds, then pull the Organelle's power. Power it on and load Cut It.
-  - **Pass if:** The change is there, section 1 playing, and unsaved shows: it is still unsaved. Discard changes takes it back to the save.
+  - **Pass if:** The change is there, section 1 playing, and its section's name in italics: it is still unsaved. Discard changes takes it back to the save.
 
 - [ ] **10. The phone's sections**
-  - **Need:** The songs page, aux on the Organelle, the phone showing it.
-  - **Do:** In the middle column tap the second row, then **new** under the list, then the **…** beside it and **move up**, then the plus beside length, in the right column, twice. Then the **…** and **delete section**.
-  - **Pass if:** The middle column is headed by the song's name, and each row shows its number, its name and, flush right in gray, its length, loop or a number of bars; the section playing is named in green, with a green bar at its left. A tapped row lights and its name heads the right column. **new** adds a copy after it, named after it, "section 2" giving "section 3", and selected; **move up** moves it a row up, still selected; length reads loop, then 1, then 2, in the right column and on the row; **delete section** takes it away. The top row follows each change: as many lit buttons as sections.
+  - **Need:** The songs page, songs on the phone, the phone showing it.
+  - **Do:** In the middle column tap the second row, then **+** under the list and **copy**; hold the new row and drag it by its grip a row up; then the plus beside length, in the right column, twice. Then the **…** and **delete section**.
+  - **Pass if:** The middle and right columns have no heading. Each row shows its number, its name and, flush right in gray, its length, loop or a number of bars; the section playing is named in green, with a green bar at its left. A tapped row lights. **copy** adds a copy after it, named after it, "section 2" giving "section 3", and selected; the drag moves it a row up, still selected; length reads loop, then 1, then 2, in the right column and on the row; **delete section** takes it away. The top row follows each change: as many lit buttons as sections.
 
 - [ ] **11. Eight sections, and the top row scrolling**
   - **Need:** The songs page, the transport stopped.
-  - **Do:** Tap **new** under the middle column until there are eight sections. Scroll the list to its end and back. Then press the top row's right arrow seven times, a second apart.
+  - **Do:** Tap **+** under the middle column, then **copy**, until there are eight sections. Scroll the list to its end and back. Then press the top row's right arrow seven times, a second apart.
   - **Pass if:** The list scrolls, and its last row comes clear of the buttons under it. On the top row each press starts the next section at once, and from the seventh the six buttons scroll one section at a time, the playing one always lit on the row, and on the phone its row named in green.
 
 - [ ] **12. Naming a section**
@@ -81,3 +81,8 @@ each thing behaves as it does: [songs](../../ref/module/songs.md).
   - **Need:** Playing, two sections, each with a drums voice and a drum pattern, section 2 playing, nothing unsaved.
   - **Do:** Open the drums voice's setup page, its row's right button, and tap **remove voice** on the phone. On the songs page, tap **discard changes** in the sections' **…**. Tap **remove voice** again, then queue section 1 with its top-row button, and once it has come in, section 2. Last, on section 2, add a drums voice on an unused row and open its drum page.
   - **Pass if:** The drums stop at the removal, and the song is unsaved; discard changes brings the voice and the drums back, playing. After the second removal section 1 comes in with its drums on its first step, the downbeat played, and section 2 comes back with none, its first step silent too. The drums voice added back plays nothing and its drum page is empty, while the arrangement page's time signature, swing, drunk and last step are as they were.
+
+- [ ] **14. Blank, copy and copy with changes**
+  - **Need:** Playing, a section with a drums voice and a drum pattern, saved, playing and selected; then one more step turned on in its pattern, its name in italics.
+  - **Do:** Tap **+** under the middle column, and **copy**; start the copy from the top row, then the first section again. Tap the first section's row, then **+** and **copy with changes**. Last, **+** and **blank**, and start it from the top row.
+  - **Pass if:** The menu reads blank, copy and copy with changes. The copy, after the first and in italics, plays the saved pattern, without the step. Copy with changes adds a section after the first, playing, the extra step still on and nothing heard changing, while the first's name goes upright: back to its save. Blank adds one with no voices on either rail and no drums: it plays nothing, and loops.

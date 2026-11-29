@@ -15,8 +15,8 @@ play; `drums`, the drum screen; `harmony`, `melody`, `keys` and `sound`, a voice
 the songs and the sections, where the tempo, the last step, the time signature, the swing and the
 drunkenness are set; and `diag`, which Setup opens. The Launchpad's two columns run down either
 side of it, headed behaviors and instruments, and a press on either moves both (`cut-it/cut-it-app`).
-Under the left one, songs opens and closes the songs page, as aux does, by sending `voices aux`
-(Brendan, 2026-11-24). `sound` on a row with no voice is where one is added: the phone asks for a behavior and an
+Under the left one, songs opens and closes the songs page by sending `voices aux` (Brendan, 2026-11-24;
+the Organelle's aux did too until 2026-11-28). `sound` on a row with no voice is where one is added: the phone asks for a behavior and an
 instrument, and sends `voices add` (Brendan, 2026-11-25; [voices.md](../module/voices.md)). The phone was a mirror of `disp` until 2026-11-04, with a remote screen of
 diagnostic buttons, and both went
 with the split: that reverses the decision on [display.md](../module/display.md) that the phone
@@ -179,8 +179,9 @@ is in [songs.md](../module/songs.md). A name is one OSC string, spaces and all.
 | Action | Is | Evidence | Item |
 |--------|----|----------|------|
 | `select <n>` | A row tapped: section *n* selected | unknown | — |
-| `new` | A copy of the selected section | unknown | — |
-| `saveas` | What's playing, as it stands, as a new section | verified | — |
+| `blank` | A new section of nothing, the **+** menu's blank | verified | — |
+| `copy` | A copy of the selected section as saved, its copy | verified | — |
+| `saveas` | What's playing, as it stands, as a new section, its copy with changes | verified | — |
 | `up` | Move it up; the app sends `move` instead | unknown | — |
 | `down` | Move it down; the same | unknown | — |
 | `move <from> <to>` | A row held and dragged: section *from* to place *to* | unknown | — |

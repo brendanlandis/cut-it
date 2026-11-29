@@ -19,7 +19,7 @@
 #X msg 980 410 og-knob-4 \$1;
 #X obj 220 580 s param;
 #X text 20 660 og- because m_nano already publishes knob-1 to knob-9 \, and one hyphen is not a distinction to trust inside a route box., f 58;
-#X text 1200 1950 aux is a press: og-aux on param \, which the table gives to u_voices \, and it opens and closes the songs page (Brendan \, 2026-11-06)., f 58;
+#X text 1200 1950 aux is a press: og-aux on param \, which no row of the table uses: it is free (Brendan \, 2026-11-28). It opened the songs page until then., f 58;
 #X text 20 950 A message box needs no list trim: og-knob-1 \$1 already has the control as its selector., f 58;
 #X text 640 520 Each of the three sources (aux \, the knobs \, the keyboard) has its own presence outlet \, rightmost \, so seen goes out before the value., f 44;
 #X text 640 780 change -1: mother pushes the knobs once at load and then says nothing (item 237) \, which u_map's pickup depends on. A bare change holds 0 \, so a knob parked at 0 would never publish \, and -1 is never a knob value., f 60;

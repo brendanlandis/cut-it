@@ -274,7 +274,7 @@ equal("⛔ every field of it writes as many atoms as it says, so each is where t
 print("\n--- the Pd face ---")
 local class = T.load_class(DIR .. "u_voices-lua.pd_lua", DIR)
 local o = T.new(class, {})
-check("an object has three inlets and twelve outlets", o.inlets == 3 and o.outlets == 12)
+check("an object has three inlets and eleven outlets", o.inlets == 3 and o.outlets == 11)
 local at_init = T.send(o, 3, "init", {})
 equal("init: the bang on outlet 8 that says it loaded", at_init[#at_init], { 8, "bang", {} })
 local sent = T.send(o, 3, "restore", { "voices" })
@@ -295,9 +295,9 @@ equal("... and one it doesn't know is bad-selector, on outlet 7", T.send(o, 1, "
 sent = T.send(o, 2, "left", { 1 })
 equal("the phone's left 1, the lit one: back to the performance page", sel(sent, 1), { "perform" })
 sent = T.send(o, 2, "remove", { 1 })
-equal("⛔ the drums voice removed: voiced 0 and clear on outlet 12, for c_steps", (function()
+equal("⛔ the drums voice removed: voiced 0 and clear on outlet 11, for c_steps", (function()
   local r = {}
-  for _, m in ipairs(sent) do if m[1] == 12 then r[#r + 1] = { m[2], m[3] } end end
+  for _, m in ipairs(sent) do if m[1] == 11 then r[#r + 1] = { m[2], m[3] } end end
   return r
 end)(), { { "voiced", { 0 } }, { "clear", {} } })
 sent = T.send(o, 3, "restore", { "page", "voice", 2 })

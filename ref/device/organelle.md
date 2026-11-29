@@ -101,10 +101,12 @@ control does.** Same layer and the same silence about meaning as `m_nano`.
 | **The pedal jack publishes `og-pedal 127` going down and `og-pedal 0` coming up**, from mother's `fs`, for an on/off pedal. Nothing in the table uses it yet, so it's silent; a `<page\|all> og-pedal <dest> <arg>` row gives it a job. An expression pedal would be `exp`, which nothing reads | verified | — |
 | **The four knobs are the same on every page** (Brendan, 2026-11-06): tempo, last step, track last step and rush ([map.md](../module/map.md)) | unknown | — |
 
-### Aux opens the songs page
+### Aux is free
 
-**The table gives `og-aux` to `u_voices`, which opens the songs and sections page and closes it again** (Brendan,
-2026-11-06; [voices.md](../module/voices.md)). It is no shift: a key under it is the same key. The transport is the
+**No row of the table uses `og-aux`, so its press does nothing** (Brendan, 2026-11-28: "let's free it up"). It
+opened the songs and sections page from 2026-11-06, and lit the aux LED white while it was open; the phone's songs
+button does that now, without the LED ([voices.md](../module/voices.md)). It is no shift: a key under it is the same
+key. The transport is the
 nano's PLAY and STOP, [nanokontrol.md](nanokontrol.md); the diagnostics and test mode are one place, the Launchpad's
 Setup, [launchpad.md](launchpad.md); and recover is CC 90 there.
 

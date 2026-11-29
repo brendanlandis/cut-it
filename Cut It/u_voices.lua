@@ -17,7 +17,6 @@
 --   {"perform", "rows", {row, 8 engines}}    u_perform: the row on show and each row's engine
 --   {"sound", "rows", {row, 8 of instrument, engine, line}}   u_sound: the same, and each row's instrument
 --   {"phone", "voices", {atoms}}             u_net: /cutit/voices
---   {"disp", "led", {state}}                 g_led: white while the songs page is open
 --   {"drums", "voiced", {1 or 0}}            c_steps: whether a row is a drums voice, so the kit plays
 --   {"drums", "clear", {}}                   c_steps: the drums voice went, and the section's pattern
 --   {"err", "fail" | "warn", {"u_voices", text}}   err (C-12)
@@ -179,11 +178,6 @@ local function show(st, out)
     end
   end
   out[#out + 1] = { "page", "page", { st.kind, st.row } }
-  local open = st.kind == "songs"
-  if open ~= (st.led_open or false) then
-    st.led_open = open
-    out[#out + 1] = { "disp", "led", { open and "songs" or "songs-off" } }
-  end
   return tell_rows(st, out)
 end
 
@@ -262,7 +256,9 @@ local function toggle(st, kind)
   return go(st, kind, 0)
 end
 
--- Aux, on the Organelle: the songs and sections page (Brendan, 2026-11-06).
+-- The phone's songs button, voices aux: the songs and sections page (Brendan, 2026-11-24). The
+-- Organelle's aux opened it too, and lit white while it was open, until 2026-11-28 (Brendan: "let's
+-- free it up").
 function R.aux(st) return toggle(st, "songs") end
 
 -- Setup, on the Launchpad: the diagnostics and test mode (Brendan, 2026-11-06).
@@ -484,13 +480,12 @@ end
 
 -- ------------------------------------------------------------------ what arrives
 
--- From u_map, <arg> <value>: left-N, right-N, aux and setup, a press, any non-zero value.
+-- From u_map, <arg> <value>: left-N, right-N and setup, a press, any non-zero value.
 R.controls = {}
 for r = 1, R.ROWS do
   R.controls["left-" .. r] = function(st) return R.left(st, r) end
   R.controls["right-" .. r] = function(st) return R.right(st, r) end
 end
-R.controls.aux = function(st) return R.aux(st) end
 R.controls.setup = function(st) return R.setup(st) end
 
 -- From u_net: the app's own rails and voice page.

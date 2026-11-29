@@ -159,7 +159,7 @@ patch is the OLED.
 | MeeBlip cubit (original) | Kept, unused — see below |
 | Roland SP-404MK2 | **Left the rig on 2026-11-04** — see below |
 | Korg Volca FM | **Left the rig on 2026-11-24**: the FM-1 took its place, and its USB→DIN interface went with it |
-| Arturia BeatStep | **Retired from the plan** — see below |
+| Arturia BeatStep | On the hub since 2026-11-28, in no role: **retired from the plan** — see below |
 
 ### The original cubit does not work here
 
@@ -185,7 +185,10 @@ test 404 button and its presence on the diag roster. What it is: `~/Sites/!refer
 
 Its sequencer is beaten by the Launchpad's (4 tracks × 32 steps × 8-note poly vs 16 steps mono), its
 16 pads are beaten comprehensively by 64 RGB pressure-sensitive ones, and its CV/Gate outputs are
-irrelevant with no modular in the rig. What it is: `~/Sites/!reference/arturia-beatstep.md`.
+irrelevant with no modular in the rig. What it is: Reference, `arturia-beatstep`.
+
+Brendan plugged it into the hub on 2026-11-28, to see whether its pads feel better than the
+Launchpad's and bleed less when hit hard. Until it has a role, `wire.sh` keeps it off Pd.
 
 Its one win is host-controllable pad LEDs, which the nanoKONTROL mk1 lacks. But the Launchpad covers
 every state-display need in the rig, and visible knob position plus a bank of faders is worth more here

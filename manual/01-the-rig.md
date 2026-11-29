@@ -27,7 +27,7 @@ A section has up to eight voices, one a row, each with its own color on every su
 | Performance | PLAY brings it up, or the lit button again |
 | A voice's behavior | Its left button |
 | A voice's setup | Its right button |
-| Songs and sections | Aux, on the Organelle, or songs under the phone's left column; either again closes it |
+| Songs and sections | Songs, under the phone's left column; again closes it |
 | Diagnostics | Setup, on the Launchpad; Setup again closes it |
 
 Save and discard changes are on the phone, in the sections' **…** menu on the songs and sections page. They cover the

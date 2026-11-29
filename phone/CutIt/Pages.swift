@@ -570,7 +570,8 @@ struct SongsView: View {
                 if showAll {
                     ForEach(cut.allSongs, id: \.key) { s in
                         ListRow(number: nil, name: s.name, words: s.words, selected: s.id == cut.songSelected,
-                                playing: s.words.contains("loaded"), queued: s.words.contains("next")) {
+                                playing: s.words.contains("loaded"), queued: s.words.contains("next"),
+                                unsaved: s.unsaved) {
                             cut.press("songs", "select", s.id)
                         }
                         .rowInList()
@@ -578,7 +579,8 @@ struct SongsView: View {
                 } else {
                     ForEach(cut.setEntries, id: \.key) { e in
                         ListRow(number: e.id, name: e.name, words: e.words, selected: e.id == cut.entrySelected,
-                                playing: e.words.contains("loaded"), queued: e.words.contains("next"), grip: true) {
+                                playing: e.words.contains("loaded"), queued: e.words.contains("next"),
+                                unsaved: e.unsaved, grip: true) {
                             cut.press("songs", "entry", e.id)
                         }
                         .rowInList()
@@ -589,33 +591,33 @@ struct SongsView: View {
             .rowsList()
             // The songs page is for setting up and writing, not playing (Brendan, 2026-11-28): no load; a song
             // tapped while stopped loads, and while playing the arrow and the keys go to the next.
+            // +, - and rename, no menu (Brendan, 2026-11-28). In a setlist + is a new song or one not in
+            // it, and - takes the selected one off; in all songs + is a new song, and - deletes, asked first.
             HStack(spacing: 4) {
-                // A new song joins the setlist on show and loads; a full setlist can't take it, so the
-                // list goes to all songs, where it is (Brendan, 2026-11-25).
-                small("new") {
-                    if !showAll && cut.setEntries.count >= 25 { showAll = true }
-                    cut.press("songs", "new")
-                }
-                // A setlist's menu adds a song not in it and takes one off; all songs' adds the one
-                // selected and deletes (Brendan, 2026-11-28).
-                Menu {
-                    Button("name") { ask(.song, cut.allSongs.first { $0.id == cut.songSelected }?.name ?? "") }
-                    if showAll {
-                        Button("add to setlist") { cut.press("songs", "add") }
-                        Button("delete song", role: .destructive) { deleting = true }
-                    } else {
-                        Menu("add to setlist") {
+                if showAll {
+                    small("+", symbol: true) { cut.press("songs", "new") }
+                } else {
+                    Menu {
+                        // A new song joins the setlist on show and loads; a full setlist can't take it, so
+                        // the list goes to all songs, where it is (Brendan, 2026-11-25).
+                        Button("new song") {
+                            if cut.setEntries.count >= 25 { showAll = true }
+                            cut.press("songs", "new")
+                        }
+                        Section {
                             ForEach(notInSet, id: \.key) { s in
                                 Button(s.name) { cut.press("songs", "add", s.id) }
                             }
                         }
-                        .disabled(notInSet.isEmpty || cut.setEntries.count >= 25)
-                        Button("take off setlist") { cut.press("songs", "remove") }
+                        .disabled(cut.setEntries.count >= 25)
+                    } label: {
+                        label("+", symbol: true)
                     }
-                } label: {
-                    Image(systemName: "ellipsis").frame(maxWidth: .infinity, minHeight: 36)
-                        .foregroundStyle(.white).background(Theme.field, in: .rect(cornerRadius: 6))
                 }
+                small("\u{2212}", symbol: true) {
+                    if showAll { deleting = true } else { cut.press("songs", "remove") }
+                }
+                small("rename") { ask(.song, selectedSong) }
             }
         }
         // The phone asks, since a song's files go with it; u_song deletes at every delete it's sent.
@@ -637,17 +639,13 @@ struct SongsView: View {
     }
 
     private var sections: some View {
+        // No heading: the song is the one lit in the songs column (Brendan, 2026-11-28).
         VStack(spacing: 4) {
-            HStack {
-                Text(cut.songName).font(.system(size: 15, weight: .medium)).lineLimit(1)
-                Spacer()
-                if cut.unsaved { Text("unsaved").font(.system(size: 12)).foregroundStyle(Theme.amber) }
-            }
-            .frame(height: 34)
             List {
                 ForEach(cut.sections, id: \.key) { s in
                     ListRow(number: s.id, name: s.name, words: s.words, selected: s.id == cut.sectionSelected,
-                            playing: s.id == cut.sectionPlaying, queued: s.id == cut.sectionQueued, grip: true) {
+                            playing: s.id == cut.sectionPlaying, queued: s.id == cut.sectionQueued,
+                            unsaved: s.unsaved, grip: true) {
                         cut.press("sections", "select", s.id)
                     }
                     .rowInList()
@@ -656,8 +654,15 @@ struct SongsView: View {
             }
             .rowsList()
             HStack(spacing: 4) {
-                small("new") { cut.press("sections", "new") }
-                small("save as new") { cut.press("sections", "saveas") }
+                // A new section (Brendan, 2026-11-28): blank, a copy of the selected one as saved, or what's
+                // playing as it stands, after which the one it was goes back to what's saved of it.
+                Menu {
+                    Button("blank") { cut.press("sections", "blank") }
+                    Button("copy") { cut.press("sections", "copy") }
+                    Button("copy with changes") { cut.press("sections", "saveas") }
+                } label: {
+                    label("+", symbol: true)
+                }
                 Menu {
                     Button("name") { ask(.section, selected?.name ?? "") }
                     // The song loaded's save and discard, every section's (Brendan, 2026-11-28: the
@@ -685,11 +690,6 @@ struct SongsView: View {
 
     private var detail: some View {
         VStack(spacing: 2) {
-            HStack {
-                Text(selected?.name ?? "-").font(.system(size: 15, weight: .medium)).lineLimit(1)
-                Spacer()
-            }
-            .frame(height: 34)
             stepper("length", selected?.words ?? "loop",
                     { cut.press("sections", "length", max(0, length - 1)) },
                     { cut.press("sections", "length", min(64, length + 1)) })
@@ -753,13 +753,16 @@ struct SongsView: View {
         .buttonStyle(.plain)
     }
 
-    private func small(_ t: String, _ a: @escaping () -> Void) -> some View {
-        Button { Tick.down(); a() } label: {
-            Text(t).font(.system(size: 13)).lineLimit(1).minimumScaleFactor(0.7)
-                .frame(maxWidth: .infinity, minHeight: 36)
-                .foregroundStyle(.white).background(Theme.field, in: .rect(cornerRadius: 6))
-        }
-        .buttonStyle(.plain)
+    private func small(_ t: String, symbol: Bool = false, _ a: @escaping () -> Void) -> some View {
+        Button { Tick.down(); a() } label: { label(t, symbol: symbol) }
+            .buttonStyle(.plain)
+    }
+
+    /// A button's face under a column, a word or, larger, + or -.
+    private func label(_ t: String, symbol: Bool = false) -> some View {
+        Text(t).font(.system(size: symbol ? 20 : 13)).lineLimit(1).minimumScaleFactor(0.7)
+            .frame(maxWidth: .infinity, minHeight: 36)
+            .foregroundStyle(.white).background(Theme.field, in: .rect(cornerRadius: 6))
     }
 }
 
@@ -770,6 +773,7 @@ struct ListRow: View {
     let selected: Bool
     let playing: Bool
     let queued: Bool
+    var unsaved = false
     var grip = false
     let tap: () -> Void
 
@@ -782,7 +786,8 @@ struct ListRow: View {
                 if let number {
                     Text(String(number)).font(.system(size: 12)).foregroundStyle(Theme.dim).frame(width: 18, alignment: .trailing)
                 }
-                Text(name).font(.system(size: 15)).lineLimit(1)
+                // Unsaved, in italics (Brendan, 2026-11-28).
+                Text(name).font(.system(size: 15)).italic(unsaved).lineLimit(1)
                     .foregroundStyle(playing ? Theme.green : Color.white)
                 Spacer(minLength: 2)
                 Text(shownWords).font(.system(size: 12)).foregroundStyle(Theme.dim).lineLimit(1)
@@ -798,8 +803,9 @@ struct ListRow: View {
         .buttonStyle(.plain)
     }
 
+    /// What the row says besides: next bar, or a section's length. Loaded is the green, and unsaved the italics.
     private var shownWords: String {
-        words == "-" || words == "loaded" ? "" : words
+        words.components(separatedBy: " · ").filter { !["-", "loaded", "unsaved"].contains($0) }.joined(separator: " · ")
     }
 }
 

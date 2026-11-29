@@ -8,7 +8,6 @@ all xport-4 arrangement 21
 all xport-6 perform arm
 all lp-cc-90 recover 0
 all lp-setup voices setup
-all og-aux voices aux
 all lp-cc-91 section 1
 all lp-cc-92 section 2
 all lp-cc-93 section 3

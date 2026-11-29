@@ -48,6 +48,9 @@ aconnect -d "nanoKONTROL":0 "Pure Data":0    2>/dev/null || true
 aconnect -d "Streichfett":0 "Pure Data":0    2>/dev/null || true
 aconnect -d "nanoKEY":0 "Pure Data":0        2>/dev/null || true
 aconnect -d "FM-1":0 "Pure Data":0           2>/dev/null || true
+# The BeatStep is on the hub but in no role (2026-11-28): its pads and knobs
+# must not reach the Launchpad's block (Reference, arturia-beatstep).
+aconnect -d "Arturia BeatStep":0 "Pure Data":0 2>/dev/null || true
 
 # Report what actually connected, for the run-it-by-hand console.
 echo "wire.sh: $(aconnect -l | grep -c "Connecting To") connections"

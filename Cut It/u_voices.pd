@@ -72,11 +72,9 @@
 #X obj 860 1050 list prepend put seed-section voices;
 #X obj 860 1000 list trim;
 #X obj 1860 800 s voices-sound;
-#X obj 2060 800 s disp;
 #X connect 23 2 35 0;
 #X connect 35 0 36 0;
 #X connect 36 0 28 0;
 #X connect 4 9 37 0;
-#X connect 4 10 38 0;
 #X obj 2260 800 s voices-drums;
-#X connect 4 11 39 0;
+#X connect 4 10 38 0;

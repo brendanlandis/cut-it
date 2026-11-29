@@ -44,8 +44,10 @@ SEQ = [
     (4600, "LEFT-EMPTY", press(50), GAP),
     (4800, "RIGHT-5", press(49), GAP),
     (5000, "RIGHT-5-AGAIN", press(49), GAP),
-    (5200, "AUX", [param("og-aux", 1)], GAP),
-    (5400, "AUX-AGAIN", [param("og-aux", 1)], GAP),
+    # The phone's songs button, voices aux; the Organelle's aux, on no row since 2026-11-28, does
+    # nothing before it the second time.
+    (5200, "AUX", [phone("voices aux")], GAP),
+    (5400, "AUX-AGAIN", [param("og-aux", 1), phone("voices aux")], GAP),
     (5600, "SETUP", [param("lp-setup", 127)], GAP),
     (5800, "SETUP-AGAIN", [param("lp-setup", 127)], GAP),
     # Row 5 given a voice from the phone, then made a harmony voice: the second engine's.
@@ -78,8 +80,9 @@ SEQ = [
     (9800, "ON-PERFORM", press(40), GAP),
     (10000, "PLAYED-2", [(0, param("btn-a-1", 1)), SYNC], GAP),
     (10500, "LAMP-2", press(101) + [SYNC], GAP),
-    # A new section copies the list: the phone's new, the top row's fourth, stopped: at once.
-    (11000, "NEW", [phone("sections new")], GAP),
+    # A new section copies the list: the phone's save, then its copy, which copies what's saved
+    # (Brendan, 2026-11-28); the top row's fourth, stopped: at once.
+    (11000, "NEW", [phone("songs save"), phone("sections copy")], GAP),
     (11300, "SECTION-2", press(94), GAP),
     (11600, "HELD", [param("slider-1", 20)], GAP),
     (11800, "CAUGHT", [param("slider-1", 127)], GAP),

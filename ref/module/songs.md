@@ -120,7 +120,7 @@ Lines between `song` and the first `section` in its file. Sent on load and on re
 |---|---|---|
 | Save, `songs save` from the phone's sections menu | The draft becomes the saved song, both files written at once, and `info u_song saved`. With nothing unsaved, nothing | unknown |
 | Revert, `songs revert`, its discard changes | Every section back to the save, at once: the section playing starts again from it, or the one now in its place if it was new, and `info u_song reverted`. With nothing unsaved, nothing | unknown |
-| On the phone | Both offered only while the lists say the song loaded is unsaved, and **unsaved** shown above its sections (Brendan, 2026-11-28: the Launchpad's bottom rows' rightmost buttons before) | unknown |
+| On the phone | Both in the sections' **…**, offered only while the lists say the song loaded is unsaved; its name, and each section unsaved, in italics (Brendan, 2026-11-28: the Launchpad's bottom rows' rightmost buttons before, and the word unsaved above the sections) | unknown |
 | Unsaved | The song's sections' order, or a section's name, length or any part differing from the save; a change put back to what was saved is saved again. A song's own name is not a change to it: naming one renames its draft and its save at once (*A song's name is what it is called*, below) | unknown |
 | Another song loaded | The song left keeps its draft as it stands, unsaved changes and all, written to its own draft file within 2 s; the lists' flag is the song loaded now's (Brendan, 2026-11-05) | unknown |
 
@@ -175,16 +175,18 @@ page (`R.lists` in `u_song.lua`).
 
 | | | Evidence |
 |---|---|---|
-| The state | `/cutit/lists`, sent when it changes and on every heartbeat: the setlist chosen and how many, each one's name; the entry selected and how many, each one's song and its words; the song selected and how many, each one's name and its words; then the song loaded, its name, 1 while it's unsaved, the section playing, the one queued, 0 for none, and the one selected, the selected one's `tweaks`, and how many sections, each one's name and length | unknown |
-| A song's words | `loaded`, `next bar` while it waits, and `unsaved` while its draft differs from its save, joined by a middle dot; `-` for none | unknown |
+| The state | `/cutit/lists`, sent when it changes and on every heartbeat: the setlist chosen and how many, each one's name; the entry selected and how many, each one's song and its words; the song selected and how many, each one's name and its words; then the song loaded, its name, 1 while it's unsaved, the section playing, the one queued, 0 for none, and the one selected, the selected one's `tweaks`, and how many sections, each one's name, its length and 1 while it's unsaved, so the phone shows it in italics (Brendan, 2026-11-28) | unknown |
+| A song's words | `loaded`, `next bar` while it waits, and `unsaved` while its draft differs from its save, joined by a middle dot; `-` for none. The phone shows `unsaved` as the name in italics (Brendan, 2026-11-28) | unknown |
+| A section unsaved | One that differs from the saved section of its id, its name, length or parts, or that has never been saved. Moving one changes the song, not the section | unknown |
 
 ### The sections page, on the phone
 
 | | | Evidence |
 |---|---|---|
-| The selection | The phone's, held here: what `new`, `up`, `down`, `length`, `delete`, `name` and `tweaks` act on. Playing a section stays the top row's | unknown |
-| `new` | A copy of the selected section, after it, named after it, "verse" to "verse 2", the first number from 2 the song does not have, and selected | unknown |
-| `saveas` | What's playing, as it stands, becomes a new section after it, named after it, playing and selected, and nothing heard changes. The section it was goes back to what it holds as saved, so playing around leaves it as it was; one never saved keeps what it has (Brendan, 2026-11-06) | verified |
+| The selection | The phone's, held here: what `blank`, `copy`, `up`, `down`, `length`, `delete`, `name` and `tweaks` act on. Playing a section stays the top row's | unknown |
+| `blank` | The **+** menu's blank: a section after the selected, "section 1", or the first "section 2" up the song does not have, of nothing: no length, each part as it was put before any song loaded, and no voices; selected (Brendan, 2026-11-28) (`test/gate/lua/u_song_test.lua`) | verified |
+| `copy` | The **+** menu's copy: the selected section as saved, after it, named after it, "verse" to "verse 2", the first number from 2 the song does not have, and selected. Its changes since the save stay with it, not the copy; one never saved is copied as it stands (Brendan, 2026-11-28) (`test/gate/lua/u_song_test.lua`) | verified |
+| `saveas` | The **+** menu's copy with changes: what's playing, as it stands, becomes a new section after it, named after it, playing and selected, and nothing heard changes. The section it was goes back to what it holds as saved, so playing around leaves it as it was; one never saved keeps what it has (Brendan, 2026-11-06) | verified |
 | `up` and `down` | The selected section a place earlier or later; the one playing and the one queued keep playing and queued | unknown |
 | `move` | `move <from> <to>`, a row dragged on the phone: the section at *from* goes to *to*, and is selected; the one playing and the one queued keep playing and queued (Brendan, 2026-11-28) | unknown |
 | `delete` | The selected section goes and the one now in its place is selected; a song keeps one section, so the last is `warn u_song last-section`; deleting the one playing starts the one now in its place, at once | unknown |
@@ -209,13 +211,13 @@ page (`R.lists` in `u_song.lua`).
 
 | | | Evidence |
 |---|---|---|
-| The selections | The phone's, held here: the song selected for `name`, `add` and `delete`, the entry selected for `remove`. An entry tapped selects its song too | unknown |
+| The selections | The phone's, held here: the song selected for `name` and `delete`, the entry selected for `remove`. An entry tapped selects its song too | unknown |
 | `select` and `entry` | A row tapped: stopped, it loads that song at once, as its key would, an entry's from that entry, so the next arrow goes on from it; playing, it only selects. The song loaded, tapped, stays at the section it's at (Brendan, 2026-11-28: a tap that only selected looked like it did nothing; the songs page is for setting up and writing, so it has no load) | unknown |
 | `load` | The selected song, as a key asks for it. The phone no longer sends it | unknown |
-| `new` | A song after the selected, "song 2", the first number from 2 no song has, of one blank section: "section 1", no length, each part as it was put before any song loaded, and no voices; its song parts the same way. Nothing of the song it was made from. Saved as it is and selected; the setlist chosen's last entry, and selected there, while it has room; and asked for as its key would ask, so loaded at once, or at the bar while playing (Brendan, 2026-11-25) (`test/gate/lua/u_song_test.lua`) | verified |
-| `add` | `add <n>`, song *n*, or with none the selected song, the setlist chosen's last entry, from silence, and selected; past 25, `warn u_song set-full`. A setlist's menu offers the songs not in it; all songs' adds the one selected (Brendan, 2026-11-28) | unknown |
-| `delete` | Only in all songs' menu (Brendan, 2026-11-28). The selected song goes, from every setlist too, its files with it, and the one now in its place is selected; the last song is `warn u_song last-song`; deleting the song loaded loads the one now in its place, at once, its patches and kit before its section's parts (`test/gate/lua/u_song_test.lua`). The phone asks first (*Delete asks first*, below) | unknown |
-| `up`, `down`, `move`, `remove` | Up and down, which the phone no longer sends, move the selected entry and its key a place; `move <from> <to>`, a row dragged on the phone, the entry at *from* to *to*, its key with it, and selected, the entry a song was loaded from staying that entry; remove takes it out, the one now in its place selected | unknown |
+| `new` | **+** in all songs, or its new song in a setlist: a song after the selected, "song 2", the first number from 2 no song has, of one blank section: "section 1", no length, each part as it was put before any song loaded, and no voices; its song parts the same way. Nothing of the song it was made from. Saved as it is and selected; the setlist chosen's last entry, and selected there, while it has room; and asked for as its key would ask, so loaded at once, or at the bar while playing (Brendan, 2026-11-25) (`test/gate/lua/u_song_test.lua`) | verified |
+| `add` | `add <n>`, song *n*, or with none the selected song, the setlist chosen's last entry, from silence, and selected; past 25, `warn u_song set-full`. A setlist's **+** offers the songs not in it, after new song (Brendan, 2026-11-28) | unknown |
+| `delete` | **−** in all songs (Brendan, 2026-11-28). The selected song goes, from every setlist too, its files with it, and the one now in its place is selected; the last song is `warn u_song last-song`; deleting the song loaded loads the one now in its place, at once, its patches and kit before its section's parts (`test/gate/lua/u_song_test.lua`). The phone asks first (*Delete asks first*, below) | unknown |
+| `up`, `down`, `move`, `remove` | Up and down, which the phone no longer sends, move the selected entry and its key a place; `move <from> <to>`, a row dragged on the phone, the entry at *from* to *to*, its key with it, and selected, the entry a song was loaded from staying that entry; remove, a setlist's **−**, takes it out, the one now in its place selected | unknown |
 | `choose` | `choose <n>`: setlist *n* chosen, its first entry selected, none in an empty one; a number with no setlist does nothing | unknown |
 | `new-set` | An empty setlist after the one chosen, "set 2" the same way as songs, and chosen | unknown |
 | `name`, `set-name` | The name tab's done: the selected song, or the setlist chosen, renamed. A name is cleaned as a section's is | unknown |
@@ -377,7 +379,7 @@ full setlist doesn't take it, and the phone then shows all songs, where it is.
 
 ### Delete asks first
 
-On the phone, **delete song** asks, naming the song, and sends one `delete` at its yes (judgment
+On the phone, **−** in all songs asks, naming the song, and sends one `delete` at its yes (judgment
 call, 2026-11-05: asked twice in three seconds on TouchOSC's layout). Its files go with it, so the
 phone asks; the store deletes at every `delete` it is sent, so a phone that sent two would delete
 two songs.

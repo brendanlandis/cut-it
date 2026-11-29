@@ -109,17 +109,17 @@ struct Rail: View {
         }
     }
 
-    /// What the column's buttons are for: the voices' behaviors on the left, their instruments on the right
+    /// What the column's buttons are for: a voice's behavior on the left, its instrument on the right
     /// (Brendan, 2026-11-24: "the left and right columns are easy to forget about the functionality of. Can they
-    /// have small labels on top?"; these words, 2026-11-25).
+    /// have small labels on top?"; short, white and larger, 2026-11-28).
     private var head: some View {
-        Text(side == .left ? "behaviors" : "instruments")
-            .font(.system(size: 12)).foregroundStyle(Theme.dim).lineLimit(1).minimumScaleFactor(0.7)
-            .frame(width: 58, height: 16)
+        Text(side == .left ? "BHVR" : "INST")
+            .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+            .frame(width: 58, height: 20)
     }
 
-    /// The songs page, opened and closed as aux opens and closes it, and lit white while it's open, as aux's LED
-    /// is (Brendan, 2026-11-24). Under the right column the same room, so each row stays across from its own.
+    /// The songs page, opened and closed, and lit white while it's open (Brendan, 2026-11-24; the Organelle's aux
+    /// did the same until 2026-11-28). Under the right column the same room, so each row stays across from its own.
     @ViewBuilder private var foot: some View {
         if side == .left {
             let open = cut.pageKind == "songs"

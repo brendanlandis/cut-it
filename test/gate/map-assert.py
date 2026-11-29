@@ -39,7 +39,7 @@ EVERY_PAGE = [("og-knob-1", "tempo", "0"), ("og-knob-2", "drums", "last"),
               ("og-knob-3", "drums", "track-last"), ("og-knob-4", "rush", "0"),
               ("xport-2", "start", "0"), ("xport-5", "stop", "0"), ("xport-4", "arrangement", "21"),
               ("xport-6", "perform", "arm"), ("lp-cc-90", "recover", "0"),
-              ("lp-setup", "voices", "setup"), ("og-aux", "voices", "aux")] + [
+              ("lp-setup", "voices", "setup")] + [
               # the top row, the two arrows then the six section buttons (ref/module/songs.md)
               ("lp-cc-%d" % (90 + n), "section", "%d" % n) for n in range(1, 9)] + [
               # the Organelle's keys choose songs, key 1 the lowest (Brendan, 2026-11-05)
@@ -328,7 +328,7 @@ def run_asserts(cap):
             any(e[0] == "ERR" and "bad-mode" in " ".join(e[1]) for e in W("BAD-MODE")),
             repr(W("BAD-MODE")))
     # The error alone would not catch it; the key must survive. og-knob-1 is
-    # tempo on every page, songs here.
+    # tempo on every page, row 2's here.
     A.check("⛔ ... and the lookup KEY SURVIVES IT -- 0.6 is still 166 bpm",
             any(e[0] == "TEMPO" and e[1] == ["166"] for e in W("AFTER-BAD")),
             "tempo in that window: %s -- a poisoned key sends nothing here and "
@@ -456,8 +456,8 @@ def run_asserts(cap):
     A.check("⛔ a mode the old code saved means nothing now: the boot's page is the performance page",
             restored == [["perform"]],
             "mode between 3.2 and 5 s: %s" % restored)
-    A.check("⛔ aux's press, through the table, opens the songs page, once",
-            modes("AUX") == [["songs"]],
+    A.check("⛔ aux is free (Brendan, 2026-11-28): its press, on no row, opens no page",
+            modes("AUX") == [],
             "mode in that window: %s" % modes("AUX"))
     # The top row is sections, and never held a page's key on this table.
     A.check("the top row's first button selects no page",
@@ -488,9 +488,9 @@ def run_asserts(cap):
     # or the raw-row path fired for a mapped one.
     print("\n=== E. every value destination draws its mapped row ===")
     rows = lambda k: umap_rows(W(k))
-    A.check("⛔ closed in the order they opened: the songs page, row 2's, and the lit button again the "
-            "performance page, back for the rows",
-            modes("PERFORM") == [["songs"], ["harmony"], ["perform"]],
+    A.check("⛔ closed: Setup again row 2's page, and the lit button again the performance page, back "
+            "for the rows",
+            modes("PERFORM") == [["harmony"], ["perform"]],
             "mode in that window: %s" % modes("PERFORM"))
     A.check("⛔ fm1-cc draws fm1-cc41 64", rows("ROW-CC") == [["fm1-cc41", "64"]],
             "disp in that window: %s" % disp("ROW-CC"))

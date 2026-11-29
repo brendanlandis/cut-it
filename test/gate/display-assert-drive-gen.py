@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generates the timed driver for the display gate, into the scratch path given.
 
-It presses the left and right columns, aux and Setup as the Launchpad and the Organelle publish them,
+It presses the left and right columns and Setup as the Launchpad publishes them, the phone's songs button,
 and pushes onto disp, err, tempo, start and panic as a controller would.
 
 DSP is off for the first windows: with no clock the grid has nothing to redraw,
@@ -37,11 +37,13 @@ SEQ = [
     (14000, "harmony", press(70), GAP),
     (14500, "harmony-again", press(70), GAP),
     (15000, "melody", press(60), GAP),
-    # An unused row's right button first: aux and Setup come back to a voice's setup page, row 3's.
+    # An unused row's right button first: songs and Setup come back to a voice's setup page, row 3's.
+    # The songs page is the phone's songs button's, voices aux; the Organelle's aux, on no row since
+    # 2026-11-28, is pressed first in aux-again and must change nothing.
     (15500, "new-voice", press(49), GAP),
     (16000, "sound", press(69), GAP),
-    (16500, "aux", ["\\; param og-aux 1"], GAP),
-    (17000, "aux-again", ["\\; param og-aux 1"], GAP),
+    (16500, "aux", ["\\; voices-cmd voices aux"], GAP),
+    (17000, "aux-again", ["\\; param og-aux 1", "\\; voices-cmd voices aux"], GAP),
     (17500, "setup", ["\\; param lp-setup 127"], GAP),
     (18000, "setup-again", ["\\; param lp-setup 127"], GAP),
     # The drum page is under the layers that follow.
@@ -73,12 +75,30 @@ NOTES = [
 
     "It needs DSP: an idle page repaints on the beats c_clock cuts with threshold~. "
     "-noaudio leaves DSP running (item 280).",
+
+    "voices-cmd is a bare name outside the allowlist \\, and safe: it exists only in this driver \\, "
+    "in a gate's scratch copy. It carries the phone's songs button to the socket below \\, which "
+    "sends it to u_net's inbound port as the phone would.",
 ]
+
+
+def socket(obj, msg, con):
+    """/cutit <command> into u_net: gates run under -batch, which polls no socket, so it's the same
+    bytes into the same oscparse (lib_scratch.net_direct)."""
+    rc = obj(3300, 1300, "r voices-cmd")
+    la = obj(3300, 1350, "list append")
+    of = obj(3300, 1400, "oscformat cutit")
+    lp = obj(3300, 1450, "list prepend send")
+    lt = obj(3300, 1500, "list trim")
+    ns = obj(3300, 1600, "route send")
+    gn = obj(3300, 1650, "s gate-net")
+    for a, b in ((rc, la), (la, of), (of, lp), (lp, lt), (lt, ns), (ns, gn)):
+        con(a, 0, b, 0)
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         sys.exit("usage: display-assert-drive-gen.py OUT.pd  "
                  "(run it through test/gate/display-assert.sh, which passes a scratch path)")
     w, b, c = D.build(sys.argv[1], SEQ, tag="GRID",
-                      taps=[], quit_ms=QUIT_MS, blurb=BLURB, notes=NOTES)
+                      taps=[], quit_ms=QUIT_MS, blurb=BLURB, notes=NOTES, extra=socket)
     print("%s  %d windows  %d boxes  %d connects" % (sys.argv[1], w, b, c))

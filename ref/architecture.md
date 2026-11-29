@@ -263,7 +263,7 @@ Nothing overlaps, and that is deliberate:
 |---|---|
 | **Launchpad** | Move and hit: a row is a voice, and the grid is the page's: the drums, harmony and melody pages, and the performance page's columns. Anything needing state you can *see* |
 | **nanoKONTROL** | In play: the same on every page, whatever this section assigned. Momentary buttons only |
-| **Organelle keyboard** | Choosing songs: key N the Nth song of the setlist chosen. Its knobs the same on every page, and aux the songs page |
+| **Organelle keyboard** | Choosing songs: key N the Nth song of the setlist chosen. Its knobs the same on every page; aux free |
 | **nanoKEY** | Playing the chosen synth, the FM-1 or the Streichfett, on every page (Brendan, 2026-11-04) |
 
 ⚠️ **The Launchpad mode conflict evaporates because of this split.** Authoring that needs Note or

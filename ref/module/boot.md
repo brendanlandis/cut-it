@@ -100,6 +100,7 @@ plays from channel 33.
 | `Streichfett:0` | `Pure Data:0` | ✅ needed: after the reboot of 2026-11-04 the Streichfett was the lowest client and sat on Midi-In 1, the Launchpad's channel block | — |
 | `nanoKEY:0` | `Pure Data:0` | unknown | — |
 | `FM-1:0` | `Pure Data:0` | unknown | — |
+| `Arturia BeatStep:0` | `Pure Data:0` | unknown: on the hub since 2026-11-28, in no role yet | — |
 
 mother's autoconnect wires whichever device enumerates lowest to Pd's Midi-In 1
 (`~/Sites/!reference/critter-guitari-organelle-1.md`, *mother's autoconnect*), so this list undoes it

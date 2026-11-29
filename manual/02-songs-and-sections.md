@@ -24,26 +24,27 @@ song: key N is the Nth song of the setlist, next bar while playing and at once w
 
 ## The songs and sections page
 
-Aux opens it, or songs under the phone's left column, and both go white while it's open. Three columns:
+Songs, under the phone's left column, opens it, and goes white while it's open. Three columns:
 
 - **Songs:** the setlist's, numbered by Organelle key. The dropdown chooses another setlist, or all songs.
 - **Sections:** the loaded song's. Green is playing, amber is queued.
 - **The section:** its length, tempo, last step, time signature, swing and drunkenness, and **tweaks**.
 
+A song or section in italics has changes that aren't saved.
+
 Tap a song to load it. While playing, a tap only selects it: the arrow and the keys play the next song. Hold a song or
 a section, then drag it by its grip to move it; a song takes its Organelle key with it.
 
-The songs' **…** menu, in a setlist, adds a song that isn't in it, or takes the selected one off. In all songs it adds the
-selected song to the setlist chosen, or deletes it.
+Under the songs, **+** in a setlist offers a new song, then the songs that aren't in it; **−** takes the selected one
+off. In all songs, **+** makes a new song and **−** deletes the selected one, after asking. **Rename** names it.
 
-The sections' **…** menu has **save** and **discard changes**, for the whole song, while **unsaved** shows above the
-sections.
+Under the sections, **+** adds one after the selected section: **blank**, with nothing in it; **copy**, the section as
+it was saved; or **copy with changes**, what's playing as it stands, and the section it came from goes back to how it
+was saved. Play around with a section until you like it, then copy it with changes. The **…** names or deletes the
+section, and has **save** and **discard changes**, for the whole song.
 
 **Tweaks** is what happens to a sound you've tweaked when this section starts. Snap back returns every voice to the sound
 this section holds for it. Carry on leaves it as it stands.
 
-**Save as new** makes what's playing a new section after the one it was, and the original goes back to how it was saved.
-Play around with a section until you like it, then press this.
-
-**New** under the songs makes a song of one blank section, section 1: no voices yet, and every setting as Cut It
+A new song has one blank section, section 1: no voices yet, and every setting as Cut It
 starts. It joins the setlist and loads, at the next bar while playing.

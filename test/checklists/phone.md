@@ -13,7 +13,7 @@ The rate limit and what `u_net` takes are `phone-assert`'s: what is left is the 
 
 - [ ] **2. The phone and the Launchpad turn each other's page**
   - **Need:** The performance page, and a voice on row 1.
-  - **Do:** Press the Launchpad's top left-column button, then its top right-column button. Press aux on the Organelle, then aux again. Press the top right-column button again. Then tap the top button of the phone's left column, and tap it again. Then tap songs, under the phone's left column, and tap it again.
+  - **Do:** Press the Launchpad's top left-column button, then its top right-column button. Tap songs on the phone, then songs again. Press the top right-column button again. Then tap the top button of the phone's left column, and tap it again. Then tap songs, under the phone's left column, and tap it again.
   - **Pass if:** At each press the phone turns at once: row 1's voice's page, its left button lit in the voice's color; its setup page, with its name, instrument and patch along the top, the right button lit; the songs page; the setup page again; the performance page. The phone's two taps turn the Launchpad the same way: row 1's page, then the performance page. Songs opens the songs page, the button going white with the aux LED, and closes it, back to the performance page.
 
 - [ ] **3. The OLED's rows and alerts stay on the OLED**
@@ -28,18 +28,18 @@ The rate limit and what `u_net` takes are `phone-assert`'s: what is left is the 
   - **Pass if:** The tempo at the top of the phone's page follows the knob, about 80 to 210 over that turn, and settles on the same number as the OLED's bpm row when the knob stops.
 
 - [ ] **5. The tempo, set on the phone**
-  - **Do:** Press aux on the Organelle, the songs page. Tap the plus beside tempo five times, then the minus eight times.
+  - **Do:** tap songs on the phone, the songs page. Tap the plus beside tempo five times, then the minus eight times.
   - **Pass if:** The tempo moves one BPM a tap, up five and down past where it started, and the OLED shows nothing of it.
   - **Note:** Knob 1 is held at the phone's tempo afterwards, as knob 2 is at the phone's last step: its next turn reads bpm and the phone's tempo with its own in brackets, and moves nothing until turned through it ([tempo](../../ref/module/tempo.md)).
 
 - [ ] **6. The global last step, and knob 2**
   - **Need:** The songs page, as step 5 left it, the drums playing, from the sequencer checklist's steps or `start bang`.
-  - **Do:** Tap the minus beside last step from 16 down to 8. Then press aux, closing the songs page, press the drums' left-column button, and turn knob 2 a little either way.
+  - **Do:** Tap the minus beside last step from 16 down to 8. Then tap songs, closing the songs page, press the drums' left-column button, and turn knob 2 a little either way.
   - **Pass if:** last step reads 8, and on the drum page the green pad walks steps 1 to 8 with the steps past them dark. Knob 2's first turn reads last-step 8 with the knob's own step in brackets on the OLED, and changes nothing until it is turned through 8, after which the phone follows it.
 
 - [ ] **7. The swing**
   - **Need:** The drums playing.
-  - **Do:** Press aux, the songs page, and tap the plus beside swing up to 66. Listen for a bar.
+  - **Do:** Tap songs, the songs page, and tap the plus beside swing up to 66. Listen for a bar.
   - **Pass if:** At 66 every second sixteenth comes late, a long-short shuffle. Put it back to 50 before going on.
 
 - [ ] **8. The tap button**
@@ -52,7 +52,7 @@ The rate limit and what `u_net` takes are `phone-assert`'s: what is left is the 
   - **Pass if:** The single tap after the pause leaves the tempo where it was. The quick taps set it to about 180.
 
 - [ ] **10. A pad on the drum page is a drum**
-  - **Do:** Press aux, closing the songs page, then the drums' left-column button, then tap the second row's first pad three times.
+  - **Do:** Tap songs, closing the songs page, then the drums' left-column button, then tap the second row's first pad three times.
   - **Pass if:** It plays its drum each time, and the phone's tempo does not move.
 
 - [ ] **11. Link lost, and back**

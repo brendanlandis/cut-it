@@ -448,16 +448,21 @@ end
 st = song({ "intro", "verse", "chorus", "verse 2", "bridge", "outro", "end" }, { 8, 16, 0 })
 R.select(st, 3)
 equal("the lists end with the song loaded: its name, unsaved or not, the section playing, queued "
-      .. "and selected, its tweaks, how many, then every section's name and length",
-      tail(R.lists(st), 21),
-      { "song 1", 0, 1, 0, 3, 0, 7, "intro", 8, "verse", 16, "chorus", 0, "verse 2", 0,
-        "bridge", 0, "outro", 0, "end", 0 })
+      .. "and selected, its tweaks, how many, then every section's name, length and unsaved or not",
+      tail(R.lists(st), 28),
+      { "song 1", 0, 1, 0, 3, 0, 7, "intro", 8, 0, "verse", 16, 0, "chorus", 0, 0, "verse 2", 0, 0,
+        "bridge", 0, 0, "outro", 0, 0, "end", 0, 0 })
 R.start(st)
 R.press(st, 4)
 R.length(st, 4)
-equal("... a section queued, and a change unsaved", tail(R.lists(st), 21),
-      { "song 1", 1, 1, 2, 3, 0, 7, "intro", 8, "verse", 16, "chorus", 4, "verse 2", 0,
-        "bridge", 0, "outro", 0, "end", 0 })
+equal("... a section queued, and a change unsaved, the section changed's alone", tail(R.lists(st), 28),
+      { "song 1", 1, 1, 2, 3, 0, 7, "intro", 8, 0, "verse", 16, 0, "chorus", 4, 1, "verse 2", 0, 0,
+        "bridge", 0, 0, "outro", 0, 0, "end", 0, 0 })
+R.phone_cmds.copy(st)
+equal("⛔ a section never saved is unsaved; one moved isn't, though the song is",
+      (function() R.phone_cmds.move(st, { 1, 2 }); local l = R.lists(st)
+        return { l[#l - 21], l[#l - 18], l[#l - 15], l[#l - 12] } end)(),
+      { 0, 0, 1, 1 })
 
 print("\n--- several songs: a fresh load, and the index ---")
 -- A song's text, one section of each name given, each with drums <n> of its place.
@@ -802,8 +807,21 @@ equal("⛔ put seed-section voices: the section playing holds them, and what's s
         st.write_saved }, { {}, V1, V1, nil, false, true })
 R.put(st, { "sounds", 1, "-", "kit", 0 })
 R.add(st)
-equal("a new section starts on a copy of the selected one's voices and sounds",
+equal("⛔ copy: the selected one as it's saved, so not the sounds put since",
+      { st.song.sections[2].parts.voices, st.song.sections[2].parts.sounds }, { V1, nil })
+R.delete(st)
+R.select(st, 1)
+R.save(st)
+R.add(st)
+equal("... and once saved, a copy of its voices and sounds",
       { st.song.sections[2].parts.voices, st.song.sections[2].parts.sounds }, { V1, { 1, "-", "kit", 0 } })
+R.blank(st)
+equal("⛔ blank: after the selected one, \"section 1\" and \"section 2\" taken, so \"section 3\"; no voices, no sounds, no length, "
+      .. "selected", { #st.song.sections, st.song.sections[3].name, st.song.sections[3].parts.voices,
+      st.song.sections[3].parts.sounds, st.song.sections[3].length, st.selected == st.song.sections[3] },
+      { 3, "section 3", R.NO_VOICES, nil, 0, true })
+R.delete(st)
+R.select(st, 2)
 st.song.sections[2].parts.voices = V2
 st.song.sections[2].parts.tempo = { 90 }
 out = R.go(st, st.song.sections[2])
@@ -909,7 +927,7 @@ ph = R.lists(st)
 equal("eight songs, every one in the lists, each new one after the one selected, selected, and "
       .. "the setlist's last entry, playing, none loaded",
       { ph[24], ph[23], ph[6], ph[5], st.cur.song.name, #ph },
-      { 8, 6, 8, 8, "night drive", 22 + 2 + 16 + 7 + 2 * #st.song.sections })
+      { 8, 6, 8, 8, "night drive", 22 + 2 + 16 + 7 + 3 * #st.song.sections })
 
 print("\n--- the Pd face ---")
 local tmp = os.tmpname()
@@ -959,21 +977,21 @@ equal("the draft's timer writes the draft, and the saved song stays",
       { file("cut-it-song-draft.txt"), file("cut-it-song.txt") },
       { "song song 1\nsection 1 0 section 1\ndrums 8\n",
         "song song 1\nsection 1 0 section 1\ndrums 7\n" })
-sent = T.send(o, 2, "new", {})
+sent = T.send(o, 2, "copy", {})
 equal("⛔ a phone command first asks the parts for what they hold back: sync on the state bus",
       sent[1], { 3, "sync", {} })
 table.remove(sent, 1)
 local ph = phone(sent)
-equal("the phone's new: the phone's lists, two sections, the copy selected, its name",
-      { ph[18], ph[16], ph[21] }, { 2, 2, "section 2" })
+equal("the phone's copy: the phone's lists, two sections, the copy selected, its name",
+      { ph[18], ph[16], ph[22] }, { 2, 2, "section 2" })
 equal("... and the top row's second section, and the forward arrow", sent[1],
       { 1, "top", { D, A, P, S, D, D, D, D } })
 sent = T.send(o, 1, "top", { 4 })
 equal("⛔ a press first asks the parts for what they hold back, before section 2 starts",
       sent[1], { 3, "sync", {} })
 table.remove(sent, 1)
-equal("the top row's button 4, stopped: section 2 starts", first_restore(sent), { 3, "restore",
-      { "drums", 8 } })
+equal("the top row's button 4, stopped: section 2, a copy of section 1 as saved, starts", first_restore(sent),
+      { 3, "restore", { "drums", 7 } })
 sent = T.send(o, 2, "songs", { "save" })
 equal("the phone's save: nothing unsaved", unsaved_of(sent), 0)
 equal("... and both files are the song", { file("cut-it-song.txt") == file("cut-it-song-draft.txt"),
@@ -984,7 +1002,7 @@ T.send(o2, 3, "init", {})
 T.send(o2, 3, "load", {})
 equal("⛔ a reload before the draft is flushed: the saved song, which is all the files hold",
       R.text(o2.state.song), "song song 1\nsection 1 0 section 1\ndrums 8\nsection 2 0 section 2\n"
-      .. "drums 8\n")
+      .. "drums 7\n")
 T.send(o, 3, "flush", {})
 local o3 = T.new(class, { tmp })
 T.send(o3, 3, "init", {})
@@ -994,7 +1012,7 @@ equal("⛔ after the flush, a reload has the draft, its change unsaved",
 equal("... and section 1 starts", first_restore(sent), { 3, "restore", { "drums", 8 } })
 sent = T.send(o3, 2, "songs", { "revert" })
 equal("the phone's discard: back to the save, nothing unsaved",
-      { unsaved_of(sent), o3.state.song.sections[2].parts.drums }, { 0, { 8 } })
+      { unsaved_of(sent), o3.state.song.sections[2].parts.drums }, { 0, { 7 } })
 equal("⛔ STOP first asks the parts for what they hold back, since it can start a queued section",
       T.send(o3, 3, "stop", {})[1], { 3, "sync", {} })
 equal("a message the store does not know is fail u_song bad-selector",
@@ -1107,8 +1125,8 @@ fw:write(face:read("a"))
 face:close()
 fw:close()
 local broken = T.new(T.load_class(DIR .. "u_song-lua.pd_lua", bad .. "-"), { "/nonexistent" })
-equal("a rule that throws is fail u_song lua-<selector>", T.send(broken, 2, "new", {})[2],
-      { 4, "fail", { "u_song", "lua-new" } })
+equal("a rule that throws is fail u_song lua-<selector>", T.send(broken, 2, "copy", {})[2],
+      { 4, "fail", { "u_song", "lua-copy" } })
 os.remove(bad .. "-u_song.lua")
 os.remove(bad .. "-lua-face.lua")
 os.remove(bad)

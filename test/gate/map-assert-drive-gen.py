@@ -72,14 +72,14 @@ SEQ = [
     # Here knob 2 is the drums' last step, as on every page (Brendan, 2026-11-06) and reaches
     # c_steps, whose latch holds it at 16: the witness that gk-none, on no row, drew nothing.
     (5400, "UNMAPPED", ["\\; param gk-none 64", "\\; param og-knob-2 0.75"], GAP),
-    # Aux, on the panel that can't go missing: the songs page, opened with a press alone.
-    # What follows runs there, on rows every page shares.
+    # Aux is free (Brendan, 2026-11-28): no row, so its press opens nothing, and what follows
+    # runs on row 2's page, on rows every page shares.
     (5500, "AUX", ["\\; param og-aux 1"], GAP),
     # A mode the key-setter cannot use, as a truncated message would say it: one atom, but
     # no page, and as the key it would miss every row, so every knob would draw its raw row
     # (item 294, fixed by 297). The static lint cannot see a mode that arrives at runtime.
     (5600, "BAD-MODE", ["\\; mode compose"], GAP),
-    # The key must survive: og-knob-1 is tempo on every page, songs here, and long since
+    # The key must survive: og-knob-1 is tempo on every page, row 2's here, and long since
     # live, so 0.6 must still reach tempo as 150 bpm.
     (5800, "AFTER-BAD", ["\\; param og-knob-1 0.6"], GAP),
     # Setup, on the Launchpad: the diagnostics page, whose first pad summons the OLED's
@@ -88,10 +88,10 @@ SEQ = [
     (6200, "DIAG-DEST", ["\\; param pad-81 100"], GAP),
     # A Launchpad pad publishes both edges; the release must not summon it again.
     (6400, "DIAG-RELEASE", ["\\; param pad-81 0"], GAP),
-    # Closed, in the order they were opened: back to the songs page, back to row 2's page, and
-    # the lit button again is the performance page, which every gate row is keyed to.
-    (6800, "PERFORM", ["\\; param lp-setup 127", "\\; param og-aux 1", "\\; param lp-cc-70 127",
-                       "\\; param lp-cc-70 0"], GAP),
+    # Closed: back to row 2's page, and the lit button again is the performance page, which
+    # every gate row is keyed to.
+    (6800, "PERFORM", ["\\; param lp-setup 127", "\\; param lp-cc-70 127", "\\; param lp-cc-70 0"],
+     GAP),
     # Every value destination draws its mapped row. The shipped map reaches only
     # tempo and fm1-cc, so note and program go through gate rows
     # (scratch-gates.py). 64 in is 64 out for a 0-127 control. 404-pad's window

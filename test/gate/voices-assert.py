@@ -63,7 +63,8 @@ def run_asserts(cap, state):
             pages("RIGHT-5") == [["sound"]] and not puts("RIGHT-5", "put", "section", "voices"),
             "%s, %s" % (pages("RIGHT-5"), puts("RIGHT-5", "put", "section", "voices")))
     A.check("the lit one again: back", pages("RIGHT-5-AGAIN") == [["perform"]], pages("RIGHT-5-AGAIN"))
-    A.check("⛔ aux, through the table: the songs page, and aux again back",
+    A.check("⛔ the phone's songs button: the songs page, and again back, the Organelle's aux before it "
+            "doing nothing",
             (pages("AUX"), pages("AUX-AGAIN")) == ([["songs"]], [["perform"]]),
             "%s %s" % (pages("AUX"), pages("AUX-AGAIN")))
     A.check("⛔ Setup: the diagnostics page, and Setup again back",

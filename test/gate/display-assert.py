@@ -139,15 +139,16 @@ def main():
                 and not any(f.color(c) for c in SOUND_CELLS),
                 problem or "lamp %s, left %s, cells %s"
                 % (lamp, f.color(G.LEFT[4]), [c for c in SOUND_CELLS if f.color(c)]))
-    # Aux: the songs page, from anywhere; and back to where it was.
+    # The phone's songs button: the songs page, from anywhere; and back to where it was. The
+    # Organelle's aux, pressed before the second, changes nothing.
     f = last("aux")
     if f:
         problem, lamp = G.page_shape(f)
-        A.check("⛔ aux: the songs page: no cells of its own, every lamp dim",
+        A.check("⛔ songs: the songs page: no cells of its own, every lamp dim",
                 problem is None and lamp is None, problem or "lamp %s" % lamp)
     f = last("aux-again")
     if f:
-        A.check("⛔ aux again: back where it was, row 3's setup page", G.page_shape(f, lit=SOUND_CELLS) == (None, G.RIGHT[2]),
+        A.check("⛔ songs again, after aux: back where it was, row 3's setup page", G.page_shape(f, lit=SOUND_CELLS) == (None, G.RIGHT[2]),
                 G.page_shape(f))
     # Setup: the diagnostics page, the same way.
     f = last("setup")

@@ -29,7 +29,7 @@ itself.
 | | A row with none | Nothing | unknown |
 | A right button, CC 99 − 10 × row | A row with a voice | `sound`, its setup; the lit one again, the performance page | unknown |
 | | A row with none | `sound` for that row, with no voice yet: the phone asks what it does and on what, and nothing is made or put until its `add` (Brendan, 2026-11-25). Again, the performance page (`test/gate/lua/u_voices_test.lua`) | verified |
-| aux, on the Organelle, or songs under the phone's left column | Any page | Opens `songs`; again, back where it was | unknown |
+| songs under the phone's left column, `voices aux` | Any page | Opens `songs`; again, back where it was. The Organelle's aux did too until 2026-11-28 | unknown |
 | Setup, on the Launchpad | Any page | Opens `diag`; again, back where it was. Its `pad-81` is the diagnostic layer, and `pad-82` test mode | unknown |
 | PLAY | A voice's left or right page, stopped | The performance page, by itself. Not from `songs` or `diag`, and not while the transport already runs | unknown |
 
@@ -63,7 +63,7 @@ itself.
 
 | | Is | Evidence |
 |---|---|---|
-| Inlet 1 | From `u_map`'s seventh outlet: `left-<r>`, `right-<r>`, `aux`, `setup`, each `<value>`; a release does nothing ([map.md](map.md)) | unknown |
+| Inlet 1 | From `u_map`'s seventh outlet: `left-<r>`, `right-<r>`, `setup`, each `<value>`; a release does nothing ([map.md](map.md)) | unknown |
 | Inlet 2 | The phone's `voices`, through `u_net`: `left <r>`, `right <r>`, `aux`, `setup`, `add <r> <behavior> <instrument>`, `name <r> <words>`, `behavior <r> <m>`, `instrument <r> <m>`, `remove <r>` | unknown |
 | Outlet 1 | To `g_grid`, `voices <row> <kind> <8 behaviors>`, when it changes | unknown |
 | Outlet 2 | To the `c_melody`s, `assign` and `active` | unknown |

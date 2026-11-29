@@ -66,6 +66,6 @@ No beat-count steps: the `c_clock` ratio and the clock running on after a stop a
 
 - [ ] **14. Knob 1 waits for a tapped tempo, and for the phone's**
   - **Need:** The phone linked, and knob 1 live: turned through where it was held, as in step 3 or 13.
-  - **Do:** Tap the nanoKONTROL's LOOP four times, about two a second. Then turn knob 1 a little either way. Then press aux on the Organelle, the songs page, tap the plus beside tempo ten times, and turn knob 1 a little again. Press aux again after.
+  - **Do:** Tap the nanoKONTROL's LOOP four times, about two a second. Then turn knob 1 a little either way. Then tap songs on the phone, the songs page, tap the plus beside tempo ten times, and turn knob 1 a little again. Press aux again after.
   - **Pass if:** From the second tap the phone's tempo reads about 120. Knob 1's first turn after the taps reads bpm and that tempo with the knob's own in brackets, and the phone's tempo does not move until the knob is turned through it; from there the row and the phone follow the knob. After the plus the same: bpm and the phone's tempo, ten above where it stood, with the knob's own in brackets, until it passes it.
   - **Note:** A tap or the phone sets the tempo, and knob 1 is held there until turned through it, as knob 2 is held at the phone's last step (Brendan, 2026-11-04; [tempo](../../ref/module/tempo.md)). Without the hold its first turn would jump the tempo back to wherever the knob sits.

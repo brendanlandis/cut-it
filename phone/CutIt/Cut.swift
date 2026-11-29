@@ -37,6 +37,7 @@ final class Cut {
         var name: String
         var words = ""
         var key = ""
+        var unsaved = false
     }
 
     private static func keyed(_ rows: [Row]) -> [Row] {
@@ -211,7 +212,8 @@ final class Cut {
         }
         var r = rows
         r.insert(r.remove(at: from - 1), at: to - 1)
-        r = r.enumerated().map { Row(id: $0.offset + 1, name: $0.element.name, words: $0.element.words, key: $0.element.key) }
+        r = r.enumerated().map { Row(id: $0.offset + 1, name: $0.element.name, words: $0.element.words, key: $0.element.key,
+                                                 unsaved: $0.element.unsaved) }
         if kind == "sections" {
             sections = r
             if sectionLengths.count == rows.count {
@@ -376,12 +378,12 @@ final class Cut {
         set(\.entrySelected, next().number)
         let nent = next().number
         set(\.setEntries, Self.keyed((0..<max(0, nent)).map { i in
-            Row(id: i + 1, name: next().text, words: next().text)
+            Self.song(i, next().text, next().text)
         }))
         set(\.songSelected, next().number)
         let nsongs = next().number
         set(\.allSongs, Self.keyed((0..<max(0, nsongs)).map { i in
-            Row(id: i + 1, name: next().text, words: next().text)
+            Self.song(i, next().text, next().text)
         }))
         set(\.songName, next().text)
         set(\.unsaved, next().number == 1)
@@ -395,10 +397,15 @@ final class Cut {
             let name = next().text
             let len = next().number
             lengths.append(len)
-            return Row(id: i + 1, name: name, words: len == 0 ? "loop" : String(len))
+            return Row(id: i + 1, name: name, words: len == 0 ? "loop" : String(len), unsaved: next().number == 1)
         }
         set(\.sections, Self.keyed(secs))
         set(\.sectionLengths, lengths)
+    }
+
+    /// A song's row: its name and words, unsaved when its words say so.
+    private static func song(_ i: Int, _ name: String, _ words: String) -> Row {
+        Row(id: i + 1, name: name, words: words, unsaved: words.split(separator: " ").contains("unsaved"))
     }
 
     /// The voice on show's patch and its instrument's parameters.

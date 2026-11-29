@@ -714,7 +714,7 @@ Brendan's (2026-11-05): a way back to the BPM a section was saved with after kno
 `u_song` keeps to knowing nothing of what a part means: `recall <key>` hands back the saved copy of the
 section playing's part as a section starting would, `restore <key> <atoms...>`, and `u_tempo`, as a
 contributor, takes it as it takes any restore, holding knob 1 and putting it straight back. So what comes
-back is in the draft as any change of the tempo is, and the save lamp reads whatever that leaves. A
+back is in the draft as any change of the tempo is, and the songs page's italics read whatever that leaves. A
 restore of the tempo already in force is dropped, as ever, which leaves a knob live at that tempo as it
 was.
 

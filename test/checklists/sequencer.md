@@ -62,12 +62,12 @@ Page 2's drum page on the Launchpad, the sequencer playing the drum samples from
   - **Pass if:** At the next step 1 of the sixteen, pad 1 starts on step 1 with pad 13 and from then on plays all sixteen steps, and on the phone it reads 16.
 
 - [ ] **14. The time signature**
-  - **Do:** Press aux on the Organelle, the songs page, and tap the plus beside time three times. Then press aux again, back to the drum page.
+  - **Do:** tap songs on the phone, the songs page, and tap the plus beside time three times. Then tap songs again, back to the drum page.
   - **Pass if:** The phone's time reads 5/4, 6/4, then 7/4. Back on the drum page the steps are rows of seven, each row's eighth pad dark, and each row's first pad is blue where it is not lit. The playing does not change, at any of them.
   - **Note:** The app sets the top number alone: the bottom one changes nothing, so it has no control (Brendan, 2026-11-19).
 
 - [ ] **15. Swing on the phone**
-  - **Do:** Press aux, the songs page, and tap the plus beside swing up to 75, its top; then the minus down to 62, and on to 50. Press aux again.
+  - **Do:** Tap songs, the songs page, and tap the plus beside swing up to 75, its top; then the minus down to 62, and on to 50. Tap songs again.
   - **Pass if:** At 75 every second step comes late, a long-short shuffle; at 62 a gentler one; at 50 it plays straight again. Nothing turns it short-long.
 
 - [ ] **16. A repeat pad**
@@ -76,7 +76,7 @@ Page 2's drum page on the Launchpad, the sequencer playing the drum samples from
 
 - [ ] **17. A repeat plays what randomness played**
   - **Need:** The drums playing at 120 BPM on the drum page, the phone linked, nothing muted or soloed, drunk at 0%. Pad 13, the top-left drum pad, selected, with its steps 1, 5, 9 and 13 lit.
-  - **Do:** On the phone tap random and drag pad 13 to 100%, and listen for a bar. Hold the fourth pad of the right four by four's top row for a few bars, then let go. Hold it again, and while it is held tap the M under pad 13, wait a bar and tap it again; then let go. Press aux, tap the plus beside drunk up to 100, and press aux again; hold the fourth pad for a few bars and let go. Put drunk and pad 13's random back to 0.
+  - **Do:** On the phone tap random and drag pad 13 to 100%, and listen for a bar. Hold the fourth pad of the right four by four's top row for a few bars, then let go. Hold it again, and while it is held tap the M under pad 13, wait a bar and tap it again; then let go. Tap songs, tap the plus beside drunk up to 100, and tap songs again; hold the fourth pad for a few bars and let go. Put drunk and pad 13's random back to 0.
   - **Pass if:** At 100% pad 13's hits and loudnesses change every bar. Held, the fourth pad loops the last four steps exactly as they just sounded, the same hits at the same loudnesses every time round; let go, they change every bar again. At the M pad 13 drops out of the held loop from its next step, and at the M again it comes back with the same hits as before. Drunk, the held loop lurches the same way every time round, and let go, the lurching wanders again.
   - **Note:** A repeat plays exactly what was played, what the randomness chose that time included (Brendan, 2026-11-05). The edge cases, a repeat pressed just after PLAY and a step edited or a section changed under one, are `sequencer-assert`'s ([sequencer](../../ref/module/sequencer.md), *A repeat replays what was decided*).
 
@@ -86,7 +86,7 @@ Page 2's drum page on the Launchpad, the sequencer playing the drum samples from
   - **Note:** How a drag feels under a finger is the phone checklist's step 15; that the levels, the octaves and the coin are right is `kit-assert`'s and `sequencer-assert`'s. This is how they sound.
 
 - [ ] **19. Drunkenness**
-  - **Do:** Press aux, the songs page, tap the plus beside drunk four times, to 20, and listen for a few bars; then on up to 100 and listen again; then the minus back to 0. Press aux again.
+  - **Do:** Tap songs, the songs page, tap the plus beside drunk four times, to 20, and listen for a few bars; then on up to 100 and listen again; then the minus back to 0. Tap songs again.
   - **Pass if:** At 20 most steps land on time, and now and then one comes a little early or late. At 100 no step lands where it should: each one comes early or late, some by as much as two steps, and the beat lurches on from there rather than catching up. At 0 it is steady again.
 
 - [ ] **20. STOP**
@@ -107,7 +107,7 @@ Page 2's drum page on the Launchpad, the sequencer playing the drum samples from
 - [ ] **23. The pattern survives a reload**
   - **Need:** Steps lit on the drum page from the steps before.
   - **Send:** `stop bang`
-  - **Do:** On the phone tap volume and drag pad 13 to -6, then tap random and drag it to 30. Press aux, tap the plus beside drunk four times, to 20, and press aux again. Look at which steps are lit. Wait two seconds, then load Cut It again from the Organelle menu, go back to the drum page if the Launchpad is not on it, and on the phone tap volume, then random. Then press aux.
+  - **Do:** On the phone tap volume and drag pad 13 to -6, then tap random and drag it to 30. Tap songs, tap the plus beside drunk four times, to 20, and tap songs again. Look at which steps are lit. Wait two seconds, then load Cut It again from the Organelle menu, go back to the drum page if the Launchpad is not on it, and on the phone tap volume, then random. Then press aux.
   - **Pass if:** After the reload the drum page shows the same steps lit as before it, in rows of seven with each row's first pad blue, and the phone's pad 13 reads -6 on volume and 30 on random, and plays that much quieter. On the songs page the phone's time reads 7/4, drunk 20 and swing 50.
   - **Note:** `u_state` flushes within 2 seconds of a change, so the wait is part of the step.
 
@@ -116,7 +116,7 @@ Page 2's drum page on the Launchpad, the sequencer playing the drum samples from
   - **Pass if:** The button goes dim and the drum page gives way to the performance page. A pad press draws nothing on the OLED, with nothing in play in its column, and the phone turns to the performance page.
 
 - [ ] **25. Knobs 2 and 3 on any page**
-  - **Need:** The drums playing, from `start bang`, with steps lit. The phone on the songs page, aux.
+  - **Need:** The drums playing, from `start bang`, with steps lit. The phone on the songs page.
   - **Send:** `mode perform`
   - **Do:** Turn knob 2 a little either way, then through noon and on to last-step 8. Then turn knob 3.
   - **Pass if:** Knob 2 reads last-step with its own step in brackets until it passes 16, then last-step alone; at 8 the drums loop in half the time, and the phone's last step reads 8. Knob 3 reads the selected pad's last step. Put knob 2 back to 16 and knob 4 all the way left.
@@ -125,7 +125,7 @@ Page 2's drum page on the Launchpad, the sequencer playing the drum samples from
 - [ ] **26. Rows at 4/4 and 3/4**
   - **Need:** The phone linked. The drum page stopped.
   - **Send:** `stop bang; mode drums`
-  - **Do:** Press aux, the songs page; tap the minus beside time until it reads 4/4, and the plus beside last step until it stops. Press aux, back to the drum page, select the bottom-left drum pad, and light its step 9, the second row's first pad, if it is not lit. Look at the top four rows. Then press aux, tap the minus beside time once, to 3/4, and press aux again.
+  - **Do:** Tap songs, the songs page; tap the minus beside time until it reads 4/4, and the plus beside last step until it stops. Tap songs, back to the drum page, select the bottom-left drum pad, and light its step 9, the second row's first pad, if it is not lit. Look at the top four rows. Then tap songs, tap the minus beside time once, to 3/4, and tap songs again.
   - **Pass if:** At 4/4 the phone's last step stops at 32, and all four rows are steps, eight a row, the first and fifth pad of every row blue where not lit. At 3/4 the phone's last step reads 24, each row is six steps with its last two pads dark, and each row's first and fourth pads are blue where not lit. Step 9 is now the second row's third pad, still lit.
 
 - [ ] **27. A press on a row at 3/4**
@@ -135,17 +135,17 @@ Page 2's drum page on the Launchpad, the sequencer playing the drum samples from
 
 - [ ] **28. 5/4 and 9/4**
   - **Need:** Playing, from the step before.
-  - **Do:** Press aux, tap the plus beside time twice, to 5/4, and press aux again. Then press aux, tap the plus until time reads 9/4, and press aux again.
+  - **Do:** Tap songs, tap the plus beside time twice, to 5/4, and tap songs again. Then tap songs, tap the plus until time reads 9/4, and tap songs again.
   - **Pass if:** At 5/4 the rows are five steps, each row's last three pads dark, each row's first pad blue where not lit, and the phone's last step reads 20. At 9/4 the rows are eight again and the last step reads 32 again, and the blue steps one pad to the right on each row down: the top row's first, the second row's second, the third row's third, the fourth row's fourth. The beat never changes speed.
 
 - [ ] **29. The last step reaches four rows**
   - **Need:** Playing, from the step before.
-  - **Do:** Press aux and tap the minus beside time until it reads 3/4. Turn knob 2 all the way left, then all the way right. Then tap the plus beside last step a few times. Press aux, back to the drum page, select the top-left drum pad and turn knob 3 all the way left, then all the way right.
+  - **Do:** Tap songs and tap the minus beside time until it reads 3/4. Turn knob 2 all the way left, then all the way right. Then tap the plus beside last step a few times. Tap songs, back to the drum page, select the top-left drum pad and turn knob 3 all the way left, then all the way right.
   - **Pass if:** Knob 2 reads last-step 24 at its right end, the brackets gone, and the walk covers all four rows of six. The phone's last step stops at 24 however many times its plus is tapped. Knob 3 reads pad13-last 24 at its right end.
 
 - [ ] **30. Back to 4/4, at the same speed**
   - **Need:** Playing, from the step before, at 3/4.
-  - **Do:** Press aux, tap the plus beside time once, to 4/4, listening, and press aux again.
+  - **Do:** Tap songs, tap the plus beside time once, to 4/4, listening, and tap songs again.
   - **Pass if:** The drums keep exactly the same speed while the top number moves. At 4/4 the rows are eight again, the first and fifth pad of each row blue where not lit.
   - **Note:** This step once moved the bottom number too, which changes nothing heard or shown; the app has no control for it (Brendan, 2026-11-19).
 
@@ -195,7 +195,7 @@ Page 2's drum page on the Launchpad, the sequencer playing the drum samples from
   - **Pass if:** With pad 1 muted, pads 2 and 3 play. At the S under pad 2, lit amber, only pad 2 plays, and on the Launchpad every pad but pad 2 turns dim pink while pad 2 stays red. At the S under pad 1 pads 1 and 2 play, pad 1 though its M is still lit, and its Launchpad pad is bright pink again. With both S out, pads 2 and 3 play and pad 1 is silent and dim again; at the M, all three play and every pad is bright.
 
 - [ ] **39. Mute and solo are saved with a section**
-  - **Need:** The pattern from the steps before, playing, nothing muted or soloed, in section 1, and section 2 a copy of it: on the phone's songs page, aux, tap section 1 in the middle column, then **new** under it, and press aux again.
+  - **Need:** The pattern from the steps before, playing, nothing muted or soloed, in section 1, and section 2 a copy of it: on the phone's songs page, songs on the phone, tap section 1 in the middle column, then **new** under it, and tap songs again.
   - **Do:** Press the fourth button of the top row, section 2, and let it start; on the phone tap the M under pad 1 and the S under pad 3. Press the third button, section 1, and let it start, then the fourth again. Then press save, the rightmost small button in the upper row under the pads, the red one, load Cut It again from the Organelle menu, and press PLAY with each section in turn.
   - **Pass if:** In section 2 only pad 3 plays, and the phone shows pad 1's M and pad 3's S lit and the Launchpad every pad but pad 3 dim. In section 1 all three play, every M and S out and every pad bright; back in section 2, pad 1's M and pad 3's S again. After the reload each section has what it had when saved.
   - **Note:** Mute and solo are a section's, with its pattern (Brendan, 2026-11-05). That a section saved before them loads with nothing muted is `sequencer-assert`'s.
@@ -220,7 +220,7 @@ Page 2's drum page on the Launchpad, the sequencer playing the drum samples from
   - **Note:** Each sample's own peak scales what goes into the distortion (Brendan, 2026-11-05): `c_voice` tells `e_drive` the peak once the sample is read.
 
 - [ ] **43. The character is saved with a section**
-  - **Need:** Pad 1's distortion from the steps before, soft, mix up. The Launchpad's top row with two sections, the second a copy of the first: on the phone's songs page, aux, tap section 1 in the middle column, then **new** under it, and press aux again.
+  - **Need:** Pad 1's distortion from the steps before, soft, mix up. The Launchpad's top row with two sections, the second a copy of the first: on the phone's songs page, songs on the phone, tap section 1 in the middle column, then **new** under it, and tap songs again.
   - **Do:** Press the fourth button of the top row, section 2, and let it start; on the phone tap pad 1, then distortion, and tap crush. Press the third button, section 1, and let it start, then the fourth again. Then press save, the rightmost small button in the upper row under the pads, the red one, load Cut It again from the Organelle menu, and press PLAY with each section in turn. Last, on the phone turn pad 1's mix back to 0 in each section and save.
   - **Pass if:** In section 2 pad 1 is crushed and the phone shows crush lit; in section 1 it is soft again and soft is lit; back in section 2, crush. After the reload each section has the character it had when saved.
   - **Note:** A section saved before the characters loads every track soft, and keeps the tone it was saved with, so one saved with the old tone of 60 stays dull until its tone is turned up. That is `sequencer-assert`'s and the Lua's; this is the rig.
@@ -238,7 +238,7 @@ Page 2's drum page on the Launchpad, the sequencer playing the drum samples from
   - **Pass if:** In each type size takes the tail from about half a second to a long wash, about as long in all three at the same setting; damping takes the brightness out of each tail alike, none going dull or silent at its right end. Size and damping keep where they were set across a change of type: there is one reverb.
 
 - [ ] **46. The type is saved with a section**
-  - **Need:** The pattern from the steps before, playing, in section 1 with plate lit, and section 2 a copy of it: on the phone's songs page, aux, tap section 1 in the middle column, then **new** under it, and press aux again.
+  - **Need:** The pattern from the steps before, playing, in section 1 with plate lit, and section 2 a copy of it: on the phone's songs page, songs on the phone, tap section 1 in the middle column, then **new** under it, and tap songs again.
   - **Do:** Press the fourth button of the top row, section 2, and let it start; on the phone's drum screen tap reverb, then free. Press the third button, section 1, and let it start, then the fourth again. Then press save, the rightmost small button in the upper row under the pads, the red one, load Cut It again from the Organelle menu, and press PLAY with each section in turn.
   - **Pass if:** Section 2 plays the freeverb and the phone shows free lit; section 1 plays the plate, plate lit; back in section 2, the freeverb again. After the reload each section has the type it had when saved, and a section saved before the types plays the plate.
   - **Note:** The type is a section's, as size and damping are (Brendan, 2026-11-05). That a line without it loads as the plate is `sequencer-assert`'s.
@@ -265,9 +265,9 @@ Page 2's drum page on the Launchpad, the sequencer playing the drum samples from
   - **Pass if:** The top row and the pad under the first of them are a full bright purple. The pad under the fourth is a dim blue. The two between those are dark, and nothing happens when pressed. Each purple pad held goes a whiter purple, never dimmer; the blue one goes a bright blue; each goes back when let go.
 
 - [ ] **51. The 500 BPM repeat**
-  - **Need:** Playing, from the step before, at a tempo you know, 120 on the phone, its songs page open with aux so the tempo is in sight. Note the Launchpad's save and revert lamps.
+  - **Need:** Playing, from the step before, at a tempo you know, 120 on the phone, its songs page open so the tempo is in sight, nothing in italics.
   - **Do:** Hold the pad under the first repeat pad for a few seconds while watching the phone's tempo. Turn knob 1 through its range short of its top end. Let go. Turn knob 1 a little.
-  - **Pass if:** Held, one step machine-guns, the tempo reads 500 and the tails go round fast and high with it. Knob 1 changes nothing and the OLED's row reads `bpm 500 (…)`. Let go, the tempo reads what it was, the pattern plays on from the step it was pressed on, not back on the beat, and the knob changes nothing until it is turned through that tempo. Save and revert don't light for any of it.
+  - **Pass if:** Held, one step machine-guns, the tempo reads 500 and the tails go round fast and high with it. Knob 1 changes nothing and the OLED's row reads `bpm 500 (…)`. Let go, the tempo reads what it was, the pattern plays on from the step it was pressed on, not back on the beat, and the knob changes nothing until it is turned through that tempo. No name goes into italics for any of it.
   - **Note:** That it does not keep the canonical beat is a judgment call: Brendan said there is no need to (2026-11-05). Say so if it should.
 
 - [ ] **52. Knob 1 from its end**
@@ -276,9 +276,9 @@ Page 2's drum page on the Launchpad, the sequencer playing the drum samples from
   - **Pass if:** From its end, the knob moves the tempo, and the repeat and its tails follow it. Let go, the tempo snaps back to what it was before the press, and the knob is held again.
 
 - [ ] **53. The saved tempo**
-  - **Need:** On the phone's songs page, aux, the tempo at 110. Press save, the rightmost small button in the upper row under the pads, so it goes dark. Turn knob 1 through 110 and on to about 150: save and revert light.
-  - **Do:** Press the pad under the fourth repeat pad. Turn knob 1 a little. Press it again with the tempo where it is. Then tap **new** under the songs page's middle column and start the new section from the top row, turn knob 1 to something else and press the pad.
-  - **Pass if:** The press snaps the tempo to 110, and the phone says so. Save and revert go dark if nothing else changed. The knob changes nothing until it is turned through 110. A press at that tempo does nothing. In a section that has never been saved, the pad snaps to the tempo its draft holds, which is where the knob just left it, so nothing moves.
+  - **Need:** On the phone's songs page, the tempo at 110. Tap **save** in the **…** under the sections, so no name is in italics. Turn knob 1 through 110 and on to about 150: the section's name goes into italics.
+  - **Do:** Press the pad under the fourth repeat pad. Turn knob 1 a little. Press it again with the tempo where it is. Then tap **+** under the songs page's middle column and **copy**, and start the copy from the top row, turn knob 1 to something else and press the pad.
+  - **Pass if:** The press snaps the tempo to 110, and the phone says so. The name goes upright if nothing else changed. The knob changes nothing until it is turned through 110. A press at that tempo does nothing. In a section that has never been saved, the pad snaps to the tempo its draft holds, which is where the knob just left it, so nothing moves.
 
 - [ ] **54. A track's random pitch**
   - **Need:** Playing, 4/4 at 120 BPM, nothing muted or soloed, pad 1's steps 1, 5, 9 and 13 lit, its pitch at 0, the effects as you like.
@@ -289,5 +289,5 @@ Page 2's drum page on the Launchpad, the sequencer playing the drum samples from
 - [ ] **55. Rush on knob 4**
   - **Need:** Playing a sixteen-step pattern at about 120 BPM, a few steps lit, nothing held. Tempo saved with the section.
   - **Do:** Turn knob 4 a little, staying one side of about half past nine. Then all the way left, slowly, listening at the bottom. Then slowly all the way right. Press the pad under the fourth repeat pad. Turn knob 4 a little, then knob 1 a little. Then turn knob 4 through 120 again and hold the third repeat pad on the way up.
-  - **Pass if:** At first the screen reads rush 120 with the knob's own rate in brackets and nothing changes. Through 120 it has the tempo, down to rush 10 bpm at the bottom, a step every second and a half. Going up the steps race, faster at an even rate; near 1000 the row turns to Hz, about 4 Hz, the pattern looping at the speed it had, with no jump in what you hear; the loop climbs raw, harsh and folding back, to about 8 kHz, thins to a sine by 16 kHz, and is silent at the top of the knob. Coming slowly back down past 1000 the steps take over from the loop with no skip: the pattern goes on from the step it was on, and what was ringing carries over the first hits. The pad stops the loop at once, the tempo is the saved BPM and step 1 plays, and both knobs read rush 120 and bpm 120 with their own in brackets and change nothing until turned through it. Under the repeat pad the loop is its three steps, about 22 Hz at the handoff, and reaches the same top. Save and revert have not lit from knob 4.
+  - **Pass if:** At first the screen reads rush 120 with the knob's own rate in brackets and nothing changes. Through 120 it has the tempo, down to rush 10 bpm at the bottom, a step every second and a half. Going up the steps race, faster at an even rate; near 1000 the row turns to Hz, about 4 Hz, the pattern looping at the speed it had, with no jump in what you hear; the loop climbs raw, harsh and folding back, to about 8 kHz, thins to a sine by 16 kHz, and is silent at the top of the knob. Coming slowly back down past 1000 the steps take over from the loop with no skip: the pattern goes on from the step it was on, and what was ringing carries over the first hits. The pad stops the loop at once, the tempo is the saved BPM and step 1 plays, and both knobs read rush 120 and bpm 120 with their own in brackets and change nothing until turned through it. Under the repeat pad the loop is its three steps, about 22 Hz at the handoff, and reaches the same top. No name has gone into italics from knob 4.
   - **Note:** Whichever knob moved last wins: knob 1 through its hold takes the tempo back, on the record, and holds knob 4 there. The even rate, both handoffs, how the pattern reads as it climbs and the three frequencies, `R.RUSH_RAW`, `R.RUSH_PURE` and `R.RUSH_HZ`, are his to judge ([sequencer](../../ref/module/sequencer.md), *Rush*).

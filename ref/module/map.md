@@ -81,7 +81,7 @@ file and rejects it before Pd ever does, and the Lua skips it.
 | `song` | The Organelle's key, 1 the lowest | Non-zero sends `key <arg>` to `u_song`, the fifth outlet, which loads the setlist's song at that place; a release nothing. `og-key-60` to `og-key-84`, keys 1 to 25, on every page (Brendan, 2026-11-05; [songs.md](songs.md)) | unknown | — |
 | `rush` | unused | The knob's 0–1 and its live flag, held or not, `rush <0-1> <live>` to `u_tempo` out `u_map`'s fourth outlet, which draws its row: an absolute rate, 10 BPM at the bottom, the tempo up to 1000 and then a loop of what is being repeated, climbing and thinning to silence at 22 kHz ([sequencer.md](sequencer.md), *Rush*); `rush -1 1` says knob 1 has gone live, which ends it. **`og-knob-4`, on every page** (Brendan, 2026-11-05) | unknown | — |
 | `melody` | What the control is to `c_melody`, one of `c_melody.lua`'s `R.ORDER`, or a page's `h<NN>` and `m<NN>` pads, `roll-melody`, `roll-chords`, `roll-rhythm`, `on-h`, `on-m`, `bass`, `style` or `pins-clear`, or any of those as `e<n>-<name>` for engine n | The control's 0–1, as it is, or the pad's velocity, `<arg> <value>` to the `c_melody`s out `u_map`'s sixth outlet: the one whose voice is on show takes it, or the one its `e<n>` names. It scales a control, draws its row and puts it, and takes a pad's press and leaves its release. The harmony and melody pages' pads and upper bottom rows ([synths.md](synths.md), *The generator*) | unknown | — |
-| `voices` | `left-<r>`, `right-<r>`, `aux` or `setup` | `<arg> <value>` to `u_voices` out `u_map`'s seventh outlet, which takes a press and leaves a release: the page ([voices.md](voices.md)). `lp-cc-80` to `lp-cc-10`, `lp-cc-89` to `lp-cc-19`, `og-aux` and `lp-setup`, on every page | unknown | — |
+| `voices` | `left-<r>`, `right-<r>` or `setup` | `<arg> <value>` to `u_voices` out `u_map`'s seventh outlet, which takes a press and leaves a release: the page ([voices.md](voices.md)). `lp-cc-80` to `lp-cc-10`, `lp-cc-89` to `lp-cc-19`, `og-aux` and `lp-setup`, on every page | unknown | — |
 | `perform` | A physical control's own name, `slider-<n>`, `knob-<n>`, `btn-a-<n>`, `btn-b-<n>`; `arm`; or a pad, `pad-<NN>` | `<arg> <value>` to `u_perform` out `u_map`'s eighth outlet: whatever this section has that control move ([voices.md](voices.md)). The nanoKONTROL's eight groups and REC on every page, the grid and the bottom rows on the performance page | unknown | — |
 | `instrument` | `<row>:<param>`, or on the sound page a pad, `p<NN>` | `<arg> <value>` to `u_sound` out `u_map`'s ninth outlet ([voices.md](voices.md)) | unknown | — |
 
@@ -146,7 +146,7 @@ the third slot.
 | nano buttons | 1 | yes | verified | — |
 | Launchpad pads | 0 or 127 | yes | verified | — |
 | **Organelle knobs 1–4** | **0–1** — mother's own scale | **no** | verified | — |
-| Organelle aux | `og-aux 1`, a press | yes | unknown | — |
+| Organelle aux | `og-aux 1`, a press, on no row (Brendan, 2026-11-28) | yes | unknown | — |
 | Organelle pedal jack | `og-pedal` 127 down, 0 up | yes | verified | — |
 
 One destination fed from two surfaces would otherwise need two scalings. The four knobs are one
@@ -164,8 +164,8 @@ table in `u_map.lua`, `R.KNOBS`, which also names the controls pickup holds.
 | Empty table | `fail u_map map-empty` on `err` at load; a missing file is an error on the console too, which fails a deploy | verified | 234 |
 
 **An unmapped control is the normal state of many controls and must stay silent.** The shipped file
-has **186** rows. **92 are `all` rows, every page's**: the Organelle's four knobs, the same on every
-page (Brendan, 2026-11-06), PLAY, STOP, LOOP and REC, CC 90, Setup and aux, the top row's eight, the
+has **185** rows. **91 are `all` rows, every page's**: the Organelle's four knobs, the same on every
+page (Brendan, 2026-11-06), PLAY, STOP, LOOP and REC, CC 90, Setup, the top row's eight, the
 Organelle's 25 keys, key N the Nth song of the setlist chosen, the lowest the opener,
 and playing no note (Brendan, 2026-11-05), the columns' sixteen, and the nanoKONTROL's thirty-two. A
 page's own rows are its grid: the drum page's 62 pads, the harmony page's `pad-*` and five commands,
@@ -440,7 +440,7 @@ the gate's Pd half* ([sequencer.md](sequencer.md)).
 | `melody` | A melody voice's | Its pads and three commands, for `c_melody` |
 | `keys` | A voice that's only played from the nanoKEY | None |
 | `sound` | A voice's setup, on the phone | None |
-| `songs` | The songs and sections, on the phone, opened by aux | None |
+| `songs` | The songs and sections, on the phone, opened by its songs button | None |
 | `diag` | The diagnostics, opened by Setup | Its two pads, diag and test mode |
 
 ### Why a table at all

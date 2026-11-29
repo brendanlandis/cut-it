@@ -1025,11 +1025,22 @@ end
 -- drum page is on show, and the others keep its time (R.follow_timing). The rest go to the engine on
 -- show (R.internal.active), but rescan, which every kit takes.
 R.CLOCK_PRESSES = { num = true, den = true, drunk = true, ["set-swing"] = true, ["set-last"] = true,
-                    last = true, swing = true, rush = true, ["rush-back"] = true, ["rush-off"] = true,
+                    last = true, swing = true, ["kit-swing"] = true, ["kit-drunk"] = true,
+                    rush = true, ["rush-back"] = true, ["rush-off"] = true,
                     ["rush-at"] = true, fast = true, recall = true }
 function R.takes(st, sel)
   if R.CLOCK_PRESSES[sel] then return st.engine == 1 end
   return sel == "rescan" or st.active
+end
+
+-- A press this engine acts on, by the selector it acts on, or nil. A control in play names its voice's
+-- engine first, e<n>-, so it reaches that kit whichever is on show (u_perform's route); any other goes by
+-- R.takes, and so does the clock's, named or not.
+function R.taken(st, sel)
+  local e, name = tostring(sel):match("^e(%d+)%-(.+)$")
+  if not e then return R.takes(st, sel) and sel or nil end
+  if R.CLOCK_PRESSES[name] then return st.engine == 1 and name or nil end
+  return tonumber(e) == st.engine and name or nil
 end
 
 -- What the first engine's clock is, which the others keep: the time signature, swing, drunkenness and

@@ -15,7 +15,7 @@
 --   {"engine", "assign", {e, line, instrument}}   c_melody <e>: this line plays on this instrument, or off
 --   {"engine", "active", {e}}                the c_melody the page's voice is in, 0 for neither
 --   {"synth", "instrument", {instrument}}    c_synth: the instrument the nanoKEY plays
---   {"perform", "rows", {row, 8 engines}}    u_perform: the row on show and each row's engine
+--   {"perform", "rows", {row, 8 engines}}    u_perform: the row on show and each row's engine, its line's or its kit's
 --   {"sound", "rows", {row, 8 of instrument, engine, line}}   u_sound: the same, and each row's instrument
 --   {"perform" | "sound", "move", {from, to}}   u_perform, u_sound: a voice moved, and what they keep of it
 --   {"phone", "voices", {atoms}}             u_net: /cutit/voices
@@ -204,12 +204,14 @@ local function assign(st)
   return out
 end
 
--- u_perform and u_sound: the row on show, and each row's engine and instrument.
+-- u_perform and u_sound: the row on show, and each row's engine and instrument. u_perform's names a
+-- sequencer voice's c_steps too, so a kit's control in play reaches its own kit (u_perform's route).
 local function tell_rows(st, out)
-  local rows = { (st.kind == "voice" or st.kind == "setup") and st.row or 0 }
-  for r = 1, R.ROWS do rows[r + 1] = R.engine_of(st, r) or 0 end
+  local at = (st.kind == "voice" or st.kind == "setup") and st.row or 0
+  local rows = { at }
+  for r = 1, R.ROWS do rows[r + 1] = R.engine_of(st, r) or R.drums_of(st, r) or 0 end
   out[#out + 1] = { "perform", "rows", rows }
-  local sound = { rows[1] }
+  local sound = { at }
   for r = 1, R.ROWS do
     local v = st.voices[r]
     sound[#sound + 1] = v and v.instrument or "-"

@@ -64,11 +64,20 @@ local function key_of(dest, arg)
   return dest .. " " .. tostring(arg)
 end
 
--- What goes to the map's route for an address: a generator's control names its engine, since the
--- other may be the one on show.
+-- The drum controls that are the section's time, not a kit's: the first c_steps takes them, whichever
+-- kit is on show, and every kit keeps its time (c_steps' R.CLOCK_PRESSES, which holds each of these).
+R.CLOCK = { last = true, ["kit-swing"] = true, ["kit-drunk"] = true }
+
+-- Whether a control is a voice's own, so its row tells it apart from another voice's.
+local function owned(dest, arg)
+  return not (dest == "tempo" or dest == "rush" or (dest == "drums" and R.CLOCK[arg]))
+end
+
+-- What goes to the map's route for an address: a generator's control names its engine, and a kit's its
+-- c_steps, since another may be the one on show.
 local function route(st, c, value)
   local arg = c.arg
-  if c.dest == "melody" then
+  if c.dest == "melody" or (c.dest == "drums" and not R.CLOCK[arg]) then
     arg = "e" .. math.max(1, st.rows[c.row] or 1) .. "-" .. arg
   elseif c.dest == "instrument" then
     arg = c.row .. ":" .. arg
@@ -85,7 +94,7 @@ function R.heard(st, row, dest, arg, value)
     st.armed = 2
   end
   for _, c in pairs(st.list) do
-    if c.dest == dest and c.arg == arg and (dest == "tempo" or dest == "rush" or dest == "drums" or c.row == row) then
+    if c.dest == dest and c.arg == arg and (not owned(dest, arg) or c.row == row) then
       if info and info.kind == "toggle" then
         if value ~= 0 then c.value = 1 - c.value end
       else

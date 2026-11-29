@@ -153,9 +153,10 @@ function StepsLua:answered()
   end
 end
 
--- A press, if it is this engine's (R.takes).
+-- A press, if it is this engine's (R.taken).
 function StepsLua:in_1(sel, atoms)
-  if not R.takes(self.state, sel) then return end
+  sel = R.taken(self.state, sel)
+  if not sel then return end
   self.holding, self.clock_press = true, R.CLOCK_PRESSES[sel]
   self:answer(sel, R.presses[sel], self.state, atoms)
   self.holding, self.clock_press = false, false

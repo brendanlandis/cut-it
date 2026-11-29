@@ -242,8 +242,39 @@ do
   R.control(st, "slider-2", 0.2)
   equal("⛔ bound", st.list["slider-2"].arg, "drive-3")
   equal("⛔ it moves that track's", R.control(st, "slider-2", 0.4),
-        { { "route", "list", { "drums", "drive-3", 0.4, 0.4, 1 } } })
+        { { "route", "list", { "drums", "e1-drive-3", 0.4, 0.4, 1 } } })
   equal("⛔ the phone names it with its track", R.phone(st)[1 + 14 + 4 + 1], "drive-3")
+end
+
+print("\n--- two sequencer voices' controls in play ---")
+do
+  local text = assert(io.open("Cut It/cut-it-controls.txt")):read("a")
+  local st = R.new(text)
+  -- Row 1 a sequencer voice in c_steps 1, row 3 one in c_steps 2, as u_voices tells it.
+  R.internal.rows(st, { 3, 1, 0, 2, 0, 0, 0, 0, 0 })
+  local function take(row, arg, name)
+    R.arm(st, 1)
+    R.heard(st, row, "drums", arg, 0.5)
+    R.control(st, name, 0.5)
+  end
+  take(1, "drive-3", "slider-1")
+  take(3, "drive-3", "slider-2")
+  equal("⛔ each voice's kit takes its own, the same control both in play at once",
+        { R.control(st, "slider-1", 0.6), R.control(st, "slider-2", 0.7) },
+        { { { "route", "list", { "drums", "e1-drive-3", 0.6, 0.6, 1 } } },
+          { { "route", "list", { "drums", "e2-drive-3", 0.7, 0.7, 1 } } } })
+  R.heard(st, 3, "drums", "drive-3", 0.1)
+  equal("⛔ ... and moved on one voice's page, only that voice's follows",
+        { st.list["slider-1"].value, st.list["slider-2"].value }, { 0.6, 0.1 })
+  take(3, "last", "slider-3")
+  equal("⛔ the section's time is no kit's: last goes as it is, for the first c_steps",
+        R.control(st, "slider-3", 0.8), { { "route", "list", { "drums", "last", 0.8, 0.8, 1 } } })
+  R.heard(st, 1, "drums", "last", 0.2)
+  equal("... and follows a move on any voice's page", st.list["slider-3"].value, 0.2)
+  local S = dofile("Cut It/c_steps.lua")
+  local missing = {}
+  for arg in pairs(R.CLOCK) do if not S.CLOCK_PRESSES[arg] then missing[#missing + 1] = arg end end
+  equal("⛔ every control it sends as the section's time, c_steps takes as its clock's", missing, {})
 end
 
 os.exit(T.report() == 0)

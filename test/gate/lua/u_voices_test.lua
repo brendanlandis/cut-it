@@ -206,8 +206,8 @@ equal("... a keys voice in none", (function()
   R.add(s, { 4, "keys", "sine" })
   return of(R.left(s, 4), "engine")[1]
 end)(), { "engine", "active", { 0 } })
-equal("u_perform is told the row on show and each row's engine", of(R.left(st, 3), "perform")[1],
-      { "perform", "rows", { 3, 0, 1, 1, 0, 2, 0, 0, 0 } })
+equal("⛔ u_perform is told the row on show and each row's engine, a sequencer voice's kit's too",
+      of(R.left(st, 3), "perform")[1], { "perform", "rows", { 3, 1, 1, 1, 0, 2, 0, 0, 0 } })
 equal("⛔ the nanoKEY plays a hardware voice's instrument, unsaved: instrument, to c_synth", of(R.left(st, 2), "synth")[1],
       { "synth", "instrument", { "strings" } })
 R.set_instrument(st, { 5, "saw" })
@@ -341,7 +341,7 @@ equal("⛔ ... each keeps its engine, so nothing is assigned: they play on as th
 equal("⛔ ... the page on show was the chords', and follows them", { st.kind, st.row, of(out, "page")[1] },
       { "voice", 5, { "page", "page", { "voice", 5 } } })
 equal("⛔ ... and the rows told last, where u_sound and u_perform have them now", of(out, "perform")[2],
-      { "perform", "rows", { 5, 0, 1, 0, 0, 1, 0, 0, 0 } })
+      { "perform", "rows", { 5, 1, 1, 0, 0, 1, 0, 0, 0 } })
 equal("⛔ up the list the same way: move 5 1", (function()
   R.move(st, { 5, 1 })
   return { names(st), st.row }

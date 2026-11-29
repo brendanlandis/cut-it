@@ -102,6 +102,7 @@ takes.
 |---|---|---|
 | Where a move goes | `<dest> <arg> <value> <value> 1` on `map-route`, into `u_map`'s destination route, as a mapped control's: the same handlers, the same row on the screen | unknown |
 | A generator's control | Its arg gets `e<n>-` in front, the engine of the row it was taken from, so it reaches that engine whichever voice is on show | unknown |
+| A kit's control | The same, its sequencer voice's `c_steps`, so two sequencer voices' `drive-3` are two controls, each moving its own kit, and a move on one voice's page is heard by that voice's alone. The section's time, `last`, `kit-swing` and `kit-drunk`, goes as it is, for the first `c_steps`, and follows a move on any voice's page (`test/gate/lua/u_perform_test.lua`) | verified |
 | Pickup | A control waits at its value after a section starts, a tap on its column, or a move of its address another way: until turned to within 0.012 of it, or through it. Waiting, it moves nothing | unknown |
 | A lane on the Launchpad | Its fader, or its knob; with both, whichever moved last, and the fader until one has | unknown |
 

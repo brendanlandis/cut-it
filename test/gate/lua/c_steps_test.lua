@@ -2445,6 +2445,17 @@ do
   equal("⛔ restore-tweaks: the row of this engine's voice; with none, it resets",
         { mine, none }, { "row2", 0 })
 end
+do
+  local one, two = R.new(1, 1), R.new(1, 2)
+  one.active, two.active = true, false
+  equal("⛔ taken: a control in play named for engine 2 is engine 2's, on show or not, and not engine 1's",
+        { R.taken(two, "e2-drive-3"), R.taken(one, "e2-drive-3") }, { "drive-3", nil })
+  equal("⛔ ... the clock's is the first engine's, named for any", { R.taken(one, "e2-last"), R.taken(two, "e2-last") },
+        { "last", nil })
+  equal("... one not named goes to the engine on show, the clock's to the first",
+        { R.taken(one, "drive-3"), R.taken(two, "drive-3"), R.taken(one, "kit-swing"), R.taken(two, "kit-swing") },
+        { "drive-3", nil, "kit-swing", nil })
+end
 st = R.new(1, 2)
 R.internal.init(st, {})
 equal("⛔ timing: a follower keeps the first engine's bar, last step, swing and drunkenness, and redraws "

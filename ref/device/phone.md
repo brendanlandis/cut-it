@@ -181,8 +181,8 @@ is in [songs.md](../module/songs.md). A name is one OSC string, spaces and all.
 | `select <n>` | A row tapped: section *n* selected | unknown | — |
 | `new` | A copy of the selected section | unknown | — |
 | `saveas` | What's playing, as it stands, as a new section | verified | — |
-| `up` | Move it up | unknown | — |
-| `down` | Move it down | unknown | — |
+| `up` | Move it up; the app sends `move` instead | unknown | — |
+| `down` | Move it down; the same | unknown | — |
 | `move <from> <to>` | A row held and dragged: section *from* to place *to* | unknown | — |
 | `length <0-64>` | Its length in bars | unknown | — |
 | `delete` | Delete it | unknown | — |
@@ -194,19 +194,21 @@ What `songs` carries, each one `u_song`'s own (`R.songs_cmds` in `u_song.lua`).
 | Action | Is | Evidence | Item |
 |--------|----|----------|------|
 | `select <n>` | A song's row tapped: song *n* selected, and loaded while stopped | unknown | — |
-| `load` | Load the selected song | unknown | — |
+| `load` | Load the selected song; the app no longer sends it | unknown | — |
 | `new` | A new song | unknown | — |
-| `add` | Add it to the setlist | unknown | — |
+| `add [<n>]` | Song *n*, or with none the selected song, added to the setlist | unknown | — |
 | `delete` | Delete it | unknown | — |
 | `name <name>` | The song's new name | unknown | — |
 | `choose <n>` | Setlist *n* chosen, its first entry selected | unknown | — |
 | `entry <n>` | An entry's row tapped: entry *n* and its song selected, and loaded while stopped | unknown | — |
-| `up` | Move the selected entry up | unknown | — |
-| `down` | Move it down | unknown | — |
+| `up` | Move the selected entry up; the app sends `move` instead | unknown | — |
+| `down` | Move it down; the same | unknown | — |
 | `move <from> <to>` | An entry's row held and dragged: entry *from* to place *to* | unknown | — |
 | `new-set` | A new setlist | unknown | — |
 | `remove` | Take the entry out | unknown | — |
 | `set-name <name>` | The setlist's new name | unknown | — |
+| `save` | The song loaded saved, from the sections' menu | unknown | — |
+| `revert` | The song loaded back to its save, the menu's discard changes | unknown | — |
 
 What `synth` carries, `c_synth.lua`'s `R.SYNTHS`. The app sends
 neither: a voice's instrument chooses the synth (`voices`).

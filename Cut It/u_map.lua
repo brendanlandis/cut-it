@@ -18,7 +18,7 @@ R.BOOT_MODE = "perform"
 
 -- The pages u_voices can put on the mode bus (Brendan, 2026-11-06; ref/module/voices.md). A table row
 -- names one of these, or all: a row for the page on show comes first, so a page can take a control
--- back, as the performance page does save and revert.
+-- back from an all row.
 R.PAGES = { perform = true, drums = true, harmony = true, melody = true, keys = true, sound = true,
             songs = true, diag = true }
 
@@ -188,8 +188,8 @@ function R.pickup(st, k, value)
 end
 
 -- Destinations that are never a voice's control.
-R.UNHEARD = { perform = true, voices = true, section = true, song = true, save = true, revert = true,
-              ["drum-page"] = true, start = true, stop = true, recover = true, diag = true,
+R.UNHEARD = { perform = true, voices = true, section = true, song = true, ["drum-page"] = true,
+              start = true, stop = true, recover = true, diag = true,
               ["test-mode"] = true, arrangement = true }
 
 -- A control on param: <name> <value>. The value is divided into 0-1, pickup decides whether a

@@ -307,6 +307,21 @@ class Scratch:
         recs += ["#X obj 400 3250 r gate-net;", "#X connect %d 0 %d 0;" % (len(boxes), hit[0])]
         _write(path, recs)
 
+    def lists_tap(self):
+        """u_song's lists, as u_net sends them to the phone, printed as LISTS: <atoms>: the
+        unsaved flag and the selections are the phone's to show, and no lamp shows them."""
+        path = os.path.join(self.patch, "u_net.pd")
+        recs = lib_pd.read(path)
+        boxes = [r for r in recs if r.startswith(("#X obj", "#X msg", "#X text", "#X floatatom",
+                                                  "#X symbolatom", "#X restore", "#X array"))]
+        hit = [i for i, r in enumerate(boxes) if re.search(r" route lists;?$", r)]
+        if len(hit) != 1 or sum(r.startswith("#N canvas") for r in recs) != 1:
+            fail("FAIL: expected one [route lists] on one canvas in %s, found %d."
+                 % (path, len(hit)))
+        recs += ["#X obj 6000 4300 print LISTS;", "#X connect %d 0 %d 0;" % (hit[0], len(boxes))]
+        _write(path, recs)
+        return self
+
     def net_off(self, port=None):
         """Keep u_net's OSC off the house network (and the phone): send it to a
         sink here, 1000 above the inbound port. The sink has to be bound (sink()

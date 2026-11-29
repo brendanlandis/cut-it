@@ -7,14 +7,12 @@
 -- and the setlists are cut-it-songs.txt there, and each song is two files, its saved song and its
 -- draft, cut-it-song.txt and cut-it-song-draft.txt for song 1 and cut-it-song-<id>.txt and
 -- cut-it-song-<id>-draft.txt for the rest (R.files).
--- inlet 1: u_map's top row, save and revert, the Organelle's keys -- top <1-8>, save,
--- revert, key <1-25>.
+-- inlet 1: u_map's top row and the Organelle's keys -- top <1-8>, key <1-25>.
 -- inlet 2: the phone's sections, through u_net -- select, new, saveas, up, down, length, delete,
 -- name, tweaks (R.phone_cmds); and its songs and setlists, songs <command> ... (R.songs_cmds).
 -- inlet 3: u_song.pd's own -- put <key> <atoms...> off the state bus, bar and recall <key> from
 -- c_steps, start and stop, load at the restore, flush on the draft's timer, init.
--- outlet 1: to g_grid -- top <8 lamps> and unsaved <0 or 1>, each when it
--- changes.
+-- outlet 1: to g_grid -- top <8 lamps>, when it changes.
 -- outlet 2: to u_net, when it changes: lists <R.lists' atoms>, the setlists, the songs and the
 -- loaded song's sections, whole.
 -- outlet 3: to the state bus: restore <key> <atoms...>, a section starting, and sync before a
@@ -74,18 +72,13 @@ function SongLua:write_song(id, saved, draft)
   self:write(d, R.text(draft))
 end
 
--- After every answer: the top row's lamps, the save and revert lamps and the
--- phone's lists, each when it differs from the last sent; the saved song loaded, when a
--- save or a rename asked for it, with the draft beside it, and a new or renamed song's two
--- files; and the files of a song deleted, gone.
+-- After every answer: the top row's lamps and the phone's lists, each when it differs from the
+-- last sent; the saved song loaded, when a save or a rename asked for it, with the draft beside
+-- it, and a new or renamed song's two files; and the files of a song deleted, gone.
 function SongLua:answered()
   local st = self.state
   F.changed(self, "top", 1, "top", R.top, st)
   local ok2, unsaved = pcall(R.unsaved, st)
-  if ok2 then
-    local lamp = { unsaved and 1 or 0 }
-    if F.differs(self, "unsaved", lamp) then self:outlet(1, "unsaved", lamp) end
-  end
   -- The lists change with what a put changes only through the song loaded's unsaved, so a put
   -- that leaves that as it was skips them: a knob's sweep puts many.
   if not (self.putting and ok2 and unsaved == self.lists_unsaved) then

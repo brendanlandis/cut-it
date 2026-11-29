@@ -28,8 +28,8 @@ R.PAD_ON = 148       -- the selected pad, red
 R.PAD_QUIET, R.PAD_ON_QUIET = 152, 153
 -- The saved tempo, pad-38: dim blue, and bright while held (Brendan, 2026-11-05).
 R.RECALL, R.RECALL_HELD = 154, 155
--- The edges: a section dim and full, revert's gray, save's red.
-R.SECTION_DIM, R.SECTION_ON, R.REVERT, R.SAVE = 149, 150, 151, 148
+-- The edges: a section dim and full. (Entry 23, 151, is unused.)
+R.SECTION_DIM, R.SECTION_ON = 149, 150
 -- A voice's color, by its row (Brendan, 2026-11-06): full at R.VOICE + 2(row - 1), dim one on.
 R.VOICE = 156
 -- A control on the performance page: a fader's level l, green at the bottom to red at the top, full
@@ -93,7 +93,7 @@ function R.new(text)
   local st = { steps = {}, play = 0, vel = 0, track = 0, last = 16, every = 4, row = 0, rep = 0,
                fast = 0, recall = 0, quiet = {},
                -- The page and the edges.
-               page = "perform", kind = "perform", at_row = 0, beat = 0, top = {}, unsaved = 0,
+               page = "perform", kind = "perform", at_row = 0, beat = 0, top = {},
                behaviors = {},
                -- The generator's, the voice on show's.
                chords = 0, sounding = 0, on_h = 0, on_m = 0, total = 16, bass = 0, style = 1,
@@ -222,13 +222,9 @@ R.inputs = {
     st.beat = num(a[1])
     return {}
   end,
-  -- top <8 lamps> and unsaved <0 or 1>, from u_song.
+  -- top <8 lamps>, from u_song.
   top = function(st, a)
     for k = 1, 8 do st.top[k] = num(a[k]) end
-    return {}
-  end,
-  unsaved = function(st, a)
-    st.unsaved = num(a[1])
     return {}
   end,
   -- voices <row> <kind> <8 behaviors>, from u_voices: the row on show and each row's behavior.
@@ -327,8 +323,7 @@ local function voice_full(row) return R.VOICE + 2 * (row - 1) end
 local function voice_dim(row) return R.VOICE + 2 * (row - 1) + 1 end
 
 -- The edges, on every page. The top row from u_song; each row's two buttons in its voice's color,
--- full where the page is, dim elsewhere and dark with no voice; save and revert, but on the performance
--- page, whose bottom rows are the nanoKONTROL's buttons.
+-- full where the page is, dim elsewhere and dark with no voice.
 local function edges(st)
   local even = pdmod(st.beat, 2) == 0
   for k = 1, 8 do
@@ -352,10 +347,6 @@ local function edges(st)
       -- A row being given a voice on the phone: its right button alone, lit, and pressed again to leave.
       light(st, 99 - 10 * r, voice_full(r))
     end
-  end
-  if st.page ~= "perform" and st.unsaved ~= 0 then
-    light(st, 108, R.SAVE)
-    light(st, 8, R.REVERT)
   end
 end
 

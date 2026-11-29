@@ -189,17 +189,16 @@ three commands. **On the performance page the first eight columns are the nanoKO
 sixteen bottom buttons its sixteen buttons** (Brendan, 2026-11-06): a tap in a column sets its fader, a press of a bottom
 button does the same as its own.
 
-### The top row plays the song's sections, and two bottom buttons save and revert
+### The top row plays the song's sections
 
 **CC 91 and 92, the arrows, step back and forward a section; CC 93–98 are six section buttons**,
 which scroll a section at a time with the one playing; a press while the transport runs starts its
 section when the pattern next comes round, and a press while it is stopped at once (Brendan,
-2026-11-02 and 2026-11-05). **CC 108, the upper bottom row's rightmost, saves the song, and CC 8,
-the lowest row's rightmost, reverts it** (Brendan, 2026-11-04). The map binds them on every page, but save and revert
-on the performance page, whose bottom rows are the nanoKONTROL's (Brendan, 2026-11-06),
-as `section`, `save` and `revert`, to `u_song` ([songs.md](../module/songs.md)); `g_grid` lights
-them from `u_song`'s state, the playing section solid, a queued one blinking, save red and revert
-gray while anything is unsaved ([display.md](../module/display.md)).
+2026-11-02 and 2026-11-05). The map binds them on every page as `section`, to `u_song`
+([songs.md](../module/songs.md)); `g_grid` lights them from `u_song`'s state, the playing section
+solid, a queued one blinking ([display.md](../module/display.md)). Save and revert are the phone's,
+in the sections' menu (Brendan, 2026-11-28), so the bottom rows' rightmost buttons are free but on
+the performance page, where they are the nanoKONTROL's.
 
 ### The next arrow goes on to the next song
 

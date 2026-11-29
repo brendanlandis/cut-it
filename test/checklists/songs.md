@@ -11,8 +11,8 @@ the phone's page under a finger, and the SD card across a real power cut.
 
 - The drums audible through the PA, the FM-1 and the Streichfett on, and the phone showing Cut It.
 - Two songs that sound different: on the songs page, aux on the Organelle, choose **all songs** from the dropdown
-  atop its left column, tap **new** under the list, then **load**, and on the drum page change its drum pattern and
-  on the songs page its tempo; then press save, the rightmost small button in the upper row under the pads.
+  atop its left column, tap **new** under the list, which loads it, and on the drum page change its drum pattern and
+  on the songs page its tempo; then tap **save** in the **…** under the sections.
 - A setlist of both: in all songs tap each in turn, then the **…** under the list and **add to setlist**.
 
 13 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md).
@@ -21,17 +21,17 @@ Why each thing behaves as it does: [songs](../../ref/module/songs.md).
 - [ ] **1. The songs page**
   - **Need:** The songs page, aux, the phone showing it, the setlist chosen from the dropdown atop its left column.
   - **Do:** Look at the phone's songs page, then tap the second row of its left column. Then open the dropdown, and the **…** under the list.
-  - **Pass if:** Three columns: on the left the setlist's name over its songs, each a row with its key's number and its name, the song loaded named in green with a green bar at its left, and load, new and **…** under them; in the middle the loaded song's name over its sections; on the right the selected section's name over length, tempo, last step, time, swing, drunk and tweaks. The tapped row lights. The dropdown lists the setlists, then all songs, new setlist and name this setlist; the **…** name, add to setlist, take off setlist, move up, move down and, in red, delete song.
+  - **Pass if:** Three columns: on the left the setlist's name over its songs, each a row with its key's number and its name, the song loaded named in green with a green bar at its left and a grip at each row's left, and new and **…** under them; in the middle the loaded song's name over its sections; on the right the selected section's name over length, tempo, last step, time, swing, drunk and tweaks. Stopped, the tapped row's song loads. The dropdown lists the setlists, then all songs, new setlist and name this setlist; the **…** name, add to setlist, which opens the songs not in the setlist, and take off setlist. In all songs the **…** is name, add to setlist and, in red, delete song.
 
 - [ ] **2. A new song, and naming it**
-  - **Need:** The songs page, a setlist chosen from the dropdown, the transport stopped, the song loaded saved: save and revert, the rightmost of the small buttons under the Launchpad's pads, dark.
+  - **Need:** The songs page, a setlist chosen from the dropdown, the transport stopped, the song loaded saved: no unsaved above the sections.
   - **Do:** Tap **new**, then the **…** and **name**. Delete the name, type a new one with a capital, tap **Done**.
-  - **Pass if:** A row appears at the end of the setlist, "song 2" or the next number free, selected and named in green with a green bar at its left, and the middle column names it over its one section, section 1, whatever sections the song before held. **name** opens an alert reading song's name over a field holding the new song's name. **Done** closes it, and the row reads the new name in lowercase. Save and revert stay dark throughout.
+  - **Pass if:** A row appears at the end of the setlist, "song 2" or the next number free, selected and named in green with a green bar at its left, and the middle column names it over its one section, section 1, whatever sections the song before held. **name** opens an alert reading song's name over a field holding the new song's name. **Done** closes it, and the row reads the new name in lowercase. Unsaved never shows above the sections.
 
 - [ ] **3. The setlist**
   - **Need:** A setlist of two songs or more.
-  - **Do:** Choose the setlist from the dropdown. Tap the second row, then the **…** and **move up**.
-  - **Pass if:** The dropdown names the setlist, and each row shows its key and its song. Move up swaps the rows and their keys.
+  - **Do:** Choose the setlist from the dropdown. Hold the second row, then drag it above the first.
+  - **Pass if:** The dropdown names the setlist, and each row shows its key and its song. The other row moves out of the way as you drag, and at the drop the two have swapped, with their keys.
 
 - [ ] **4. Stopped, a key loads at once**
   - **Need:** The transport stopped, the setlist's first song not loaded.
@@ -41,7 +41,7 @@ Why each thing behaves as it does: [songs](../../ref/module/songs.md).
 - [ ] **5. A song keeps its own draft**
   - **Need:** Two songs in the setlist, the transport stopped, the first loaded and as saved.
   - **Do:** On the drum page turn on one step of its pattern. Press the second key from the bottom, then the lowest key again.
-  - **Pass if:** The step lights save and revert, and the middle column's heading shows unsaved in amber. After the second key the other song plays and the lamps go dark, while the left column reads unsaved, flush right in gray, beside the first. After the lowest key the first song is back, the step still on, save and revert lit again. Revert takes the step off.
+  - **Pass if:** The step makes the middle column's heading show unsaved in amber. After the second key the other song plays and the heading's unsaved goes, while the left column reads unsaved, flush right in gray, beside the first. After the lowest key the first song is back, the step still on, unsaved again. Discard changes, in the sections' **…**, takes the step off.
 
 - [ ] **6. Playing, a key**
   - **Need:** Playing, the setlist's first song loaded.

@@ -34,7 +34,7 @@ state bus and the song's draft, which u_song writes. Nothing inside c_steps is r
                  knob 1 held at each, the last step repeating, its lamp, and the
                  pattern going on from the step it was pressed on
   the saved      pad-38: the saved tempo restored over a draft's, put, and knob 1
-  tempo          held there; its lamp, and save's
+  tempo          held there; its lamp, and the unsaved flag the phone is sent
   random pitch   a track's, over OSC: put with the song's kit, rolled hits told
                  their pitch, and
                  back at the set pitch when nothing is rolled
@@ -722,18 +722,18 @@ def main():
     print("\n--- the saved tempo, pad-38 ---")
     A.check("⛔ pressed while playing, step 1 sounds at once, within 5 ms, between two steps due",
             ons("RX-PRESS") != [], "before 5 ms: %s, after: %s" % (ons("RX-PRESS"), ons("RX-SOON")[:2]))
-    edge = lambda k, i: G.edges(frames(k)[-1])[i] if frames(k) else "no frame"
-    A.check("saved at 120 and moved to 200, the draft holds 200 and save lights",
-            tempo_puts("RC-MOVE") == [["200"]] and edge("RC-MOVE", G.SAVE) == G.SAVE_ON,
-            "puts %s, save's lamp %s" % (tempo_puts("RC-MOVE"), edge("RC-MOVE", G.SAVE)))
+    U = lambda k: A.unsaved(by, WINDOWS, k)
+    A.check("saved at 120 and moved to 200, the draft holds 200, unsaved",
+            tempo_puts("RC-MOVE") == [["200"]] and U("RC-MOVE") == 1,
+            "puts %s, unsaved %s" % (tempo_puts("RC-MOVE"), U("RC-MOVE")))
     got = [e[1] for e in W("RC-PRESS") if e[0] == "STATE" and e[1][:1] == ["restore"]]
     A.check("⛔ pressed: u_song hands back the saved tempo as a section starting does, restore tempo "
             "120, and no other part", got == [["restore", "tempo", "120"]], "restores %s" % got)
     A.check("⛔ ... the tempo bus carries it", tempo("RC-PRESS") == [120.0],
             "the tempo bus: %s" % tempo("RC-PRESS"))
-    A.check("⛔ ... the draft takes it as any tempo change, so save goes out, it being the save's",
-            tempo_puts("RC-PRESS") == [["120"]] and edge("RC-PRESS", G.SAVE) == 0,
-            "puts %s, save's lamp %s" % (tempo_puts("RC-PRESS"), edge("RC-PRESS", G.SAVE)))
+    A.check("⛔ ... the draft takes it as any tempo change, and it is as saved again, it being the "
+            "save's", tempo_puts("RC-PRESS") == [["120"]] and U("RC-PRESS") == 0,
+            "puts %s, unsaved %s" % (tempo_puts("RC-PRESS"), U("RC-PRESS")))
     rows = knob_rows("RC-KNOB", "bpm")
     A.check("⛔ ... and knob 1 is held there: its turn moves nothing, its row says so",
             len(rows) == 1 and rows[0][1] == "120" and tempo("RC-KNOB") == [],

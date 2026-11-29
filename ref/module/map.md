@@ -30,7 +30,7 @@ guard**, and the whole of what makes a table acceptable here. See *Design*.
 carries a sounding note — the FM-1's, the one since the SP-404 left the rig (Brendan, 2026-11-04) —
 then one to `c_steps`, for what a press on the drum page means ([sequencer.md](sequencer.md)),
 one to `u_net`, which flips test mode, one to `u_tempo`, for the tap button and knob 4
-([tempo.md](tempo.md)), one to `u_song`, for the top row, save and revert, the Organelle's
+([tempo.md](tempo.md)), one to `u_song`, for the top row and the Organelle's
 keys ([songs.md](songs.md)), one to `c_melody`, for the generator's controls
 ([synths.md](synths.md)), and one each to `u_voices` and `u_perform` ([voices.md](voices.md)).
 
@@ -78,8 +78,6 @@ file and rejects it before Pd ever does, and the Lua skips it.
 | `drums` | What the control is to `c_steps`: `last`, `track-last` or `swing` | The knob's 0–1, as it is, held or not: `<arg> <0-1>` to `c_steps` on the drum page's outlet, which scales it, latches it and draws its row. `last` is the global last step, **1 to the time signature's reach**, 32 at 4/4 ([sequencer.md](sequencer.md)), **`og-knob-2`**, and `swing` the sequencer's, 50% to 75%, which no shipped row names since knob 4 became `rush` (the phone's stays), and `track-last` the selected track's own, **`og-knob-3`**, all on every page (Brendan, 2026-11-06). A new drum control is a map row: `c_steps` refuses an arg it does not know as `bad-selector` (Brendan, 2026-11-04) | verified | — |
 | `arrangement` | A cell, looked up in `cut-it-arrangement-page.txt` | Non-zero sends the cell's role to `u_tempo` out `u_map`'s fourth outlet — `tap`, the one there is — and a release nothing. One row, `all xport-4 arrangement 21`, the nanoKONTROL's LOOP; a cell the layout lacks is `fail u_map layout-miss` | unknown | — |
 | `section` | The top-row button, 1 and 2 the arrows, 3 to 8 the six section buttons | Non-zero sends `top <arg>` to `u_song` out `u_map`'s fifth outlet; a release nothing. `lp-cc-91` to `lp-cc-98`, buttons 1 to 8, on every page ([songs.md](songs.md)) | unknown | — |
-| `save` | unused | Non-zero sends `save` to `u_song`, the fifth outlet. `lp-cc-108`, the upper bottom row's rightmost, on every page but the performance page, where it's a button of its own | unknown | — |
-| `revert` | unused | Non-zero sends `revert` to `u_song`, the fifth outlet. `lp-cc-8`, the lowest row's rightmost, on every page but the performance page | unknown | — |
 | `song` | The Organelle's key, 1 the lowest | Non-zero sends `key <arg>` to `u_song`, the fifth outlet, which loads the setlist's song at that place; a release nothing. `og-key-60` to `og-key-84`, keys 1 to 25, on every page (Brendan, 2026-11-05; [songs.md](songs.md)) | unknown | — |
 | `rush` | unused | The knob's 0–1 and its live flag, held or not, `rush <0-1> <live>` to `u_tempo` out `u_map`'s fourth outlet, which draws its row: an absolute rate, 10 BPM at the bottom, the tempo up to 1000 and then a loop of what is being repeated, climbing and thinning to silence at 22 kHz ([sequencer.md](sequencer.md), *Rush*); `rush -1 1` says knob 1 has gone live, which ends it. **`og-knob-4`, on every page** (Brendan, 2026-11-05) | unknown | — |
 | `melody` | What the control is to `c_melody`, one of `c_melody.lua`'s `R.ORDER`, or a page's `h<NN>` and `m<NN>` pads, `roll-melody`, `roll-chords`, `roll-rhythm`, `on-h`, `on-m`, `bass`, `style` or `pins-clear`, or any of those as `e<n>-<name>` for engine n | The control's 0–1, as it is, or the pad's velocity, `<arg> <value>` to the `c_melody`s out `u_map`'s sixth outlet: the one whose voice is on show takes it, or the one its `e<n>` names. It scales a control, draws its row and puts it, and takes a pad's press and leaves its release. The harmony and melody pages' pads and upper bottom rows ([synths.md](synths.md), *The generator*) | unknown | — |
@@ -125,7 +123,7 @@ there and nowhere else.
 | `voices` | **nothing** — the columns' lamps say it | none | unknown | — |
 | `instrument` | **nothing** — the sound page and the phone say it | none | unknown | — |
 | `perform` | **nothing of its own**: a control in play draws its destination's row ([voices.md](voices.md)) | as its destination | unknown | — |
-| `section` `save` `revert` `song` | **nothing** — the top row's lamps and save and revert's say it, and the phone's songs page | none | unknown | — |
+| `section` `song` | **nothing** — the top row's lamps say it, and the phone's songs page | none | unknown | — |
 | the buttons — `start` `stop` `transport` `panic` `recover` `diag` | **nothing** — the aux LED, the grid and the diag layer already say what happened | none | verified | 316 |
 
 ⚠️ **The held row's second number rides in the UNIT field.** `g_oled` runs a row's value through
@@ -166,15 +164,14 @@ table in `u_map.lua`, `R.KNOBS`, which also names the controls pickup holds.
 | Empty table | `fail u_map map-empty` on `err` at load; a missing file is an error on the console too, which fails a deploy | verified | 234 |
 
 **An unmapped control is the normal state of many controls and must stay silent.** The shipped file
-has **185** rows. **94 are `all` rows, every page's**: the Organelle's four knobs, the same on every
-page (Brendan, 2026-11-06), PLAY, STOP, LOOP and REC, CC 90, Setup and aux, the top row's eight, save
-and revert, the Organelle's 25 keys, key N the Nth song of the setlist chosen, the lowest the opener,
+has **186** rows. **92 are `all` rows, every page's**: the Organelle's four knobs, the same on every
+page (Brendan, 2026-11-06), PLAY, STOP, LOOP and REC, CC 90, Setup and aux, the top row's eight, the
+Organelle's 25 keys, key N the Nth song of the setlist chosen, the lowest the opener,
 and playing no note (Brendan, 2026-11-05), the columns' sixteen, and the nanoKONTROL's thirty-two. A
 page's own rows are its grid: the drum page's 62 pads, the harmony page's `pad-*` and five commands,
 the melody page's `pad-*` and three, the performance page's `pad-*` and sixteen buttons, and the
-diagnostics page's two pads. ⛔ **`map-assert.py` holds that no page takes a shared control back** but
-the performance page, save and revert's buttons (Brendan, 2026-11-06), so no page strands you without
-a stop or a recover but the Launchpad's own.
+diagnostics page's two pads. ⛔ **`map-assert.py` holds that no page takes a shared control back**,
+so no page strands you without a stop or a recover but the Launchpad's own.
 
 ### Where each part lives
 

@@ -1,7 +1,7 @@
 # Sections checklist
 
-The current song's sections: the Launchpad's top row, which plays them, save and revert among the
-small buttons under its pads, and the phone's songs page, whose middle and right columns make, order, name and set them. `song-assert` proves
+The current song's sections: the Launchpad's top row, which plays them, and the phone's songs page,
+whose middle and right columns make, order, name and set them, and save and discard the song. `song-assert` proves
 what a press restores, the queue at the loop, a length handing over, the lamps' colors, the program
 changes and the files across a reload; `phone-assert` the phone's side. What
 is left is music you can hear change on the downbeat, lamps you can see blink, and the SD card
@@ -19,8 +19,8 @@ each thing behaves as it does: [songs](../../ref/module/songs.md).
 
 - [ ] **1. The top row at rest**
   - **Need:** Cut It loaded, the transport stopped, a song of two or three sections.
-  - **Do:** Look at the Launchpad's top row, and at save and revert: the rightmost of the small buttons under the pads, save in their upper row and revert in their lower.
-  - **Pass if:** The third button from the left is bright green: section 1, playing. One button to its right per further section is dim green, and the buttons past the last section are dark. The second button, the right arrow, is dim white; the first, the left arrow, is dark. Save and revert are both dark.
+  - **Do:** Look at the Launchpad's top row.
+  - **Pass if:** The third button from the left is bright green: section 1, playing. One button to its right per further section is dim green, and the buttons past the last section are dark. The second button, the right arrow, is dim white; the first, the left arrow, is dark. The small buttons under the pads are dark.
 
 - [ ] **2. Stopped, a section starts at once**
   - **Need:** The transport stopped, section 1 playing.
@@ -42,25 +42,25 @@ each thing behaves as it does: [songs](../../ref/module/songs.md).
   - **Do:** Press the third button to queue section 1, and count its patterns.
   - **Pass if:** Section 1 plays its pattern twice and section 2 starts on the next step 1 by itself, with nothing pressed. Section 2, a loop, plays on until a button is pressed.
 
-- [ ] **6. A change lights save and revert**
-  - **Need:** Nothing changed since the last save: save and revert both dark.
-  - **Do:** On the drum page, turn on one step of the playing section's drum pattern.
-  - **Pass if:** Save lights red and revert gray, at once: the rightmost of the small buttons under the pads, save in their upper row and revert in their lower. Turning the step off again puts both out.
+- [ ] **6. A change is unsaved**
+  - **Need:** The phone on the songs page, nothing changed since the last save: no unsaved above the sections.
+  - **Do:** On the drum page, turn on one step of the playing section's drum pattern. Then tap the **…** under the sections.
+  - **Pass if:** Unsaved shows in amber above the sections, at once, and the menu's **save** and **discard changes** can be tapped. Turning the step off again takes unsaved away, and both are gray in the menu.
 
-- [ ] **7. Revert**
-  - **Need:** A step turned on since the last save, both lamps lit.
-  - **Do:** Press revert, the gray one.
-  - **Pass if:** The step goes off on the drum page and the drums play the saved pattern, at once; both lamps go dark.
+- [ ] **7. Discard changes**
+  - **Need:** A step turned on since the last save, unsaved showing.
+  - **Do:** Tap the **…** under the sections, then **discard changes**.
+  - **Pass if:** The step goes off on the drum page and the drums play the saved pattern, at once; unsaved goes away.
 
 - [ ] **8. Save, and a reload**
-  - **Need:** A change made, both lamps lit.
-  - **Do:** Press save, the red one. Then load Cut It again from the Organelle menu.
-  - **Pass if:** Both lamps go dark at the press. After the reload the change is still there and the lamps are dark.
+  - **Need:** A change made, unsaved showing.
+  - **Do:** Tap the **…** under the sections, then **save**. Then load Cut It again from the Organelle menu.
+  - **Pass if:** Unsaved goes away at the tap. After the reload the change is still there, and not unsaved.
 
 - [ ] **9. A power cut keeps the draft**
-  - **Need:** A change made since the last save, both lamps lit.
+  - **Need:** A change made since the last save, unsaved showing.
   - **Do:** Wait five seconds, then pull the Organelle's power. Power it on and load Cut It.
-  - **Pass if:** The change is there, section 1 playing, and both lamps are lit: it is still unsaved. Revert takes it back to the save.
+  - **Pass if:** The change is there, section 1 playing, and unsaved shows: it is still unsaved. Discard changes takes it back to the save.
 
 - [ ] **10. The phone's sections**
   - **Need:** The songs page, aux on the Organelle, the phone showing it.
@@ -78,6 +78,6 @@ each thing behaves as it does: [songs](../../ref/module/songs.md).
   - **Pass if:** An alert reads section's name over a field holding the selected section's name. **Done** closes it, and the row and the right column's heading read the new name in lowercase. **Cancel** leaves the name as it was.
 
 - [ ] **13. A section with no drums voice**
-  - **Need:** Playing, two sections, each with a drums voice and a drum pattern, section 2 playing, save and revert dark.
-  - **Do:** Open the drums voice's setup page, its row's right button, and tap **remove voice** on the phone. Press revert. Tap **remove voice** again, then queue section 1 with its top-row button, and once it has come in, section 2. Last, on section 2, add a drums voice on an unused row and open its drum page.
-  - **Pass if:** The drums stop at the removal, and save lights red and revert gray; revert brings the voice and the drums back, playing. After the second removal section 1 comes in with its drums on its first step, the downbeat played, and section 2 comes back with none, its first step silent too. The drums voice added back plays nothing and its drum page is empty, while the arrangement page's time signature, swing, drunk and last step are as they were.
+  - **Need:** Playing, two sections, each with a drums voice and a drum pattern, section 2 playing, nothing unsaved.
+  - **Do:** Open the drums voice's setup page, its row's right button, and tap **remove voice** on the phone. On the songs page, tap **discard changes** in the sections' **…**. Tap **remove voice** again, then queue section 1 with its top-row button, and once it has come in, section 2. Last, on section 2, add a drums voice on an unused row and open its drum page.
+  - **Pass if:** The drums stop at the removal, and the song is unsaved; discard changes brings the voice and the drums back, playing. After the second removal section 1 comes in with its drums on its first step, the downbeat played, and section 2 comes back with none, its first step silent too. The drums voice added back plays nothing and its drum page is empty, while the arrangement page's time signature, swing, drunk and last step are as they were.

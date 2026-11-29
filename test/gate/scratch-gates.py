@@ -449,6 +449,7 @@ def sequencer(g):
     print("\n   the patch, in Pd ...")
     s = g.copy()
     s.state_dir()
+    s.lists_tap()
     # A saved song whose one section holds a pattern, so the restore at ~3.5 s is under test
     # as well as the edits after it, and its last cells, track 16's own last step and volume,
     # track 3's pitch, a time signature of 7/8, the swing at 50% and the global last step at
@@ -606,6 +607,7 @@ def song(g):
     print("\n   the patch, in Pd ...")
     s = g.copy()
     s.state_dir()
+    s.lists_tap()
     # The drum page, row 1's left page, so the frames show its playhead, and a song saved.
     with open(os.path.join(s.state, "cut-it-auto.txt"), "w") as fh:
         fh.write("page voice 1\n")
@@ -646,6 +648,7 @@ def song(g):
     # playing. PLAY leaves that page where it is.
     s4 = g.copy("song-songs")
     s4.state_dir()
+    s4.lists_tap()
     with open(os.path.join(s4.state, "cut-it-auto.txt"), "w") as fh:
         fh.write("page songs 0\n")
     with open(os.path.join(s4.state, "cut-it-songs.txt"), "w") as fh:

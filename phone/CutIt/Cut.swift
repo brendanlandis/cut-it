@@ -29,10 +29,31 @@ final class Cut {
         var knob = Held(), fader = Held(), top = Held(), bottom = Held()
     }
 
+    /// A row of the songs page: `id` is its place, from 1, as the Organelle counts it; `key` is what it
+    /// is, its name and how many before it share the name, so a row dragged keeps it and the list moves
+    /// it rather than redrawing every row.
     struct Row: Identifiable, Equatable {
         let id: Int
         var name: String
         var words = ""
+        var key = ""
+    }
+
+    private static func keyed(_ rows: [Row]) -> [Row] {
+        var seen: [String: Int] = [:]
+        return rows.map { r in
+            var r = r
+            let n = seen[r.name, default: 0]
+            seen[r.name] = n + 1
+            r.key = "\(r.name)#\(n)"
+            return r
+        }
+    }
+
+    /// A value set only when it changes: the lists come on every heartbeat, and each set redraws the
+    /// page, which a drag in progress can't take.
+    private func set<T: Equatable>(_ path: ReferenceWritableKeyPath<Cut, T>, _ value: T) {
+        if self[keyPath: path] != value { self[keyPath: path] = value }
     }
 
     var linked = false
@@ -190,7 +211,7 @@ final class Cut {
         }
         var r = rows
         r.insert(r.remove(at: from - 1), at: to - 1)
-        r = r.enumerated().map { Row(id: $0.offset + 1, name: $0.element.name, words: $0.element.words) }
+        r = r.enumerated().map { Row(id: $0.offset + 1, name: $0.element.name, words: $0.element.words, key: $0.element.key) }
         if kind == "sections" {
             sections = r
             if sectionLengths.count == rows.count {
@@ -199,11 +220,12 @@ final class Cut {
             sectionPlaying = shift(sectionPlaying)
             sectionQueued = shift(sectionQueued)
             sectionSelected = to
+            press("sections", "move", from, to)
         } else {
             setEntries = r
             entrySelected = to
+            press("songs", "move", from, to)
         }
-        press(kind, "move", from, to)
     }
 
     func press(_ words: Any...) {
@@ -348,34 +370,35 @@ final class Cut {
     private func lists(_ a: [OSCValue]) {
         var at = 0
         func next() -> OSCValue { defer { at += 1 }; return at < a.count ? a[at] : .number(0) }
-        setChosen = next().number
+        set(\.setChosen, next().number)
         let nsets = next().number
-        sets = (0..<max(0, nsets)).map { _ in next().text }
-        entrySelected = next().number
+        set(\.sets, (0..<max(0, nsets)).map { _ in next().text })
+        set(\.entrySelected, next().number)
         let nent = next().number
-        setEntries = (0..<max(0, nent)).map { i in
+        set(\.setEntries, Self.keyed((0..<max(0, nent)).map { i in
             Row(id: i + 1, name: next().text, words: next().text)
-        }
-        songSelected = next().number
+        }))
+        set(\.songSelected, next().number)
         let nsongs = next().number
-        allSongs = (0..<max(0, nsongs)).map { i in
+        set(\.allSongs, Self.keyed((0..<max(0, nsongs)).map { i in
             Row(id: i + 1, name: next().text, words: next().text)
-        }
-        songName = next().text
-        unsaved = next().number == 1
-        sectionPlaying = next().number
-        sectionQueued = next().number
-        sectionSelected = next().number
-        keepTweaks = next().number
+        }))
+        set(\.songName, next().text)
+        set(\.unsaved, next().number == 1)
+        set(\.sectionPlaying, next().number)
+        set(\.sectionQueued, next().number)
+        set(\.sectionSelected, next().number)
+        set(\.keepTweaks, next().number)
         let nsec = next().number
         var lengths: [Int] = []
-        sections = (0..<max(0, nsec)).map { i in
+        let secs = (0..<max(0, nsec)).map { i in
             let name = next().text
             let len = next().number
             lengths.append(len)
             return Row(id: i + 1, name: name, words: len == 0 ? "loop" : String(len))
         }
-        sectionLengths = lengths
+        set(\.sections, Self.keyed(secs))
+        set(\.sectionLengths, lengths)
     }
 
     /// The voice on show's patch and its instrument's parameters.

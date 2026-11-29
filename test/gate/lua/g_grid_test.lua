@@ -376,14 +376,8 @@ f = frame(st)
 equal("⛔ ... and what blinks is dark on an odd one", { f[93], f[96], f[92], f[95] },
       { DARK, DARK, { 0, 127, 32 }, BLUE })
 R.inputs.page(st, { "songs" })
-equal("save and revert dark with nothing unsaved", { frame(st)[108], frame(st)[8] }, { DARK, DARK })
-R.inputs.unsaved(st, { 1 })
-f = frame(st)
-equal("⛔ lit with something unsaved, save red and revert gray", { f[108], f[8] }, { RED, { 40, 40, 40 } })
-R.inputs.page(st, { "perform" })
-f = frame(st)
-equal("⛔ but not on the performance page, whose bottom rows are the nanoKONTROL's", { f[108], f[8] },
-      { DARK, DARK })
+equal("⛔ the bottom rows' rightmost buttons dark: save and discard are the phone's (2026-11-28)",
+      { frame(st)[108], frame(st)[8] }, { DARK, DARK })
 
 print("\n--- the harmony page ---")
 -- What c_melody sends the phone, written by c_melody's own R.phone from a generator holding t's fields:

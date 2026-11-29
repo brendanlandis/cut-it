@@ -55,6 +55,14 @@ _MIDI = re.compile(r"^(NOTEOUT|CTLOUT|PGMOUT|MIDIOUT|KITOUT|KITVOL|KITPITCH):"
 _BUS = re.compile(r"^(%s):\s+(.*)$" % lib_drive.TAP_LABEL_RE)
 # t_kit's effects, each a selector and its numbers, kept as atoms as a bus's are.
 _KITFX = re.compile(r"^(KITFX):\s+(.*)$")
+# u_song's lists as u_net sends them (lib_scratch's lists_tap): Pd prints a space inside a symbol
+# as "\ ", so a name of two words stays one atom.
+_LISTS = re.compile(r"^(LISTS):\s+(.*)$")
+
+
+def atoms(text):
+    """Pd's printed atoms -> a list of strings, a backslash-escaped space kept inside its atom."""
+    return [re.sub(r"\\(.)", r"\1", t) for t in re.findall(r"(?:\\.|\S)+", text)]
 
 
 def parse(cap, tag):
@@ -79,10 +87,37 @@ def parse(cap, tag):
         if m:
             by[cur].append((m.group(1), [float(v) for v in m.group(2).split()]))
             continue
+        m = _LISTS.match(line)
+        if m:
+            by[cur].append((m.group(1), atoms(m.group(2))))
+            continue
         m = _BUS.match(line) or _KITFX.match(line)
         if m:
             by[cur].append((m.group(1), m.group(2).split()))
     return order, by
+
+
+def unsaved_of(a):
+    """The unsaved flag out of u_song's lists (u_song.lua's R.lists): the setlist chosen, the
+    setlists' count and names, the entry, the entries' count and each one's name and status, the
+    same for the songs, then the loaded song's name and the flag."""
+    try:
+        i = 1
+        i += 1 + int(float(a[i]))
+        i += 1
+        i += 1 + 2 * int(float(a[i]))
+        i += 1
+        i += 1 + 2 * int(float(a[i]))
+        return int(float(a[i + 1]))
+    except (IndexError, ValueError):
+        return None
+
+
+def unsaved(by, windows, k):
+    """The unsaved flag in the last lists u_net was sent by the end of window k."""
+    upto = ["PRE"] + windows[:windows.index(k) + 1]
+    sent = [e[1] for w in upto for e in by.get(w, []) if e[0] == "LISTS"]
+    return unsaved_of(sent[-1]) if sent else None
 
 
 def windows(cap, tag, expected):

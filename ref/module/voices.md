@@ -179,14 +179,14 @@ performance page under the finger, and the pad's release would land on another p
 ### Seeding a section must not be a change to the song
 
 ⛔ A section that holds no voices line is given the seed's when it starts, at load and after every revert. As an ordinary
-`put section` it would light save and revert at load, and no revert could ever put them out.
+`put section` it would make the song unsaved at load, and no revert could ever save it.
 
 **Fix:** `put seed-section`, which goes into what's saved of the section as well.
 
 ### Looking at a voice's page must not be a change to the song
 
 ⛔ A voice's page chooses what the nanoKEY plays. Through `c_synth`'s `synth`, which the phone's buttons use, it would
-be put in the section, and lighting save and revert would be all it took to look around.
+be put in the section, and making the song unsaved would be all it took to look around.
 
 **Fix:** `instrument`, which sets the choice and tells the phone, and isn't put.
 

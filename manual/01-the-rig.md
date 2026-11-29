@@ -30,6 +30,5 @@ A section has up to eight voices, one a row, each with its own color on every su
 | Songs and sections | Aux, on the Organelle, or songs under the phone's left column; either again closes it |
 | Diagnostics | Setup, on the Launchpad; Setup again closes it |
 
-Save and revert are the rightmost of the small buttons under the Launchpad's pads, in its two bottom rows: save in the
-upper, revert in the lower. They work on every page but the performance page.
-They light when something's unsaved, and cover the whole song.
+Save and discard changes are on the phone, in the sections' **…** menu on the songs and sections page. They cover the
+whole song.

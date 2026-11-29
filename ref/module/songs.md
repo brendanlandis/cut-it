@@ -9,8 +9,8 @@
 of its sections plays and which is queued; and the setlists.** A song is a name and a list of
 sections; a section is a name, a length in bars (0 loops) and **its parts**: what each part of the
 instrument put while that section played, under the part's own key. The Launchpad's top row plays
-the loaded song's sections, its bottom rows' rightmost buttons save and revert, and the phone's
-sections page makes, orders, names and sets them; **the Organelle's keys load songs** from the setlist
+the loaded song's sections, and the phone's sections page makes, orders, names and sets them, and
+saves and reverts the song; **the Organelle's keys load songs** from the setlist
 chosen, and the next arrow goes on to the next, and the phone's songs page makes, loads, names and arranges songs
 into setlists (`cut-it/songs-and-sections`). **A song also holds what all its sections share, under each part's key**:
 its voices ([voices.md](voices.md)).
@@ -24,11 +24,11 @@ with no change here.
 
 **The whole song is one draft** (Brendan, 2026-11-04). Edits play at once and stay with their
 section as the song moves; **save** writes every section and the song, **revert** takes them all
-back to the last save, and their two lamps are lit only while the draft differs from the save
-(Brendan, 2026-11-05). The draft is written to the SD card as it changes, so a crash or a power cut
-loses at most its last three seconds. **Each song keeps its own draft** (Brendan, 2026-11-05):
+back to the last save, and the phone offers them only while the draft differs from the save
+(Brendan, 2026-11-28; the Launchpad's lamps before). The draft is written to the SD card as it
+changes, so a crash or a power cut loses at most its last three seconds. **Each song keeps its own draft** (Brendan, 2026-11-05):
 loading another with changes unsaved leaves them as that song's draft, and coming back finds them
-there, save and revert lit.
+there, unsaved.
 
 ## Facts
 
@@ -78,11 +78,11 @@ Lines between `song` and the first `section` in its file. Sent on load and on re
 | | Is | Evidence |
 |---|---|---|
 | Creation arg 1 | The state directory, `u_state`'s: the songs' list and the setlists are `cut-it-songs.txt` there, and each song is two files (*The files*, below) | unknown |
-| Inlet 1 | From `u_map`'s fifth outlet: `top <1-8>`, a top-row button's press, `save` and `revert`, `key <1-25>`, an Organelle key's press ([map.md](map.md)) | unknown |
+| Inlet 1 | From `u_map`'s fifth outlet: `top <1-8>`, a top-row button's press, and `key <1-25>`, an Organelle key's press ([map.md](map.md)) | unknown |
 | Inlet 2 | From `u_net`'s fourth outlet: the phone's sections, `select <n>`, `new`, `saveas`, `up`, `down`, `move <from> <to>`, `length <bars>`, `delete`, `name <name>`, `tweaks <0 or 1>`; and its songs and setlists, `songs <command> …` ([phone.md](../device/phone.md)) | unknown |
 | Inlet 3 | `bar`, from `c_steps`' fourth outlet, on the global loop's last step | unknown |
 | Inlet 4 | A bang meaning load now, from `u_init` after `u_state`'s restore, through a trigger in `u_root`: startup order is `u_init`'s | unknown |
-| Outlet 1 | To `g_grid`'s state inlet: `top <8 lamps>` and `unsaved <0 or 1>`, each when it changes ([display.md](display.md)) | unknown |
+| Outlet 1 | To `g_grid`'s state inlet: `top <8 lamps>`, when it changes ([display.md](display.md)) | unknown |
 | Outlet 2 | To `u_net`'s fifth inlet, when it changes: `lists <atoms>`, the setlists, the songs and the loaded song's sections, whole (*The lists, on the phone*, below) | unknown |
 | Buses | Hears `state` (`put section`, `put song`, `put seed`, `put seed-section`), `start`, `stop` and `panic`; says `restore` on `state`, and on `err` `info u_song saved`, `reverted` and `loaded-<name>`, `warn u_song last-section`, `last-song` and `set-full`, `fail u_song bad-button`, `bad-put`, `bad-selector`, `bad-starts`, `lua-<selector>`, `write-failed` and `no-lua` (C-12) | unknown |
 
@@ -118,11 +118,11 @@ Lines between `song` and the first `section` in its file. Sent on load and on re
 
 | | | Evidence |
 |---|---|---|
-| Save, CC 108 (the upper bottom row's rightmost) | The draft becomes the saved song, both files written at once, and `info u_song saved`. With nothing unsaved, nothing | unknown |
-| Revert, CC 8 (the lowest row's rightmost) | Every section back to the save, at once: the section playing starts again from it, or the one now in its place if it was new, and `info u_song reverted`. With nothing unsaved, nothing | unknown |
-| Their lamps | Lit only while the draft differs from the save: save red, RGB 127, 0, 0, revert gray, 40, 40, 40; dark otherwise (Brendan, 2026-11-05) | unknown |
+| Save, `songs save` from the phone's sections menu | The draft becomes the saved song, both files written at once, and `info u_song saved`. With nothing unsaved, nothing | unknown |
+| Revert, `songs revert`, its discard changes | Every section back to the save, at once: the section playing starts again from it, or the one now in its place if it was new, and `info u_song reverted`. With nothing unsaved, nothing | unknown |
+| On the phone | Both offered only while the lists say the song loaded is unsaved, and **unsaved** shown above its sections (Brendan, 2026-11-28: the Launchpad's bottom rows' rightmost buttons before) | unknown |
 | Unsaved | The song's sections' order, or a section's name, length or any part differing from the save; a change put back to what was saved is saved again. A song's own name is not a change to it: naming one renames its draft and its save at once (*A song's name is what it is called*, below) | unknown |
-| Another song loaded | The song left keeps its draft as it stands, unsaved changes and all, written to its own draft file within 2 s; the lamps show the song loaded now (Brendan, 2026-11-05) | unknown |
+| Another song loaded | The song left keeps its draft as it stands, unsaved changes and all, written to its own draft file within 2 s; the lists' flag is the song loaded now's (Brendan, 2026-11-05) | unknown |
 
 ### The files
 
@@ -209,13 +209,13 @@ page (`R.lists` in `u_song.lua`).
 
 | | | Evidence |
 |---|---|---|
-| The selections | The phone's, held here: the song selected for `load`, `name`, `add` and `delete`, the entry selected for `up`, `down` and `remove`. An entry tapped selects its song too, so `load` loads what was tapped | unknown |
-| `select` and `entry` | A row tapped: stopped, it loads that song at once, as its key would, an entry's from that entry, so the next arrow goes on from it; playing, it only selects, and `load` asks for it at the bar. The song loaded, tapped, stays at the section it's at (Brendan, 2026-11-28: a tap that only selected looked like it did nothing) | unknown |
-| `load` | The selected song, as a key asks for it | unknown |
+| The selections | The phone's, held here: the song selected for `name`, `add` and `delete`, the entry selected for `remove`. An entry tapped selects its song too | unknown |
+| `select` and `entry` | A row tapped: stopped, it loads that song at once, as its key would, an entry's from that entry, so the next arrow goes on from it; playing, it only selects. The song loaded, tapped, stays at the section it's at (Brendan, 2026-11-28: a tap that only selected looked like it did nothing; the songs page is for setting up and writing, so it has no load) | unknown |
+| `load` | The selected song, as a key asks for it. The phone no longer sends it | unknown |
 | `new` | A song after the selected, "song 2", the first number from 2 no song has, of one blank section: "section 1", no length, each part as it was put before any song loaded, and no voices; its song parts the same way. Nothing of the song it was made from. Saved as it is and selected; the setlist chosen's last entry, and selected there, while it has room; and asked for as its key would ask, so loaded at once, or at the bar while playing (Brendan, 2026-11-25) (`test/gate/lua/u_song_test.lua`) | verified |
-| `add` | The selected song, the setlist chosen's last entry, from silence, and selected; past 25, `warn u_song set-full` | unknown |
-| `delete` | The selected song goes, from every setlist too, its files with it, and the one now in its place is selected; the last song is `warn u_song last-song`; deleting the song loaded loads the one now in its place, at once, its patches and kit before its section's parts (`test/gate/lua/u_song_test.lua`). The phone asks first (*Delete asks first*, below) | unknown |
-| `up`, `down`, `move`, `remove` | Move up and down move the selected entry and its key a place; `move <from> <to>`, a row dragged on the phone, the entry at *from* to *to*, its key with it, and selected, the entry a song was loaded from staying that entry; remove takes it out, the one now in its place selected | unknown |
+| `add` | `add <n>`, song *n*, or with none the selected song, the setlist chosen's last entry, from silence, and selected; past 25, `warn u_song set-full`. A setlist's menu offers the songs not in it; all songs' adds the one selected (Brendan, 2026-11-28) | unknown |
+| `delete` | Only in all songs' menu (Brendan, 2026-11-28). The selected song goes, from every setlist too, its files with it, and the one now in its place is selected; the last song is `warn u_song last-song`; deleting the song loaded loads the one now in its place, at once, its patches and kit before its section's parts (`test/gate/lua/u_song_test.lua`). The phone asks first (*Delete asks first*, below) | unknown |
+| `up`, `down`, `move`, `remove` | Up and down, which the phone no longer sends, move the selected entry and its key a place; `move <from> <to>`, a row dragged on the phone, the entry at *from* to *to*, its key with it, and selected, the entry a song was loaded from staying that entry; remove takes it out, the one now in its place selected | unknown |
 | `choose` | `choose <n>`: setlist *n* chosen, its first entry selected, none in an empty one; a number with no setlist does nothing | unknown |
 | `new-set` | An empty setlist after the one chosen, "set 2" the same way as songs, and chosen | unknown |
 | `name`, `set-name` | The name tab's done: the selected song, or the setlist chosen, renamed. A name is cleaned as a section's is | unknown |
@@ -225,7 +225,7 @@ page (`R.lists` in `u_song.lua`).
 | | Lives in | Evidence |
 |---|---|---|
 | The songs, the setlists, the song loaded and the one waiting, the sections, playing and queued, the window, the bars, the drafts against the saves, the files' text | `u_song.lua`: a state table and a function per rule, each returning what leaves | verified |
-| Reading and writing the files, the lamps and the phone's lists sent when they change | `u_song-lua.pd_lua`, the class `u_song-lua`: three inlets (the top row, save, revert, the keys; the phone; `u_song.pd`'s own `put`, `put-song`, `seed-song`, `seed-section`, `bar`, `start`, `stop`, `load`, `flush` and `init`), six outlets (to `g_grid`, the phone, the state bus, `err`, a bang on `init`, the stop bus). Before a press, a key, go, a phone command, `start` or `stop` it sends `sync` on the state bus, so a part holding its put back (`c_steps`, up to 100 ms, [sequencer.md](sequencer.md)) puts it first, into the section still playing of the song still loaded | verified |
+| Reading and writing the files, the lamps and the phone's lists sent when they change | `u_song-lua.pd_lua`, the class `u_song-lua`: three inlets (the top row and the keys; the phone; `u_song.pd`'s own `put`, `put-song`, `seed-song`, `seed-section`, `bar`, `start`, `stop`, `load`, `flush` and `init`), six outlets (to `g_grid`, the phone, the state bus, `err`, a bang on `init`, the stop bus). Before a press, a key, go, a phone command, `start` or `stop` it sends `sync` on the state bus, so a part holding its put back (`c_steps`, up to 100 ms, [sequencer.md](sequencer.md)) puts it first, into the section still playing of the song still loaded | verified |
 | The cords, the state bus's section policy, the transport and the STOP a silence sends, the draft's 2 s timer armed by the load, the `no-lua` guard | `u_song.pd` | verified |
 
 ## Traps
@@ -265,8 +265,8 @@ loop: from a loop of 8 into one of 32, step 9.
 ### A Pd float is not the file's number
 
 ⛔ A part's atoms arrive as 32-bit floats: 0.1 is 0.100000001490116, and the file says 0.1, so a
-part read back from the file and put back from Pd would never compare equal, and save and revert
-would light after every load.
+part read back from the file and put back from Pd would never compare equal, and every song would
+be unsaved after every load.
 
 **Fix:** the store keeps each number as the file would write it.
 
@@ -305,9 +305,9 @@ with a rename. The rules stay plain Lua with no I/O, tested without Pd.
 Every change marks the draft; a 2 s timer, armed by the load, writes it when marked, and the card
 keeps a write within a second more ([state.md](state.md), *The card keeps a write within a
 second*). At load the
-draft is what plays, so a crash or a power cut comes back to where it was, with save and revert lit
-if it differed from the save; save and revert act against the saved file. A fresh load, with no
-song files, saves the song it starts with, so the lamps start dark.
+draft is what plays, so a crash or a power cut comes back to where it was, unsaved if it differed
+from the save; save and revert act against the saved file. A fresh load, with no song files, saves
+the song it starts with, so it starts as saved.
 
 ### Section 1 starts at load
 
@@ -393,7 +393,7 @@ section at once.
   is set only by editing the song's file. How a control numbers them, as each synth's own screen
   does, waits for it. `cut-it/songs-and-sections`.
 - ⬜ **Not played on the rig**: the top row's lamps and presses, a queue landing at the loop, a
-  length handing over, save and revert and their lamps, the phone's sections and naming them,
+  length handing over, the phone's save and revert, the phone's sections and naming them,
   and a power cut mid-session. `test/checklists/sections.md`, `cut-it/songs-and-sections`.
 - ⬜ **Several songs, the keys and the next arrow have not been played on the rig**: a song
   loading on the downbeat, the arrow's blink, the phone's songs page. `test/checklists/songs.md`,

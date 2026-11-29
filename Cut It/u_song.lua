@@ -22,9 +22,9 @@
 -- the songs. Every rule returns what leaves, in order, as {outlet, selector, atoms}:
 --   {"state", "restore", {key, atoms...}}         to the state bus: a section starting
 --   {"err", "fail" | "warn" | "info", {"u_song", text}}   to err (C-12)
--- The top row's lamps (R.top), the save and revert lamps (R.unsaved) and the phone's lists
--- (R.lists) are worked out from the state after every answer, by the face, and sent when they
--- change; and the face writes the files the state asks for (st.dirty, st.write_saved, and a
+-- The top row's lamps (R.top) and the phone's lists (R.lists), with whether the song loaded is
+-- unsaved (R.unsaved), are worked out from the state after every answer, by the face, and sent
+-- when they change; and the face writes the files the state asks for (st.dirty, st.write_saved, and a
 -- song's own dirty and write_saved, st.index_dirty, st.removed).
 
 local R = {}
@@ -1104,12 +1104,15 @@ function R.song_rename(st, atoms)
   return {}
 end
 
--- add to set: the selected song, the setlist's last entry, and selected.
--- A setlist holds as many songs as there are keys.
-function R.song_add(st)
+-- add to set: song <n> of all songs, picked from those not in the setlist (Brendan, 2026-11-28),
+-- or with none the selected song, the setlist's last entry, and selected. A setlist holds as many
+-- songs as there are keys.
+function R.song_add(st, n)
   local set = st.sets[st.set]
+  local rec = n and st.songs[math.floor(num(n))] or st.sel_song
+  if not rec then return {} end
   if #set.entries >= R.KEYS then return { report("warn", "set-full") } end
-  set.entries[#set.entries + 1] = { song = st.sel_song }
+  set.entries[#set.entries + 1] = { song = rec }
   st.entry = #set.entries
   st.index_dirty = true
   return {}
@@ -1271,12 +1274,9 @@ function R.lists(st, unsaved_now)
   return a
 end
 
--- What arrives on the first inlet: u_map's top row, top <1-8>, save and revert, the Organelle's
--- keys, key <1-25>.
+-- What arrives on the first inlet: u_map's top row, top <1-8>, and the Organelle's keys, key <1-25>.
 R.presses = {
   top = function(st, a) return R.press(st, a[1]) end,
-  save = function(st) return R.save(st) end,
-  revert = function(st) return R.revert(st) end,
   key = function(st, a) return R.key(st, a[1]) end,
 }
 
@@ -1306,7 +1306,11 @@ R.songs_cmds = {
   load = function(st) return R.song_load(st) end,
   new = function(st) return R.song_new(st) end,
   name = function(st, a) return R.song_rename(st, a) end,
-  add = function(st) return R.song_add(st) end,
+  add = function(st, a) return R.song_add(st, a[1]) end,
+  -- The song loaded's save and discard, from the phone's sections menu (Brendan, 2026-11-28; the
+  -- Launchpad's bottom rows' rightmost buttons before).
+  save = function(st) return R.save(st) end,
+  revert = function(st) return R.revert(st) end,
   delete = function(st) return R.song_delete(st) end,
   entry = function(st, a) return R.entry_select(st, a[1]) end,
   up = function(st) return move_entry(st, -1) end,

@@ -6,12 +6,12 @@
 
 It asserts on what leaves the patch and what lands on disk: the state bus, where a section starting
 restores its parts; the tempo bus; the program changes, as the synths' layers send them; the
-Launchpad's frames, for the top row, the save and revert lamps and the next arrow; the stop bus; and
-the songs' files and their index.
+Launchpad's frames, for the top row and the next arrow; the lists u_net sends the phone, for the
+unsaved flag its save and discard follow; the stop bus; and the songs' files and their index.
 
   the play run    a song of three sections saved, booted on the drum page: section 1 starts at load;
                   stopped, a top-row button starts its section at once, programs and all; a
-                  change lights save and revert; revert and save; playing, a section with a
+                  change is unsaved; the phone's revert and save; playing, a section with a
                   length hands over by itself on its own step 1; a section pressed is queued,
                   blinks, and starts when the pattern comes round; the arrows; a dark button
   the reload      what the first run left: the draft comes back, unsaved; revert
@@ -105,10 +105,6 @@ def top(e):
     return [e.get(i) for i in G.TOP]
 
 
-def lamps(e):
-    return (e.get(G.SAVE), e.get(G.REVERT))
-
-
 def main():
     opt = args()
     cap = A.require_capture(sys.stdin.read())
@@ -118,6 +114,7 @@ def main():
             seed and [(n, l) for n, l, _p in seed])
     order, by = A.windows(cap, TAG, len(WINDOWS))
     W = lambda k: by.get(k, [])
+    U = lambda k: A.unsaved(by, WINDOWS, k)
     frames = G.parse(cap.splitlines(), TAG)
     lay = G.drum_layout()
 
@@ -132,7 +129,8 @@ def main():
     A.check("⛔ the top row: section 1 playing on button 3, 2 and 3 lit as sections, the forward "
             "arrow lit and the back arrow dark", top(e) == [DARK, ARROW, ON, SEC, SEC, DARK, DARK,
                                                             DARK], top(e))
-    A.check("⛔ ... and save and revert dark: the song is as saved", lamps(e) == (0, 0), lamps(e))
+    A.check("⛔ ... and the lists the phone is sent say it isn't unsaved: the song is as saved",
+            U("LOADED") == 0, U("LOADED"))
     page2 = [f for f in frames if f.whole and f.mark in WINDOWS]
     bad = [f for f in page2 if G.drum_page(f, lay)[0]]
     A.check("every frame from the first window is the drum page with the edges' colors, nothing "
@@ -140,8 +138,8 @@ def main():
     # The seed's voices go on the section as what it holds, not as a change to the song.
     voices = [ln.split() for ln in open(os.path.join(opt.after, "cut-it-song.txt"), encoding="utf-8")
               if ln.split()[:1] == ["voices"]]
-    A.check("⛔ a section with no voices is seeded, and saved so: the seed's three, in the saved file, and "
-            "the lamps above stay dark", voices and voices[0][1:10] == [
+    A.check("⛔ a section with no voices is seeded, and saved so: the seed's three, in the saved "
+            "file, not as a change", voices and voices[0][1:10] == [
                 "drums", "drums", "kit", "chords", "harmony", "strings", "melody", "melody", "fm"],
             voices)
 
@@ -160,24 +158,20 @@ def main():
     A.check("... and the top row shows it: verse playing on button 4, both arrows lit",
             top(e) == [ARROW, ARROW, SEC, ON, SEC, DARK, DARK, DARK], top(e))
 
-    print("\n--- save and revert ---")
-    A.check("⛔ a change, the tempo 150, lights save red and revert gray",
-            lamps(edges(frames, "EDIT")) == (G.SAVE_ON, G.REVERT_ON), lamps(edges(frames, "EDIT")))
+    print("\n--- save and revert, from the phone ---")
+    A.check("⛔ a change, the tempo 150, is unsaved: the flag the phone's save and discard follow",
+            U("EDIT") == 1, U("EDIT"))
     A.check("⛔ revert: verse as saved, at once: its tempo 240 and its programs again",
             tempos(W("REVERT")) == [240.0] and programs(W("REVERT")) == [(21, FM), (6, STRINGS)],
             "tempo %s, programs %s" % (tempos(W("REVERT")), programs(W("REVERT"))))
-    A.check("... and the lamps go dark, and the log says so",
-            lamps(edges(frames, "REVERT")) == (0, 0)
-            and ["info", "u_song", "reverted"] in errs(W("REVERT")),
-            "%s, err %s" % (lamps(edges(frames, "REVERT")), errs(W("REVERT"))))
-    A.check("another change, the tempo 160, lights them again",
-            lamps(edges(frames, "EDIT-2")) == (G.SAVE_ON, G.REVERT_ON),
-            lamps(edges(frames, "EDIT-2")))
-    A.check("⛔ save: the lamps go dark, nothing restarts, and the log says so",
-            lamps(edges(frames, "SAVE")) == (0, 0) and not restores(W("SAVE"))
+    A.check("... and it is as saved again, and the log says so",
+            U("REVERT") == 0 and ["info", "u_song", "reverted"] in errs(W("REVERT")),
+            "unsaved %s, err %s" % (U("REVERT"), errs(W("REVERT"))))
+    A.check("another change, the tempo 160, is unsaved again", U("EDIT-2") == 1, U("EDIT-2"))
+    A.check("⛔ save: as saved, nothing restarts, and the log says so",
+            U("SAVE") == 0 and not restores(W("SAVE"))
             and ["info", "u_song", "saved"] in errs(W("SAVE")),
-            "%s, restores %s, err %s" % (lamps(edges(frames, "SAVE")), restores(W("SAVE")),
-                                         errs(W("SAVE"))))
+            "unsaved %s, restores %s, err %s" % (U("SAVE"), restores(W("SAVE")), errs(W("SAVE"))))
 
     print("\n--- playing: a length, and a queue ---")
     A.check("PLAY: verse plays its first loop, and nothing starts", not section_keys(W("PLAY")),
@@ -225,9 +219,7 @@ def main():
     A.check("button 7, which shows no section, does nothing",
             not restores(W("EMPTY-BUTTON")) and not errs(W("EMPTY-BUTTON")),
             "restores %s, err %s" % (restores(W("EMPTY-BUTTON")), errs(W("EMPTY-BUTTON"))))
-    A.check("the last change, the tempo 170, lights the lamps",
-            lamps(edges(frames, "FINAL-EDIT")) == (G.SAVE_ON, G.REVERT_ON),
-            lamps(edges(frames, "FINAL-EDIT")))
+    A.check("the last change, the tempo 170, is unsaved", U("FINAL-EDIT") == 1, U("FINAL-EDIT"))
     other = [x for k in order for x in errs(W(k)) if x[:1] != ["info"]]
     A.check("nothing else on err", not other, other)
 
@@ -253,15 +245,10 @@ def main():
     A.check("⛔ the draft comes back: intro starts at load at its tempo 170, not the saved 200",
             section_keys(R2("PRE")) == PARTS and tempos(R2("PRE"))[-1:] == [170.0],
             "restores %s, tempo %s" % (section_keys(R2("PRE")), tempos(R2("PRE"))))
-
-    def last_edges(k):
-        fs = [f for f in frames2 if f.whole and f.mark in ("(none)", "PRE", "LOADED", k)]
-        return G.edges(fs[-1]) if fs else {}
-    A.check("⛔ ... unsaved: save and revert lit from the load",
-            lamps(last_edges("LOADED")) == (G.SAVE_ON, G.REVERT_ON), lamps(last_edges("LOADED")))
-    A.check("revert: the saved 200, the lamps dark", tempos(R2("REVERT")) == [200.0]
-            and lamps(G.edges([f for f in frames2 if f.whole][-1])) == (0, 0),
-            "tempo %s" % tempos(R2("REVERT")))
+    U2 = lambda k: A.unsaved(by2, RELOAD_WINDOWS, k)
+    A.check("⛔ ... unsaved from the load", U2("LOADED") == 1, U2("LOADED"))
+    A.check("the phone's revert: the saved 200, as saved again", tempos(R2("REVERT")) == [200.0]
+            and U2("FLUSHED") == 0, "tempo %s, unsaved %s" % (tempos(R2("REVERT")), U2("FLUSHED")))
     after = song(os.path.join(opt.state, "cut-it-song-draft.txt"))
     A.check("... and the draft on disk is the saved song again", after == want and
             song(os.path.join(opt.state, "cut-it-song.txt")) == want,
@@ -308,6 +295,7 @@ def songs(opt):
     order, by = A.parse(cap, TAG)
     A.check("the songs run's driver reached every window", order == SONGS_WINDOWS, order)
     W = lambda k: by.get(k, [])
+    U = lambda k: A.unsaved(by, SONGS_WINDOWS, k)
     frames = G.parse(cap.splitlines(), TAG)
 
     def frames_in(k):
@@ -331,11 +319,10 @@ def songs(opt):
     A.check("... and the log says so, the OLED nothing: info alone",
             errs(W("KEY-STOPPED")) == [["info", "u_song", "loaded-hollow-bell"]],
             errs(W("KEY-STOPPED")))
-    A.check("a change to it lights save and revert", lamps(last_edges("EDIT")) == (G.SAVE_ON,
-            G.REVERT_ON), lamps(last_edges("EDIT")))
-    A.check("key 1, stopped: lantern at once, its tempo 240, and its lamps dark: it is as saved",
-            tempos(W("KEY-BACK")) == [240.0] and lamps(last_edges("KEY-BACK")) == (0, 0),
-            "tempo %s, lamps %s" % (tempos(W("KEY-BACK")), lamps(last_edges("KEY-BACK"))))
+    A.check("a change to it is unsaved", U("EDIT") == 1, U("EDIT"))
+    A.check("key 1, stopped: lantern at once, its tempo 240, and not unsaved: it is as saved",
+            tempos(W("KEY-BACK")) == [240.0] and U("KEY-BACK") == 0,
+            "tempo %s, unsaved %s" % (tempos(W("KEY-BACK")), U("KEY-BACK")))
     A.check("⛔ playing, key 2, at the next bar: nothing loads while lantern's pattern plays on",
             not section_keys(W("KEY-BAR")) and not stops("KEY-BAR"),
             section_keys(W("KEY-BAR")))
@@ -345,10 +332,9 @@ def songs(opt):
     A.check("⛔ it loads when the pattern comes round: hollow bell, its change kept as its draft, "
             "230", section_keys(W("AT-BAR")) == PARTS_RUNNING and tempos(W("AT-BAR")) == [230.0],
             "restores %s, tempo %s" % (section_keys(W("AT-BAR")), tempos(W("AT-BAR"))))
-    A.check("⛔ ... still unsaved: save and revert lit; its last section, so the next arrow blue, steady",
-            lamps(last_edges("AT-BAR")) == (G.SAVE_ON, G.REVERT_ON)
-            and last_edges("AT-BAR").get(G.NEXT) == G.NEXT_SONG,
-            "lamps %s, next %s" % (lamps(last_edges("AT-BAR")), last_edges("AT-BAR").get(G.NEXT)))
+    A.check("⛔ ... still unsaved; its last section, so the next arrow blue, steady",
+            U("AT-BAR") == 1 and last_edges("AT-BAR").get(G.NEXT) == G.NEXT_SONG,
+            "unsaved %s, next %s" % (U("AT-BAR"), last_edges("AT-BAR").get(G.NEXT)))
     A.check("⛔ the next arrow on the last section: nothing loads at once", not section_keys(W("NEXT")),
             section_keys(W("NEXT")))
     A.check("⛔ back takes it back: nothing loads through the pattern coming round, and it is steady",

@@ -38,19 +38,16 @@ DIM, ALERT_RED = 1, 5
 MIDI_RE = re.compile(r"^MIDIOUT:\s+(-?\d+)\s+(-?\d+)\s*$")
 
 # The edges, on every page (ref/module/songs.md): the top row's eight, CC 91 to 98 -- the two
-# arrows, then the six section buttons -- from u_song's top <8 lamps>, save and revert, CC
-# 108 and 8, from its unsaved. Read out of g_grid.pd's RGB table (entries 20, 21, 22 and 23) and
-# its palette: an arrow is palette 1, dim; a section dim green, the one playing full green, the
-# one queued full and dark by turns; save red and revert gray while anything is unsaved.
+# arrows, then the six section buttons -- from u_song's top <8 lamps>. Read out of g_grid.pd's
+# RGB table (entries 21 and 22) and its palette: an arrow is palette 1, dim; a section dim green,
+# the one playing full green, the one queued full and dark by turns.
 TOP = tuple(range(91, 99))
-SAVE, REVERT = 108, 8
 SECTION_DIM, SECTION_ON = (0, 32, 8), (0, 127, 32)
-SAVE_ON, REVERT_ON = (127, 0, 0), (40, 40, 40)
 # The next arrow, the top row's second: blue when it is the setlist's next song (RGB entry 17, the
 # drum page's blue), blinking while that song is queued.
 NEXT = TOP[1]
 NEXT_SONG = (16, 40, 127)
-EDGES = TOP + (SAVE, REVERT)
+EDGES = TOP
 
 
 def edge_problem(idx, color):
@@ -62,10 +59,6 @@ def edge_problem(idx, color):
         ok |= {1}
     elif idx in TOP:
         ok |= {SECTION_DIM, SECTION_ON}
-    elif idx == SAVE:
-        ok |= {SAVE_ON}
-    elif idx == REVERT:
-        ok |= {REVERT_ON}
     return None if color in ok else "edge %d is color %s" % (idx, color)
 
 
@@ -157,12 +150,11 @@ def lamp_problem(idx, color):
     return "row %d's lamp at %d is color %s" % (row + 1, idx, color)
 
 
-def page_shape(frame, lit=(), save_lamps=True):
+def page_shape(frame, lit=()):
     """-> (problem_or_None, lit_lamp_index) for a frame: the lamps as voices have them, the edges a
     color each can take, the cells in `lit` free, and everything else dark. An off-by-one that
     lights a stray cell is the problem this returns. The lamp is the one lit at full, which is
-    where the page is, or None. save_lamps False: the performance page, whose bottom rows are the
-    nanoKONTROL's buttons, so save's and revert's cells are free too."""
+    where the page is, or None."""
     lamp, stray = None, []
     for k, color in enumerate(frame.colors()):
         idx = FIRST_INDEX + k
@@ -176,11 +168,9 @@ def page_shape(frame, lit=(), save_lamps=True):
                 if lamp is not None:
                     return "two lamps lit: %d and %d" % (lamp, idx), lamp
                 lamp = idx
-        elif idx in EDGES and (save_lamps or idx in TOP):
+        elif idx in EDGES:
             if edge_problem(idx, color):
                 return edge_problem(idx, color), lamp
-        elif idx in (SAVE, REVERT) and not save_lamps:
-            continue
         elif color != 0:
             stray.append((idx, color))
     if stray:

@@ -39,7 +39,7 @@ were false.
 | `map-assert.sh` | `module/map` |
 | `recover-assert.sh` | `module/map` and `module/boot` — panic's second tier |
 | `state-assert.sh` | `module/state` |
-| `song-assert.sh` | `module/songs` — the songs, the setlists, the keys and the next arrow, the sections, the top row, save and revert, the files |
+| `song-assert.sh` | `module/songs` — the songs, the setlists, the keys and the next arrow, the sections, the top row, the phone's save and revert, the files |
 | `voices-assert.sh` | `module/voices` — a section's voices, the page, and the controls in play |
 | `presence-assert.sh` | `module/presence` |
 | `launchpad-assert.sh` | `device/launchpad` |
@@ -119,7 +119,8 @@ drifted and nothing noticed.
 gate that plays 46 seconds of logical time takes under 2, and a busy Mac can't make one miss its
 windows (2026-11-05). `GATE_REALTIME=1` runs them on the clock, to compare. `-batch` polls no socket,
 so a driver's OSC reaches `u_net` through `lib_scratch`'s `net_direct`, the same bytes into the same
-`oscparse`. `phone-assert` (about 67 s, and so the suite's floor), `inject-assert` and
+`oscparse`, and what `u_song` sends the phone is read by its `lists_tap`, a `print LISTS` on `u_net`'s
+`route lists`. `phone-assert` (about 67 s, and so the suite's floor), `inject-assert` and
 `state-assert` keep real time: real UDP is what the first two are for.
 
 **The gates run side by side**, all of them at once, each printed whole in table order, so the log
@@ -577,10 +578,10 @@ and a throwing rule. Then **four runs of a scratch copy of the instrument**, one
 them all:
 
 - **The song**, booted on the drum page with three sections saved, intro, verse of two loops and chorus,
-  each with every part: the top row pressed as the Launchpad sends it, the transport on its buses, a
-  change as a tempo on the bus. At load section 1 starts; stopped, a button starts its section at
-  once, its programs out to both synths; a change lights save and revert, revert and save put them
-  out; playing, verse hands over by itself on chorus's step 1, the drum page's playhead showing it;
+  each with every part: the top row pressed as the Launchpad sends it, save and revert as the phone
+  sends them, into u_net's OSC, the transport on its buses, a change as a tempo on the bus. At load
+  section 1 starts; stopped, a button starts its section at once, its programs out to both synths; a
+  change is unsaved in the lists u_net sends the phone, and revert and save make it saved again; playing, verse hands over by itself on chorus's step 1, the drum page's playhead showing it;
   a section pressed blinks on the beat and starts when the pattern comes round; the arrows; a button
   with no section. Both files on disk after it.
 - **A reload** of what the first left: the draft comes back, unsaved, and revert takes it to the

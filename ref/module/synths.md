@@ -55,7 +55,7 @@ every change, never on a change that changes nothing.
 | A press of a key held on the other synth | Releases it there first, then plays it on the choice: a nanoKEY never does this, a stray note-on can | unknown |
 | A release with no press on record | Goes to the synth chosen now: a note-off nothing holds is harmless, and one sent nowhere could leave a note hanging | unknown |
 | `synth <choice>` | Changes the choice, says so and puts it, and takes the nanoKEY off a Pd voice, so the line check's FM and STRINGS are heard whatever page was shown last; the same choice again, with no Pd voice to leave, changes nothing and says nothing; a choice it does not know is `bad-synth` and changes nothing | unknown |
-| `instrument <choice>` | Changes the choice and tells the phone, and isn't put: looking at a voice's page changes nothing in the song, so save and revert stay dark. From then the choice is the voice's and the section keeps its own, the one it last restored or `synth` last chose. Otherwise as `synth` | unknown |
+| `instrument <choice>` | Changes the choice and tells the phone, and isn't put: looking at a voice's page changes nothing in the song, so it isn't unsaved. From then the choice is the voice's and the section keeps its own, the one it last restored or `synth` last chose. Otherwise as `synth` | unknown |
 | A value of 0 after the choice | A release, ignored; the phone sends no value | unknown |
 | `velocity off` | Every note-on from then goes out at 127, on either synth; a release stays 0, so a key held through the switch still lets go (Brendan, 2026-11-04) | unknown |
 | `velocity on` | A key's own velocity reaches the synth again. The same setting twice says nothing; anything else is `bad-velocity` | unknown |

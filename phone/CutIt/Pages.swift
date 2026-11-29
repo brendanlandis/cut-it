@@ -512,6 +512,8 @@ struct SongsView: View {
             sections.frame(width: 214)
             detail.frame(maxWidth: .infinity)
         }
+        // The menus read as written, top down: iOS reverses one that opens upward from the bottom row.
+        .menuOrder(.fixed)
         .alert(title, isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } })) {
             TextField("", text: $typed)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -566,7 +568,7 @@ struct SongsView: View {
             // A setlist's songs drag to reorder, held first (Brendan, 2026-11-28); the list of all songs doesn't.
             List {
                 if showAll {
-                    ForEach(cut.allSongs) { s in
+                    ForEach(cut.allSongs, id: \.key) { s in
                         ListRow(number: nil, name: s.name, words: s.words, selected: s.id == cut.songSelected,
                                 playing: s.words.contains("loaded"), queued: s.words.contains("next")) {
                             cut.press("songs", "select", s.id)
@@ -574,7 +576,7 @@ struct SongsView: View {
                         .rowInList()
                     }
                 } else {
-                    ForEach(cut.setEntries) { e in
+                    ForEach(cut.setEntries, id: \.key) { e in
                         ListRow(number: e.id, name: e.name, words: e.words, selected: e.id == cut.entrySelected,
                                 playing: e.words.contains("loaded"), queued: e.words.contains("next"), grip: true) {
                             cut.press("songs", "entry", e.id)
@@ -585,19 +587,31 @@ struct SongsView: View {
                 }
             }
             .rowsList()
+            // The songs page is for setting up and writing, not playing (Brendan, 2026-11-28): no load; a song
+            // tapped while stopped loads, and while playing the arrow and the keys go to the next.
             HStack(spacing: 4) {
-                small("load") { cut.press("songs", "load") }
                 // A new song joins the setlist on show and loads; a full setlist can't take it, so the
                 // list goes to all songs, where it is (Brendan, 2026-11-25).
                 small("new") {
                     if !showAll && cut.setEntries.count >= 25 { showAll = true }
                     cut.press("songs", "new")
                 }
+                // A setlist's menu adds a song not in it and takes one off; all songs' adds the one
+                // selected and deletes (Brendan, 2026-11-28).
                 Menu {
                     Button("name") { ask(.song, cut.allSongs.first { $0.id == cut.songSelected }?.name ?? "") }
-                    Button("add to setlist") { cut.press("songs", "add") }
-                    Button("take off setlist") { cut.press("songs", "remove") }
-                    Button("delete song", role: .destructive) { deleting = true }
+                    if showAll {
+                        Button("add to setlist") { cut.press("songs", "add") }
+                        Button("delete song", role: .destructive) { deleting = true }
+                    } else {
+                        Menu("add to setlist") {
+                            ForEach(notInSet, id: \.key) { s in
+                                Button(s.name) { cut.press("songs", "add", s.id) }
+                            }
+                        }
+                        .disabled(notInSet.isEmpty || cut.setEntries.count >= 25)
+                        Button("take off setlist") { cut.press("songs", "remove") }
+                    }
                 } label: {
                     Image(systemName: "ellipsis").frame(maxWidth: .infinity, minHeight: 36)
                         .foregroundStyle(.white).background(Theme.field, in: .rect(cornerRadius: 6))
@@ -608,6 +622,10 @@ struct SongsView: View {
         .confirmationDialog("delete \(selectedSong)?", isPresented: $deleting, titleVisibility: .visible) {
             Button("delete", role: .destructive) { cut.press("songs", "delete") }
         }
+    }
+
+    private var notInSet: [Cut.Row] {
+        cut.allSongs.filter { s in !cut.setEntries.contains { $0.name == s.name } }
     }
 
     private var selectedSong: String {
@@ -627,7 +645,7 @@ struct SongsView: View {
             }
             .frame(height: 34)
             List {
-                ForEach(cut.sections) { s in
+                ForEach(cut.sections, id: \.key) { s in
                     ListRow(number: s.id, name: s.name, words: s.words, selected: s.id == cut.sectionSelected,
                             playing: s.id == cut.sectionPlaying, queued: s.id == cut.sectionQueued, grip: true) {
                         cut.press("sections", "select", s.id)
@@ -642,6 +660,10 @@ struct SongsView: View {
                 small("save as new") { cut.press("sections", "saveas") }
                 Menu {
                     Button("name") { ask(.section, selected?.name ?? "") }
+                    // The song loaded's save and discard, every section's (Brendan, 2026-11-28: the
+                    // Launchpad's bottom rows' rightmost buttons before).
+                    Button("save") { cut.press("songs", "save") }.disabled(!cut.unsaved)
+                    Button("discard changes") { cut.press("songs", "revert") }.disabled(!cut.unsaved)
                     Button("delete section", role: .destructive) { cut.press("sections", "delete") }
                 } label: {
                     Image(systemName: "ellipsis").frame(width: 44, height: 36)

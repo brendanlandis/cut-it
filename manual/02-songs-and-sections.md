@@ -30,8 +30,14 @@ Aux opens it, or songs under the phone's left column, and both go white while it
 - **Sections:** the loaded song's. Green is playing, amber is queued.
 - **The section:** its length, tempo, last step, time signature, swing and drunkenness, and **tweaks**.
 
-Tap a song to load it. While playing, a tap only selects it, and **load** queues it for the next bar. Hold a song or a
-section, then drag it by its grip to move it; a song takes its Organelle key with it.
+Tap a song to load it. While playing, a tap only selects it: the arrow and the keys play the next song. Hold a song or
+a section, then drag it by its grip to move it; a song takes its Organelle key with it.
+
+The songs' **…** menu, in a setlist, adds a song that isn't in it, or takes the selected one off. In all songs it adds the
+selected song to the setlist chosen, or deletes it.
+
+The sections' **…** menu has **save** and **discard changes**, for the whole song, while **unsaved** shows above the
+sections.
 
 **Tweaks** is what happens to a sound you've tweaked when this section starts. Snap back returns every voice to the sound
 this section holds for it. Carry on leaves it as it stands.

@@ -130,7 +130,7 @@ R.put(st, { "tempo", 132 })
 equal("a put that changes a part: unsaved, and the draft to write", { R.unsaved(st), st.dirty },
       { true, true })
 R.put(st, { "tempo", 120 })
-equal("⛔ changed back to what was saved: nothing unsaved, the lamps go dark again",
+equal("⛔ changed back to what was saved: nothing unsaved again",
       R.unsaved(st), false)
 -- A Pd float is 32 bits: 0.1 arrives as 0.100000001490116, and the file says 0.1.
 R.put(st, { "swingish", 0.100000001490116 })
@@ -649,7 +649,7 @@ equal("⛔ night drive keeps its change as its own draft: unsaved, its draft to 
       { st.songs[1].unsaved, st.songs[1].dirty, st.songs[1].song.sections[1].parts.tempo },
       { true, true, { 77 } })
 out = R.key(st, 3)
-equal("⛔ key 3 loads night drive again: its change still there, unsaved, save and revert lit",
+equal("⛔ key 3 loads night drive again: its change still there, unsaved",
       { restores(out), R.unsaved(st) }, { { "drums 1", "tempo 77" }, true })
 equal("the song loaded, its section 1 playing, asked for while stopped: nothing to do",
       R.key(st, 3), {})
@@ -917,13 +917,18 @@ os.remove(tmp)
 assert(os.execute("mkdir -p " .. tmp))
 local class = T.load_class(DIR .. "u_song-lua.pd_lua", DIR)
 local o = T.new(class, { tmp })
-local function lamps(sent)
-  local l = {}
-  for _, e in ipairs(sent) do if e[1] == 1 and e[2] == "unsaved" then l[#l + 1] = e end end
-  return l
-end
 local function phone(sent)
   for _, e in ipairs(sent) do if e[1] == 2 and e[2] == "lists" then return e[3] end end
+end
+-- Whether the song loaded is unsaved, as the phone's lists say it, nil when none went: the phone's
+-- save and discard follow it.
+local function unsaved_of(sent)
+  local a = phone(sent)
+  if not a then return nil end
+  local i = 2 + a[2] + 1
+  i = i + 2 + 2 * a[i + 1]
+  i = i + 2 + 2 * a[i + 1]
+  return a[i + 1]
 end
 local function file(name)
   local fh = io.open(tmp .. "/" .. name)
@@ -933,10 +938,9 @@ local function file(name)
   return t
 end
 local sent = T.send(o, 3, "init", {})
-equal("init: the lamps and the phone's lists, once each, then the proof bang",
-      { sent[1], sent[2], sent[3][1], sent[3][2], sent[4], #sent },
-      { { 1, "top", { D, D, P, D, D, D, D, D } }, { 1, "unsaved", { 0 } }, 2,
-        "lists", { 5, "bang", {} }, 4 })
+equal("init: the top row's lamps and the phone's lists, once each, then the proof bang",
+      { sent[1], sent[2][1], sent[2][2], sent[3], #sent },
+      { { 1, "top", { D, D, P, D, D, D, D, D } }, 2, "lists", { 5, "bang", {} }, 3 })
 equal("a put the lamps don't show sends nothing", T.send(o, 3, "put", { "drums", 7 }), {})
 sent = T.send(o, 3, "flush", {})
 equal("⛔ the draft's timer before the load writes nothing", { sent, file("cut-it-song-draft.txt") },
@@ -949,7 +953,7 @@ equal("... and both files are written, the song as it is",
       { "song song 1\nsection 1 0 section 1\ndrums 7\n",
         "song song 1\nsection 1 0 section 1\ndrums 7\n" })
 T.send(o, 3, "put", { "drums", 8 })
-equal("a change lights save and revert", lamps(o.sent), { { 1, "unsaved", { 1 } } })
+equal("a change: the phone's lists say unsaved", unsaved_of(o.sent), 1)
 T.send(o, 3, "flush", {})
 equal("the draft's timer writes the draft, and the saved song stays",
       { file("cut-it-song-draft.txt"), file("cut-it-song.txt") },
@@ -970,8 +974,8 @@ equal("⛔ a press first asks the parts for what they hold back, before section 
 table.remove(sent, 1)
 equal("the top row's button 4, stopped: section 2 starts", first_restore(sent), { 3, "restore",
       { "drums", 8 } })
-sent = T.send(o, 1, "save", {})
-equal("save: the lamps go dark", lamps(sent), { { 1, "unsaved", { 0 } } })
+sent = T.send(o, 2, "songs", { "save" })
+equal("the phone's save: nothing unsaved", unsaved_of(sent), 0)
 equal("... and both files are the song", { file("cut-it-song.txt") == file("cut-it-song-draft.txt"),
       select(2, file("cut-it-song.txt"):gsub("\nsection ", "")) }, { true, 2 })
 T.send(o, 3, "put", { "drums", 9 })
@@ -985,13 +989,12 @@ T.send(o, 3, "flush", {})
 local o3 = T.new(class, { tmp })
 T.send(o3, 3, "init", {})
 sent = T.send(o3, 3, "load", {})
-equal("⛔ after the flush, a reload has the draft, its change unsaved: save and revert lit",
-      { o3.state.song.sections[2].parts.drums, lamps(sent)[1] },
-      { { 9 }, { 1, "unsaved", { 1 } } })
+equal("⛔ after the flush, a reload has the draft, its change unsaved",
+      { o3.state.song.sections[2].parts.drums, unsaved_of(sent) }, { { 9 }, 1 })
 equal("... and section 1 starts", first_restore(sent), { 3, "restore", { "drums", 8 } })
-sent = T.send(o3, 1, "revert", {})
-equal("revert: back to the save, the lamps dark", { lamps(sent), o3.state.song.sections[2].parts.drums },
-      { { { 1, "unsaved", { 0 } } }, { 8 } })
+sent = T.send(o3, 2, "songs", { "revert" })
+equal("the phone's discard: back to the save, nothing unsaved",
+      { unsaved_of(sent), o3.state.song.sections[2].parts.drums }, { 0, { 8 } })
 equal("⛔ STOP first asks the parts for what they hold back, since it can start a queued section",
       T.send(o3, 3, "stop", {})[1], { 3, "sync", {} })
 equal("a message the store does not know is fail u_song bad-selector",
@@ -1048,7 +1051,7 @@ for _, m in ipairs(sent) do
 end
 equal("key 2, stopped: song 2 loads, its blank section 1 restored, its voices none",
       { o.state.cur.id, voiced, first_restore(sent) }, { 2, 25, nil })
-equal("... and the lamps: dark, since song 2 is as saved", lamps(sent), { { 1, "unsaved", { 0 } } })
+equal("... nothing unsaved, since song 2 is as saved", unsaved_of(sent), 0)
 T.send(o, 3, "flush", {})
 equal("⛔ the flush writes song 1's draft, its change kept, and the index, song 2 loaded",
       { file("cut-it-song-draft.txt"), file("cut-it-song.txt"), file("cut-it-songs.txt") },
@@ -1062,8 +1065,8 @@ local ss = phone(sent)
 equal("⛔ a reload: both songs, song 2 loaded, song 1 unsaved", { o2.state.cur.id, ss[12], ss[13],
       ss[14], ss[15] }, { 2, "song 1", "unsaved", "song 2", "loaded" })
 sent = T.send(o2, 1, "key", { 1 })
-equal("⛔ key 1 loads song 1 again, its change still unsaved: save and revert lit",
-      { lamps(sent), o2.state.song.sections[1].parts.tempo }, { { { 1, "unsaved", { 1 } } }, { 120 } })
+equal("⛔ key 1 loads song 1 again, its change still unsaved",
+      { unsaved_of(sent), o2.state.song.sections[1].parts.tempo }, { 1, { 120 } })
 sent = T.send(o2, 2, "songs", { "select", 2 })
 sent = T.send(o2, 2, "songs", { "delete" })
 equal("songs delete: song 2's files go", { file("cut-it-song-2.txt"), file("cut-it-song-2-draft.txt"),

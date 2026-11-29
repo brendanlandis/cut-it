@@ -93,8 +93,8 @@ file decides what that means; and nothing below that file knows what hardware ex
   [state.md](module/state.md).
 - **`u_song` keeps the song on the same `state` bus, with a policy of its own**: each part puts
   itself with `put section`, into the section playing, and a section starting restores every part
-  it holds. It knows no key's meaning, as `u_state` knows none; the top row, save and revert reach
-  it from `u_map`, the phone's sections page from `u_net`, and the bar from `c_steps`, by cords, and
+  it holds. It knows no key's meaning, as `u_state` knows none; the top row and the keys reach
+  it from `u_map`, the phone's sections and songs pages from `u_net`, and the bar from `c_steps`, by cords, and
   its lamps leave for `g_grid` and its state for `u_net` by cords. See [songs.md](module/songs.md).
 - ⛔ **`c_presence` and `c_devid` are instantiated INSIDE the `m_` layers**, one pair per pollable
   device, and `u_present` holds no per-device state at all — only a count of how many sources are
@@ -117,7 +117,7 @@ on the other: it plays the nanoKEY's keys on the chosen synth and says which tha
 `u_tempo` sits between `u_map`'s tap button and `u_net`'s tempo on one side and `u_net` and
 `u_map` on the other: it turns taps and the phone's drag into the tempo, says what it is, and hands
 `u_map` the tempo a tap or the phone set, so knob 1 waits there. And `u_song` sits between
-`u_map`'s top row, save and revert, `u_net`'s sections page and `c_steps`' bar on one side and
+`u_map`'s top row and keys, `u_net`'s sections page and `c_steps`' bar on one side and
 `g_grid` and `u_net` on the other: it plays the song's sections and says which is playing and what
 is unsaved.
 

@@ -161,7 +161,7 @@ the same question from the Organelle's keys ([debug.md](debug.md)).
 
 | Layer | Pri | Raised by | Cleared by | Draws | Evidence | Item |
 |-------|-----|-----------|------------|-------|----------|------|
-| `home` | 0 | Always active | Never | **Every page's cells and the edges**, all `g_grid-lua`'s: the voices' lamps down both columns, the top row's sections, save and revert, and the page on show's own, on the `drums`, `harmony`, `melody`, `perform` and `diag` pages | unknown | — |
+| `home` | 0 | Always active | Never | **Every page's cells and the edges**, all `g_grid-lua`'s: the voices' lamps down both columns, the top row's sections, and the page on show's own, on the `drums`, `harmony`, `melody`, `perform` and `diag` pages | unknown | — |
 | `modal` | 1 | `disp` → `grid modal <palette>` | `grid modal-off`, or a 30 s safety TTL | The whole surface, one color | verified | — |
 | `alert` | 2 | `disp` → `alert …`, **`fail` only** | 2 s | The whole surface, red | verified | — |
 
@@ -183,7 +183,7 @@ addressed at all, so panic still never hands the surface back.
 ### The caller's half: what reaches `g_grid`
 
 **`g_grid` has three inlets: ownership, from `m_launchpad`; the beat, from `c_clock`; and the state, meaning and
-never a cell (C-5).** The state inlet takes `c_steps`' drum page, below; `u_song`'s `top` and `unsaved`;
+never a cell (C-5).** The state inlet takes `c_steps`' drum page, below; `u_song`'s `top`;
 `u_voices`' `voices`; the voice on show's `melody`, `notes`, `here` and `held`, from its `c_melody`; and
 `u_perform`'s `cols` and `btns`. `page <name>` comes off the `mode` bus. Each sets the dirty flag and goes to
 `g_grid.lua`'s `R.inputs`, which keep what the next frame shows; anything else is `fail g_grid bad-selector`.
@@ -312,7 +312,7 @@ holds the two to the same list.
 | A cell | Paints | Evidence |
 |---|---|---|
 | A column, CC 11 up to 8*k*, the *k*th group's control | A fader's level from the bottom, green to red; a knob's blue. Dimmer while it's held at a value its physical control hasn't reached. Whichever of the two moved last | unknown |
-| CC 101 to 108, the group's top button, and CC 1 to 8, its bottom one | In its voice's color, dim off and bright on, dark with nothing in play. Save and revert aren't here on this page: these are the nanoKONTROL's | unknown |
+| CC 101 to 108, the group's top button, and CC 1 to 8, its bottom one | In its voice's color, dim off and bright on, dark with nothing in play | unknown |
 
 ⚠️ **They are RGB specs, 172 to 189 on the surface**: entries 44 to 61, a fader's eight levels, full then
 at a quarter, and a knob's blue, full then at a quarter.
@@ -327,7 +327,7 @@ at a quarter, and a knob's blue, full then at a quarter.
 **The caller is `u_song`, on `g_grid`'s state inlet**, with meaning, never a cell
 ([songs.md](songs.md)): `top <8 lamps>`, the top row's buttons left to right, each 0 dark, 1 a
 section, 2 the section playing, 3 the one queued, 4 an arrow with somewhere to go, 5 the next arrow for the next song or 6 that
-song queued; and `unsaved <0 or 1>`. `R.paint` paints them on every page, after the page's own cells, so
+song queued. `R.paint` paints them on every page, after the page's own cells, so
 they start dark until `u_song` speaks.
 
 | A cell | Paints | Evidence |
@@ -338,13 +338,10 @@ they start dark until `u_song` speaks.
 | CC 93–98, a section | Dim green, RGB 0, 32, 8 | unknown |
 | The same, the section playing | Full green, RGB 0, 127, 32 | unknown |
 | The same, the section queued | Full green on the clock's even beats and dark on its odd, so it blinks on the beat, at no cost: a beat repaints anyway | unknown |
-| CC 108, save, with anything unsaved, but on the performance page | Red, RGB 127, 0, 0, the selected drum pad's entry (Brendan, 2026-11-05) | unknown |
-| CC 8, revert, the same | Gray, RGB 40, 40, 40 | unknown |
 | Any of them otherwise | Dark | unknown |
 
-⚠️ **They are RGB specs, 149 to 151 on the surface**: entries 21 to 23 of the RGB table, a section
-dim and full and revert's gray, after the selected pad's red, 148, which save shares; the next arrow's
-blue is 145, entry 17, the drum page's.
+⚠️ **They are RGB specs, 149 and 150 on the surface**: entries 21 and 22 of the RGB table, a section
+dim and full; the next arrow's blue is 145, entry 17, the drum page's. Entry 23, 151, is unused.
 
 ### Seeing it off-device
 

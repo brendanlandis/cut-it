@@ -42,9 +42,8 @@ A section has up to eight voices, one a row, each with its own color on every su
 | Songs and sections | Aux, on the Organelle, or songs under the phone's left column; either again closes it |
 | Diagnostics | Setup, on the Launchpad; Setup again closes it |
 
-Save and revert are the rightmost of the small buttons under the Launchpad's pads, in its two bottom rows: save in the
-upper, revert in the lower. They work on every page but the performance page.
-They light when something's unsaved, and cover the whole song.
+Save and discard changes are on the phone, in the sections' **…** menu on the songs and sections page. They cover the
+whole song.
 
 ## Songs and sections
 
@@ -78,8 +77,14 @@ Aux opens it, or songs under the phone's left column, and both go white while it
 - **Sections:** the loaded song's. Green is playing, amber is queued.
 - **The section:** its length, tempo, last step, time signature, swing and drunkenness, and **tweaks**.
 
-Tap a song to load it. While playing, a tap only selects it, and **load** queues it for the next bar. Hold a song or a
-section, then drag it by its grip to move it; a song takes its Organelle key with it.
+Tap a song to load it. While playing, a tap only selects it: the arrow and the keys play the next song. Hold a song or
+a section, then drag it by its grip to move it; a song takes its Organelle key with it.
+
+The songs' **…** menu, in a setlist, adds a song that isn't in it, or takes the selected one off. In all songs it adds the
+selected song to the setlist chosen, or deletes it.
+
+The sections' **…** menu has **save** and **discard changes**, for the whole song, while **unsaved** shows above the
+sections.
 
 **Tweaks** is what happens to a sound you've tweaked when this section starts. Snap back returns every voice to the sound
 this section holds for it. Carry on leaves it as it stands.
@@ -107,7 +112,7 @@ Voices are the section's: each section has its own, and a new section starts wit
 | keys | FM, strings, sine, saw or square | As many as you like |
 
 A section with no drums voice plays no drums. Removing its drums voice, or giving it another behavior, clears the section's
-drum pattern, so a drums voice added back starts from an empty one; revert brings the pattern back until you save.
+drum pattern, so a drums voice added back starts from an empty one; discard changes brings the pattern back until you save.
 
 A melody follows the chords of the harmony voice in the same place: the first melody the first harmony, the second the
 second. Choosing a synth another voice has asks first, since it can only play one part.
@@ -338,8 +343,6 @@ Generated from the tables the instrument reads, so nothing can go unlisted.
 | Launchpad top row 1 | back a section |
 | Launchpad top row 2 | forward a section, or the next song |
 | Launchpad top row 3 to Launchpad top row 8 | the section it shows |
-| Launchpad upper bottom row 8 | save |
-| Launchpad lower bottom row 8 | revert |
 | Organelle key 1 to Organelle key 25 | that song of the setlist |
 | Launchpad left column, row 1 to Launchpad left column, row 8 | that row's behavior |
 | Launchpad right column, row 1 to Launchpad right column, row 8 | that row's setup |

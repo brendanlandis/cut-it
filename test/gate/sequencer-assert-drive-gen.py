@@ -209,8 +209,8 @@ SEQ = [
     (37300, "FAST-OFF", [P("pad-35", 0)], GAP),
     (37360, "FAST-KNOB2", ["\\; param og-knob-1 0.55"], GAP),
     (37700, "FAST-STOP", ["\\; stop bang"], GAP),
-    # The saved tempo, pad-38: saved at 120, moved to 200, and back at the press.
-    (37800, "RC-SAVE", [P("lp-cc-108", 127), P("lp-cc-108", 0)], GAP),
+    # The saved tempo, pad-38: saved at 120, from the phone, moved to 200, and back at the press.
+    (37800, "RC-SAVE", ["\\; seqgate-osc songs save"], GAP),
     (37900, "RC-MOVE", ["\\; tempo 200"], GAP),
     (38000, "RC-PRESS", [P("pad-38")], GAP),
     (38200, "RC-OFF", [P("pad-38", 0)], GAP),

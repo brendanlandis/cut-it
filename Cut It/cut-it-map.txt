@@ -17,8 +17,6 @@ all lp-cc-95 section 5
 all lp-cc-96 section 6
 all lp-cc-97 section 7
 all lp-cc-98 section 8
-all lp-cc-108 save 0
-all lp-cc-8 revert 0
 all og-key-60 song 1
 all og-key-61 song 2
 all og-key-62 song 3

@@ -637,7 +637,7 @@ as stopping the pattern, playing a fill, and going on.
 **Its tempo is a flourish, not a change to the song.** `u_tempo` keeps the BPM in force, sends 500 the
 way a tap's goes, so `u_map` holds knob 1 at the end of its turn, and on release sends the kept BPM the
 same way, knob 1 held there. A spigot keeps every BPM in between out of the section, so the draft never
-reads 500 and save and revert don't flicker. The knob can be turned to its end and go live, and the
+reads 500 and the song doesn't flicker unsaved. The knob can be turned to its end and go live, and the
 phone can move the tempo, both heard at once in the repeat and its tails, and both gone at the release.
 A section's tempo restored under it, which only a press of a section button can do, becomes what the
 release goes back to.

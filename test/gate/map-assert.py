@@ -40,10 +40,8 @@ EVERY_PAGE = [("og-knob-1", "tempo", "0"), ("og-knob-2", "drums", "last"),
               ("xport-2", "start", "0"), ("xport-5", "stop", "0"), ("xport-4", "arrangement", "21"),
               ("xport-6", "perform", "arm"), ("lp-cc-90", "recover", "0"),
               ("lp-setup", "voices", "setup"), ("og-aux", "voices", "aux")] + [
-              # the top row, the two arrows then the six section buttons, and save and revert,
-              # the bottom rows' rightmost (ref/module/songs.md)
+              # the top row, the two arrows then the six section buttons (ref/module/songs.md)
               ("lp-cc-%d" % (90 + n), "section", "%d" % n) for n in range(1, 9)] + [
-              ("lp-cc-108", "save", "0"), ("lp-cc-8", "revert", "0")] + [
               # the Organelle's keys choose songs, key 1 the lowest (Brendan, 2026-11-05)
               ("og-key-%d" % (59 + k), "song", "%d" % k) for k in range(1, 26)] + [
               # a row of the Launchpad is a voice (ref/module/voices.md)
@@ -52,9 +50,6 @@ EVERY_PAGE = [("og-knob-1", "tempo", "0"), ("og-knob-2", "drums", "last"),
               # the nanoKONTROL's eight groups are what this section assigned
               (c % g, "perform", c % g) for g in range(1, 9)
               for c in ("slider-%d", "knob-%d", "btn-a-%d", "btn-b-%d")]
-# What a page may take back from the rows every page shares: the performance page's bottom rows are
-# the nanoKONTROL's buttons, so save and revert aren't there (Brendan, 2026-11-06).
-SHADOWED = {("perform", "lp-cc-108"), ("perform", "lp-cc-8")}
 # Both runs are counted against this one list, so neither passes a driver that
 # died early.
 WINDOWS = ["EARLY", "EARLY-2", "RAIL-ARM", "SUPPRESS", "MAPPED", "AWAY", "CROSS",
@@ -148,16 +143,16 @@ def static_lint():
             "; ".join("line %d names %r" % b for b in bad_dest))
     A.check("every row's page is one of the %d pages, or all" % (len(modes) - 1), not bad_mode,
             "; ".join("line %d: %r" % b for b in bad_mode))
-    # What works on every page: the knobs, the transport, recover, the columns, the top row, save
-    # and revert. A page that took one back would strand you there with no stop or recover but the
+    # What works on every page: the knobs, the transport, recover, the columns, the top row. A
+    # page that took one back would strand you there with no stop or recover but the
     # Launchpad's own, on a device that can be unplugged.
     missing = ["%s %s %s" % r for r in EVERY_PAGE if ["all"] + list(r) not in [f for _, f in rows]]
     A.check("⛔ the all rows are the %d rows every page shares" % len(EVERY_PAGE),
             not missing, "missing: %s" % missing[:6])
     shared = {r[0] for r in EVERY_PAGE}
     taken = {(f[0], f[1]) for _, f in rows if len(f) == 4 and f[0] != "all" and f[1] in shared}
-    A.check("⛔ ... and only the performance page takes any back: save's and revert's buttons",
-            taken == SHADOWED, "pages' own rows for shared controls: %s" % sorted(taken))
+    A.check("⛔ ... and no page takes any back", not taken,
+            "pages' own rows for shared controls: %s" % sorted(taken))
     # The top row is the song's sections on every page, each button's arg its place on the
     # row (u_song.lua's R.press): a row naming another place moves a lamp off its button.
     sec = sorted((f[1], f[3]) for _, f in rows if len(f) == 4 and f[2] == "section")

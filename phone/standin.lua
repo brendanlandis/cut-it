@@ -1,0 +1,113 @@
+-- standin.lua -- the instrument's rules for phone/standin.py, which runs it from the repo's root: the patches,
+-- the page, the controls in play, the sounds and the songs, each the patch's own Lua (u_patches, u_perform,
+-- u_sound, u_song, c_steps, c_melody) with no Pd around it. standin.py hands it each press the app sends, as
+-- one line of tab-separated words, and it answers with every state the phone reads, one line each: the
+-- address, then the atoms, tab-separated, then a line "." to end them. Only the cords between u_patches and
+-- the three that follow it are wired here, as u_root wires them; the drums and the generator send their
+-- first state and nothing they're told moves them.
+--
+--   lua phone/standin.lua [<page>]     <page> is perform (the default), songs, or patch:<row> or setup:<row>
+
+local function read(path)
+  local f = assert(io.open(path, "r"))
+  local s = f:read("a")
+  f:close()
+  return s
+end
+
+local V = dofile("Cut It/u_patches.lua")
+local P = dofile("Cut It/u_perform.lua")
+local S = dofile("Cut It/u_sound.lua")
+local G = dofile("Cut It/u_song.lua")
+local D = dofile("Cut It/c_steps.lua")
+local M = dofile("Cut It/c_melody.lua")
+
+local patches = V.new()
+local perform = P.new(read("Cut It/cut-it-controls.txt"))
+local sound = S.new(read("Cut It/cut-it-instruments.txt"), read("Cut It/cut-it-factory.txt"))
+local song = G.new()
+local drums = D.new(1, 1)
+local melody = M.new(nil, 1)
+
+-- What u_patches says to the others, as u_root's cords carry it.
+local function route(outs)
+  for _, o in ipairs(outs or {}) do
+    local outlet, sel, atoms = o[1], o[2], o[3] or {}
+    local into
+    if outlet == "perform" then into = { P.internal[sel], perform }
+    elseif outlet == "sound" then into = { S.internal[sel], sound }
+    elseif outlet == "save" and sel == "rows" then into = { G.internal.rows, song }
+    elseif outlet == "err" then io.stderr:write("standin: " .. table.concat(atoms, " ", 1, #atoms) .. "\n")
+    end
+    if into and into[1] then into[1](into[2], atoms) end
+  end
+end
+
+-- The song to start from: four patches, one of each behavior, as the phone would add them.
+for _, v in ipairs({ { 1, "sequencer", "kit" }, { 2, "harmony", "strings" }, { 3, "melody", "fm" },
+                     { 4, "keys", "sine" } }) do
+  route(V.add(patches, v))
+end
+-- Each add leaves its setup on show; its right button again is the performance page, and the page asked for
+-- is opened from there by its own button, so u_perform and u_sound hear of it as they would.
+if patches.kind == "setup" then route(V.right(patches, patches.row)) end
+local page, row = (arg[1] or "perform"):match("^(%a+):?(%d*)$")
+if page == "patch" then route(V.left(patches, tonumber(row)))
+elseif page == "setup" then route(V.right(patches, tonumber(row)))
+elseif page == "songs" then route(V.aux(patches))
+elseif page ~= "perform" then error("standin: no page " .. tostring(arg[1]))
+end
+
+-- Each press: its first word says whose it is, as u_net's route does.
+local handlers = {
+  patches = { V.phone_cmds, patches },
+  perform = { P.phone_cmds, perform },
+  sound = { S.phone_cmds, sound },
+  sections = { G.phone_cmds, song },
+  songs = { G.songs_cmds, song },
+  drums = { { kit = function(st, a) return D.set_kit(st, a[1]) end }, drums },
+}
+
+local function atom(w)
+  return tonumber(w) or w
+end
+
+local function line(address, atoms)
+  local out = { address }
+  for _, a in ipairs(atoms) do out[#out + 1] = tostring(a) end
+  io.write(table.concat(out, "\t"), "\n")
+end
+
+local function state()
+  for _, s in ipairs({
+    { "/cutit/patches", V.phone, patches },
+    { "/cutit/perform", P.phone, perform },
+    { "/cutit/sound", S.phone, sound },
+    { "/cutit/lists", G.lists, song },
+    { "/cutit/drums", D.phone, drums },
+    { "/cutit/melody", M.phone, melody },
+    { "/cutit/notes", M.phone_notes, melody },
+  }) do
+    local ok, atoms = pcall(s[2], s[3])
+    if ok then line(s[1], atoms) else io.stderr:write("standin: " .. s[1] .. ": " .. tostring(atoms) .. "\n") end
+  end
+  io.write(".\n")
+  io.flush()
+end
+
+state()
+for l in io.lines() do
+  local words = {}
+  for w in l:gmatch("[^\t]+") do words[#words + 1] = w end
+  local who, cmd = words[1], words[2]
+  local h = handlers[who]
+  local f = h and h[1][cmd]
+  if f then
+    local a = {}
+    for i = 3, #words do a[#a + 1] = atom(words[i]) end
+    local ok, outs = pcall(f, h[2], a)
+    if not ok then io.stderr:write("standin: " .. l .. ": " .. tostring(outs) .. "\n")
+    elseif who == "patches" then route(outs) end
+  end
+  state()
+end

@@ -471,6 +471,12 @@ give-up's line out failed it. What the bar looks like is a look at the app, not 
 send keeps what it's given*): `Link.send` is the one place that sends, behind its guard. Taking the
 guard out failed it. Whether iOS then holds nothing back is the phone checklist's.
 
+⛔ **A Simulator build may never reach the rig** (the same page, *The app in the Simulator answers a
+stand-in*): `Link.host` is `127.0.0.1` under `#if targetEnvironment(simulator)`, and the Organelle's
+address is written nowhere else in the app. **And the stand-in has to speak what the app reads**:
+`phone/standin.lua` runs and writes its states without an error, every address `Cut.swift` reads is one
+it or `phone/standin.py` sends, and each state it writes is as long as `StateAt.swift` says the app reads.
+
 ## `sequencer-assert.sh` — the drum machine, from the outside
 
 ```sh

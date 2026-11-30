@@ -5,7 +5,13 @@ import Network
 /// UDP has no connection to lose, but iOS closes an app's sockets while it is away, so coming back makes new ones
 /// (restart). After that, state flows again by itself.
 final class Link: @unchecked Sendable {
+    /// The Organelle's address; in the Simulator the Mac itself, where phone/standin.py answers, so a build run on
+    /// the Mac never presses the real rig's buttons (ref/device/phone.md, The app in the Simulator answers a stand-in).
+    #if targetEnvironment(simulator)
+    static let host = "127.0.0.1"
+    #else
     static let host = "192.168.1.15"
+    #endif
     static let sendPort: NWEndpoint.Port = 9001
     /// Where u_net sends (u_root's u_net, its second argument).
     static let listenPort: NWEndpoint.Port = 8001
@@ -21,14 +27,19 @@ final class Link: @unchecked Sendable {
     private var listener: NWListener?
     private var incoming: [NWConnection] = []
     private var host = Link.host
+    private var sendPort = Link.sendPort
+    private var listenPort = Link.listenPort
     var onMessage: (@Sendable (String, [OSCValue]) -> Void)?
     /// When the last message came, as it came.
     private let heardLock = NSLock()
     private var heard = Date.distantPast
     var heardAt: Date { heardLock.withLock { heard } }
 
-    func start(host: String = Link.host) {
+    func start(host: String = Link.host, sendPort: NWEndpoint.Port = Link.sendPort,
+               listenPort: NWEndpoint.Port = Link.listenPort) {
         self.host = host
+        self.sendPort = sendPort
+        self.listenPort = listenPort
         restart()
     }
 
@@ -47,7 +58,7 @@ final class Link: @unchecked Sendable {
     /// A new socket out, on the queue, in place of the old one and whatever it still held.
     private func connect() {
         out?.cancel()
-        let o = NWConnection(host: NWEndpoint.Host(host), port: Link.sendPort, using: .udp)
+        let o = NWConnection(host: NWEndpoint.Host(host), port: sendPort, using: .udp)
         ready = false
         viable = true
         out = o
@@ -74,7 +85,7 @@ final class Link: @unchecked Sendable {
         let params = NWParameters.udp
         params.allowLocalEndpointReuse = true
         // The old listener's port can take a moment to come free.
-        guard let l = try? NWListener(using: params, on: Link.listenPort) else {
+        guard let l = try? NWListener(using: params, on: listenPort) else {
             queue.asyncAfter(deadline: .now() + 1) { [weak self] in self?.restart() }
             return
         }

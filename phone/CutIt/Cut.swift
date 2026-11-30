@@ -1,4 +1,5 @@
 import Foundation
+import Network
 import Observation
 
 /// What the phone knows of Cut It: whatever the Organelle last said. Everything here is drawn, none of it decided.
@@ -199,8 +200,14 @@ final class Cut {
         link.onMessage = { [weak self] path, args in
             Task { @MainActor in self?.heard(path, args) }
         }
-        // `-host <address>` on launch points it elsewhere, as the tests do.
-        link.start(host: UserDefaults.standard.string(forKey: "host") ?? Link.host)
+        // `-host <address>` on launch points it elsewhere, as the tests do; `-port <n>` and `-listen <n>` move its
+        // two ports, so two copies in the Simulator can each have a stand-in (phone/standin.py).
+        let args = UserDefaults.standard
+        func port(_ key: String, _ fallback: NWEndpoint.Port) -> NWEndpoint.Port {
+            args.string(forKey: key).flatMap { UInt16($0) }.flatMap { NWEndpoint.Port(rawValue: $0) } ?? fallback
+        }
+        link.start(host: args.string(forKey: "host") ?? Link.host, sendPort: port("port", Link.sendPort),
+                   listenPort: port("listen", Link.listenPort))
         // Linked while anything comes from the Organelle, the heartbeat at least twice a second, timed as it
         // arrives, not when this thread gets to it; nothing to connect, so a dropped network comes back by itself.
         // Five heartbeats missed before it says so: the phone's WiFi can stall for over a second.

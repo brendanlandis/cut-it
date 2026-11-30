@@ -69,7 +69,9 @@ the house network's at home and whatever the access point leases it at a gig.
 | 9002 | **The Mac's**, so `main-dev.pd` and a suite run cannot fight over one socket | verified | 307 |
 
 The app's two ends are fixed in `phone/CutIt/Link.swift`: it sends to `192.168.1.15`, port 9001,
-and listens on 8001; `-host <address>` at launch points it elsewhere, as the tests do. ⛔ **A wrong
+and listens on 8001; `-host <address>` at launch points it elsewhere, as the tests do, and `-port <n>` and
+`-listen <n>` move those two ports. A Simulator build sends to `127.0.0.1` instead (*The app in the Simulator answers
+a stand-in*, below). ⛔ **A wrong
 send host fails silently while receiving still works**: the phone shows everything, so the link
 looks fine, and nothing it sends arrives (seen with TouchOSC, 2026-11-04).
 
@@ -254,7 +256,8 @@ What the keys page's velocity button sends after `velocity`, `c_synth.lua`'s `R.
 
 **`phone/`, a native iPhone app**, landscape and drawn for the iPhone 11 (`cut-it/cut-it-app`).
 `phone/install.sh` builds the working tree and puts it on the phone over Wi-Fi; `phone/testflight.sh`
-sends a pushed commit to TestFlight, which installs it on the phone by itself. What each page shows
+sends a pushed commit to TestFlight, which installs it on the phone by itself; `phone/simulator.sh` runs it in
+the iOS Simulator against a stand-in for the Organelle (below). What each page shows
 and sends is its own code, `phone/CutIt/Pages.swift` and the views beside it.
 
 ### Each tab is headed by its preset
@@ -291,12 +294,26 @@ view, and a bar at 100, its value under the scroll bar, was hard to move (Brenda
 
 **Fix:** no bars in a scroll view. The drums tab gives each effect a tab, so its column fits the screen.
 
-### The app in the Simulator drives the rig
+### The app in the Simulator answers a stand-in
 
-⚠️ **The app sends to the Organelle's address wherever it runs** (`Link.host`, `phone/CutIt/Link.swift`), so a build
-run in the iOS Simulator on the Mac, on the house network, presses the real rig's buttons: a row dragged there moves a
-patch in the song the Organelle has loaded. **Fix:** run the Simulator from a copy whose `Link.host` is `127.0.0.1`,
-with a stand-in for the Organelle answering on the Mac (`cut-it/inbox`, to build both into the repo).
+⛔ **A Simulator build sends to `127.0.0.1`, the Mac itself, never the Organelle** (`Link.host`,
+`phone/CutIt/Link.swift`, by `#if targetEnvironment(simulator)`). Until 2026-11-29 it sent to `192.168.1.15`
+wherever it ran, so a build run in the Simulator on the house network pressed the real rig's buttons: a row
+dragged there moved a patch in the song the Organelle had loaded. `app-assert` fails when the Simulator's host is
+any other, or the Organelle's address is written anywhere else in the app.
+
+**`phone/simulator.sh` runs it**: it builds for the Simulator, boots one, installs the app and launches it, with
+`phone/standin.py` answering for the Organelle in the foreground. The stand-in logs each message the app sends, a
+press once however often the app sends it again, and answers each press as `u_once` does. `--page patch:2` is
+the page on show at the start (`perform`, `songs`, `patch:<row>` or `setup:<row>`); `--port` and `--app-port`
+give a second copy ports of its own, which the script passes the app as `-port` and `-listen`.
+
+**The stand-in is the patch's own Lua, without Pd** (`phone/standin.lua`): a song of four patches, one of each
+behavior, and the states `u_patches`, `u_perform`, `u_sound`, `u_song`, `c_steps` and `c_melody` write. So the
+page and the patches move as the instrument moves them, and the songs, sounds and controls in play take their
+presses; the drums take only a kit chosen, and the generator nothing. The synth choice, velocity, tempo and kits
+are `standin.py`'s own. `app-assert` fails when the stand-in leaves out an address the app reads, or writes a
+state shorter than the app reads it.
 
 ### The app reads each state by name
 

@@ -30,6 +30,9 @@ The patch's side is read by loading its Lua under lua.org's Lua 5.4, so a key ma
 literal, an interpolated string (its \\( ) parts any text), a choice of two literals, or an
 expression. An expression where a command's word goes is read through RESOLVE below, from the
 Swift that supplies it, or fails: a new one can't pass unread.
+
+And the Simulator's: a Simulator build sends to 127.0.0.1, never the Organelle, and phone/standin.py,
+which answers it there, sends every address the app reads, each state as long as the app reads it.
 """
 import os
 import re
@@ -556,6 +559,16 @@ def main():
     A.check("⛔ nothing is given to a socket that can't send now, which would send it late",
             kept is not None and len(sends) == 1,
             "Link.send's guard: %s  places that send: %d" % (bool(kept), len(sends)))
+    # ref/device/phone.md, The app in the Simulator answers a stand-in: a build run on the Mac reaches
+    # phone/standin.py, never the rig.
+    sim = re.search(r'#if targetEnvironment\(simulator\)\s*static let host = "127\.0\.0\.1"\s*'
+                    r'#else\s*static let host = "192\.168\.1\.15"\s*#endif', link)
+    swift = "".join(open(os.path.join(SWIFT, f), encoding="utf-8").read()
+                    for f in sorted(os.listdir(SWIFT)) if f.endswith(".swift"))
+    rig = swift.count('"192.168.1.15"')
+    A.check("⛔ a Simulator build sends to 127.0.0.1, and only a phone's to the Organelle",
+            sim is not None and rig == 1,
+            "Link.host by target: %s  places the Organelle's address is written: %d" % (bool(sim), rig))
     A.check("⛔ cut.control sends perform ctl <row> <dest> <arg> <value>, as u_perform's ctl takes it",
             inline is not None and inline[0] == ["dest", "arg", "value"]
             and inline[1][:2] == ['"perform"', '"ctl"'] and inline[1][3:] == inline[0],
@@ -746,7 +759,44 @@ def main():
             n > 0 and not own, "; ".join(own) or "%d reads" % n)
     A.check("⛔ every place the app names is one %s has" % AT_FILE,
             not unknown, "; ".join(unknown) or "-")
+
+    print("\n=== the Simulator's stand-in ===")
+    standin_check()
     return A.report()
+
+
+def standin_check():
+    """phone/standin.py sends every address the app reads: its own, and the states phone/standin.lua writes from
+    the patch's Lua, each with as many atoms as the app reads."""
+    src = open(os.path.join(SWIFT, CUT), encoding="utf-8").read()
+    reads = set(re.findall(r'case "(/cutit/[a-z]+)":', src))
+    py = open(os.path.join(ROOT, "phone", "standin.py"), encoding="utf-8").read()
+    sent = set(re.findall(r'send\("(/cutit/[a-z]+)"', py))
+    try:
+        p = subprocess.run([S.LUA, os.path.join("phone", "standin.lua")], cwd=ROOT, input="", text=True,
+                           capture_output=True, timeout=30)
+        out, err = p.stdout, p.stderr.strip() or ("exit %d" % p.returncode if p.returncode else "")
+    except (OSError, subprocess.TimeoutExpired) as e:
+        out, err = "", str(e)
+    states = {}
+    for line in out.splitlines():
+        if line != ".":
+            parts = line.split("\t")
+            states[parts[0]] = len(parts) - 1
+    A.check("⛔ phone/standin.lua runs the patch's Lua and writes its states, saying nothing wrong",
+            states and not err, err or "%d states" % len(states))
+    missing = sorted(reads - sent - set(states))
+    A.check("⛔ the stand-in sends every address the app reads",
+            reads and not missing, "missing: %s" % " ".join(missing) if missing else "%d addresses" % len(reads))
+    at = os.path.join(SWIFT, AT_FILE)
+    text = open(at, encoding="utf-8").read()
+    counts = dict(re.findall(r"enum (\w+)At \{.*?static let count = (\d+)", text, re.S))
+    short = ["%s %d of %s" % (a, states.get(a, 0), counts[e]) for e, a in
+             (("Drums", "/cutit/drums"), ("Melody", "/cutit/melody"), ("Notes", "/cutit/notes"),
+              ("Perform", "/cutit/perform"), ("Patches", "/cutit/patches"))
+             if e in counts and states.get(a, 0) < int(counts[e])]
+    A.check("⛔ each state the stand-in writes is as long as the app reads it",
+            len(counts) == 5 and not short, "; ".join(short) or "%d states measured" % len(counts))
 
 
 if __name__ == "__main__":

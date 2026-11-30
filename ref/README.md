@@ -20,7 +20,7 @@ say — a topic-major layout spreads one device over four files, one session at 
 | Kind | Where | Pages |
 |------|-------|-------|
 | **Devices** — how Cut It uses one physical thing each | `ref/device/` | `fm1` · `launchpad` · `nanokey` · `nanokontrol` · `organelle` · `phone` · `streichfett` |
-| **Modules** — one instrument concern each | `ref/module/` | `audio` · `boot` · `debug` · `display` · `error` · `map` · `patches` · `presence` · `sequencer` · `songs` · `state` · `synths` · `tempo` |
+| **Modules** — one instrument concern each | `ref/module/` | `audio` · `boot` · `data` · `debug` · `display` · `error` · `map` · `patches` · `presence` · `sequencer` · `songs` · `state` · `synths` · `tempo` |
 | **Cross-cutting** | `ref/` | `architecture` · `conventions` · `workflow` · `device-os` · `wifi` · `rig` · `README` |
 | **Parking** | `ref/` | `_unfiled` — must be empty |
 

@@ -6,7 +6,7 @@
 ## What it is
 
 **A second deployable, and the whole design follows from being separate.** Every other diagnostic
-this project has is driven from the Mac over SSH — `tools/fetch-errors.sh`, `tools/fetch-state.sh`,
+this project has is driven from the Mac over SSH — `tools/fetch-errors.sh`, `tools/sync.py`,
 `tools/display-cpu.sh` — and SSH needs a network, which is the exact thing that is missing when it
 matters. At a venue, three questions used to need a laptop: what MIDI is arriving from each device
 and on what channel, whether each device answers when you fire something at it, and what the error

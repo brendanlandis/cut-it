@@ -139,12 +139,13 @@ ssh "$HOST" "sync"
 echo "deployed:"
 ssh "$HOST" "ls -la '$DEST/$PATCH'"
 
-# --- Drum kits -------------------------------------------------------------
-# The kits in samples/ go beside the songs, not with the patch, so the load below finds every
-# one (tools/kits.py, which also runs alone). Without ffmpeg the device keeps the kits it has.
+# --- Songs, presets and kits --------------------------------------------------
+# cut-it-data's, kept in step with the device's by tools/sync.py, which runs every minute on
+# its own too: the kits go beside the songs, not with the patch, so the load below finds every
+# one. Without cut-it-data or ffmpeg the device keeps what it has.
 echo
-if ! ./tools/kits.py; then
-    echo "warning: kits not sent; the device keeps the ones it has" >&2
+if ! ./tools/sync.py; then
+    echo "warning: not synced; the device keeps the songs and kits it has" >&2
 fi
 
 # --- Reloading -------------------------------------------------------------

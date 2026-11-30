@@ -13,7 +13,7 @@ Most of the data store is deliberately invisible: state is files, and `state-ass
   - **Pass if:** It goes bright. Nothing else is visible yet and that is correct.
 
 - [ ] **3. The change reached the disk**
-  - **Check:** `./tools/fetch-state.sh --show` and read `cut-it-auto.txt`.
+  - **Check:** `./tools/fetch-state.sh` and read `cut-it-auto.txt`.
   - **Pass if:** Cut-it-auto.txt reads page behavior 2. The file is the only evidence — nothing on the instrument shows it. The old page still being there is the failure.
 
 - [ ] **4. Front-panel Save**

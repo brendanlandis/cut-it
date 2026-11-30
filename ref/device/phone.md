@@ -182,7 +182,7 @@ send `den`: the bottom number changes nothing, so the app has no control for it 
 | `set-swing` | The swing, `set-swing <50-75>`, as it stands. The swing is the phone's alone since knob 4 became rush (Brendan, 2026-11-05); `swing <0-1>`, a knob position that passes a latch, stays for a map row that wants it | unknown | — |
 | `set-last` | The global last step, `set-last <1-32>`, the same way beside knob 2's `last`, clipped to the time signature's reach ([sequencer.md](../module/sequencer.md)) | unknown | — |
 | `kit` | The kit the drums play, `kit <name>`, from a sequencer patch's instrument tab: the song's, saved, and every pad changes over at its next hit (Brendan, 2026-11-29) ([sequencer.md](../module/sequencer.md), *Kits*) | verified | — |
-| `rescan` | Look at the kits again, sent by `tools/kits.py` once it has sent them, not by the app: the list and the kit playing read again | verified | — |
+| `rescan` | Look at the kits again, sent by `tools/sync.py` once it has sent them, not by the app: the list and the kit playing read again | verified | — |
 
 What `sections` carries, each one `u_song`'s own (`R.phone_cmds` in `u_song.lua`); what each does
 is in [songs.md](../module/songs.md). A name is one OSC string, spaces and all.

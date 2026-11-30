@@ -13,8 +13,8 @@ matters because the Organelle launches Pd with `-nogui` and there is no console 
 | | |
 |---|---|
 | **Getting data back off the device** | `fetch-state.sh` `fetch-errors.sh` |
+| **Keeping the songs, presets and kits in step** with cut-it-data, the Organelle and the Mac, every minute ([ref/module/data.md](../ref/module/data.md)) | `sync.py`, and `kits.py`, its kits' half |
 | **Driving and rescuing hardware** | `lp-live.sh` `dsp.sh` + `dsp-toggle.pd` |
-| **Sending the drum kits** in `samples/` to the Organelle over WiFi, and to the Mac ([samples/README.md](../samples/README.md)) | `kits.py` |
 | **A checklist's Send lines**, onto the instrument's buses | `send.sh` ([the checklists' README](../test/checklists/README.md), *Send lines*) |
 | **Measuring the device** | `display-cpu.sh` `display-diag.pd` |
 | **Probes still worth running** | `lp-monitor.pd` `lp-step0.pd` `alert-buffer-probe.pd` |
@@ -38,15 +38,12 @@ fine.
 ### `fetch-state.sh` — the instrument's own data
 
 ```sh
-./tools/fetch-state.sh              copy /sdcard/cut-it-state/ into device-state/
-./tools/fetch-state.sh --show       print it instead
-./tools/fetch-state.sh --diff       show what would change, copy nothing
+./tools/fetch-state.sh              print /sdcard/cut-it-state/'s files
 ```
 
-`u_state` deliberately writes OUTSIDE the patch folder so `tools/deploy.sh`, `--clean` and a power cycle
-cannot touch it. The cost is that the data then lives in exactly one place, on an SD card, in a
-device that has already lost its network once. This is the other half of that bargain. It commits
-nothing — git is Brendan's.
+The songs and presets are kept in cut-it-data by `sync.py` ([ref/module/data.md](../ref/module/data.md));
+this prints what it leaves on the card, `cut-it-auto.txt`'s running values and `cut-it-recover.txt`'s
+breadcrumb among them, for a checklist's step.
 
 ### `fetch-errors.sh` — read the error log back off the device
 

@@ -213,15 +213,15 @@ reads the sample `c_kit` names, from the kit playing (*Kits*, below).
 
 ### Kits
 
-**A kit is a folder in `samples/`**, Brendan's, as many as he makes (2026-11-29): its name is the
-folder's, made one lowercase symbol of 16 characters at most (`808 Classic` plays as `808_classic`),
-and its files are its pads, each name starting with the pad's two digits, in any format ffmpeg
-reads (`samples/README.md`). **They are not in git**, since this repo is public. `tools/kits.py`
-converts them, a kit again only when one of its files changed, and sends them over WiFi to the
-state folder beside the songs, not the patch's, so a deploy's `--clean` never takes them and a
-gate's scratch state holds none of the Mac's: one command, which `tools/deploy.sh` also runs. A
-kit arrives in a hidden folder and is moved into place, and last the running patch is told
-`rescan`, so the phone's list and the kit playing follow with no reload.
+**A kit is a folder in cut-it-data's `samples/`**, Brendan's, as many as he makes (2026-11-29;
+in cut-it-data since 2026-11-30, [data.md](data.md)): its name is the folder's, made one lowercase
+symbol of 16 characters at most (`808 Classic` plays as `808_classic`), and its files are its pads,
+each name starting with the pad's two digits, in any format ffmpeg reads. `tools/kits.py` converts
+them, a kit again only when one of its files changed, and `tools/sync.py` sends them over WiFi to
+the state folder beside the songs, not the patch's, so a deploy's `--clean` never takes them and a
+gate's scratch state holds none of the Mac's. A kit arrives in a hidden folder and is moved into
+place, and last the running patch is told `rescan`, so the phone's list and the kit playing follow
+with no reload.
 
 **A pad's name is its file's** (Brendan, 2026-11-29: "The grid should contain the filenames of each sample"): past
 its two digits, underscores as spaces, 24 characters at most. `tools/kits.py` writes them into `names.txt` beside
@@ -231,7 +231,7 @@ for a pad with none (`R.set_names`, `test/gate/lua/c_steps_test.lua`); with no f
 phone shows its number.
 
 **The kit is the song's**: the last of its sound's line, `put song kit` (*The kit's sound*,
-above), so a section's reset takes it back with the volumes and the effects. A song saved before kits, and a new one, play `drums`. A name of digits alone comes back
+above), so a section's reset takes it back with the volumes and the effects. A song saved before kits, and a new one, ask for `drums`, `R.DEFAULT_KIT`, the kit 606's name until 2026-11-30, and play the first kit there is while there is no kit of that name (`R.kits`). A name of digits alone comes back
 from the song's file as a number, which `c_steps` writes again as `%g`: `808` survives, `0808`
 would come back `808`, so `tools/kits.py` refuses a name that changes.
 

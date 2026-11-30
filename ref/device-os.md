@@ -46,7 +46,7 @@ touch any of it:
 
 | | Written by | Read back with |
 |---|---|---|
-| `/sdcard/cut-it-state/` | `u_state`, on a flush or a commit | `tools/fetch-state.sh` |
+| `/sdcard/cut-it-state/` | `u_state`, on a flush or a commit | `tools/sync.py`, into cut-it-data ([data.md](module/data.md)); `tools/fetch-state.sh` prints it |
 | `/sdcard/cut-it-err.log` / `.cur` | `u_err`, on a 2 s dirty flag | `tools/fetch-errors.sh` |
 | `/sdcard/wifi.txt`, `/sdcard/ap.txt` | the System menu | — |
 

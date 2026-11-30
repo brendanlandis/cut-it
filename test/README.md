@@ -53,6 +53,7 @@ were false.
 | `debug-assert.sh` | `module/debug` — the SECOND deployable |
 | `sequencer-assert.sh` | `module/sequencer` |
 | `kit-assert.sh` | `module/sequencer` — the kit and its effects, the reverb's three types among them, as a signal |
+| `sync-assert.py` | `module/data` — `tools/sync.py`, the Mac's side, offline |
 | `synths-assert.sh` | `module/synths`, and `device/streichfett` and `device/nanokey`, its two layers |
 
 ⚠️ **`presence-assert.sh` tallies TWO Pd runs as one**, which is the only entry here

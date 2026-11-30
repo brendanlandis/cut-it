@@ -1,28 +1,23 @@
 #!/bin/sh
-# Back the Organelle's saved state up into the repo.
+# Print the Organelle's saved state.
 #
-#   ./tools/fetch-state.sh              copy the device's state into device-state/
-#   ./tools/fetch-state.sh --show       print it instead of copying
-#   ./tools/fetch-state.sh --diff       show what would change, copy nothing
+#   ./tools/fetch-state.sh              print /sdcard/cut-it-state/'s files
 #   HOST=music@192.168.1.15 ./tools/...  target by IP if mDNS is flaky
 #
-# The data lives outside the patch folder, so a deploy cannot touch it, and so
-# only on the SD card until this copies it (ref/module/state.md). A `recover`
-# line in cut-it-recover.txt means a reload was attempted and never landed.
+# The songs and presets are kept in cut-it-data by tools/sync.py
+# (ref/module/data.md); this prints what the card holds, the running values in
+# cut-it-auto.txt and the breadcrumb in cut-it-recover.txt among them. A
+# `recover` line there means a reload was attempted and never landed.
 set -eu
 
 HOST="${HOST:-music@192.168.1.15}"
 REMOTE="${REMOTE:-/sdcard/cut-it-state}"
-LOCAL="${LOCAL:-device-state}"
 
 cd "$(dirname "$0")/.."
 
-MODE=copy
 case "${1:-}" in
-    --show) MODE=show ;;
-    --diff) MODE=diff ;;
-    "")     ;;
-    *)      echo "unknown option '$1' — try --show or --diff" >&2; exit 1 ;;
+    ""|--show) ;;
+    *)         echo "unknown option '$1'" >&2; exit 1 ;;
 esac
 
 # --- Is it there at all? ---------------------------------------------------
@@ -50,48 +45,11 @@ fi
 echo "=== on the device ================================================="
 ssh "$HOST" "ls -la '$REMOTE'" | sed 's/^/  /'
 
-if [ "$MODE" = show ]; then
-    echo
-    echo "=== contents ======================================================"
-    ssh "$HOST" "for f in '$REMOTE'/*.txt; do
-        [ -f \"\$f\" ] || continue
-        echo
-        echo \"--- \$f (\$(wc -l < \"\$f\") lines) ---\"
-        cat \"\$f\"
-    done"
-    exit 0
-fi
-
-TMP=$(mktemp -d) || { echo "could not make a temp directory" >&2; exit 1; }
-trap 'rm -rf "$TMP"' EXIT INT TERM
-
-scp -rq "$HOST:$REMOTE/." "$TMP/" || {
-    echo "scp failed — the directory exists but could not be read." >&2
-    exit 1
-}
-
-if [ "$MODE" = diff ]; then
-    echo
-    echo "=== what would change in $LOCAL/ =================================="
-    if [ ! -d "$LOCAL" ]; then
-        echo "  $LOCAL/ does not exist yet — everything above would be new."
-        exit 0
-    fi
-    if diff -ru "$LOCAL" "$TMP" > "$TMP/.diff" 2>&1; then
-        echo "  no differences — the backup is current."
-    else
-        sed 's/^/  /' "$TMP/.diff"
-    fi
-    exit 0
-fi
-
-mkdir -p "$LOCAL"
-cp -R "$TMP/." "$LOCAL/"
-rm -f "$LOCAL/.diff"
-
 echo
-echo "=== copied into $LOCAL/ ==========================================="
-ls -la "$LOCAL" | sed 's/^/  /'
-echo
-echo "⚠️  Nothing is committed — git is yours. Review and commit if you want this"
-echo "    snapshot kept:  git add $LOCAL && git status"
+echo "=== contents ======================================================"
+ssh "$HOST" "for f in '$REMOTE'/*.txt; do
+    [ -f \"\$f\" ] || continue
+    echo
+    echo \"--- \$f (\$(wc -l < \"\$f\") lines) ---\"
+    cat \"\$f\"
+done"

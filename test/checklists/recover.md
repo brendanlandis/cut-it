@@ -24,7 +24,7 @@ Steps 1 and 2 are the short press, step 3 the hold, step 4 the breadcrumb consum
   - **Note:** The alert is deferred to about 4.5 seconds after the reload, clear of the boot stages, and lasts about two. The reload does not arm pickup — after an emergency the knobs in hand are the truth — so a knob that needs a sweep fails here.
 
 - [ ] **4. ...and the breadcrumb was consumed**
-  - **Check:** `./tools/fetch-state.sh --show` and read `cut-it-recover.txt`.
+  - **Check:** `./tools/fetch-state.sh` and read `cut-it-recover.txt`.
   - **Pass if:** Cut-it-recover.txt reads none. The instrument wrote it just before the reload and cleared it once it had reported — so none means the whole cycle completed. Finding the word recover still in there means the report never ran.
 
 - [ ] **5. Break it deliberately — a reload that cannot land**
@@ -34,7 +34,7 @@ Steps 1 and 2 are the short press, step 3 the hold, step 4 the breadcrumb consum
   - **Note:** A dead patch cannot report its own failed reload; the breadcrumb survives to say one was tried, and step 6 reads it.
 
 - [ ] **6. The breadcrumb survives to explain it**
-  - **Check:** `./tools/fetch-state.sh --show` and read `cut-it-recover.txt`.
+  - **Check:** `./tools/fetch-state.sh` and read `cut-it-recover.txt`.
   - **Pass if:** Cut-it-recover.txt still reads recover and a number. Nothing on the instrument could have told you what happened — it was dead — so this file is the whole account of it.
 
 - [ ] **7. Put it back — and the safe exit still works**

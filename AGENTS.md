@@ -67,7 +67,7 @@ printed by `robot fetch page <slug>`; `robot` is `~/Sites/app.regularnotebook.co
 | How the modules compose — the diagram, the buses, `u_err`, the `m_` boundary | [ref/architecture.md](ref/architecture.md) |
 | What a device **is** — its MIDI, specs, behavior, measured quirks | **Reference**, not this repo — `novation-launchpad-pro-mk3` `korg-nanokontrol-mk1` `korg-nanokey` `critter-guitari-organelle-s2` `critter-guitari-organelle-1` `m-vave-fm-1` `waldorf-streichfett` `pure-data` (and `meeblip-cubit` `arturia-beatstep` `roland-sp-404mkii` `korg-volca-fm` `behringer-xenyx-q802usb`). List Cut It's with `robot pages --used-by cut-it` |
 | How Cut It **uses** one physical device | [ref/device/](ref/device/) — `fm1` `launchpad` `nanokey` `nanokontrol` `organelle` `phone` `streichfett` |
-| One instrument concern | [ref/module/](ref/module/) — `audio` `boot` `debug` `display` `error` `map` `patches` `presence` `sequencer` `songs` `state` `synths` `tempo` |
+| One instrument concern | [ref/module/](ref/module/) — `audio` `boot` `data` `debug` `display` `error` `map` `patches` `presence` `sequencer` `songs` `state` `synths` `tempo` |
 | Boxes, cables, jacks, power | [ref/rig.md](ref/rig.md) |
 | How Cut It lives on the Organelle as a **computer** — its data, measuring, deploying (the Organelle itself: Reference) | [ref/device-os.md](ref/device-os.md) ✅ verified 2026-08-07 |
 | The wifi fault — Cut It's watchers and the stage procedure (the fault itself: Reference) | [ref/wifi.md](ref/wifi.md) ⚠️ background, not blocking |
@@ -116,17 +116,16 @@ folder still existing at a venue, and `test/gate/debug-assert.sh` runs `cmp` on 
 **What each one does is on its module page**, not here. `mac-stubs/` stands in for device-only
 externals during the local syntax check and is never deployed.
 
-**The drum kits are not in git**, since this repo is public: each folder in `samples/` is one of
-Brendan's, a file a pad, and `tools/kits.py` converts them and sends them over WiFi to the state folder
-beside the songs, which `tools/deploy.sh` runs too ([ref/module/sequencer.md](ref/module/sequencer.md),
-*Kits*).
+**The songs, the presets and the drum kits are not in this repo**, which is public: their master
+copy is cut-it-data, a private repo at `~/Sites/cut-it-data`, which `tools/sync.py` keeps in step
+with the Organelle and the Mac every minute ([ref/module/data.md](ref/module/data.md)). A folder on
+the Desktop named `kit - <name>` becomes a kit.
 
 **Nor are the DX7 voice library's banks**, which are Yamaha's: `Cut It/dx7/` holds the 32 files
 `cut-it-dx7.txt` lists, and `tools/deploy.sh` copies them with the patch
 ([ref/module/patches.md](ref/module/patches.md), *The DX7 library*).
 
-`device/` backs up config that lives only on hardware; `device-state/` backs up what the *instrument*
-wrote. Neither is deployed.
+`device/` backs up config that lives only on hardware, and is not deployed.
 
 
 ## The tests
@@ -224,7 +223,7 @@ can actually tick, so the longest gate sets the floor. **A faster machine will n
 
 ⚠️ **The instrument's own data does NOT live in the patch folder.** `u_state` writes to
 `/sdcard/cut-it-state/`, outside it, precisely so `tools/deploy.sh`, `tools/deploy.sh --clean` and a power cycle
-cannot touch it. `tools/fetch-state.sh` copies it back. See [ref/module/state.md](ref/module/state.md).
+cannot touch it. `tools/sync.py` keeps it in cut-it-data ([ref/module/data.md](ref/module/data.md)). See [ref/module/state.md](ref/module/state.md).
 
 ⛔ **`knobs.txt` is four saved knob positions, not knob labels**, and **the saved file beats the
 physical knob** — so after any Save the first touch of a knob jumps, up to the full range, and knob 1

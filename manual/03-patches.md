@@ -16,9 +16,9 @@ Patches are the section's: each section has its own, and a new section starts wi
 | keys | FM, strings, sine, saw or square | As many as there are rows |
 
 The drums play a **kit**, sixteen samples, one a pad, chosen on the sequencer patch's instrument tab and kept with the song; a
-new song plays `drums`. Each sequencer patch has its own pattern, page and kit, the same kit or another, and they all keep the
+new song plays the first kit there is. Each sequencer patch has its own pattern, page and kit, the same kit or another, and they all keep the
 first one's time: its time signature, swing, drunkenness and last step, set on any of their pages. Choosing another changes each pad at its next hit, with no gap. Kits are folders of samples on the
-Mac, sent to the Organelle over WiFi with `./tools/kits.py` (`samples/README.md`); the phone's list follows at once.
+Mac, in cut-it-data, sent to the Organelle over WiFi by the Mac within a minute of a change; the phone's list follows at once. A folder on the Mac's Desktop named `kit - <name>`, of up to sixteen samples, becomes a kit, laid out by type.
 
 A section with no sequencer patch plays no drums. Removing a sequencer patch, or giving it another behavior, clears its
 pattern in the section, so a sequencer patch added back starts from an empty one; discard changes brings the pattern back until you save.

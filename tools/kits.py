@@ -1,23 +1,18 @@
 #!/usr/bin/env python3
-"""Send the drum kits to the Organelle over WiFi, and to the Mac's main-dev.pd.
+"""A drum kit's samples, converted for the Organelle, and sent to the Mac's main-dev.pd: the kit
+half of tools/sync.py, which sends them to the Organelle.
 
-    ./tools/kits.py              every kit to the Organelle and to the Mac
-    ./tools/kits.py --mac        to the Mac only
-    HOST=music@192.168.1.15 ./tools/kits.py
+A kit is a folder in cut-it-data's samples/ (its README): its name is the folder's, made one
+lowercase symbol, and its files are its pads, each name starting with the pad's two digits, 01 to
+16, in any format ffmpeg reads. Each becomes NN.wav, mono 16-bit at 44.1 kHz, the device's rate, at
+most MAX_SECONDS long, which is the room each pad has in c_voice. Beside them, names.txt holds each
+pad's name, its file's past the digits, a line a pad, for the phone's drum screens. The conversions
+are kept in CACHE, so a kit converts again only when one of its files changed.
 
-A kit is a folder in samples/ (samples/README.md): its name is the folder's, made one lowercase
-symbol, and its files are its pads, each name starting with the pad's two digits, 01 to 16, in any
-format ffmpeg reads. Each becomes NN.wav, mono 16-bit at 44.1 kHz, the device's rate, at most
-MAX_SECONDS long, which is the room each pad has in c_voice. Beside them, names.txt holds each
-pad's name, its file's past the digits, a line a pad, for the phone's drum screens. The
-conversions are kept in CACHE, so a kit converts again only when one of its files changed.
-
-Then the kits go to <state>/kits/<name>/ beside the songs: /sdcard/cut-it-state on the device, over
-scp, since it has no rsync, and /tmp on the Mac, main-dev.pd's state. Only a kit that changed is
-copied, into a hidden folder first and then moved into place, so the running patch never reads half
-of one; a kit no longer in samples/ is removed. Last, the running patch is told, /cutit/drums rescan
-to u_net's port, so the phone's list and the kit playing follow at once, with no reload and no gap
-in the sound. ref/module/sequencer.md, *Kits*.
+They go to <state>/kits/<name>/ beside the songs: /sdcard/cut-it-state on the device, and /tmp on
+the Mac, main-dev.pd's state, and the running patch is told, /cutit/drums rescan to u_net's port, so
+the phone's list and the kit playing follow at once, with no reload and no gap in the sound.
+ref/module/sequencer.md, *Kits*; ref/module/data.md.
 """
 import hashlib
 import json
@@ -29,7 +24,9 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SAMPLES = os.path.join(ROOT, "samples")
+# The master copy of the kits, with the songs and presets: a private repo of its own.
+DATA = os.path.expanduser(os.environ.get("CUTIT_DATA", "~/Sites/cut-it-data"))
+SAMPLES = os.path.join(DATA, "samples")
 CACHE = os.path.expanduser("~/Library/Caches/cut-it/kits")
 HOST = os.environ.get("HOST", "music@192.168.1.15")
 # main.pd's u_root arguments: the state folder and u_net's port; main-dev.pd's for the Mac.
@@ -73,7 +70,7 @@ def as_saved(name):
 
 
 def kits():
-    """{name: folder}, every folder in samples/."""
+    """{name: folder}, every folder in SAMPLES."""
     out = {}
     for entry in sorted(os.listdir(SAMPLES)):
         path = os.path.join(SAMPLES, entry)
@@ -196,10 +193,13 @@ def rescan(host, port):
 
 
 def to_mac(sums):
+    """The kits to main-dev.pd's state, and it told when one changed."""
     os.makedirs(MAC_KITS, exist_ok=True)
+    changed = False
     for entry in os.listdir(MAC_KITS):
         if entry not in sums and os.path.isdir(os.path.join(MAC_KITS, entry)):
             shutil.rmtree(os.path.join(MAC_KITS, entry))
+            changed = True
     for name, total in sums.items():
         dest = os.path.join(MAC_KITS, name)
         try:
@@ -211,74 +211,6 @@ def to_mac(sums):
         shutil.rmtree(dest, ignore_errors=True)
         shutil.copytree(os.path.join(CACHE, name), dest,
                         ignore=shutil.ignore_patterns(".sources"))
-    rescan("127.0.0.1", MAC_PORT)
-
-
-def ssh(cmd, **kw):
-    return subprocess.run(["ssh", "-o", "ConnectTimeout=8", HOST, cmd], text=True, **kw)
-
-
-def to_device(sums):
-    got = ssh("mkdir -p %s && cd %s && rm -rf .incoming && for d in */; do [ -d \"$d\" ] || continue; "
-              "printf '%%s %%s\\n' \"${d%%/}\" \"$(cat \"$d.sum\" 2>/dev/null)\"; done"
-              % (DEVICE_KITS, DEVICE_KITS), capture_output=True)
-    if got.returncode != 0:
-        sys.exit("kits: can't reach %s: %s" % (HOST, got.stderr.strip()))
-    there = {}
-    for line in got.stdout.splitlines():
-        parts = line.split()
-        if parts:
-            there[parts[0]] = parts[1] if len(parts) > 1 else ""
-    changed = [n for n, s in sums.items() if there.get(n) != s]
-    gone = [n for n in there if n not in sums]
+        changed = True
     if changed:
-        ssh("mkdir -p %s/.incoming" % DEVICE_KITS, check=True)
-        run = subprocess.run(["scp", "-rq"] + [os.path.join(CACHE, n) for n in changed]
-                             + ["%s:%s/.incoming/" % (HOST, DEVICE_KITS)])
-        if run.returncode != 0:
-            sys.exit("kits: the copy to %s failed" % HOST)
-    swap = ["cd %s" % DEVICE_KITS]
-    for n in changed:
-        swap.append("rm -f .incoming/%s/.sources && rm -rf %s && mv .incoming/%s %s" % (n, n, n, n))
-    for n in gone:
-        swap.append("rm -rf %s" % n)
-    # scp writes over a file where it lies, and the card keeps that in memory for up to half a
-    # minute (tools/deploy.sh): the kits are on the card before the patch reads them.
-    swap.append("rm -rf .incoming && sync")
-    ssh(" && ".join(swap), check=True)
-    for n in changed:
-        say("sent %s" % n)
-    for n in gone:
-        say("removed %s from the Organelle" % n)
-    if not changed and not gone:
-        say("the Organelle has every kit already")
-    rescan(HOST.split("@")[-1], DEVICE_PORT)
-
-
-def main():
-    args = sys.argv[1:]
-    if any(a in ("-h", "--help") for a in args):
-        print(__doc__.strip())
-        return
-    if any(a not in ("--mac",) for a in args):
-        sys.exit("kits: unknown flag (try --help)")
-    if not shutil.which("ffmpeg"):
-        sys.exit("kits: no ffmpeg on this Mac (brew install ffmpeg)")
-    found = kits()
-    if not found:
-        sys.exit("kits: no kits in samples/: each is a folder there")
-    sums = {}
-    for name, folder in found.items():
-        total, n = convert(name, folder)
-        sums[name] = total
-        say("%s: %d of 16 pads" % (name, n))
-    for entry in os.listdir(CACHE):
-        if entry not in sums:
-            shutil.rmtree(os.path.join(CACHE, entry), ignore_errors=True)
-    to_mac(sums)
-    if "--mac" not in args:
-        to_device(sums)
-
-
-if __name__ == "__main__":
-    main()
+        rescan("127.0.0.1", MAC_PORT)

@@ -55,6 +55,7 @@ session means opening one.
 | [sequencer](sequencer.md) | 55 | the drum page and the drums it plays, the time signature's rows, each drum's distortion, delay and reverb send, each drum's mute and solo, its distortion's drive and four characters, and the reverb's three types |
 | [sections](sections.md) | 12 | the song's sections: the Launchpad's top row, a queue landing as the pattern comes round, a length handing over, the phone's save and discard, a power cut, the phone's sections, on its songs page, and naming one |
 | [songs](songs.md) | 13 | several songs and the setlists: the phone's songs page, its setlists and naming, the Organelle's keys loading songs, the next arrow, a song's own draft, delete asking first, a power cut |
+| [data](data.md) | 5 | the sync: the job, a kit made from a Desktop folder, a song saved on the Organelle and one edited in the repo, a kit rearranged on the phone |
 | [synths](synths.md) | 13 | the nanoKEY and the two synths it plays, the patches' pages, the phone's keys page and its velocity switch, a switch mid-chord, the Streichfett on the roster |
 
 ⚠️ **The Mac is not the device.** The Phase 6 gate passed 25/25 on the Mac twice and shipped three

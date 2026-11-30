@@ -21,7 +21,7 @@ playing, which `u_song` keeps, writes and restores ([songs.md](songs.md)); `u_st
 
 ⚠️ **The data does not live in the patch folder.** `u_state` writes to `/sdcard/cut-it-state/`,
 outside it, so `tools/deploy.sh`, `tools/deploy.sh --clean` and a power cycle cannot touch it.
-`tools/fetch-state.sh` is the other half of that bargain and copies it back into the repo.
+`tools/sync.py` is the other half of that bargain and keeps it in cut-it-data ([data.md](data.md)).
 
 ## Facts
 

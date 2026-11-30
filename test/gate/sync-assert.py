@@ -178,6 +178,11 @@ A.check("both changed: the Organelle's wins, the Mac's kept in the history first
                                "Keep the Mac's edit to song one before the Organelle's"]
         and len(SENT) == 1, subjects()[:2])
 open(os.path.join(STATE, "cut-it-auto.txt"), "wb").write(b"mode 1\n")
+A.check("a song is said by its name, once",
+        S.describe(["cut-it-song-2-draft.txt", "cut-it-library.txt"],
+                   {"cut-it-song-2-draft.txt": b"song song 2\n"}) == "the presets and song 2's draft",
+        S.describe(["cut-it-song-2-draft.txt", "cut-it-library.txt"],
+                   {"cut-it-song-2-draft.txt": b"song song 2\n"}))
 A.check("the running values are never synced", sorted(S.repo_state()) == [song],
         sorted(S.repo_state()))
 

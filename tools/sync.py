@@ -300,7 +300,9 @@ def describe(names, contents):
         if m:
             text = (contents.get(f) or b"").decode("utf-8", "replace")
             title = re.search(r"^song (.+)$", text, re.M)
-            song = "song %s" % (title.group(1).strip() if title else m.group(1) or "1")
+            song = title.group(1).strip() if title else m.group(1) or "1"
+            # A song named "song 2" is said so, not "song song 2".
+            song = song if song.lower().startswith("song") else "song " + song
             out.append(song + ("'s draft" if m.group(2) else ""))
         else:
             out.append({"cut-it-library.txt": "the presets", "cut-it-songs.txt": "the songs list",

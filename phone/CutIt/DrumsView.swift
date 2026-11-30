@@ -2,31 +2,30 @@ import SwiftUI
 
 /// A sequencer patch's two tabs (Brendan, 2026-11-29): the drums tab, its instrument, plays each pad and shapes its
 /// sound; the sequencer tab, its behavior, mutes, solos and loops each pad. Both show the kit's sixteen pads by name,
-/// and the selected pad's settings on the right as bars; while one is dragged, every pad shows its own value of it
-/// under its name. The rig sends every pad's volume, pitch, last step and randomness, but only the selected pad's
-/// effects, so an effect's bar shows on the right alone; of the others it sends which are on, which the drums tab
-/// shows at the top of each pad. The effects are a tab each (Brendan, 2026-11-29), so the column fits without
-/// scrolling, and a bar takes a drag in any direction from anywhere on it.
+/// and the selected pad's settings on the right as bars. The rig sends every pad's volume, pitch, last step and
+/// randomness, but only the selected pad's effects, so an effect's bar shows on the right alone; of the others it
+/// sends which are on. So each pad on the drums tab shows its effects that are on at its top, and its volume and
+/// pitch where they aren't 0 at its bottom; on the sequencer tab, while a bar is dragged, its own value of it under
+/// its name. The effects are a tab each (Brendan, 2026-11-29), so the column fits without scrolling, and a bar
+/// takes a drag in any direction from anywhere on it.
 struct KitView: View {
     enum Fx: String, CaseIterable { case distortion, delay, reverb }
     @Environment(Cut.self) private var cut
-    /// The bar being dragged.
-    @State private var held: PadValue?
     @State private var fx = Fx.distortion
 
     var body: some View {
         let t = cut.drumTrack
         HStack(spacing: 8) {
             // A pad touched plays and is selected, as the Launchpad's do.
-            PadGrid(under: held, effects: true) { cut.press("drums", "pad", $0, 127) }
-            VStack(alignment: .leading, spacing: 6) {
-                PadHeading()
+            PadGrid(kit: true) { cut.press("drums", "pad", $0, 127) }
+            VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
-                    bar("volume", Int(cut.drum(DrumsAt.vol, track: t).rounded()), Lists.vol, per: 6, shows: .volume,
+                    bar("volume", Int(cut.drum(DrumsAt.vol, track: t).rounded()), Lists.vol, per: 6,
                         text: { String(format: "%+d dB", $0) }) { cut.control("drums", "vol-\(t)", Lists.vol.fraction(Double($0))) }
-                    bar("pitch", Int(cut.drum(DrumsAt.pitch, track: t).rounded()), Lists.pitch, per: 8, shows: .pitch,
+                    bar("pitch", Int(cut.drum(DrumsAt.pitch, track: t).rounded()), Lists.pitch, per: 8,
                         text: { String(format: "%+d", $0) }) { cut.control("drums", "pitch-\(t)", Lists.pitch.fraction(Double($0))) }
-                    Tabs(tab: $fx).padding(.vertical, 2)
+                    // Apart from the volume and pitch, which aren't an effect's (Brendan, 2026-11-29).
+                    Tabs(tab: $fx).padding(.top, 14).padding(.bottom, 2)
                     switch fx {
                     case .distortion:
                         segments(Lists.chars.names, Lists.chars.index(Int(cut.drum(DrumsAt.fxChar)))) {
@@ -62,10 +61,9 @@ struct KitView: View {
         }
     }
 
-    private func bar(_ label: String, _ v: Int, _ range: ClosedRange<Int>, per: CGFloat, shows: PadValue? = nil,
+    private func bar(_ label: String, _ v: Int, _ range: ClosedRange<Int>, per: CGFloat,
                      text: ((Int) -> String)? = nil, _ send: @escaping (Int) -> Void) -> some View {
-        Bar(label: label, value: v, range: range, per: per, text: text,
-            began: { held = shows }, ended: { held = nil }, height: 30, ring: true) { now, _ in send(now) }
+        Bar(label: label, value: v, range: range, per: per, text: text, height: 30, ring: true) { now, _ in send(now) }
     }
 
     /// One of the selected pad's effects, or the kit's reverb, 0 to 100, sent as 0 to 1.
@@ -136,7 +134,8 @@ struct SequencerView: View {
     private var pending: Int { Int(cut.drum(DrumsAt.pending)) }
 }
 
-/// What every pad shows under its name while its bar is dragged.
+/// What a pad shows of itself: its volume and pitch at its bottom on the drums tab, and on the sequencer tab, under
+/// its name, its last step or randomness while that bar is dragged.
 enum PadValue {
     case volume, pitch, last, random
 
@@ -167,12 +166,12 @@ struct PadHeading: View {
     }
 }
 
-/// The kit's sixteen pads, counted from the bottom left as the Launchpad's are, the selected one lit; under each name,
-/// while a bar is dragged, its value of it; on the drums tab, at its top, which of its effects are on; and, on the
-/// sequencer tab, its mute and solo.
+/// The kit's sixteen pads, counted from the bottom left as the Launchpad's are, the selected one lit; on the drums
+/// tab, at each one's top, which of its effects are on, and at its bottom its volume and pitch; on the sequencer
+/// tab, under each name, while a bar is dragged, its value of it, and its mute and solo.
 struct PadGrid: View {
     var under: PadValue? = nil
-    var effects = false
+    var kit = false
     var flags = false
     let touch: (Int) -> Void
 
@@ -180,7 +179,7 @@ struct PadGrid: View {
         VStack(spacing: 3) {
             ForEach([12, 8, 4, 0], id: \.self) { base in
                 HStack(spacing: 3) {
-                    ForEach(1...4, id: \.self) { c in PadCell(track: base + c, under: under, effects: effects, flags: flags, touch: touch) }
+                    ForEach(1...4, id: \.self) { c in PadCell(track: base + c, under: under, kit: kit, flags: flags, touch: touch) }
                 }
             }
         }
@@ -192,7 +191,7 @@ struct PadGrid: View {
 private struct PadCell: View {
     let track: Int
     let under: PadValue?
-    let effects: Bool
+    let kit: Bool
     let flags: Bool
     let touch: (Int) -> Void
     @Environment(Cut.self) private var cut
@@ -212,7 +211,8 @@ private struct PadCell: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .foregroundStyle(sel ? Theme.ink : Theme.text)
             .background(sel ? Theme.selection : cut.color(cut.pageRow).opacity(down ? 0.5 : 0.3), in: .rect(cornerRadius: 4))
-            .overlay(alignment: .top) { if effects { lit(sel) } }
+            .overlay(alignment: .top) { if kit { lit(sel) } }
+            .overlay(alignment: .bottom) { if kit { levels(sel) } }
             .contentShape(.rect)
             .gesture(DragGesture(minimumDistance: 0)
                 .onChanged { _ in
@@ -244,6 +244,23 @@ private struct PadCell: View {
         .foregroundStyle(sel ? Theme.ink : Theme.text)
         .padding(.top, 5)
         .padding(.horizontal, 3)
+        .allowsHitTesting(false)
+    }
+
+    /// Its volume at the left and its pitch at the right, each only when it isn't 0 (Brendan, 2026-11-29).
+    private func levels(_ sel: Bool) -> some View {
+        let vol = Int(cut.drum(DrumsAt.vol, track: track).rounded())
+        let pitch = Int(cut.drum(DrumsAt.pitch, track: track).rounded())
+        return HStack(spacing: 0) {
+            if vol != 0 { Text(PadValue.volume.text(cut, track)) }
+            Spacer(minLength: 4)
+            if pitch != 0 { Text(PadValue.pitch.text(cut, track)) }
+        }
+        .font(.system(size: 10, design: .monospaced))
+        .lineLimit(1)
+        .foregroundStyle(sel ? Theme.ink : Theme.text)
+        .padding(.horizontal, 6)
+        .padding(.bottom, 5)
         .allowsHitTesting(false)
     }
 

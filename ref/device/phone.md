@@ -272,13 +272,13 @@ the patch from its row or delete its preset.
 instrument tab and its behavior tab, `KitView` and `SequencerView` in `phone/CutIt/DrumsView.swift`. Both show the
 kit's sixteen pads as the Launchpad lays them out, from the bottom left, each named after its sample, and the selected
 pad's settings on the right as bars, each dragged from anywhere on it, and on the drums tab its effects a tab each:
-distortion, delay and reverb, and at the top of each pad which of its three are on, `dst dly rev`, each shown only while on. While one is held it's outlined and every pad shows its own value of it under its name. The drums tab's pad plays as the finger lands (`pad`); the sequencer tab's selects (`select`),
-with each pad's M and S under it, and shows the last step's bar or randomness's, one at a time.
+distortion, delay and reverb, apart from the volume and pitch over them, with no heading; at the top of each pad which of its three are on, `dst dly rev`, each shown only while on, and at its bottom its volume at the left and its pitch at the right, each only when it isn't 0. A bar held is outlined. The drums tab's pad plays as the finger lands (`pad`); the sequencer tab's selects (`select`),
+with each pad's M and S under it, and shows the last step's bar or randomness's, one at a time, and while one is held every pad shows its own value of it under its name.
 
 ⛔ **An effect's value shows on the right alone.** `/cutit/drums` carries every track's volume, pitch, last step and
 randomness, but only the selected track's effects: sixteen of each would take the list past what one UDP packet over
-WiFi holds. So only those four show under the pads; of the effects, each pad shows only which are on, three numbers with
-a bit for each track.
+WiFi holds. So only those four show on the pads; of the effects, each pad shows only which are on, three numbers with a
+bit for each track.
 
 ### A bar in a scroll view fights it for the drag
 

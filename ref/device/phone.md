@@ -272,7 +272,7 @@ the patch from its row or delete its preset.
 instrument tab and its behavior tab, `KitView` and `SequencerView` in `phone/CutIt/DrumsView.swift`. Both show the
 kit's sixteen pads as the Launchpad lays them out, from the bottom left, each named after its sample, and the selected
 pad's settings on the right as bars, each dragged from anywhere on it, and on the drums tab its effects a tab each:
-distortion, delay and reverb, and at the top of each pad which of its three are on, `dst dly rev`, each lit when on. While one is held it's outlined and every pad shows its own value of it under its name. The drums tab's pad plays as the finger lands (`pad`); the sequencer tab's selects (`select`),
+distortion, delay and reverb, and at the top of each pad which of its three are on, `dst dly rev`, each shown only while on. While one is held it's outlined and every pad shows its own value of it under its name. The drums tab's pad plays as the finger lands (`pad`); the sequencer tab's selects (`select`),
 with each pad's M and S under it, and shows the last step's bar or randomness's, one at a time.
 
 ⛔ **An effect's value shows on the right alone.** `/cutit/drums` carries every track's volume, pitch, last step and

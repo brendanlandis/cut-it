@@ -228,14 +228,14 @@ private struct PadCell: View {
         }
     }
 
-    /// Its distortion, delay and reverb, each lit when on (Brendan, 2026-11-29): the rig sends, for each, a number
-    /// with a bit for each track.
+    /// Its distortion, delay and reverb, each shown only while on, in its own place (Brendan, 2026-11-29): the rig
+    /// sends, for each, a number with a bit for each track.
     private func lit(_ sel: Bool) -> some View {
         let on = [cut.drum(DrumsAt.distOn), cut.drum(DrumsAt.delayOn), cut.drum(DrumsAt.sendOn)]
             .map { Int($0) >> (track - 1) & 1 == 1 }
         return HStack(spacing: 7) {
             ForEach(Array(["dst", "dly", "rev"].enumerated()), id: \.offset) { i, w in
-                Text(w).opacity(on[i] ? 1 : 0.22)
+                Text(w).opacity(on[i] ? 1 : 0)
             }
         }
         .font(.system(size: 10, design: .monospaced))

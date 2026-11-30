@@ -271,21 +271,21 @@ the patch from its row or delete its preset.
 **The drums tab plays and shapes each pad; the sequencer tab mutes, solos and loops it** (Brendan, 2026-11-29): its
 instrument tab and its behavior tab, `KitView` and `SequencerView` in `phone/CutIt/DrumsView.swift`. Both show the
 kit's sixteen pads as the Launchpad lays them out, from the bottom left, each named after its sample, and the selected
-pad's settings on the right as bars dragged sideways. While one is held it's outlined and every pad shows its own value
-of it under its name. The drums tab's pad plays as the finger lands (`pad`); the sequencer tab's selects (`select`),
+pad's settings on the right as bars, each dragged from anywhere on it, and on the drums tab its effects a tab each:
+distortion, delay and reverb. While one is held it's outlined and every pad shows its own value of it under its name. The drums tab's pad plays as the finger lands (`pad`); the sequencer tab's selects (`select`),
 with each pad's M and S under it, and shows the last step's bar or randomness's, one at a time.
 
 ⛔ **An effect's value shows on the right alone.** `/cutit/drums` carries every track's volume, pitch, last step and
 randomness, but only the selected track's effects: sixteen of each would take the list past what one UDP packet over
 WiFi holds. So only those four show under the pads.
 
-### A SwiftUI drag on a bar stops its scroll view scrolling
+### A bar in a scroll view fights it for the drag
 
-A drag gesture on the drums tab's bars, even a simultaneous one with a minimum distance, kept the scroll view they sit in
-from scrolling.
+A SwiftUI drag on a bar, even a simultaneous one with a minimum distance, keeps the scroll view it sits in from
+scrolling; a UIKit pan that begins only on a sideways velocity lets it scroll, but then a thumb's arc goes to the scroll
+view, and a bar at 100, its value under the scroll bar, was hard to move (Brendan, 2026-11-29).
 
-**Fix:** a UIKit pan, `SidewaysPan` in `phone/CutIt/App.swift`, whose delegate begins it only on a sideways velocity, so a
-drag up or down scrolls.
+**Fix:** no bars in a scroll view. The drums tab gives each effect a tab, so its column fits the screen.
 
 ### The app in the Simulator drives the rig
 

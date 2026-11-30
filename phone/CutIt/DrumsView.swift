@@ -4,12 +4,14 @@ import SwiftUI
 /// sound; the sequencer tab, its behavior, mutes, solos and loops each pad. Both show the kit's sixteen pads by name,
 /// and the selected pad's settings on the right as bars; while one is dragged, every pad shows its own value of it
 /// under its name. The rig sends every pad's volume, pitch, last step and randomness, but only the selected pad's
-/// effects, so an effect's bar shows on the right alone.
+/// effects, so an effect's bar shows on the right alone. The effects are a tab each (Brendan, 2026-11-29), so the
+/// column fits without scrolling, and a bar takes a drag in any direction from anywhere on it.
 struct KitView: View {
+    enum Fx: String, CaseIterable { case distortion, delay, reverb }
     @Environment(Cut.self) private var cut
     /// The bar being dragged.
     @State private var held: PadValue?
-    @State private var dragging = false
+    @State private var fx = Fx.distortion
 
     var body: some View {
         let t = cut.drumTrack
@@ -18,20 +20,21 @@ struct KitView: View {
             PadGrid(under: held) { cut.press("drums", "pad", $0, 127) }
             VStack(alignment: .leading, spacing: 6) {
                 PadHeading()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 4) {
-                        bar("volume", Int(cut.drum(DrumsAt.vol, track: t).rounded()), Lists.vol, per: 6, shows: .volume,
-                            text: { String(format: "%+d dB", $0) }) { cut.control("drums", "vol-\(t)", Lists.vol.fraction(Double($0))) }
-                        bar("pitch", Int(cut.drum(DrumsAt.pitch, track: t).rounded()), Lists.pitch, per: 8, shows: .pitch,
-                            text: { String(format: "%+d", $0) }) { cut.control("drums", "pitch-\(t)", Lists.pitch.fraction(Double($0))) }
-                        group("distortion")
+                VStack(alignment: .leading, spacing: 4) {
+                    bar("volume", Int(cut.drum(DrumsAt.vol, track: t).rounded()), Lists.vol, per: 6, shows: .volume,
+                        text: { String(format: "%+d dB", $0) }) { cut.control("drums", "vol-\(t)", Lists.vol.fraction(Double($0))) }
+                    bar("pitch", Int(cut.drum(DrumsAt.pitch, track: t).rounded()), Lists.pitch, per: 8, shows: .pitch,
+                        text: { String(format: "%+d", $0) }) { cut.control("drums", "pitch-\(t)", Lists.pitch.fraction(Double($0))) }
+                    Tabs(tab: $fx).padding(.vertical, 2)
+                    switch fx {
+                    case .distortion:
                         segments(Lists.chars.names, Lists.chars.index(Int(cut.drum(DrumsAt.fxChar)))) {
                             cut.press("drums", "char", t, Lists.chars.value($0))
                         }
                         effect("drive", cut.drum(DrumsAt.fxDrive)) { cut.control("drums", "drive-\(t)", $0) }
                         effect("tone", cut.drum(DrumsAt.fxTone)) { cut.control("drums", "tone-\(t)", $0) }
                         effect("mix", cut.drum(DrumsAt.fxDist)) { cut.control("drums", "dist-\(t)", $0) }
-                        group("delay")
+                    case .delay:
                         segments(Lists.noteNames.names, Lists.noteNames.index(Int(cut.drum(DrumsAt.fxNote)))) {
                             cut.press("drums", "delay-note", t, Lists.noteNames.value($0))
                         }
@@ -40,7 +43,7 @@ struct KitView: View {
                         }
                         effect("feedback", cut.drum(DrumsAt.fxFeedback)) { cut.control("drums", "feedback-\(t)", $0) }
                         effect("level", cut.drum(DrumsAt.fxDelay)) { cut.control("drums", "delay-\(t)", $0) }
-                        group("reverb")
+                    case .reverb:
                         // The engines' names without their "verb", as narrow as the segments are.
                         segments(Lists.verbTypes.names.map { $0.replacingOccurrences(of: "verb", with: "") },
                                  Lists.verbTypes.index(Int(cut.drum(DrumsAt.verbType)))) {
@@ -51,11 +54,8 @@ struct KitView: View {
                         effect("size", cut.drum(DrumsAt.verbSize)) { cut.control("drums", "kit-size", $0) }
                         effect("damping", cut.drum(DrumsAt.verbDamping)) { cut.control("drums", "kit-damping", $0) }
                     }
-                    .padding(.bottom, 28)
                 }
-                .scrollDisabled(dragging)
-                .mask(LinearGradient(stops: [.init(color: .black, location: 0.86), .init(color: .clear, location: 1)],
-                                     startPoint: .top, endPoint: .bottom))
+                Spacer(minLength: 0)
             }
             .frame(width: 250)
         }
@@ -64,17 +64,12 @@ struct KitView: View {
     private func bar(_ label: String, _ v: Int, _ range: ClosedRange<Int>, per: CGFloat, shows: PadValue? = nil,
                      text: ((Int) -> String)? = nil, _ send: @escaping (Int) -> Void) -> some View {
         Bar(label: label, value: v, range: range, per: per, text: text,
-            began: { dragging = true; held = shows }, ended: { dragging = false; held = nil },
-            height: 30, ring: true, inScroll: true) { now, _ in send(now) }
+            began: { held = shows }, ended: { held = nil }, height: 30, ring: true) { now, _ in send(now) }
     }
 
     /// One of the selected pad's effects, or the kit's reverb, 0 to 100, sent as 0 to 1.
     private func effect(_ label: String, _ v: Double, _ send: @escaping (Double) -> Void) -> some View {
         bar(label, Int(v.rounded()), 0...100, per: 2) { send(Double($0) / 100) }
-    }
-
-    private func group(_ name: String) -> some View {
-        Text(name).font(.system(size: 12)).foregroundStyle(Theme.label).padding(.top, 4)
     }
 
     private func segments(_ names: [String], _ on: Int, _ pick: @escaping (Int) -> Void) -> some View {

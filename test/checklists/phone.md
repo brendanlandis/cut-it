@@ -80,8 +80,8 @@ The rate limit and what `u_net` takes are `phone-assert`'s: what is left is the 
 
 - [ ] **15. The drums tab under a finger**
   - **Need:** A sequencer patch's screen open on its instrument tab, drums, with a kit sent by `./tools/kits.py`.
-  - **Do:** Tap a pad, then another. Drag volume sideways slowly, then quickly, and let go; then pitch. Scroll the right side up and down, starting on a bar. Drag drive, then tap another pad.
-  - **Pass if:** Each pad shows its sample's name, and a tap plays it at once and lights it, as the Launchpad's pad does; the heading over the bars names it. While a bar is held it's outlined, and every pad shows its own value under its name, dB and semitones with a sign; let go, they go. A slow drag moves a step at a time, with no jumps. A scroll that starts on a bar scrolls and sets nothing. Drive follows the pad selected.
+  - **Do:** Tap a pad, then another. Drag volume sideways slowly, then quickly, and let go; then pitch. Tap delay, then reverb, then distortion. Turn drive up to 100, then drag it down starting at its right end. Tap another pad.
+  - **Pass if:** Each pad shows its sample's name, and a tap plays it at once and lights it, as the Launchpad's pad does; the heading over the bars names it. While a bar is held it's outlined, and every pad shows its own value under its name, dB and semitones with a sign; let go, they go. A slow drag moves a step at a time, with no jumps, from where the bar was, wherever the finger lands on it. Each tab shows its effect's controls, and nothing scrolls. Drive follows the pad selected.
   - **Note:** A step is about 6 points of drag for volume, 8 for pitch and 2 for an effect (`phone/CutIt/DrumsView.swift`).
 
 - [ ] **16. The sequencer tab under a finger**

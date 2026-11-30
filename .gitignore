@@ -3,3 +3,5 @@ stock/
 __pycache__/
 # The DX7 voice library's bank files, Yamaha's (Cut It/cut-it-dx7.txt lists them).
 Cut It/dx7/
+# Material kept beside the work for a while, never committed (Envion and its drift mock, 2026-11-30).
+tmp/

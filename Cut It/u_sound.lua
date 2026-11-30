@@ -1319,8 +1319,37 @@ function R.move(st, a)
   return saved(st, {})
 end
 
+-- kit-move <kit> <a> <b> <fallback>, from u_song (Brendan, 2026-11-30: pads rearranged on the phone, everything
+-- follows the sound): in every kit preset that plays that kit, and every sequencer patch preset, pads a and b
+-- change places, their sound and their sequencer's values. fallback is the kit a line that names none plays
+-- (H.kit_played). A behavior preset names no kit, so it stays as it is.
+function R.kit_move(st, a)
+  local kit, fallback = H.kit_name(a[1]), H.kit_name(a[4])
+  local i, j = math.floor(num(a[2])), math.floor(num(a[3]))
+  if i == j or i < 1 or j < 1 or i > H.PADS or j > H.PADS then return {} end
+  local function plays(line) return line and H.kit_played(line, fallback) == kit end
+  local moved = false
+  local kits = st.presets.instrument[H.KIT]
+  for _, n in ipairs(kits and kits.order or {}) do
+    local p = kits.by[n]
+    if plays(p.kit) then
+      p.kit, moved = H.kit_line_moved(p.kit, i, j), true
+    end
+  end
+  for _, n in ipairs(st.order) do
+    local p = st.patches[n]
+    if p.instrument == H.KIT and plays(p.kit) then
+      p.kit, moved = H.kit_line_moved(p.kit, i, j), true
+      if p.seq then p.seq = H.seq_line_moved(p.seq, i, j) end
+    end
+  end
+  if moved then st.lib_dirty = true end
+  return {}
+end
+
 R.internal = {
   init = function() return {} end,
+  ["kit-move"] = function(st, a) return R.kit_move(st, a) end,
   -- knobs <engine> <h or m> <name> <value> ...: the knobs of a line of the c_melody on show, as they stand,
   -- told when they change; kit <engine> <atoms>, the c_steps on show's kit, and seq <engine> <atoms>, its
   -- sequencer's values. What a preset saved takes.

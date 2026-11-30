@@ -168,20 +168,31 @@ struct PadHeading: View {
 
 /// The kit's sixteen pads, counted from the bottom left as the Launchpad's are, the selected one lit; on the drums
 /// tab, at each one's top, which of its effects are on, and at its bottom its volume and pitch; on the sequencer
-/// tab, under each name, while a bar is dragged, its value of it, and its mute and solo.
+/// tab, under each name, while a bar is dragged, its value of it, and its mute and solo. A pad held and dragged onto
+/// another swaps with it (Cut's movePad).
 struct PadGrid: View {
     var under: PadValue? = nil
     var kit = false
     var flags = false
     let touch: (Int) -> Void
+    @Environment(Cut.self) private var cut
+    /// The pads' pitch, left to left and top to top, measured: they share the grid's size.
+    @State private var pitch = CGSize(width: 80, height: 60)
 
     var body: some View {
         VStack(spacing: 3) {
             ForEach([12, 8, 4, 0], id: \.self) { base in
                 HStack(spacing: 3) {
-                    ForEach(1...4, id: \.self) { c in PadCell(track: base + c, under: under, kit: kit, flags: flags, touch: touch) }
+                    ForEach(1...4, id: \.self) { c in
+                        PadCell(track: base + c, under: under, kit: kit, flags: flags, pitch: pitch, touch: touch)
+                    }
                 }
+                // The row of the pad held over the others, so it isn't drawn under the rows below it.
+                .zIndex(cut.padDrag.map { ($0.from - 1) / 4 == base / 4 } == true ? 1 : 0)
             }
+        }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: {
+            pitch = CGSize(width: ($0.width + 3) / 4, height: ($0.height + 3) / 4)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -193,9 +204,12 @@ private struct PadCell: View {
     let under: PadValue?
     let kit: Bool
     let flags: Bool
+    let pitch: CGSize
     let touch: (Int) -> Void
     @Environment(Cut.self) private var cut
     @State private var down = false
+    /// How far the finger has gone since the hold took, while it's held here.
+    @GestureState private var held: CGSize?
 
     var body: some View {
         let sel = cut.drumTrack == track
@@ -219,6 +233,7 @@ private struct PadCell: View {
                     if !down { down = true; Tick.down(); touch(track) }
                 }
                 .onEnded { _ in down = false })
+            .simultaneousGesture(move)
             if flags {
                 HStack(spacing: 2) {
                     flag("M", cut.drum(DrumsAt.mute, track: track) == 1) { cut.press("drums", "mute", track, $0 ? 0 : 1) }
@@ -226,6 +241,48 @@ private struct PadCell: View {
                 }
             }
         }
+        .scaleEffect(lifted ? 1.06 : 1)
+        .shadow(color: .black.opacity(lifted ? 0.5 : 0), radius: 6, y: 3)
+        .offset(offset)
+        .zIndex(lifted ? 1 : 0)
+        .animation(lifted ? nil : .easeOut(duration: 0.15), value: offset)
+        .onChange(of: held) { was, now in
+            if let now {
+                if was == nil { Tick.down() }
+                let d = Cut.PadDrag(from: track, offset: now, pitch: pitch)
+                if was != nil, d.to != cut.padDrag?.to { Tick.cell() }
+                cut.padDrag = d
+            } else if cut.padDrag?.from == track {
+                cut.padDrag = nil
+            }
+        }
+    }
+
+    private var lifted: Bool { cut.padDrag?.from == track }
+
+    /// Held a moment, then dragged onto another pad, kept to the grid.
+    private var move: some Gesture {
+        LongPressGesture(minimumDuration: 0.35)
+            .sequenced(before: DragGesture(minimumDistance: 0))
+            .updating($held) { value, state, _ in
+                guard case .second(true, let d) = value else { return }
+                state = d?.translation ?? .zero
+            }
+            .onEnded { value in
+                guard case .second(true, let d?) = value else { return }
+                let to = Cut.PadDrag(from: track, offset: d.translation, pitch: pitch).to
+                cut.padDrag = nil
+                cut.movePad(from: track, to: to)
+            }
+    }
+
+    /// Where the pad sits while one is dragged: the one held under the finger, and the one it would swap with in its
+    /// place.
+    private var offset: CGSize {
+        guard let d = cut.padDrag else { return .zero }
+        if d.from == track { return d.offset }
+        if d.to == track { let g = d.gap(track); return CGSize(width: -g.width, height: -g.height) }
+        return .zero
     }
 
     /// Its distortion, delay and reverb, each shown only while on, in its own place (Brendan, 2026-11-29): the rig

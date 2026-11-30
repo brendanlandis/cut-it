@@ -540,4 +540,42 @@ R.internal.names(dl, names({ [1] = "lead-lead-2" }))
 equal("... and is recalled under that name", named(R.recall(dl, "lead-lead-2")), {})
 equal("nothing to delete, nothing done", (function() dl.at_row = 2; return R.phone_cmds["bhvr-delete"](dl) end)(), {})
 
+print("\n--- kit-move: two pads of a kit swapped in every preset that plays it ---")
+do
+  local H = dofile(DIR .. "lua-rules.lua")
+  local function kitline(kit, base)
+    local a = {}
+    for k = 1, H.KIT_ATOMS - 1 do a[k] = base + k end
+    a[H.KIT_ATOMS] = kit
+    return a
+  end
+  local function seqline(base)
+    local a = {}
+    for k = 1, 80 do a[k] = base + k end
+    return a
+  end
+  local km = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
+  km.presets.instrument[H.KIT] = { order = { "a", "b", "c" }, by = {
+    a = { kit = kitline("606", 0) }, b = { kit = kitline("808", 1000) }, c = { kit = kitline("drums", 2000) } } }
+  km.order = { "p", "q", "r" }
+  km.patches = { p = { instrument = "kit", kit = kitline("606", 3000), seq = seqline(0) },
+                 q = { instrument = "kit", kit = kitline("808", 4000), seq = seqline(100) },
+                 r = { instrument = "saw", kit = kitline("606", 5000), seq = seqline(200) } }
+  km.lib_dirty = false
+  local out = R.internal["kit-move"](km, { 606, 2, 9, "606" })
+  local ik, pp = km.presets.instrument[H.KIT].by, km.patches
+  equal("⛔ kit presets of the kit, and of none while it is the fallback, swap pads 2 and 9; another kit's stay",
+        { ik.a.kit, ik.c.kit, ik.b.kit },
+        { H.kit_line_moved(kitline("606", 0), 2, 9), H.kit_line_moved(kitline("drums", 2000), 2, 9), kitline("808", 1000) })
+  equal("⛔ a sequencer patch's saved kit and its values swap; another kit's, and a patch on no kit, stay",
+        { pp.p.kit, pp.p.seq, pp.q.kit, pp.q.seq, pp.r.kit },
+        { H.kit_line_moved(kitline("606", 3000), 2, 9), H.seq_line_moved(seqline(0), 2, 9), kitline("808", 4000),
+          seqline(100), kitline("606", 5000) })
+  equal("... the library to write, and nothing sent", { km.lib_dirty, out }, { true, {} })
+  km.lib_dirty = false
+  equal("a kit nothing plays, or the same pad twice: nothing to write",
+        { R.internal["kit-move"](km, { "909", 1, 2, "606" }), R.internal["kit-move"](km, { "606", 4, 4, "606" }),
+          km.lib_dirty }, { {}, {}, false })
+end
+
 os.exit(T.report() == 0)

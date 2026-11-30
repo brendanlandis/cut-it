@@ -1323,6 +1323,121 @@ sg("new")
 R.load(st, songtext("song 1", { "a" }), nil, ixt, {})
 equal("a load starts the history again", counts(), { 0, 0 })
 
+print("\n--- kit-move: two pads of a kit swapped in every song ---")
+do
+  local H = dofile(DIR .. "lua-rules.lua")
+  -- A kit line naming kit, and a drum line, each value its own, so a swap that misses one shows.
+  local function kitline(kit, base)
+    local a = {}
+    for k = 1, H.KIT_ATOMS - 1 do a[k] = base + k end
+    a[H.KIT_ATOMS] = kit
+    return table.concat(a, " ")
+  end
+  local function drumline(base)
+    local a = {}
+    for k = 1, 776 do a[k] = base + k end
+    return table.concat(a, " ")
+  end
+  -- Row 1's patch on engine 1, row 2's on engine 2, the rest none.
+  local patches = { "kick", "sequencer", "kit", 1, 0, "hats", "sequencer", "kit", 2, 0 }
+  for _ = 3, R.ROWS do for _, x in ipairs({ "-", "-", "-", 0, 0 }) do patches[#patches + 1] = x end end
+  patches = table.concat(patches, " ")
+  local perform = "knob-1 drums pitch-3 1 0.5 knob-2 drums pitch-3 2 0.25 knob-3 drums vol-10 1 0.75 "
+    .. "slider-1 tempo 0 0 0.5"
+  local a_text = "song songa\nkit " .. kitline("606", 1000) .. "\nkit-2 " .. kitline("other", 2000)
+    .. "\nsection 1 0 one\ndrums " .. drumline(0) .. "\ndrums-2 " .. drumline(5000) .. "\npatches " .. patches
+    .. "\nperform " .. perform .. "\n"
+  local b_text = "song songb\nsection 1 0 one\ndrums " .. drumline(7000) .. "\n"
+  local c_text = "song songc\nkit " .. kitline("other", 3000) .. "\nsection 1 0 one\ndrums " .. drumline(9000) .. "\n"
+  local function three()
+    local s = R.new()
+    R.load(s, a_text, a_text, "next 4\ncurrent 1\nsong 1\nsong 2\nsong 3\n",
+      { [2] = { b_text, b_text }, [3] = { c_text, c_text } })
+    return s
+  end
+  local function parts(text) return R.parse(text) end
+  local A, B, C = parts(a_text), parts(b_text), parts(c_text)
+
+  local s = three()
+  R.phone_cmds.length(s, { 4 })
+  local undo_before = #s.undo
+  local out = R.kit_move(s, { 606, 3.0, 10.0 }, { "606", "other" })
+  local a, b, c = s.songs[1], s.songs[2], s.songs[3]
+  equal("⛔ the kit's line swaps pads 3 and 10, in the draft and the saved song",
+        { a.song.parts.kit, a.saved.parts.kit }, { H.kit_line_moved(A.parts.kit, 3, 10), H.kit_line_moved(A.parts.kit, 3, 10) })
+  equal("⛔ ... and its engine's drum line in each section, the draft's and the saved song's still one table; "
+        .. "another kit's, and its engine's, as they were",
+        { a.song.sections[1].parts.drums, a.saved.sections[1].parts.drums == a.song.sections[1].parts.drums,
+          a.song.parts["kit-2"], a.song.sections[1].parts["drums-2"] },
+        { H.drums_line_moved(A.sections[1].parts.drums, 3, 10), true, A.parts["kit-2"], A.sections[1].parts["drums-2"] })
+  equal("⛔ a control in play on pad 3 of a row on that engine follows to 10; one on the other engine's stays",
+        a.song.sections[1].parts.perform,
+        { "knob-1", "drums", "pitch-10", 1, 0.5, "knob-2", "drums", "pitch-3", 2, 0.25,
+          "knob-3", "drums", "vol-3", 1, 0.75, "slider-1", "tempo", 0, 0, 0.5 })
+  equal("⛔ a song that names no kit plays the first there is, with no kit drums: its drum line swaps too",
+        b.song.sections[1].parts.drums, H.drums_line_moved(B.sections[1].parts.drums, 3, 10))
+  equal("... a song of another kit alone, untouched and not written; the two changed written whole",
+        { c.song.parts.kit, c.song.sections[1].parts.drums, c.write_saved, a.write_saved, b.write_saved },
+        { C.parts.kit, C.sections[1].parts.drums, false, true, true })
+  local e = s.undo[#s.undo]
+  equal("⛔ the history moves too, so an undo puts back the pads as they are now",
+        { #s.undo > 0 and #s.undo, e.before.parts.kit, e.after.secs[1].parts.drums },
+        { undo_before, H.kit_line_moved(A.parts.kit, 3, 10), H.drums_line_moved(A.sections[1].parts.drums, 3, 10) })
+  equal("⛔ out: the section playing's controls in play restored, then the files swapped, then the bus, with the "
+        .. "kit a line naming none plays",
+        out, { { "state", "restore", { "perform", table.unpack(a.song.sections[1].parts.perform) } },
+          { "files", "swap", { "606", 3, 10 } }, { "kit", "kit-move", { "606", 3, 10, "606" } } })
+
+  s = three()
+  R.kit_move(s, { "606", 3, 10 }, { "drums", "606" })
+  equal("with a kit named drums among them, a song that names none plays it, and stays as it was",
+        { s.songs[2].song.sections[1].parts.drums, s.songs[2].write_saved }, { B.sections[1].parts.drums, false })
+  s = three()
+  out = R.kit_move(s, { "other", 1, 2 }, {})
+  equal("a kit with no control in play on its pads: nothing restored", { out[1][1], out[2][3] },
+        { "files", { "other", 1, 2, "drums" } })
+  equal("pads off 1 to 16, or not whole: fail bad-kit-move; the same pad twice: nothing",
+        { R.kit_move(s, { "606", 0, 3 }, {}), R.kit_move(s, { "606", 3.5, 2 }, {}), R.kit_move(s, { "606", 4, 4 }, {}) },
+        { { R.fail("bad-kit-move") }, { R.fail("bad-kit-move") }, {} })
+
+  -- The face: the kit's files swapped in the state directory, then the bus, the fallback from its kits/.
+  local dir = os.tmpname()
+  os.remove(dir)
+  local kd = dir .. "/kits/606"
+  assert(os.execute("mkdir -p '" .. kd .. "' '" .. dir .. "/kits/zz'"))
+  local function put(name, text)
+    local fh = assert(io.open(name, "w"))
+    fh:write(text)
+    fh:close()
+  end
+  local function get(name)
+    local fh = io.open(name)
+    if not fh then return nil end
+    local text = fh:read("a")
+    fh:close()
+    return text
+  end
+  put(kd .. "/01.wav", "one")
+  put(kd .. "/02.wav", "two")
+  put(kd .. "/03.wav", "three")
+  put(kd .. "/names.txt", "kick\nsnare\nhat\n")
+  local o = T.new(T.load_class(DIR .. "u_song-lua.pd_lua", DIR), { dir })
+  local sent = T.send(o, 2, "songs", { "kit-move", "606", 1, 3 })
+  equal("⛔ face: NN.wav swapped and names.txt's lines, padded to 16", { get(kd .. "/01.wav"), get(kd .. "/03.wav"),
+        get(kd .. "/02.wav"), get(kd .. "/names.txt"), get(kd .. "/.moving.wav") },
+        { "three", "one", "two", "hat\nsnare\nkick\n" .. string.rep("\n", 13), nil })
+  local bus
+  for _, m in ipairs(sent) do if m[1] == 6 then bus = m end end
+  equal("⛔ ... and kit-move on outlet 6, its kits/ listed for the fallback", bus, { 6, "kit-move", { "606", 1, 3, "606" } })
+  T.send(o, 2, "songs", { "kit-move", "606", 2, 5 })
+  equal("... a pad with no file leaves none where the other's was", { get(kd .. "/05.wav"), get(kd .. "/02.wav") },
+        { "two", nil })
+  for _, f in ipairs({ "01.wav", "03.wav", "05.wav", "names.txt" }) do os.remove(kd .. "/" .. f) end
+  for _, d in ipairs({ kd, dir .. "/kits/zz", dir .. "/kits" }) do os.remove(d) end
+  for name in io.popen("ls '" .. dir .. "' 2>/dev/null"):lines() do os.remove(dir .. "/" .. name) end
+  os.remove(dir)
+end
+
 -- A broken copy of the rules, from a prefix of its own: a throw reaches err as lua-<selector>.
 local bad = os.tmpname()
 -- The rules from where they lie, so lua-rules.lua is beside them, and one of them made to throw.

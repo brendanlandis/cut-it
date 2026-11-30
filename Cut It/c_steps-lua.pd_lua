@@ -17,7 +17,8 @@
 -- line the auto key held before sections>, init, and sync off the state bus: put the pattern now if
 -- it is being held; and u_patches', off patches-drums: seq-row <engine> <row>, the row of an engine's
 -- sequencer patch, 0 for none, clear <engine>, its patch gone or new, and active <engine>, the
--- engine whose patch's page is on show.
+-- engine whose patch's page is on show; and u_song's, off kit-move: kit-move <kit> <a> <b>, two pads
+-- of a kit swapped (R.kit_move).
 -- inlet 3: the first engine's thirteenth outlet, to the others: step <place> <bpm>, timing <num>
 -- <den> <swing> <drunk> <last>, and rush's rush, rush-rate, rush-mix, rush-back and rush-off, which
 -- go to its kit as they are.
@@ -157,7 +158,7 @@ function StepsLua:answered()
 end
 
 -- kit-dir <folder>, from this engine's c_kit each time it names a kit: its pads' names, a line each, from the
--- names.txt tools/kits.py writes there, none where there is no file (R.internal.names).
+-- names.txt tools/kits.py writes there, and u_song swaps two lines of, none where there is no file (R.internal.names).
 function StepsLua:kit_dir(atoms)
   local names = {}
   local fh = atoms[1] ~= nil and io.open(tostring(atoms[1]) .. "/names.txt", "r")

@@ -17,7 +17,9 @@
 -- loaded song's sections, whole.
 -- outlet 3: to the state bus: restore <key> <atoms...>, a section starting, and sync before a
 -- press, a phone command, start or stop, so a part holding back a put puts it first.
--- outlet 4: err. outlet 5: a bang on init, the proof the Lua loaded.
+-- outlet 4: err. outlet 5: a bang on init, the proof the Lua loaded. outlet 6: to the kit-move bus, kit-move
+-- <kit> <a> <b> <fallback>, two pads of a kit swapped, once their files are (R.kit_move), to every c_steps and
+-- u_sound.
 --
 -- A Lua error leaves outlet 4 as fail u_song lua-<selector>, and its text goes to Pd's console
 -- where there is one: the device has none (C-12). A file that can't be written is fail u_song
@@ -29,7 +31,7 @@ local SongLua = pd.Class:new():register("u_song-lua")
 -- (`; pdluax reload u_song-lua`) reloads them too, and every object keeps its songs.
 local R = dofile(SongLua._loadpath .. "u_song.lua")
 
-local OUTLET = { state = 3, err = 4 }
+local OUTLET = { state = 3, err = 4, kit = 6 }
 
 -- Answering under pcall, the proof bang on init and the dispatch shortcut are lua-face.lua's,
 -- shared by every class that carries rules into Pd.
@@ -37,7 +39,7 @@ local F = dofile(SongLua._loadpath .. "lua-face.lua")
 F.carry(SongLua, R, OUTLET, 3, 5)
 
 function SongLua:initialize(_, atoms)
-  self.inlets, self.outlets = 3, 5
+  self.inlets, self.outlets = 3, 6
   self.dir = type(atoms[1]) == "string" and atoms[1] or "."
   self.state = R.new()
   return true
@@ -115,14 +117,50 @@ function SongLua:in_1(sel, atoms)
   self:answer(sel, R.presses[sel], self.state, atoms)
 end
 
+-- The kits there are, the folders of the state directory's kits/, sorted as c_kit's [file glob] lists them:
+-- what an engine plays whose song names no kit (H.fallback_kit). None where the shell can't be asked.
+function SongLua:kits()
+  local out = {}
+  local ok, p = pcall(io.popen, "LC_ALL=C ls -1 '" .. self.dir .. "/kits' 2>/dev/null")
+  if not ok or not p then return out end
+  for name in p:lines() do out[#out + 1] = name end
+  p:close()
+  return out
+end
+
+-- Two pads' files in a kit's folder swapped (R.kit_move), NN.wav and their lines of names.txt, so c_kit reads
+-- each sound on the pad it moved to and the phone shows its name there; tools/sync.py renames the Mac's samples
+-- to follow. A pad with no file leaves none where the other's was.
+function SongLua:hold(e)
+  if e[1] ~= "files" then return false end
+  local kit, i, j = tostring(e[3][1]), e[3][2], e[3][3]
+  local dir = self.dir .. "/kits/" .. kit
+  local a, b = string.format("%s/%02d.wav", dir, i), string.format("%s/%02d.wav", dir, j)
+  local tmp = dir .. "/.moving.wav"
+  local had = os.rename(a, tmp)
+  os.rename(b, a)
+  if had then os.rename(tmp, b) end
+  local fh = io.open(dir .. "/names.txt", "r")
+  if fh then
+    local names = {}
+    for line in fh:lines() do names[#names + 1] = line end
+    fh:close()
+    for k = #names + 1, 16 do names[k] = "" end
+    names[i], names[j] = names[j], names[i]
+    self:write("kits/" .. kit .. "/names.txt", table.concat(names, "\n") .. "\n")
+  end
+  return true
+end
+
 -- The phone's section commands as they come, and its song and setlist commands after songs: the
--- command, then what follows it.
+-- command, then what follows it; kit-move with the kits there are.
 function SongLua:in_2(sel, atoms)
   self:sync()
   if sel == "songs" then
     local rest = {}
     for i = 2, #atoms do rest[#rest + 1] = atoms[i] end
-    self:answer("songs", R.songs_cmds[atoms[1]], self.state, rest)
+    local kits = atoms[1] == "kit-move" and self:kits() or nil
+    self:answer("songs", R.songs_cmds[atoms[1]], self.state, rest, kits)
     return
   end
   self:answer(sel, R.phone_cmds[sel], self.state, atoms)

@@ -1421,6 +1421,49 @@ function R.kits(st, a)
   return R.set_kit(st, a[2])
 end
 
+-- kit-move <kit> <a> <b>, from u_song once it has swapped the kit's files (Brendan, 2026-11-30: pads
+-- rearranged on the phone, everything follows the sound): when this engine plays that kit, its tracks a
+-- and b change places, each one's steps, own last step, randomness, volume, pitch, effects, random pitch,
+-- mute, solo and name, and the steps a held repeat replays; the selected track goes with its sound. c_kit
+-- is told every value again and reads the kit afresh, and the pattern is put, as u_song has it already.
+local function track_of(v)
+  if type(v) ~= "number" or v ~= math.floor(v) or v < 1 or v > R.TRACKS then return nil end
+  return math.floor(v)
+end
+function R.kit_move(st, a)
+  local i, j = track_of(a[2]), track_of(a[3])
+  if R.kit_name(a[1]) ~= st.kit or not i or not j or i == j then return {} end
+  local function swap(t) t[i], t[j] = t[j], t[i] end
+  for s = 1, R.STEPS do
+    local x, y = R.index(i, s), R.index(j, s)
+    st.pattern[x], st.pattern[y] = st.pattern[y], st.pattern[x]
+  end
+  for _, t in ipairs({ st.own, st.pos, st.randomness, st.vol, st.pitch, st.heard, st.rolled, st.mute, st.solo,
+                       st.names }) do swap(t) end
+  for _, f in ipairs(R.FX) do swap(st.fx[f[1]]) end
+  local seen = {}
+  for _, list in ipairs({ st.hist, st.win }) do
+    for _, d in ipairs(list) do
+      if not seen[d] then
+        seen[d] = true
+        for _, t in ipairs({ d.vel, d.pitch, d.step }) do if t then swap(t) end end
+      end
+    end
+  end
+  if st.kit_base then st.kit_base = H.kit_line_moved(st.kit_base, i, j) end
+  if st.track == i then st.track = j elseif st.track == j then st.track = i end
+  st.told = {}
+  local out = {}
+  for _, which in ipairs({ "vol", "pitch" }) do
+    for t = 1, R.TRACKS do tell(st, out, which, R.pad(st, t), st[which][t]) end
+  end
+  for _, e in ipairs(R.tell_fx(st)) do out[#out + 1] = e end
+  out[#out + 1] = { "note", "rescan", {} }
+  out[#out + 1] = R.save(st)
+  for _, e in ipairs(R.shown(st)) do out[#out + 1] = e end
+  return out
+end
+
 -- The effects from a saved line, past its first 581, and the characters past its first 743: each
 -- as far as the line holds it, a symbol as its range's bottom, and what it does not hold at its
 -- starting point, off. So a line saved before the effects, of any length R.restore takes, comes
@@ -1502,15 +1545,11 @@ end
 -- R.KIT atoms in all. A song's line from before the kits has no name, and plays R.DEFAULT_KIT.
 R.KIT_SOUND = 2 * R.TRACKS + #R.FX * R.TRACKS + #R.VERB + 1 + R.TRACKS
 R.KIT = R.KIT_SOUND + 1
-R.DEFAULT_KIT = "drums"
+R.DEFAULT_KIT = H.DEFAULT_KIT
 -- A pad's name where it has none (R.set_names).
 R.NO_NAME = "-"
--- A kit's name as a line holds it: a symbol, or a number where a file read one back, as 808.
-function R.kit_name(v)
-  if type(v) == "number" then return string.format("%g", v) end
-  if type(v) == "string" and v ~= "" then return v end
-  return R.DEFAULT_KIT
-end
+-- A kit's name as a line holds it: a symbol, or a number where a file read one back, as 808 (lua-rules.lua).
+R.kit_name = H.kit_name
 function R.kit_line(st)
   local a, k = {}, 0
   for _, which in ipairs({ "vol", "pitch" }) do
@@ -1753,7 +1792,7 @@ end
 -- (50 to 75) and set-last (1 to 32), through u_net too; and the drum screen's effects, drive,
 -- tone, dist, char, delay-note, delay-feel, feedback, delay and send <track> <value>, and size and
 -- damping <value> and verb-type <0-2>; and its mute, solo and rnd-pitch <track> <0 or 1>; and the
--- sequencer patch's kit <name>, and rescan, from tools/kits.py once the kits are copied over. A press,
+-- sequencer patch's kit <name>, and rescan, from tools/sync.py once the kits are copied over. A press,
 -- a knob or a setting with no number in it does nothing.
 R.presses = {
   step = function(st, a) return pressed(a) and R.press_step(st, a[1]) or {} end,
@@ -1826,6 +1865,7 @@ R.presses["kit-swing"] = function(st, a) return R.set_swing(st, round_to(scale(a
 
 R.internal = {
   ["restore-kit"] = function(st, a) return R.restore_kit(st, a) end,
+  ["kit-move"] = function(st, a) return R.kit_move(st, a) end,
   -- names <16 names>, the kit's pads', as c_steps-lua reads them from its folder's names.txt each time c_kit
   -- names the kit: a pad with none, or past the lines there, is R.NO_NAME. The phone shows them on its pads.
   names = function(st, a) return R.set_names(st, a) end,

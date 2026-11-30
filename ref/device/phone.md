@@ -274,6 +274,9 @@ kit's sixteen pads as the Launchpad lays them out, from the bottom left, each na
 pad's settings on the right as bars, each dragged from anywhere on it, and on the drums tab its effects a tab each:
 distortion, delay and reverb, apart from the volume and pitch over them, with no heading; at the top of each pad which of its three are on, `dst dly rev`, each shown only while on, and at its bottom its volume at the left and its pitch at the right, each only when it isn't 0. A bar held is outlined. The drums tab's pad plays as the finger lands (`pad`); the sequencer tab's selects (`select`),
 with each pad's M and S under it, and shows the last step's bar or randomness's, one at a time, and while one is held every pad shows its own value of it under its name.
+On either tab, a pad held a moment and dragged onto another swaps with it, the other sliding into its place as it
+passes: `songs kit-move <kit> <a> <b>`, and everything of the two follows its sound, its files and every song and
+preset ([songs.md](../module/songs.md), *Pads swapped*). The names swap at once; the rest comes back in the state.
 
 ⛔ **An effect's value shows on the right alone.** `/cutit/drums` carries every track's volume, pitch, last step and
 randomness, but only the selected track's effects: sixteen of each would take the list past what one UDP packet over

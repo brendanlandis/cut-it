@@ -109,6 +109,93 @@ function H.moved(t, from, to, n)
   return out
 end
 
+-- The kit a drum line names (c_steps' R.kit_line, 2026-11-29): a folder of the state directory's kits/, its
+-- name a symbol, or a number where a file read one back, as 606. A line that names none plays H.DEFAULT_KIT,
+-- and while there is no kit of that name, the first there is (c_steps' R.kits, 2026-11-30).
+H.DEFAULT_KIT = "drums"
+function H.kit_name(v)
+  if type(v) == "number" then return string.format("%g", v) end
+  if type(v) == "string" and v ~= "" then return v end
+  return H.DEFAULT_KIT
+end
+
+-- The kit an engine plays whose line names none: H.DEFAULT_KIT while it's among kits, the kits there are,
+-- else the first of them.
+function H.fallback_kit(kits)
+  for _, k in ipairs(kits or {}) do
+    if H.kit_name(k) == H.DEFAULT_KIT then return H.DEFAULT_KIT end
+  end
+  return kits and kits[1] ~= nil and H.kit_name(kits[1]) or H.DEFAULT_KIT
+end
+
+-- The kit a kit line plays, fallback being H.fallback_kit's: the one it names, or with no name, or no line
+-- (nil), the default's.
+function H.kit_played(line, fallback)
+  local name = line and #line == H.KIT_ATOMS and H.kit_name(line[#line]) or H.DEFAULT_KIT
+  if name == H.DEFAULT_KIT then return fallback or H.DEFAULT_KIT end
+  return name
+end
+
+-- Two pads of a kit swapped (Brendan, 2026-11-30: rearranged on the phone, everything follows the sound):
+-- c_steps', u_song's and u_sound's lines that hold a value a pad, each a copy with pad i's and pad j's
+-- values changed places. The lines are c_steps': its kit line (R.kit_line, R.KIT atoms, or R.KIT_SOUND
+-- with no name), its sequencer's (R.seq_line) and a section's (R.save, and the older lengths R.restore
+-- reads), and test/gate/lua/c_steps_test.lua checks these against them.
+H.PADS, H.PAD_STEPS = 16, 32
+local KIT_FX, KIT_VERB = 9, 2
+H.KIT_ATOMS = 2 * H.PADS + KIT_FX * H.PADS + KIT_VERB + 1 + H.PADS + 1
+
+-- A copy of a line with each block's pad i and pad j swapped: blocks, where each sixteen pads' values start
+-- (0 for the line's first), and width, how many values a pad holds there, one but for the pattern's steps.
+local function pads_swapped(line, i, j, blocks, width)
+  local a = { table.unpack(line) }
+  width = width or 1
+  for _, at in ipairs(blocks) do
+    for w = 1, width do
+      local x, y = at + (i - 1) * width + w, at + (j - 1) * width + w
+      if x <= #a and y <= #a then a[x], a[y] = a[y], a[x] end
+    end
+  end
+  return a
+end
+
+-- The kit line: each pad's volume and pitch, its nine effects, then the reverb's size, damping and type,
+-- then each pad's random pitch, then the kit's name.
+function H.kit_line_moved(line, i, j)
+  local blocks = {}
+  for b = 0, 1 + KIT_FX do blocks[#blocks + 1] = b * H.PADS end
+  blocks[#blocks + 1] = (2 + KIT_FX) * H.PADS + KIT_VERB + 1
+  return pads_swapped(line, i, j, blocks)
+end
+
+-- The sequencer's values: each pad's own last step, randomness, random pitch, mute and solo.
+function H.seq_line_moved(line, i, j)
+  return pads_swapped(line, i, j, { 0, 16, 32, 48, 64 })
+end
+
+-- A section's drum line: each pad's steps, 32 of them (16 in a line of 256, from before the 32), then each
+-- pad's own last step, randomness, and what were its volume and pitch (three blocks in a line of 563, from
+-- before the pitch), the time signature and the rest; then, as long as the line goes, eight effects a pad
+-- and the reverb's two, the mutes and the solos, the characters, the reverb's type, and the random pitch.
+function H.drums_line_moved(line, i, j)
+  local n = #line
+  if n == 256 then return pads_swapped(line, i, j, { 0 }, 16) end
+  local a = pads_swapped(line, i, j, { 0 }, H.PAD_STEPS)
+  local cells = H.PADS * H.PAD_STEPS
+  local blocks = { cells, cells + 16, cells + 32 }
+  if n >= cells + 4 * H.PADS + 3 then blocks[#blocks + 1] = cells + 48 end
+  local fx = cells + 4 * H.PADS + 5
+  if n >= fx + 8 * H.PADS + KIT_VERB then
+    for f = 1, 8 do blocks[#blocks + 1] = fx + (f - 1) * H.PADS end
+    local flags = fx + 8 * H.PADS + KIT_VERB
+    if n >= flags + 2 * H.PADS then blocks[#blocks + 1] = flags; blocks[#blocks + 1] = flags + 16 end
+    local char = flags + 2 * H.PADS
+    if n >= char + H.PADS then blocks[#blocks + 1] = char end
+    if n >= char + H.PADS + 1 + H.PADS then blocks[#blocks + 1] = char + H.PADS + 1 end
+  end
+  return pads_swapped(a, i, j, blocks)
+end
+
 -- The synths and then the Pd instruments, the order c_melody numbers them in.
 function H.melodic()
   local all = {}

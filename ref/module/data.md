@@ -101,7 +101,8 @@ files the pass sends, so the preset is a line in it, and the send's restart load
 to `u_sound`, and no way for it to be made twice. Its numbers are `c_steps`' own defaults
 (`R.FX`, `R.VERB`), copied into `tools/sync.py`, and `sync-assert` fails when the two differ.
 
-**A kit is known by its converted sound, not its file names.** A kit rearranged on the Organelle has
+**A kit is known by its converted sound, not its file names.** A kit rearranged on the Organelle (pads
+dragged on the phone, [songs.md](songs.md), *Pads swapped*) has
 the same sounds on other pads; the pass finds each pad's sound among the Mac's by its sum and renames
 the original sample to the pad it moved to (two steps, through `.moving-` names, so no rename lands
 on a file not yet moved), then converts and compares again.
@@ -113,5 +114,5 @@ preset line that named it. A song or engine that names no kit still asks for `dr
 
 ## Open
 
-- ⬜ Pads rearranged on the phone, every song and preset following the sound
+- ⬜ The Desktop pickup, a new kit's preset and the pads swapped from the phone are untried on the rig
   (`cut-it/kits-and-songs-in-version-control`).

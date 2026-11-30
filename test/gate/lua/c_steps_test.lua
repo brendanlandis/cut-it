@@ -2604,4 +2604,94 @@ equal("⛔ ... and sends rush to its kit and to theirs",
         return out
       end)(), { 13, 1 })
 
+
+-- Two pads of a kit swapped (kit-move, Brendan, 2026-11-30: everything follows the sound). lua-rules.lua's
+-- helpers, which u_song and u_sound swap c_steps' lines with, checked against c_steps' own lines.
+do
+  local H = dofile(DIR .. "lua-rules.lua")
+  -- A sequencer whose every track's values are its own, so a swap that misses one shows: pads 3 and 14 differ
+  -- in every value, 11 apart, which no range of 2 to 5 values divides.
+  local function marked(flags)
+    local st = R.new(1, 1)
+    for tr = 1, 16 do
+      for s = 1, 32 do st.pattern[R.index(tr, s)] = (tr * 7 + s) % 128 end
+      st.own[tr], st.randomness[tr], st.vol[tr], st.pitch[tr] = tr, tr * 3, tr - 20, tr - 8
+      for k, f in ipairs(R.FX) do st.fx[f[1]][tr] = f[2] + (tr + k) % (f[3] - f[2] + 1) end
+      st.rolled[tr] = tr % 2
+      if flags then st.mute[tr], st.solo[tr] = (tr + 1) % 2, tr % 2 == 0 and 1 or 0 end
+      st.names[tr] = "pad " .. tr
+    end
+    st.verb.size, st.verb.damping, st.verb_type, st.kit = 30, 70, 2, "606"
+    return st
+  end
+  local function by_hand(st, i, j)
+    local function sw(x) x[i], x[j] = x[j], x[i] end
+    for s = 1, 32 do
+      local x, y = R.index(i, s), R.index(j, s)
+      st.pattern[x], st.pattern[y] = st.pattern[y], st.pattern[x]
+    end
+    for _, x in ipairs({ st.own, st.randomness, st.vol, st.pitch, st.rolled, st.mute, st.solo, st.names }) do sw(x) end
+    for _, f in ipairs(R.FX) do sw(st.fx[f[1]]) end
+    return st
+  end
+  local a, b = marked(true), by_hand(marked(true), 3, 14)
+  equal("H.KIT_ATOMS is c_steps' R.KIT", H.KIT_ATOMS, R.KIT)
+  equal("⛔ the kit line's pads 3 and 14 swap where c_steps keeps them (H.kit_line_moved)",
+        H.kit_line_moved(R.kit_line(a), 3, 14), R.kit_line(b))
+  local nameless = R.kit_line(a)
+  nameless[#nameless] = nil
+  local want = R.kit_line(b)
+  want[#want] = nil
+  equal("⛔ ... and a song's line from before the kits had names", H.kit_line_moved(nameless, 3, 14), want)
+  equal("⛔ the sequencer's values swap (H.seq_line_moved)", H.seq_line_moved(R.seq_line(a), 3, 14), R.seq_line(b))
+  equal("⛔ a section's line of 743 swaps, its mutes and solos too (H.drums_line_moved)",
+        H.drums_line_moved(R.save(a)[3], 3, 14), R.save(b)[3])
+  equal("⛔ ... and one of 581", H.drums_line_moved(R.save(marked())[3], 3, 14), R.save(by_hand(marked(), 3, 14))[3])
+  -- Every length R.restore reads: a line restored then swapped by hand is the line swapped then restored. Pads 2
+  -- and 15 sit an odd distance apart in every block, so values alternating 0 and 1 differ between them, and 1
+  -- and 2 too, for the effects that start at 1.
+  for _, n in ipairs({ 256, 563, 579, 581, 711, 743, 759, 760, 776 }) do
+    for base = 0, 1 do
+      local line = {}
+      for k = 1, n do line[k] = k % 2 + base end
+      local one, two = R.new(1, 1), R.new(1, 1)
+      R.restore(one, line)
+      by_hand(one, 2, 15)
+      R.restore(two, H.drums_line_moved(line, 2, 15))
+      equal("⛔ a section's line of " .. n .. " swaps as c_steps reads it, from " .. base,
+            { R.save(two)[3], R.kit_line(two) }, { R.save(one)[3], R.kit_line(one) })
+    end
+  end
+  equal("⛔ the kit a line plays: its name, or the default's fallback with none (H.kit_played)",
+        { H.kit_played(R.kit_line(a), "x"), H.kit_played(nameless, "606"), H.kit_played(nil, "606"),
+          H.fallback_kit({ "606", "808" }), H.fallback_kit({ "606", "drums" }), H.fallback_kit({}) },
+        { "606", "606", "606", "606", "drums", "drums" })
+
+  -- R.kit_move: the engine playing the kit swaps its tracks, and c_kit hears every value again.
+  local st = marked(true)
+  st.track, st.kit_base = 3, R.kit_line(st)
+  local out = R.kit_move(st, { 606, 3.0, 14.0 })
+  equal("⛔ kit-move swaps every track's values on the engine playing that kit (R.kit_move)",
+        { R.save(st)[3], R.kit_line(st), R.seq_line(st), st.names[3], st.names[14] },
+        { R.save(b)[3], R.kit_line(b), R.seq_line(b), "pad 14", "pad 3" })
+  equal("⛔ ... the selected track goes with its sound, and what tweaks reset to swaps too",
+        { st.track, st.kit_base }, { 14, R.kit_line(b) })
+  local said = {}
+  for _, e in ipairs(out) do said[e[2] .. (e[3][1] and e[2] ~= "list" and " " .. tostring(e[3][1]) or "")] = e end
+  check("⛔ ... c_kit is told pad 3's volume again, and reads the kit afresh, and the pattern is put",
+        said["vol 3"] and said["vol 3"][3][2] == b.vol[3] and said["rescan"] and said["list"] and said["list"][1] == "save")
+  equal("⛔ a kit-move of a kit this engine doesn't play, or a pad onto itself, does nothing",
+        { R.kit_move(marked(), { "808", 3, 11 }), R.kit_move(marked(), { "606", 4, 4 }),
+          R.kit_move(marked(), { "606", 0, 4 }) }, { {}, {}, {} })
+
+  -- Through the face: off the kit-move bus into its second inlet, whichever engine is on show.
+  local o = T.new(class, { 2 })
+  T.send(o, 2, "init", {})
+  T.send(o, 2, "kit-move", { "drums", 1, 2, "drums" })
+  local got = {}
+  for _, e in ipairs(T.send(o, 2, "kit-move", { "drums", 1, 2, "drums" })) do got[e[1] .. " " .. e[2]] = true end
+  check("⛔ the face takes kit-move off the bus on an engine not on show: c_kit rescans, the pattern is put",
+        got["1 rescan"] and got["3 list"])
+end
+
 os.exit(T.report() == 0)

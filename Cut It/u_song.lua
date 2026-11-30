@@ -23,6 +23,8 @@
 -- the songs. Every rule returns what leaves, in order, as {outlet, selector, atoms}:
 --   {"state", "restore", {key, atoms...}}         to the state bus: a section starting
 --   {"err", "fail" | "warn" | "info", {"u_song", text}}   to err (C-12)
+--   {"files", "swap", {kit, a, b}}                the face: two pads' files in the kit's folder swapped
+--   {"kit", "kit-move", {kit, a, b, fallback}}    to the kit-move bus: the same pads, to c_steps and u_sound
 -- The top row's lamps (R.top) and the phone's lists (R.lists), with whether the song loaded is
 -- unsaved (R.unsaved), are worked out from the state after every answer, by the face, and sent
 -- when they change; and the face writes the files the state asks for (each song's dirty and
@@ -1697,6 +1699,101 @@ function R.redo(st)
   return restore(st, e.before, e.after)
 end
 
+-- kit-move <kit> <a> <b>, from the phone (Brendan, 2026-11-30: pads rearranged on its drum screen, everything
+-- follows the sound): pads a and b of the kit change places in every song that plays it, draft and saved, and
+-- in the history undo keeps: each kit line that plays it, each drum line of an engine that plays it, and each
+-- control in play on a pad of one of those engines. kits: the kits there are, as the face lists them, for what
+-- an engine plays whose song names no kit (H.fallback_kit). A song changed is written whole, its draft and its
+-- saved copy as they were but for the pads; the section playing's controls in play are restored, and the face
+-- swaps the kit's files, then tells every c_steps and u_sound on kit-move.
+local function pad_of(v)
+  if type(v) ~= "number" or v ~= math.floor(v) or v < 1 or v > H.PADS then return nil end
+  return math.floor(v)
+end
+
+-- A section's controls in play, entries of five, <name> <dest> <arg> <row> <value>: a drum pad's, <name>-<pad> on
+-- drums, swapped where its row's patch is on an engine that plays the kit, by the section's patches (name,
+-- behavior, instrument, engine and color a row; a line from before the engines, the first engine's). The same
+-- table when nothing changed.
+local function controls_moved(a, i, j, plays, patches)
+  local out
+  for k = 1, #a - 4, 5 do
+    local name, n = tostring(a[k + 2]):match("^(.-)%-(%d+)$")
+    n = tonumber(n)
+    if a[k + 1] == "drums" and (n == i or n == j) then
+      local r = math.floor(num(a[k + 3]))
+      local e = patches and #patches == 5 * R.ROWS and math.floor(num(patches[(r - 1) * 5 + 4])) or 1
+      if plays[e] then
+        out = out or { table.unpack(a) }
+        out[k + 2] = name .. "-" .. (n == i and j or i)
+      end
+    end
+  end
+  return out or a
+end
+
+function R.kit_move(st, a, kits)
+  R.mark_end(st)
+  local kit, i, j = H.kit_name(a[1]), pad_of(a[2]), pad_of(a[3])
+  if not i or not j then return { R.fail("bad-kit-move") } end
+  if i == j then return {} end
+  local fallback = H.fallback_kit(kits)
+  -- Each line moved once, so the draft and the saved song, and the history, still share what they shared.
+  local memo = {}
+  local function moved(atoms, how)
+    local m = memo[atoms]
+    if not m then
+      m = how(atoms, i, j)
+      memo[atoms] = m
+    end
+    return m
+  end
+  -- One song's parts and its sections, as a record or the history holds them. -> whether any changed.
+  local function move_song(parts, sections)
+    local plays, changed = {}, false
+    for e = 1, H.KITS do
+      local key = H.kit_key(e)
+      plays[e] = H.kit_played(parts[key], fallback) == kit
+      if plays[e] and parts[key] then
+        parts[key], changed = moved(parts[key], H.kit_line_moved), true
+      end
+    end
+    for _, s in ipairs(sections) do
+      for e = 1, H.KITS do
+        local key = H.kit_part(e)
+        if plays[e] and s.parts[key] then
+          s.parts[key], changed = moved(s.parts[key], H.drums_line_moved), true
+        end
+      end
+      local c = s.parts.perform
+      if c then
+        local m = controls_moved(c, i, j, plays, s.parts.patches)
+        if m ~= c then s.parts.perform, changed = m, true end
+      end
+    end
+    return changed
+  end
+  local playing = st.playing and st.playing.parts.perform
+  for _, rec in ipairs(st.songs) do
+    local changed = move_song(rec.song.parts or {}, rec.song.sections)
+    if rec.saved and move_song(rec.saved.parts or {}, rec.saved.sections) then changed = true end
+    if changed and rec.saved then rec.write_saved = true elseif changed then rec.dirty = true end
+  end
+  for _, list in ipairs({ st.undo, st.redo }) do
+    for _, e in ipairs(list) do
+      for _, sn in ipairs({ e.before, e.after }) do
+        if sn then move_song(sn.parts, sn.secs) end
+      end
+    end
+  end
+  local out = {}
+  local now = st.playing and st.playing.parts.perform
+  if now ~= playing then out[1] = { "state", "restore", { "perform", table.unpack(now) } } end
+  out[#out + 1] = { "files", "swap", { kit, i, j } }
+  out[#out + 1] = { "kit", "kit-move", { kit, i, j, fallback } }
+  return out
+end
+
 -- What arrives on the first inlet: u_map's top row, top <1-8>, and the Organelle's keys, key <1-25>.
 R.presses = {
   top = function(st, a) return R.press(st, a[1]) end,
@@ -1746,6 +1843,7 @@ R.songs_cmds = {
   ["new-set"] = edit("new-set", function(st) return R.set_new(st) end),
   remove = edit("remove", function(st) return R.entry_remove(st) end),
   ["set-name"] = edit("set-name", function(st, a) return R.set_rename(st, a) end),
+  ["kit-move"] = function(st, a, kits) return R.kit_move(st, a, kits) end,
   choose = function(st, a)
     local n = math.floor(num(a[1]))
     if not st.sets[n] then return {} end

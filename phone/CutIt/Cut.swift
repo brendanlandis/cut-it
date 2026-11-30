@@ -292,6 +292,33 @@ final class Cut {
     }
     var railDrag: RailDrag?
 
+    /// A drum pad being dragged on the kit's grid: its pad, how far the finger has gone, and the pads' pitch, left to
+    /// left and top to top. Pads count from the bottom left, four a row.
+    struct PadDrag: Equatable {
+        var from: Int, offset: CGSize, pitch: CGSize
+        /// The pad it would swap with, let go now.
+        var to: Int {
+            let r = (from - 1) / 4 - Int((offset.height / max(1, pitch.height)).rounded())
+            let c = (from - 1) % 4 + Int((offset.width / max(1, pitch.width)).rounded())
+            return min(3, max(0, r)) * 4 + min(3, max(0, c)) + 1
+        }
+        /// Where pad `t` sits from pad `from`, in points.
+        func gap(_ t: Int) -> CGSize {
+            CGSize(width: CGFloat((t - 1) % 4 - (from - 1) % 4) * pitch.width,
+                   height: CGFloat((from - 1) / 4 - (t - 1) / 4) * pitch.height)
+        }
+    }
+    var padDrag: PadDrag?
+
+    /// Two pads of the kit on show swapped (Brendan, 2026-11-30: held and dragged on the drum screen): the Organelle
+    /// swaps their files and everything every song and preset holds of them (u_song's R.kit_move). The names swap
+    /// now; the rest comes back from the rig.
+    func movePad(from: Int, to: Int) {
+        guard from != to, (1...16).contains(from), (1...16).contains(to), !kit.isEmpty else { return }
+        padNames.swapAt(from - 1, to - 1)
+        press("songs", "kit-move", kit, from, to)
+    }
+
     /// A one-time press: sent until the Organelle says it heard. UDP can drop it, and a press lost on stage is a
     /// press that didn't happen. u_once lets each through only once, so one whose answer was lost isn't doubled.
     func press(_ words: Any...) {

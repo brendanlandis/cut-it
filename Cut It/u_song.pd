@@ -79,3 +79,5 @@
 #X connect 13 4 39 0;
 #X connect 39 0 40 0;
 #X connect 40 0 6 2;
+#X obj 1200 1100 s kit-move;
+#X connect 6 5 41 0;

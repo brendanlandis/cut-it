@@ -223,3 +223,5 @@
 #X connect 26 12 113 0;
 #X obj 3700 1750 s sound-behavior;
 #X connect 26 13 114 0;
+#X obj 2400 640 r kit-move;
+#X connect 115 0 26 1;

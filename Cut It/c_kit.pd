@@ -275,7 +275,6 @@
 #X connect 109 0 112 0;
 #X connect 112 0 113 0;
 #X connect 113 0 114 0;
-#X connect 114 0 115 0;
 #X connect 29 0 116 0;
 #X connect 116 0 111 0;
 #X connect 111 0 117 0;
@@ -297,3 +296,8 @@
 #X connect 123 0 124 0;
 #X connect 124 0 125 0;
 #X connect 125 0 76 0;
+#X obj 1200 1740 t a a;
+#X connect 114 0 126 0;
+#X connect 126 1 115 0;
+#X connect 126 0 76 0;
+#X text 1200 1800 The kits go to c_steps too \, out the outlet kit-dir takes \, so a song or engine naming none plays the first there is while there's no kit of the default name (c_steps.lua \, R.kits)., f 40;

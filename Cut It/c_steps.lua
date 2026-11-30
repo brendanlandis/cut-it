@@ -1410,6 +1410,17 @@ function R.set_kit(st, v)
   return out
 end
 
+-- kits <playing> <name>..., from this engine's c_kit after each kit and rescan: every kit there is.
+-- While there is no kit named R.DEFAULT_KIT, a song or engine playing it, having named none, plays
+-- the first there is (Brendan, 2026-11-30, when drums became 606).
+function R.kits(st, a)
+  if st.kit ~= R.DEFAULT_KIT or #a < 2 then return {} end
+  for i = 2, #a do
+    if R.kit_name(a[i]) == st.kit then return {} end
+  end
+  return R.set_kit(st, a[2])
+end
+
 -- The effects from a saved line, past its first 581, and the characters past its first 743: each
 -- as far as the line holds it, a symbol as its range's bottom, and what it does not hold at its
 -- starting point, off. So a line saved before the effects, of any length R.restore takes, comes

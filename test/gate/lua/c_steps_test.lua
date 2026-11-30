@@ -1949,6 +1949,20 @@ do
         { "drums", "drums" })
   equal("rescan is passed on to c_kit, which looks again", R.presses.rescan(st, {}),
         { { "note", "rescan", {} } })
+  do
+    local mine = R.new(1)
+    local told
+    for _, e in ipairs(R.kits(mine, { "drums", "606", "808" })) do
+      if e[2] == "kit" then told = e[3][1] end
+    end
+    equal("⛔ with no kit named drums, an engine naming none plays the first there is, and tells c_kit",
+          { mine.kit, told }, { "606", "606" })
+    equal("... and says nothing more once it plays one", R.kits(mine, { "606", "606", "808" }), {})
+    mine = R.new(1)
+    equal("... and stays on drums while there is one", R.kits(mine, { "drums", "606", "drums" }), {})
+    R.presses.kit(mine, { "808" })
+    equal("... and a kit it was told that isn't there stays told", R.kits(mine, { "808", "606" }), {})
+  end
   local older = {}
   for i = 1, R.KIT_SOUND do older[i] = kept[i] end
   st = R.new(1)

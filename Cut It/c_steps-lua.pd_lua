@@ -168,9 +168,10 @@ function StepsLua:kit_dir(atoms)
   self:internal("names", names)
 end
 
--- A press, if it is this engine's (R.taken), and its kit's folder, whichever is on show.
+-- A press, if it is this engine's (R.taken), and its kit's folder and every kit there is, from its c_kit.
 function StepsLua:in_1(sel, atoms)
   if sel == "kit-dir" then return self:kit_dir(atoms) end
+  if sel == "kits" then return self:answer(sel, R.kits, self.state, atoms) end
   sel = R.taken(self.state, sel)
   if not sel then return end
   self.holding, self.clock_press = true, R.CLOCK_PRESSES[sel]

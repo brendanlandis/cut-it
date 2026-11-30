@@ -113,7 +113,7 @@ leaves.
 
 | Address | Carries | Evidence |
 |---|---|---|
-| `/cutit/drums` | `c_steps`' `R.phone`: playing, the global last step, the selected track, pending (0, 1 sync, 2 snap), the sixteen last steps, then 1 for each track with its own, then the time signature's two numbers, the drunkenness and the swing, then the sixteen volumes, pitches and randomnesses, then the selected track's effects, drive, tone, mix, note, feel, feedback, level, send and character, and the reverb's size and damping, then each track's mute and each track's solo, then the reverb's type, 0 to 2, then each track's random pitch, 1 or 0: 148 numbers, then the name of the kit it plays, then each pad's name, `-` for one with none, 165 atoms in all ([sequencer.md](../module/sequencer.md), *Kits*). Sent by the `c_steps` whose patch's page is on show, of the four, when it changes and whole when it comes on show, through `u_root`'s cords into `u_net`'s second inlet ([sequencer.md](../module/sequencer.md), *Four engines, the first the clock*). | unknown |
+| `/cutit/drums` | `c_steps`' `R.phone`: playing, the global last step, the selected track, pending (0, 1 sync, 2 snap), the sixteen last steps, then 1 for each track with its own, then the time signature's two numbers, the drunkenness and the swing, then the sixteen volumes, pitches and randomnesses, then the selected track's effects, drive, tone, mix, note, feel, feedback, level, send and character, and the reverb's size and damping, then each track's mute and each track's solo, then the reverb's type, 0 to 2, then each track's random pitch, 1 or 0: 148 numbers, then the name of the kit it plays, then each pad's name, `-` for one with none, then the tracks with their distortion, delay and reverb on, a number each with a bit a track: 168 atoms in all ([sequencer.md](../module/sequencer.md), *Kits*). Sent by the `c_steps` whose patch's page is on show, of the four, when it changes and whole when it comes on show, through `u_root`'s cords into `u_net`'s second inlet ([sequencer.md](../module/sequencer.md), *Four engines, the first the clock*). | unknown |
 | `/cutit/kits` | The first `c_kit`'s kits: the one it plays, then every kit on the Organelle, in order, each one string, which a sequencer patch's instrument tab lists; the kit a patch plays is the last of `/cutit/drums`. Sent by that `c_kit` after each kit it is told and each `rescan`, through `u_root`'s cord into `u_net`'s third inlet ([sequencer.md](../module/sequencer.md), *Kits*) | verified |
 | `/cutit/melody` | `c_melody.lua`'s `R.phone`: the chords' controls, the slot sounding, whether each part is on, the key and mode, the grid's length and the pattern's last step, each of the eight slots' name, spelling, numeral and start, the two voices, then the melody's controls, modal or functional and bass only. | unknown |
 
@@ -272,12 +272,13 @@ the patch from its row or delete its preset.
 instrument tab and its behavior tab, `KitView` and `SequencerView` in `phone/CutIt/DrumsView.swift`. Both show the
 kit's sixteen pads as the Launchpad lays them out, from the bottom left, each named after its sample, and the selected
 pad's settings on the right as bars, each dragged from anywhere on it, and on the drums tab its effects a tab each:
-distortion, delay and reverb. While one is held it's outlined and every pad shows its own value of it under its name. The drums tab's pad plays as the finger lands (`pad`); the sequencer tab's selects (`select`),
+distortion, delay and reverb, and at the top of each pad which of its three are on, `dst dly rev`, each lit when on. While one is held it's outlined and every pad shows its own value of it under its name. The drums tab's pad plays as the finger lands (`pad`); the sequencer tab's selects (`select`),
 with each pad's M and S under it, and shows the last step's bar or randomness's, one at a time.
 
 ⛔ **An effect's value shows on the right alone.** `/cutit/drums` carries every track's volume, pitch, last step and
 randomness, but only the selected track's effects: sixteen of each would take the list past what one UDP packet over
-WiFi holds. So only those four show under the pads.
+WiFi holds. So only those four show under the pads; of the effects, each pad shows only which are on, three numbers with
+a bit for each track.
 
 ### A bar in a scroll view fights it for the drag
 

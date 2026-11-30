@@ -170,14 +170,14 @@ end
 -- A knob position for a step: what R.knob_step reads back as n.
 local function at(n) return (n - 1) / 31 end
 
--- The phone's 165 atoms, from the few that differ: lasts and owns by track, then the time
+-- The phone's 168 atoms, from the few that differ: lasts and owns by track, then the time
 -- signature, the drunkenness and the swing (4 4 0 50 unless given), then every track's volume,
 -- pitch and randomness (per.vol, per.pitch and per.randomness by track, 0 unless given), then the
 -- selected track's effects and the reverb's (per.fx and per.verb, as line's x.fx and x.verb), then
 -- every track's mute and every track's solo (per.mute and per.solo by track, 0 unless given), then
 -- the reverb's type, then every track's random pitch (per.rolled by track, 0 unless given), then
 -- the kit's name (per.kit, the default kit unless given), then each pad's (per.names by track, R.NO_NAME
--- unless given).
+-- unless given), then the tracks with each effect on, in bits (per.fx's mix, level and send).
 local function phone(playing, last, track, pending, lasts, owns, tail, per)
   per = per or {}
   local p = { playing, last, track, pending }
@@ -196,6 +196,13 @@ local function phone(playing, last, track, pending, lasts, owns, tail, per)
   for t = 1, 16 do p[#p + 1] = (per.rolled or {})[t] or 0 end
   p[#p + 1] = per.kit or R.DEFAULT_KIT
   for t = 1, 16 do p[#p + 1] = (per.names or {})[t] or R.NO_NAME end
+  for _, f in ipairs({ "dist", "delay", "send" }) do
+    local m = 0
+    for t = 1, 16 do
+      if fx_of(per.fx, f, t, 0) > 0 then m = m + 2 ^ (t - 1) end
+    end
+    p[#p + 1] = math.tointeger(m)
+  end
   return p
 end
 
@@ -368,9 +375,9 @@ print("\n--- the drum screen ---")
 st = R.new(1)
 equal("its state: stopped, global 16, track 1, nothing pending, every track at 16 and following",
       R.phone(st), phone(0, 16, 1, 0, {}, {}))
-equal("⛔ every field of it writes as many numbers as it says, so each is where the app is told: 165",
+equal("⛔ every field of it writes as many numbers as it says, so each is where the app is told: 168",
       { T.fields(R.PHONE_FIELDS, st), R.PHONE, R.PHONE_AT.playing, R.PHONE_AT.num, R.PHONE_AT["fx-drive"],
-        R.PHONE_AT.rolled, R.PHONE_AT.kit, R.PHONE_AT.names }, { {}, 165, 1, 37, 89, 133, 149, 150 })
+        R.PHONE_AT.rolled, R.PHONE_AT.kit, R.PHONE_AT.names }, { {}, 168, 1, 37, 89, 133, 149, 150 })
 R.presses.pad(st, { 2, 90 })
 R.presses["track-last"](st, { at(16) })
 R.presses["track-last"](st, { at(5) })
@@ -1549,10 +1556,24 @@ equal("⛔ the kit's line holds every effect, after the volumes and pitches, in 
 local P = 4 + 32 + 4 + 48
 equal("⛔ the phone hears the selected track's effects and the reverb's, after the rest",
       { R.phone(st)[P + 1], R.phone(st)[P + 3], R.phone(st)[P + 10], R.phone(st)[P + 11],
-        #R.phone(st) }, { 100, 0, 80, 20, 165 })
+        #R.phone(st) }, { 100, 0, 80, 20, 168 })
 R.select(st, 7)
 equal("... and another track's once it is selected: track 7's 1/2 triplet",
       { R.phone(st)[P + 4], R.phone(st)[P + 5], R.phone(st)[P + 6] }, { 1, 2, 40 })
+local O = R.PHONE_AT["dist-on"]
+equal("⛔ the phone hears which tracks have each effect on, whichever is selected, a bit a track, "
+      .. "after the pads' names: track 3's distortion, track 5's delay, tracks 6 and 16's reverb",
+      (function()
+        R.presses.send(st, { 6, 1 })
+        R.presses.send(st, { 16, 100 })
+        return { O, R.PHONE_AT["delay-on"], R.PHONE_AT["send-on"], R.phone(st)[O], R.phone(st)[O + 1],
+                 R.phone(st)[O + 2] }
+      end)(), { 166, 167, 168, 4, 16, 32 + 32768 })
+equal("... and one at 0 again is off", (function()
+        R.presses.dist(st, { 3, 0 })
+        R.presses.send(st, { 16, 0 })
+        return { R.phone(st)[O], R.phone(st)[O + 2] }
+      end)(), { 0, 32 })
 equal("the effects play no note and change no step", { run(st, 1), st.pattern }, { "1:", zeros(CELLS) })
 
 print("\n--- the effects in the restore ---")
@@ -1676,7 +1697,7 @@ equal("⛔ the phone hears each track's mute, then each track's solo, after the 
         R.presses.solo(st, { 5, 1 })
         return { #R.phone(st), R.phone(st)[99 + 3], R.phone(st)[99 + 2], R.phone(st)[115 + 5],
                  R.phone(st)[115 + 3] }
-      end)(), { 165, 1, 0, 1, 0 })
+      end)(), { 168, 1, 0, 1, 0 })
 st = R.new(1)
 R.presses.dist(st, { 4, 30 })
 R.presses.solo(st, { 6, 1 })
@@ -1745,7 +1766,7 @@ R.select(st, 8)
 local Q = 4 + 32 + 4 + 48
 equal("⛔ the phone hears the selected track's character after its send, before the reverb's two",
       { R.phone(st)[Q + 8], R.phone(st)[Q + 9], R.phone(st)[Q + 10], #R.phone(st) },
-      { 0, 3, 50, 165 })
+      { 0, 3, 50, 168 })
 R.select(st, 1)
 equal("... and track 1's, soft, once it is selected", R.phone(st)[Q + 9], 1)
 
@@ -1811,7 +1832,7 @@ equal("⛔ with a type and an effect and a mute, the line written is the 743 wit
 equal("⛔ ... and the kit's line holds the size and, after the reverb's two, the type",
       { R.kit_line(st)[32 + 9 * 16 + 1], R.kit_line(st)[32 + 9 * 16 + 3] }, { 30, 1 })
 equal("⛔ the phone hears the type before the random pitches, its 132nd number",
-      { #R.phone(st), R.phone(st)[132] }, { 165, 1 })
+      { #R.phone(st), R.phone(st)[132] }, { 168, 1 })
 
 print("\n--- the reverb's type in the restore ---")
 st = R.new(1)

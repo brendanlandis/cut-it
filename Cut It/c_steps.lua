@@ -115,6 +115,8 @@ R.FX = { { "drive", 0, 100, 50 }, { "tone", 0, 100, 100 }, { "dist", 0, 100, 0 }
          { "note", 1, 5, 3 }, { "feel", 1, 3, 1 }, { "feedback", 0, 100, 40 },
          { "delay", 0, 100, 0 }, { "send", 0, 100, 0 }, { "char", 1, 4, 1 } }
 R.VERB = { { "size", 0, 100, 50 }, { "damping", 0, 100, 50 } }
+-- What turns each effect on for a track, the distortion's, the delay's and the reverb's, above 0.
+R.FX_ON = { "dist", "delay", "send" }
 -- A line that held them, as a section's did until each song had a kit (2026-11-06), holds the
 -- first R.FX_BLOCK of them after the pattern's 581 numbers, as it did before the distortion had a
 -- character; the rest, the character, after the mutes and solos, so a line saved before it loads
@@ -818,7 +820,17 @@ for _, f in ipairs({
 }) do
   R.PHONE_FIELDS[#R.PHONE_FIELDS + 1] = f
 end
--- How many atoms that is, 165, 148 numbers, the kit's name and its pads', and where each field begins, 1
+-- the tracks each effect is on for, its distortion's mix, its delay's level or its reverb's send
+-- above 0, for the drums tab's pads (Brendan, 2026-11-29): a number each, track t its bit t - 1,
+-- so sixteen tracks' take three atoms where sixteen of each effect's values wouldn't fit
+for _, f in ipairs(R.FX_ON) do
+  R.PHONE_FIELDS[#R.PHONE_FIELDS + 1] = { f .. "-on", 1, one(function(st)
+    local m = 0
+    for t = R.TRACKS, 1, -1 do m = m * 2 + (st.fx[f][t] > 0 and 1 or 0) end
+    return m
+  end) }
+end
+-- How many atoms that is, 168, 151 numbers, the kit's name and its pads', and where each field begins, 1
 -- the first.
 R.PHONE, R.PHONE_AT = H.laid(R.PHONE_FIELDS)
 function R.phone(st) return H.written(R.PHONE_FIELDS, st) end

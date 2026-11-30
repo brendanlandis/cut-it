@@ -4,8 +4,9 @@ import SwiftUI
 /// sound; the sequencer tab, its behavior, mutes, solos and loops each pad. Both show the kit's sixteen pads by name,
 /// and the selected pad's settings on the right as bars; while one is dragged, every pad shows its own value of it
 /// under its name. The rig sends every pad's volume, pitch, last step and randomness, but only the selected pad's
-/// effects, so an effect's bar shows on the right alone. The effects are a tab each (Brendan, 2026-11-29), so the
-/// column fits without scrolling, and a bar takes a drag in any direction from anywhere on it.
+/// effects, so an effect's bar shows on the right alone; of the others it sends which are on, which the drums tab
+/// shows at the top of each pad. The effects are a tab each (Brendan, 2026-11-29), so the column fits without
+/// scrolling, and a bar takes a drag in any direction from anywhere on it.
 struct KitView: View {
     enum Fx: String, CaseIterable { case distortion, delay, reverb }
     @Environment(Cut.self) private var cut
@@ -17,7 +18,7 @@ struct KitView: View {
         let t = cut.drumTrack
         HStack(spacing: 8) {
             // A pad touched plays and is selected, as the Launchpad's do.
-            PadGrid(under: held) { cut.press("drums", "pad", $0, 127) }
+            PadGrid(under: held, effects: true) { cut.press("drums", "pad", $0, 127) }
             VStack(alignment: .leading, spacing: 6) {
                 PadHeading()
                 VStack(alignment: .leading, spacing: 4) {
@@ -167,9 +168,11 @@ struct PadHeading: View {
 }
 
 /// The kit's sixteen pads, counted from the bottom left as the Launchpad's are, the selected one lit; under each name,
-/// while a bar is dragged, its value of it; and, on the sequencer tab, its mute and solo.
+/// while a bar is dragged, its value of it; on the drums tab, at its top, which of its effects are on; and, on the
+/// sequencer tab, its mute and solo.
 struct PadGrid: View {
     var under: PadValue? = nil
+    var effects = false
     var flags = false
     let touch: (Int) -> Void
 
@@ -177,7 +180,7 @@ struct PadGrid: View {
         VStack(spacing: 3) {
             ForEach([12, 8, 4, 0], id: \.self) { base in
                 HStack(spacing: 3) {
-                    ForEach(1...4, id: \.self) { c in PadCell(track: base + c, under: under, flags: flags, touch: touch) }
+                    ForEach(1...4, id: \.self) { c in PadCell(track: base + c, under: under, effects: effects, flags: flags, touch: touch) }
                 }
             }
         }
@@ -189,6 +192,7 @@ struct PadGrid: View {
 private struct PadCell: View {
     let track: Int
     let under: PadValue?
+    let effects: Bool
     let flags: Bool
     let touch: (Int) -> Void
     @Environment(Cut.self) private var cut
@@ -208,6 +212,7 @@ private struct PadCell: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .foregroundStyle(sel ? Theme.ink : Theme.text)
             .background(sel ? Theme.selection : cut.color(cut.pageRow).opacity(down ? 0.5 : 0.3), in: .rect(cornerRadius: 4))
+            .overlay(alignment: .top) { if effects { lit(sel) } }
             .contentShape(.rect)
             .gesture(DragGesture(minimumDistance: 0)
                 .onChanged { _ in
@@ -221,6 +226,25 @@ private struct PadCell: View {
                 }
             }
         }
+    }
+
+    /// Its distortion, delay and reverb, each lit when on (Brendan, 2026-11-29): the rig sends, for each, a number
+    /// with a bit for each track.
+    private func lit(_ sel: Bool) -> some View {
+        let on = [cut.drum(DrumsAt.distOn), cut.drum(DrumsAt.delayOn), cut.drum(DrumsAt.sendOn)]
+            .map { Int($0) >> (track - 1) & 1 == 1 }
+        return HStack(spacing: 7) {
+            ForEach(Array(["dst", "dly", "rev"].enumerated()), id: \.offset) { i, w in
+                Text(w).opacity(on[i] ? 1 : 0.22)
+            }
+        }
+        .font(.system(size: 10, design: .monospaced))
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .foregroundStyle(sel ? Theme.ink : Theme.text)
+        .padding(.top, 5)
+        .padding(.horizontal, 3)
+        .allowsHitTesting(false)
     }
 
     /// Asking for the opposite of what it shows.

@@ -35,6 +35,7 @@ changes, where a folder named `kit - <name>` becomes a kit.
 | Step | Does | Evidence |
 |---|---|---|
 | The Desktop | Each folder named `kit - <name>`, untouched for 5 s: its samples laid out (below) into `samples/<name>/`, the folder to the Trash, committed as "Add the kit *name*, from the Desktop" | unknown |
+| A new kit's preset | `instrument kit <name> - 0 196 …` written into `state/cut-it-library.txt`, after the kit presets there are: every track at 0 dB, no pitch, no effects, the plate, as `c_steps` starts a track. Committed as "Add a kit preset for *name*", sent with the pass, and written again while the Organelle's library doesn't have it | unknown |
 | A folder refused | No name, a name a song would save as another (`0808` comes back `808`), a kit of that name already, no samples, more than 16. Said once, in the log and as a notification, and left where it is | unknown |
 | The songs and presets | The Organelle's files read in one `tar` over ssh. Changed there alone: written into `state/` and committed as "Take the Organelle's changes to …". Changed in the repo alone: committed as "Edit … on the Mac", sent, and Cut It restarted if it is the patch playing. Both: the repo's committed as "Keep the Mac's edit to … before the Organelle's", then the Organelle's taken | verified |
 | Waiting | A send waits while the Organelle wrote a file in the last 3 s, since the patch writes within 2 s of a change | unknown |
@@ -95,6 +96,11 @@ repo's history keeps what it overrode.
 file written under a running patch would be overwritten by it. Loading the patch again
 (`/loadPatch` on mother's port 4001, only when `/tmp/patch` is a Cut It patch) reads what was sent.
 
+**A new kit's preset is written as a file, not asked of the patch.** The library is one of the
+files the pass sends, so the preset is a line in it, and the send's restart loads it: no message
+to `u_sound`, and no way for it to be made twice. Its numbers are `c_steps`' own defaults
+(`R.FX`, `R.VERB`), copied into `tools/sync.py`, and `sync-assert` fails when the two differ.
+
 **A kit is known by its converted sound, not its file names.** A kit rearranged on the Organelle has
 the same sounds on other pads; the pass finds each pad's sound among the Mac's by its sum and renames
 the original sample to the pad it moved to (two steps, through `.moving-` names, so no rename lands
@@ -107,7 +113,5 @@ preset line that named it. A song or engine that names no kit still asks for `dr
 
 ## Open
 
-- ⬜ A new Desktop kit makes a kit preset of its name, 0 dB, no pitch, no effects, once the kit is
-  on the Organelle (`cut-it/kits-and-songs-in-version-control`).
 - ⬜ Pads rearranged on the phone, every song and preset following the sound
   (`cut-it/kits-and-songs-in-version-control`).

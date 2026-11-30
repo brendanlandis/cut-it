@@ -12,7 +12,7 @@ samples. A pass:
 
 - takes each Desktop folder named `kit - <name>`, once it has stopped changing: its samples laid
   out by type, as 606 is, into samples/<name>/, the folder to the Trash, and a kit preset of that
-  name to be made once the kit is on the Organelle;
+  name written into the library, 0 dB, no pitch, no effects;
 - compares the Organelle's songs and presets, the repo's, and what they were when last in step:
   what changed on the Organelle is committed, and what changed in the repo is sent there, Cut It
   restarted to read it; both changed, the Organelle's wins, the repo's kept in its history;
@@ -406,6 +406,66 @@ def sync_state(base):
     return True
 
 
+# --- a new kit's preset -------------------------------------------------------------------------
+
+LIBRARY = "cut-it-library.txt"
+# What c_steps starts a track at (c_steps.lua, R.FX and R.VERB): each effect in R.FX's order, drive
+# tone dist note feel feedback delay send char, the mix, level and send at 0 being off; the reverb's
+# size and damping. test/gate/sync-assert.py fails when these and c_steps' differ.
+FX_DEFAULTS = [50, 100, 0, 3, 1, 40, 0, 0, 1]
+VERB_DEFAULTS = [50, 50]
+
+
+def kit_preset(name):
+    """The library's line for a kit's preset (u_sound.lua, R.library_text): every track at 0 dB, no
+    pitch, no effects, the plate, no random pitch, then the kit's name: R.kit_line's atoms."""
+    a = [0] * 16 + [0] * 16
+    for default in FX_DEFAULTS:
+        a += [default] * 16
+    a += VERB_DEFAULTS + [0] + [0] * 16 + [name]
+    return "instrument kit %s - 0 %d %s" % (name, len(a), " ".join(str(x) for x in a))
+
+
+def add_presets(base):
+    """A preset for each kit the Desktop made, written into the repo's library, which the pass then
+    sends; the kit's name is let go once the Organelle's library has it. A library the Organelle's
+    edit replaced before it took the preset gets it again."""
+    pending = base.get("presets") or []
+    path = os.path.join(STATE, LIBRARY)
+    if not pending or not os.path.exists(path):
+        return
+    with open(path) as f:
+        lines = f.read().rstrip("\n").split("\n")
+
+    def kits():
+        return [i for i, l in enumerate(lines) if l.startswith("instrument kit ")]
+
+    have = {lines[i].split(" ")[2] for i in kits()}
+    added = []
+    for name in pending:
+        if name in have:
+            continue
+        # After the kit presets there are, as u_sound keeps a group in its order; with none, where
+        # the kit's group falls among the instruments, by name.
+        at = kits()
+        if at:
+            at = at[-1] + 1
+        else:
+            insts = [i for i, l in enumerate(lines) if l.startswith("instrument ")]
+            later = [i for i in insts if lines[i].split(" ")[1] > "kit"]
+            at = later[0] if later else (insts[-1] + 1 if insts else 0)
+        lines.insert(at, kit_preset(name))
+        added.append(name)
+    if added:
+        with open(path, "w") as f:
+            f.write("\n".join(lines) + "\n")
+        commit("Add a kit preset for %s" % ", ".join(added), ["state/" + LIBRARY])
+    with open(path, "rb") as f:
+        in_step = base.get("state", {}).get(LIBRARY) == sha(f.read())
+    if in_step:
+        base["presets"] = [n for n in pending if n not in have]
+
+
 # --- the kits -----------------------------------------------------------------------------------
 
 def kit_sum(kit):
@@ -593,6 +653,7 @@ def one_pass(mac_only=False):
             sync_kits(base, False, mac_only=True)
             return
         inbox(base)
+        add_presets(base)
         reachable = sync_state(base)
         sync_kits(base, reachable)
         push()

@@ -200,14 +200,22 @@ final class Cut {
         link.onMessage = { [weak self] path, args in
             Task { @MainActor in self?.heard(path, args) }
         }
-        // `-host <address>` on launch points it elsewhere, as the tests do; `-port <n>` and `-listen <n>` move its
-        // two ports, so two copies in the Simulator can each have a stand-in (phone/standin.py).
-        let args = UserDefaults.standard
+        // `-port <n>` and `-listen <n>` on launch move its two ports, so two copies in the Simulator can each have a
+        // stand-in (phone/standin.py); `-host <address>` points a phone's build elsewhere, and a Simulator build
+        // nowhere: it sends only to the stand-in (Link.host). Read from this launch alone, never the app's saved
+        // defaults, where a host written once in a Simulator (2026-11-29) took every launch after it to the Mac's
+        // network address, where no stand-in listens, and no press was heard.
+        let args = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        func arg(_ key: String) -> String? { args[key].map { "\($0)" } }
         func port(_ key: String, _ fallback: NWEndpoint.Port) -> NWEndpoint.Port {
-            args.string(forKey: key).flatMap { UInt16($0) }.flatMap { NWEndpoint.Port(rawValue: $0) } ?? fallback
+            arg(key).flatMap { UInt16($0) }.flatMap { NWEndpoint.Port(rawValue: $0) } ?? fallback
         }
-        link.start(host: args.string(forKey: "host") ?? Link.host, sendPort: port("port", Link.sendPort),
-                   listenPort: port("listen", Link.listenPort))
+        #if targetEnvironment(simulator)
+        let host = Link.host
+        #else
+        let host = arg("host") ?? Link.host
+        #endif
+        link.start(host: host, sendPort: port("port", Link.sendPort), listenPort: port("listen", Link.listenPort))
         // Linked while anything comes from the Organelle, the heartbeat at least twice a second, timed as it
         // arrives, not when this thread gets to it; nothing to connect, so a dropped network comes back by itself.
         // Five heartbeats missed before it says so: the phone's WiFi can stall for over a second.

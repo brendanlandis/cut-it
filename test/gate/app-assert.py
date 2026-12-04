@@ -571,6 +571,18 @@ def main():
     A.check("⛔ a Simulator build sends to 127.0.0.1, and only a phone's to the Organelle",
             sim is not None and rig == 1,
             "Link.host by target: %s  places the Organelle's address is written: %d" % (bool(sim), rig))
+    # And nothing moves it there: a host saved in a Simulator's defaults (2026-11-29) sent every press to the
+    # Mac's network address, where no stand-in listens, while the stand-in's state still arrived.
+    launch = re.search(r"let args = UserDefaults\.standard\.volatileDomain\(forName: UserDefaults\.argumentDomain\)",
+                       src)
+    pinned = re.search(r'#if targetEnvironment\(simulator\)\s*let host = Link\.host\s*'
+                       r'#else\s*let host = arg\("host"\) \?\? Link\.host\s*#endif\s*link\.start\(host: host,', src)
+    defaults = swift.count("UserDefaults.")
+    starts = len(re.findall(r"\blink\.start\(", swift))
+    A.check("⛔ a Simulator build's host is Link.host whatever it's given, and launch options come from the launch alone",
+            None not in (launch, pinned) and defaults == 2 and starts == 1,
+            "read from the launch: %s  Simulator's host pinned: %s  UserDefaults named: %d  link.start: %d"
+            % (bool(launch), bool(pinned), defaults, starts))
     A.check("⛔ cut.control sends perform ctl <row> <dest> <arg> <value>, as u_perform's ctl takes it",
             inline is not None and inline[0] == ["dest", "arg", "value"]
             and inline[1][:2] == ['"perform"', '"ctl"'] and inline[1][3:] == inline[0],

@@ -69,7 +69,7 @@ the house network's at home and whatever the access point leases it at a gig.
 | 9002 | **The Mac's**, so `main-dev.pd` and a suite run cannot fight over one socket | verified | 307 |
 
 The app's two ends are fixed in `phone/CutIt/Link.swift`: it sends to `192.168.1.15`, port 9001,
-and listens on 8001; `-host <address>` at launch points it elsewhere, as the tests do, and `-port <n>` and
+and listens on 8001; `-host <address>` at launch points a phone's build elsewhere, and `-port <n>` and
 `-listen <n>` move those two ports. A Simulator build sends to `127.0.0.1` instead (*The app in the Simulator answers
 a stand-in*, below). ⛔ **A wrong
 send host fails silently while receiving still works**: the phone shows everything, so the link
@@ -301,6 +301,12 @@ view, and a bar at 100, its value under the scroll bar, was hard to move (Brenda
 wherever it ran, so a build run in the Simulator on the house network pressed the real rig's buttons: a row
 dragged there moved a patch in the song the Organelle had loaded. `app-assert` fails when the Simulator's host is
 any other, or the Organelle's address is written anywhere else in the app.
+
+⛔ **Nothing moves it: a Simulator build takes no `-host`, and the app reads `-host`, `-port` and `-listen` from the
+launch alone**, never from its saved defaults (`Cut.start`). A host written into a Simulator's defaults on 2026-11-29
+outlived every build after it: the app sent to the Mac's network address, where nothing listens, while the
+stand-in's state still arrived, so every press turned on *not heard* and the stand-in logged nothing. `app-assert`
+fails when the Simulator's host can be given, or the app reads defaults any other way.
 
 **`phone/simulator.sh` runs it**: it builds for the Simulator, boots one, installs the app and launches it, with
 `phone/standin.py` answering for the Organelle in the foreground. The stand-in logs each message the app sends, a

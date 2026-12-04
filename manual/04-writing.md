@@ -11,7 +11,8 @@ drag one, every pad shows its own value of it under its name.
 
 - **Drums tab**, the instrument: tap a pad to hear it and select it. How it plays, volume, pitch, distortion, delay and
   reverb. **Trigger** plays the sample start to finish; **drag** holds it for as long as its steps run on, at the first
-  one's velocity, or as long as you hold its pad; **staccato** cuts it at 90% of a step.
+  one's velocity, or as long as you hold its pad; **staccato** cuts it partway through its step, at the length its
+  slider sets, 90% at first.
 - **Sequencer tab**, the behavior: tap a pad to select it, silently. **M** and **S** under each pad mute and solo it. Last
   step or randomness, one at a time, and rnd pitch, for the selected pad. **Sync** sends every pad back to its step 1 when
   the loop next comes round to its own; **snap** does the same and makes every pad follow the loop's last step.

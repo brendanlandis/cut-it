@@ -170,7 +170,7 @@ end
 -- A knob position for a step: what R.knob_step reads back as n.
 local function at(n) return (n - 1) / 31 end
 
--- The phone's 169 atoms, from the few that differ: lasts and owns by track, then the time
+-- The phone's 170 atoms, from the few that differ: lasts and owns by track, then the time
 -- signature, the drunkenness and the swing (4 4 0 50 unless given), then every track's volume,
 -- pitch and randomness (per.vol, per.pitch and per.randomness by track, 0 unless given), then the
 -- selected track's effects and the reverb's (per.fx and per.verb, as line's x.fx and x.verb), then
@@ -178,7 +178,7 @@ local function at(n) return (n - 1) / 31 end
 -- the reverb's type, then every track's random pitch (per.rolled by track, 0 unless given), then
 -- the kit's name (per.kit, the default kit unless given), then each pad's (per.names by track, R.NO_NAME
 -- unless given), then the tracks with each effect on, in bits (per.fx's mix, level and send), then the
--- selected track's mode (per.mode, trigger unless given).
+-- selected track's mode and staccato length (per.mode, trigger, and per.staccato, 90, unless given).
 local function phone(playing, last, track, pending, lasts, owns, tail, per)
   per = per or {}
   local p = { playing, last, track, pending }
@@ -205,6 +205,7 @@ local function phone(playing, last, track, pending, lasts, owns, tail, per)
     p[#p + 1] = math.tointeger(m)
   end
   p[#p + 1] = per.mode or 1
+  p[#p + 1] = per.staccato or 90
   return p
 end
 
@@ -377,9 +378,9 @@ print("\n--- the drum screen ---")
 st = R.new(1)
 equal("its state: stopped, global 16, track 1, nothing pending, every track at 16 and following",
       R.phone(st), phone(0, 16, 1, 0, {}, {}))
-equal("⛔ every field of it writes as many numbers as it says, so each is where the app is told: 169",
+equal("⛔ every field of it writes as many numbers as it says, so each is where the app is told: 170",
       { T.fields(R.PHONE_FIELDS, st), R.PHONE, R.PHONE_AT.playing, R.PHONE_AT.num, R.PHONE_AT["fx-drive"],
-        R.PHONE_AT.rolled, R.PHONE_AT.kit, R.PHONE_AT.names }, { {}, 169, 1, 37, 89, 133, 149, 150 })
+        R.PHONE_AT.rolled, R.PHONE_AT.kit, R.PHONE_AT.names }, { {}, 170, 1, 37, 89, 133, 149, 150 })
 R.presses.pad(st, { 2, 90 })
 R.presses["track-last"](st, { at(16) })
 R.presses["track-last"](st, { at(5) })
@@ -1558,7 +1559,7 @@ equal("⛔ the kit's line holds every effect, after the volumes and pitches, in 
 local P = 4 + 32 + 4 + 48
 equal("⛔ the phone hears the selected track's effects and the reverb's, after the rest",
       { R.phone(st)[P + 1], R.phone(st)[P + 3], R.phone(st)[P + 10], R.phone(st)[P + 11],
-        #R.phone(st) }, { 100, 0, 80, 20, 169 })
+        #R.phone(st) }, { 100, 0, 80, 20, 170 })
 R.select(st, 7)
 equal("... and another track's once it is selected: track 7's 1/2 triplet",
       { R.phone(st)[P + 4], R.phone(st)[P + 5], R.phone(st)[P + 6] }, { 1, 2, 40 })
@@ -1699,7 +1700,7 @@ equal("⛔ the phone hears each track's mute, then each track's solo, after the 
         R.presses.solo(st, { 5, 1 })
         return { #R.phone(st), R.phone(st)[99 + 3], R.phone(st)[99 + 2], R.phone(st)[115 + 5],
                  R.phone(st)[115 + 3] }
-      end)(), { 169, 1, 0, 1, 0 })
+      end)(), { 170, 1, 0, 1, 0 })
 st = R.new(1)
 R.presses.dist(st, { 4, 30 })
 R.presses.solo(st, { 6, 1 })
@@ -1768,7 +1769,7 @@ R.select(st, 8)
 local Q = 4 + 32 + 4 + 48
 equal("⛔ the phone hears the selected track's character after its send, before the reverb's two",
       { R.phone(st)[Q + 8], R.phone(st)[Q + 9], R.phone(st)[Q + 10], #R.phone(st) },
-      { 0, 3, 50, 169 })
+      { 0, 3, 50, 170 })
 R.select(st, 1)
 equal("... and track 1's, soft, once it is selected", R.phone(st)[Q + 9], 1)
 
@@ -1834,7 +1835,7 @@ equal("⛔ with a type and an effect and a mute, the line written is the 743 wit
 equal("⛔ ... and the kit's line holds the size and, after the reverb's two, the type",
       { R.kit_line(st)[32 + 9 * 16 + 1], R.kit_line(st)[32 + 9 * 16 + 3] }, { 30, 1 })
 equal("⛔ the phone hears the type before the random pitches, its 132nd number",
-      { #R.phone(st), R.phone(st)[132] }, { 169, 1 })
+      { #R.phone(st), R.phone(st)[132] }, { 170, 1 })
 
 print("\n--- the reverb's type in the restore ---")
 st = R.new(1)

@@ -282,6 +282,7 @@ SENDS = [
     ("press", ("drums", "delay-feel"), 3, "Lists.feelNames.value("),
     ("press", ("drums", "verb-type"), 2, "Lists.verbTypes.value("),
     ("press", ("drums", "mode"), 3, "Lists.padModes.value("),
+    ("control", ("drums", "staccato-"), 2, "Lists.staccato.fraction("),
     ("control", ("drums", "vol-"), 2, "Lists.vol.fraction("),
     ("control", ("drums", "pitch-"), 2, "Lists.pitch.fraction("),
     ("send", ("drums", "set-track-last"), 3, "Lists.trackLast.clamp("),

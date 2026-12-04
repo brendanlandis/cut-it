@@ -131,7 +131,7 @@ end
 -- The kit a kit line plays, fallback being H.fallback_kit's: the one it names, or with no name, or no line
 -- (nil), the default's.
 function H.kit_played(line, fallback)
-  local whole = line and (#line == H.KIT_ATOMS or #line == H.KIT_LINE_ATOMS)
+  local whole = line and (#line == H.KIT_ATOMS or #line == H.KIT_MODED_ATOMS or #line == H.KIT_LINE_ATOMS)
   local name = whole and H.kit_name(line[H.KIT_ATOMS]) or H.DEFAULT_KIT
   if name == H.DEFAULT_KIT then return fallback or H.DEFAULT_KIT end
   return name
@@ -139,15 +139,17 @@ end
 
 -- Two pads of a kit swapped (Brendan, 2026-11-30: rearranged on the phone, everything follows the sound):
 -- c_steps', u_song's and u_sound's lines that hold a value a pad, each a copy with pad i's and pad j's
--- values changed places. The lines are c_steps': its kit line (R.kit_line, R.KIT_LINE atoms, R.KIT from
--- before the modes, or R.KIT_SOUND with no name), its sequencer's (R.seq_line) and a section's (R.save, and the older lengths R.restore
--- reads), and test/gate/lua/c_steps_test.lua checks these against them.
+-- values changed places. The lines are c_steps': its kit line (R.kit_line, R.KIT_LINE atoms, R.KIT_MODED from
+-- before the staccato lengths, R.KIT from before the modes, or R.KIT_SOUND with no name), its sequencer's
+-- (R.seq_line) and a section's (R.save, and the older lengths R.restore reads), and test/gate/lua/c_steps_test.lua checks these against them.
 H.PADS, H.PAD_STEPS = 16, 32
 local KIT_FX, KIT_VERB = 9, 2
 -- Where the kit line names its kit, which ended a line before each pad had a mode (2026-12-04), and its
--- length since, the modes after the name.
+-- length since, each pad's mode and then its staccato length after the name; a line of the modes alone is
+-- H.KIT_MODED_ATOMS.
 H.KIT_ATOMS = 2 * H.PADS + KIT_FX * H.PADS + KIT_VERB + 1 + H.PADS + 1
-H.KIT_LINE_ATOMS = H.KIT_ATOMS + H.PADS
+H.KIT_MODED_ATOMS = H.KIT_ATOMS + H.PADS
+H.KIT_LINE_ATOMS = H.KIT_MODED_ATOMS + H.PADS
 
 -- A copy of a line with each block's pad i and pad j swapped: blocks, where each sixteen pads' values start
 -- (0 for the line's first), and width, how many values a pad holds there, one but for the pattern's steps.
@@ -164,12 +166,14 @@ local function pads_swapped(line, i, j, blocks, width)
 end
 
 -- The kit line: each pad's volume and pitch, its nine effects, then the reverb's size, damping and type,
--- then each pad's random pitch, then the kit's name, then each pad's mode, as far as the line goes.
+-- then each pad's random pitch, then the kit's name, then each pad's mode and staccato length, as far as the
+-- line goes.
 function H.kit_line_moved(line, i, j)
   local blocks = {}
   for b = 0, 1 + KIT_FX do blocks[#blocks + 1] = b * H.PADS end
   blocks[#blocks + 1] = (2 + KIT_FX) * H.PADS + KIT_VERB + 1
   blocks[#blocks + 1] = H.KIT_ATOMS
+  blocks[#blocks + 1] = H.KIT_MODED_ATOMS
   return pads_swapped(line, i, j, blocks)
 end
 

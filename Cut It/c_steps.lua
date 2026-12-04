@@ -138,13 +138,15 @@ R.FEELS = { 1, 2 / 3, 3 / 2 }
 R.FEEL_NAMES = { "straight", "triplet", "dotted" }
 -- How each track's sample plays (Brendan, 2026-12-04), 1 to 3: trigger, start to finish; drag, for as long
 -- as its hits come on step after step, at the first one's velocity, the next ones not played again; and
--- staccato, for R.STACCATO_SHARE of its step, then cut. A pad played by hand does the same: staccato for that
--- share of a step at the tempo, drag for as long as it is held. The sequencer's alone: c_kit hears a hit's
--- length, pad <pad> <velocity> <ms>, and a drag's end, cut <pad>. Kept with the kit's sound (R.kit_line), the
--- phone's three choices over the volume. Trigger at first, so a kit saved before them plays as it did.
+-- staccato, for its track's share of its step, then cut: R.STACCATO_MIN to R.STACCATO_MAX percent, 90 at first
+-- (Brendan, 2026-12-04), a slider under the three while it is chosen. A pad played by hand does the same:
+-- staccato for that share of a step at the tempo, drag for as long as it is held. The sequencer's alone: c_kit
+-- hears a hit's length, pad <pad> <velocity> <ms>, and a drag's end, cut <pad>. Kept with the kit's sound
+-- (R.kit_line), the phone's three choices over the volume. Trigger at first, so a kit saved before them plays as
+-- it did.
 R.MODES = { "trigger", "drag", "staccato" }
 R.TRIGGER, R.DRAG, R.STACCATO = 1, 2, 3
-R.STACCATO_SHARE = 0.9
+R.STACCATO_MIN, R.STACCATO_MAX, R.STACCATO_START = 1, 100, 90
 -- Where a saved line holds what, each the length of a line that ends there. R.save writes two of
 -- them: R.SAVED_FXLESS, the pattern and its settings, and R.SAVED_FLAGS, with the mutes and solos
 -- after 130 numbers where a line once held the effects. The rest are read and no longer written
@@ -252,8 +254,10 @@ function R.new(bank, engine)
   st.kit = R.DEFAULT_KIT
   -- each track's mode, and whether a drag is sounding and waits for its cut: one the steps started (run), or
   -- one a hand holds (hand)
-  st.mode, st.run, st.hand = {}, {}, {}
-  for t = 1, R.TRACKS do st.mode[t], st.run[t], st.hand[t] = R.TRIGGER, false, false end
+  st.mode, st.run, st.hand, st.staccato = {}, {}, {}, {}
+  for t = 1, R.TRACKS do
+    st.mode[t], st.run[t], st.hand[t], st.staccato[t] = R.TRIGGER, false, false, R.STACCATO_START
+  end
   -- each pad's name, its file's, for the phone: none until c_kit says where the kit is (R.internal.names)
   st.names = {}
   for t = 1, R.TRACKS do st.names[t] = R.NO_NAME end
@@ -675,6 +679,17 @@ function R.set_mode(st, track, v)
   return { R.save(st) }
 end
 
+-- A track's staccato length, the share of its step it sounds for, R.STACCATO_MIN to R.STACCATO_MAX percent:
+-- saved with the kit's sound, for its next hits. The same value again, or no track and number, does nothing.
+function R.set_staccato(st, track, v)
+  local t = track_value(track, v)
+  if not t then return {} end
+  local n = whole(v, R.STACCATO_MIN, R.STACCATO_MAX)
+  if n == st.staccato[t] then return {} end
+  st.staccato[t] = n
+  return { R.save(st) }
+end
+
 local take_window, tape_off, let_go, rush_end
 
 -- A step's share of its pair of sixteenths, as the swing bends it: the first takes the swing's
@@ -858,7 +873,9 @@ for _, f in ipairs(R.FX_ON) do
 end
 -- the selected track's mode, 1 to 3 (R.MODES), for the drums tab's three choices over its volume
 R.PHONE_FIELDS[#R.PHONE_FIELDS + 1] = { "mode", 1, one(function(st) return st.mode[st.track] end) }
--- How many atoms that is, 169, 152 numbers, the kit's name and its pads', and where each field begins, 1
+-- and its staccato length, for the slider under them while staccato is chosen
+R.PHONE_FIELDS[#R.PHONE_FIELDS + 1] = { "staccato", 1, one(function(st) return st.staccato[st.track] end) }
+-- How many atoms that is, 170, 153 numbers, the kit's name and its pads', and where each field begins, 1
 -- the first.
 R.PHONE, R.PHONE_AT = H.laid(R.PHONE_FIELDS)
 function R.phone(st) return H.written(R.PHONE_FIELDS, st) end
@@ -876,11 +893,11 @@ local function heard_pitch(st, t, p, out)
   st.told["pitch " .. R.pad(st, t)] = p
   out[#out + 1] = { "note", "pitch", { R.pad(st, t), p } }
 end
--- A track's hit as its mode plays it (R.MODES): a staccato hit carries how long it sounds, R.STACCATO_SHARE
+-- A track's hit as its mode plays it (R.MODES): a staccato hit carries how long it sounds, its track's share
 -- of ms, its step's length; a drag's waits for cut, which ends it.
 local function hit(st, t, velocity, ms)
   local a = { R.pad(st, t), velocity }
-  if st.mode[t] == R.STACCATO then a[3] = math.floor(R.STACCATO_SHARE * ms + 0.5) end
+  if st.mode[t] == R.STACCATO then a[3] = math.floor(st.staccato[t] / 100 * ms + 0.5) end
   return { "note", "pad", a }
 end
 local function cut(st, t)
@@ -1509,7 +1526,7 @@ function R.kit_move(st, a)
     st.pattern[x], st.pattern[y] = st.pattern[y], st.pattern[x]
   end
   for _, t in ipairs({ st.own, st.pos, st.randomness, st.vol, st.pitch, st.heard, st.rolled, st.mute, st.solo,
-                       st.names, st.mode, st.run, st.hand }) do swap(t) end
+                       st.names, st.mode, st.run, st.hand, st.staccato }) do swap(t) end
   for _, f in ipairs(R.FX) do swap(st.fx[f[1]]) end
   local seen = {}
   for _, list in ipairs({ st.hist, st.win }) do
@@ -1612,11 +1629,13 @@ end
 -- The kit's sound, what a song's sections share (Brendan, 2026-11-06): each track's volume and pitch, its
 -- effects in R.FX's order, the reverb's size and damping and its type, and each track's random pitch,
 -- R.KIT_SOUND numbers; then the kit it plays, a folder of the state directory's kits/ (2026-11-29), at R.KIT;
--- then each track's mode (2026-12-04), R.KIT_LINE atoms in all. A song's line from before the kits has no
--- name, and plays R.DEFAULT_KIT; one from before the modes ends at the name, and every track triggers.
+-- then each track's mode (2026-12-04), to R.KIT_MODED, then its staccato length, R.KIT_LINE atoms in all. A
+-- song's line from before the kits has no name, and plays R.DEFAULT_KIT; one from before the modes ends at the
+-- name, and every track triggers; one from before the lengths ends at the modes, every length R.STACCATO_START.
 R.KIT_SOUND = 2 * R.TRACKS + #R.FX * R.TRACKS + #R.VERB + 1 + R.TRACKS
 R.KIT = R.KIT_SOUND + 1
-R.KIT_LINE = R.KIT + R.TRACKS
+R.KIT_MODED = R.KIT + R.TRACKS
+R.KIT_LINE = R.KIT_MODED + R.TRACKS
 R.DEFAULT_KIT = H.DEFAULT_KIT
 -- A pad's name where it has none (R.set_names).
 R.NO_NAME = "-"
@@ -1635,17 +1654,23 @@ function R.kit_line(st)
   for t = 1, R.TRACKS do k = k + 1; a[k] = st.rolled[t] end
   k = k + 1; a[k] = st.kit
   for t = 1, R.TRACKS do k = k + 1; a[k] = st.mode[t] end
+  for t = 1, R.TRACKS do k = k + 1; a[k] = st.staccato[t] end
   return a
 end
 
--- A kit line in today's shape, R.KIT_LINE atoms, from one of R.KIT_LINE, R.KIT or R.KIT_SOUND: the name as
--- R.kit_name reads it, and each mode in range, trigger where the line holds none. nil for any other length.
+-- A kit line in today's shape, R.KIT_LINE atoms, from one of R.KIT_LINE, R.KIT_MODED, R.KIT or R.KIT_SOUND:
+-- the name as R.kit_name reads it, each mode in range, trigger where the line holds none, and each staccato
+-- length, R.STACCATO_START where it holds none. nil for any other length.
+local KIT_LENGTHS = { [R.KIT_LINE] = true, [R.KIT_MODED] = true, [R.KIT] = true, [R.KIT_SOUND] = true }
 local function kit_shaped(line)
-  if #line ~= R.KIT_LINE and #line ~= R.KIT and #line ~= R.KIT_SOUND then return nil end
+  if not KIT_LENGTHS[#line] then return nil end
   local a = {}
   for i = 1, R.KIT_SOUND do a[i] = line[i] end
   a[R.KIT] = R.kit_name(line[R.KIT])
-  for t = 1, R.TRACKS do a[R.KIT + t] = whole(line[R.KIT + t] or R.TRIGGER, 1, #R.MODES) end
+  for t = 1, R.TRACKS do
+    a[R.KIT + t] = whole(line[R.KIT + t] or R.TRIGGER, 1, #R.MODES)
+    a[R.KIT_MODED + t] = whole(line[R.KIT_MODED + t] or R.STACCATO_START, R.STACCATO_MIN, R.STACCATO_MAX)
+  end
   return a
 end
 
@@ -1666,6 +1691,9 @@ local function take_kit(st, v)
     st.mode[t] = whole(next_atom() or R.TRIGGER, 1, #R.MODES)
     if st.mode[t] ~= R.DRAG then st.run[t], st.hand[t] = false, false end
   end
+  for t = 1, R.TRACKS do
+    st.staccato[t] = whole(next_atom() or R.STACCATO_START, R.STACCATO_MIN, R.STACCATO_MAX)
+  end
   local out = {}
   for _, which in ipairs({ "vol", "pitch" }) do
     for t = 1, R.TRACKS do tell(st, out, which, R.pad(st, t), st[which][t]) end
@@ -1677,9 +1705,10 @@ end
 
 -- A kit patch recalled, R.kit_line's atoms (u_sound): the kit's sound becomes it, said to c_kit, and what it
 -- snaps back to, and is put with the song as an edit is. One saved before the modes, R.KIT atoms, sets every
--- track to trigger. A line of another length is no kit patch.
+-- track to trigger, and one before the staccato lengths, R.KIT_MODED, each length to R.STACCATO_START. A line of
+-- another length is no kit patch.
 function R.take_patch(st, line)
-  if #line ~= R.KIT_LINE and #line ~= R.KIT then return { R.fail("bad-kit-patch") } end
+  if not KIT_LENGTHS[#line] or #line == R.KIT_SOUND then return { R.fail("bad-kit-patch") } end
   local base = kit_shaped(line)
   st.kit_on, st.kit_wanted, st.kit_base = true, false, base
   local out = take_kit(st, base)
@@ -1690,7 +1719,7 @@ end
 -- A kit's instrument preset chosen (u_sound): R.take_patch, but each track's random pitch left as it is,
 -- since that is the sequencer's (R.seq_line).
 function R.take_sound(st, line)
-  if #line ~= R.KIT_LINE and #line ~= R.KIT then return { R.fail("bad-kit-patch") } end
+  if not KIT_LENGTHS[#line] or #line == R.KIT_SOUND then return { R.fail("bad-kit-patch") } end
   local l = { table.unpack(line) }
   local at = R.KIT_SOUND - R.TRACKS
   for t = 1, R.TRACKS do l[at + t] = st.rolled[t] end
@@ -1877,7 +1906,7 @@ end
 -- (50 to 75) and set-last (1 to 32), through u_net too; and the drum screen's effects, drive,
 -- tone, dist, char, delay-note, delay-feel, feedback, delay and send <track> <value>, and size and
 -- damping <value> and verb-type <0-2>; and its mute, solo and rnd-pitch <track> <0 or 1>, and mode <track>
--- <1-3>; and the
+-- <1-3> and staccato <track> <percent>; and the
 -- sequencer patch's kit <name>, and rescan, from tools/sync.py once the kits are copied over. A press,
 -- a knob or a setting with no number in it does nothing.
 R.presses = {
@@ -1926,6 +1955,7 @@ R.presses = {
   solo = function(st, a) return R.set_solo(st, a[1], a[2]) end,
   ["rnd-pitch"] = function(st, a) return R.set_rolled(st, a[1], a[2]) end,
   mode = function(st, a) return R.set_mode(st, a[1], a[2]) end,
+  staccato = function(st, a) return R.set_staccato(st, a[1], a[2]) end,
   kit = function(st, a) return a[1] ~= nil and R.set_kit(st, a[1]) or {} end,
   rescan = function() return { { "note", "rescan", {} } } end,
 }
@@ -1945,6 +1975,9 @@ for t = 1, R.TRACKS do
   R.presses["vol-" .. t] = function(st, a) return R.set_vol(st, t, round_to(scale(a[1], R.VOL_MIN, R.VOL_MAX))) end
   R.presses["pitch-" .. t] = function(st, a) return R.set_pitch(st, t, round_to(scale(a[1], R.PITCH_MIN, R.PITCH_MAX))) end
   R.presses["randomness-" .. t] = function(st, a) return R.set_randomness(st, t, round_to(scale(a[1], 0, 100))) end
+  R.presses["staccato-" .. t] = function(st, a)
+    return R.set_staccato(st, t, round_to(scale(a[1], R.STACCATO_MIN, R.STACCATO_MAX)))
+  end
   for _, f in ipairs({ "drive", "tone", "dist", "feedback", "delay", "send" }) do
     R.presses[f .. "-" .. t] = function(st, a) return R.set_fx(st, f, t, round_to(scale(a[1], 0, 100))) end
   end

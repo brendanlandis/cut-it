@@ -6,8 +6,9 @@ import SwiftUI
 /// randomness, but only the selected pad's effects, so an effect's bar shows on the right alone; of the others it
 /// sends which are on. So each pad on the drums tab shows its effects that are on at its top, and its volume and
 /// pitch where they aren't 0 at its bottom; on the sequencer tab, while a bar is dragged, its own value of it under
-/// its name. The effects are a tab each (Brendan, 2026-11-29), so the column fits without scrolling, and a bar
-/// takes a drag in any direction from anywhere on it.
+/// its name. The effects are a tab each (Brendan, 2026-11-29), so the column fits without scrolling, but for
+/// staccato's length slider, which pushes it past the bottom: then it scrolls (Brendan, 2026-12-04). A bar takes a
+/// drag in any direction from anywhere on it.
 struct KitView: View {
     enum Fx: String, CaseIterable { case distortion, delay, reverb }
     @Environment(Cut.self) private var cut
@@ -18,13 +19,21 @@ struct KitView: View {
         HStack(spacing: 8) {
             // A pad touched plays and is selected, as the Launchpad's do; let go, it ends a drag.
             PadGrid(kit: true, release: { cut.press("drums", "pad", $0, 0) }) { cut.press("drums", "pad", $0, 127) }
-            VStack(alignment: .leading, spacing: 0) {
+            ScrollView {
                 VStack(alignment: .leading, spacing: 4) {
                     // How the pad's sample plays (Brendan, 2026-12-04): trigger, drag or staccato.
-                    segments(Lists.padModes.names, Lists.padModes.index(Int(cut.drum(DrumsAt.mode)))) {
+                    let mode = Int(cut.drum(DrumsAt.mode))
+                    segments(Lists.padModes.names, Lists.padModes.index(mode)) {
                         cut.press("drums", "mode", t, Lists.padModes.value($0))
                     }
                     .padding(.bottom, 4)
+                    // Staccato's share of its step, while it is chosen (Brendan, 2026-12-04).
+                    if mode == Lists.padModes.value(2) {
+                        bar("length", Int(cut.drum(DrumsAt.staccato)), Lists.staccato, per: 2, text: { "\($0)%" }) {
+                            cut.control("drums", "staccato-\(t)", Lists.staccato.fraction(Double($0)))
+                        }
+                        .padding(.bottom, 4)
+                    }
                     bar("volume", Int(cut.drum(DrumsAt.vol, track: t).rounded()), Lists.vol, per: 6,
                         text: { String(format: "%+d dB", $0) }) { cut.control("drums", "vol-\(t)", Lists.vol.fraction(Double($0))) }
                     bar("pitch", Int(cut.drum(DrumsAt.pitch, track: t).rounded()), Lists.pitch, per: 8,
@@ -60,8 +69,8 @@ struct KitView: View {
                         effect("damping", cut.drum(DrumsAt.verbDamping)) { cut.control("drums", "kit-damping", $0) }
                     }
                 }
-                Spacer(minLength: 0)
             }
+            .scrollBounceBehavior(.basedOnSize)
             .frame(width: 250)
         }
     }

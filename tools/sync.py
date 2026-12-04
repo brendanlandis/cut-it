@@ -418,12 +418,12 @@ VERB_DEFAULTS = [50, 50]
 
 def kit_preset(name):
     """The library's line for a kit's preset (u_sound.lua, R.library_text): every track at 0 dB, no
-    pitch, no effects, the plate, no random pitch, then the kit's name, then every track on trigger:
-    R.kit_line's atoms."""
+    pitch, no effects, the plate, no random pitch, then the kit's name, then every track on trigger, its
+    staccato length 90: R.kit_line's atoms."""
     a = [0] * 16 + [0] * 16
     for default in FX_DEFAULTS:
         a += [default] * 16
-    a += VERB_DEFAULTS + [0] + [0] * 16 + [name] + [1] * 16
+    a += VERB_DEFAULTS + [0] + [0] * 16 + [name] + [1] * 16 + [90] * 16
     return "instrument kit %s - 0 %d %s" % (name, len(a), " ".join(str(x) for x in a))
 
 

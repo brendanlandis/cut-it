@@ -15,7 +15,7 @@
 -- size, damping and verb-type, and each track's mute, solo and rnd-pitch, from u_net.
 -- inlet 2: c_steps.pd's own -- tick <bpm>, start, stop, restore <the saved line>, restore-old <the
 -- line the auto key held before sections>, init, and sync off the state bus: put the pattern now if
--- it is being held; and u_patches', off patches-drums: seq-row <engine> <row>, the row of an engine's
+-- it is being held, and saved, the song saved: its kit as it stands is what it snaps back to; and u_patches', off patches-drums: seq-row <engine> <row>, the row of an engine's
 -- sequencer patch, 0 for none, clear <engine>, its patch gone or new, and active <engine>, the
 -- engine whose patch's page is on show; and u_song's, off kit-move: kit-move <kit> <a> <b>, two pads
 -- of a kit swapped (R.kit_move).
@@ -57,7 +57,7 @@ local OUTLET = { note = 1, page = 2, save = 3, err = 4, disp = 6, clock = 8, bar
 -- shared by every class that carries rules into Pd.
 local F = dofile(StepsLua._loadpath .. "lua-face.lua")
 F.carry(StepsLua, R, OUTLET, 3, 5)
-F.clocks(StepsLua, { "save" })
+F.clocks(StepsLua, { "save", "kit" })
 
 function StepsLua:initialize(_, atoms)
   self.inlets, self.outlets = 3, 14
@@ -123,6 +123,12 @@ end
 function StepsLua:save_due()
   local ok, e = pcall(R.save, self.state)
   if ok then self:outlet(3, e[2], e[3]) end
+  self:kit_check()
+end
+
+-- A kit snapped back as a section starts (restore-tweaks), put with the song SAVE_EVERY ms later, off the beat,
+-- so the song holds the kit as it sounds, and a save saves that (Brendan, 2026-12-04).
+function StepsLua:kit_due()
   self:kit_check()
 end
 
@@ -194,7 +200,11 @@ function StepsLua:in_3(sel, atoms)
 end
 
 function StepsLua:in_2(sel, atoms)
-  if sel == "sync" then return self:save_now() end
+  if sel == "sync" then
+    self:save_now()
+    if F.stop(self, "kit") then self:kit_check() end
+    return
+  end
   -- A follower steps with the first engine (in_3), never its own clock.
   if sel == "tick" and self.state.engine > 1 then return end
   -- What waits for step 1 goes, and is answered, before the step is decided (R.one_waits).
@@ -207,6 +217,7 @@ function StepsLua:in_2(sel, atoms)
   end
   self:internal(sel, atoms)
   if sel == "restore" or sel == "restore-old" or sel == "restore-kit" then self:kit_check() end
+  if sel == "restore-tweaks" then F.soon(self, "kit", SAVE_EVERY) end
   -- After the step's hits and whatever waited for the 1, the same step to c_melody.
   if sel == "tick" and self.state.last_count then
     local st = self.state

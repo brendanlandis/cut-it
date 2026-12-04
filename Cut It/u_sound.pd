@@ -6,7 +6,7 @@
 #X obj 300 300 inlet;
 #X obj 20 800 u_sound-lua \$1, f 60;
 #X obj 600 300 r state;
-#X obj 600 350 route restore;
+#X obj 600 350 route restore sync;
 #X obj 600 400 route song-patches sounds tweaks presets;
 #X obj 600 450 list prepend restore song-patches;
 #X obj 600 500 list trim;
@@ -73,3 +73,6 @@
 #X connect 34 0 4 2;
 #X obj 1400 600 r kit-move;
 #X connect 35 0 4 2;
+#X msg 450 400 sync;
+#X connect 6 1 36 0;
+#X connect 36 0 4 2;

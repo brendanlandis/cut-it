@@ -2011,6 +2011,12 @@ R.internal = {
     st.kit_base = R.kit_line(st)
     return {}
   end,
+  -- saved, off the state bus: the song saved, its kit as it stands. That is what it snaps back to now, every
+  -- engine's, on show or not (Brendan, 2026-12-04: the Songs save keeps everything as it is right now).
+  saved = function(st)
+    if st.kit_on then st.kit_base = R.kit_line(st) end
+    return {}
+  end,
   tick = function(st, a)
     if type(a[1]) == "number" then st.bpm = clip(a[1], 5, 1000) end
     if st.rush == "waiting" then return rush_take(st) end

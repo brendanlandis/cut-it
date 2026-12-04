@@ -96,7 +96,8 @@ off. In all songs, **+** makes a new song and **−** deletes the lit one, after
 Under the sections, **+** adds one after the selected section: **blank**, with nothing in it; **copy**, the section as
 it was saved; or **copy with changes**, the section as it stands, and it goes back to how it was saved; the new one
 plays on if it was playing. Play around with a section until you like it, then copy it with changes. **Rename** names
-the section. The **…** deletes it, and has **save** and **discard changes**, for the whole song.
+the section. The **…** deletes it, and has **save**, which keeps the whole song as it is right now, every sound and
+kit included, and **discard changes**.
 
 **Reset knob positions** is what happens to the knobs you've turned when a section starts, for each patch in each
 section: a grid of the song's sections by its patches. Lit, that patch goes back to the sound that section saved for it.
@@ -203,7 +204,7 @@ On the Launchpad, a patch's right button opens its sound: the first eight parame
 instrument's song patches; on the bottom row, eight notes to hear it with.
 
 The kit's sound (each pad's volume, pitch and effects) is on the phone's drum page. Save to patch on a sequencer patch makes that
-what it resets to, and what its saved patch brings back.
+what it resets to, and what its saved patch brings back. Saving the song makes every kit's sound as it is what it resets to.
 
 ### Each instrument's parameters
 

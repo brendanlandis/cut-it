@@ -183,6 +183,9 @@ def main():
             U("SAVE") == 0 and not restores(W("SAVE"))
             and ["info", "u_song", "saved"] in errs(W("SAVE")),
             "unsaved %s, restores %s, err %s" % (U("SAVE"), restores(W("SAVE")), errs(W("SAVE"))))
+    said = [e[1][0] for e in W("SAVE") if e[0] == "STATE" and e[1][:1] in (["sync"], ["saved"])]
+    A.check("⛔ ... the parts asked first for what they hold back, and told after that the song is saved",
+            said == ["sync", "saved"], said)
 
     print("\n--- playing: a length, and a queue ---")
     A.check("PLAY: verse plays its first loop, and nothing starts", not section_keys(W("PLAY")),
@@ -190,6 +193,9 @@ def main():
     A.check("⛔ its length played, two loops, chorus starts by itself",
             section_keys(W("HANDOVER")) == PARTS_RUNNING and tempos(W("HANDOVER")) == [180.0],
             "restores %s, tempo %s" % (section_keys(W("HANDOVER")), tempos(W("HANDOVER"))))
+    kits = [e[1][3:6] for e in W("HANDOVER") if e[0] == "STATE" and e[1][:3] == ["put", "song", "kit"]]
+    A.check("⛔ ... and the kit, tweaked and saved with the song, stays as saved: it snaps back to the song "
+            "saved, not to a kit from before it, and puts nothing", not kits, kits)
     A.check("... and no program: chorus's FM-1 7, in its file, is retired too",
             programs(W("HANDOVER")) == [], programs(W("HANDOVER")))
     # The playhead, track 1's step on the drum page, in each frame of the window once chorus's

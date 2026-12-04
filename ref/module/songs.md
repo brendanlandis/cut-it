@@ -44,6 +44,7 @@ there, unsaved.
 | a part → `u_song` | `put section <key> <atoms…>` | A part put back during its restore, as `u_tempo` puts the tempo: it lands in the section now starting | unknown |
 | a part → `u_song` | `put song <key> <atoms…>` | The part as it is now, into the song itself: every section shares it. It shows as unsaved, and save and revert keep it, as they do a section's. Restored as `restore <key> <atoms…>` when the song loads or reverts | unknown |
 | a part → `u_song` | `put seed <key> <atoms…>` | What a song that holds none starts as: into the song and what's saved of it together, so it shows as nothing unsaved | unknown |
+| `u_song` → all | `saved` | The song saved, after the `sync` that asked each part for what it held back: a part that snaps back to what was last saved takes itself as it stands as that, each `c_steps` its kit (Brendan, 2026-12-04: the Songs save keeps everything as it is right now) (`test/gate/song-assert.sh`) | verified |
 | a part → `u_song` | `put seed-section <key> <atoms…>` | What a section that holds none starts as, its patches: into the section playing and what's saved of that section together, so it shows as nothing unsaved (`test/gate/lua/u_song_test.lua`) | verified |
 
 ### The parts a section holds
@@ -84,7 +85,7 @@ Lines between `song` and the first `section` in its file. Sent on load and on re
 | Inlet 4 | A bang meaning load now, from `u_init` after `u_state`'s restore, through a trigger in `u_root`: startup order is `u_init`'s | unknown |
 | Outlet 1 | To `g_grid`'s state inlet: `top <8 lamps>`, when it changes ([display.md](display.md)) | unknown |
 | Outlet 2 | To `u_net`'s fifth inlet, when it changes: `lists <atoms>`, the setlists, the songs and the loaded song's sections, whole (*The lists, on the phone*, below) | unknown |
-| Buses | Hears `state` (`put section`, `put song`, `put seed`, `put seed-section`), `start`, `stop` and `panic`; says `restore` on `state`, and on `err` `info u_song saved`, `reverted` and `loaded-<name>`, `warn u_song last-section`, `last-song` and `set-full`, `fail u_song bad-button`, `bad-put`, `bad-selector`, `bad-starts`, `lua-<selector>`, `write-failed` and `no-lua` (C-12) | unknown |
+| Buses | Hears `state` (`put section`, `put song`, `put seed`, `put seed-section`), `start`, `stop` and `panic`; says `restore`, `sync` and `saved` on `state`, and on `err` `info u_song saved`, `reverted` and `loaded-<name>`, `warn u_song last-section`, `last-song` and `set-full`, `fail u_song bad-button`, `bad-put`, `bad-selector`, `bad-starts`, `lua-<selector>`, `write-failed` and `no-lua` (C-12) | unknown |
 
 ### The top row
 
@@ -118,7 +119,7 @@ Lines between `song` and the first `section` in its file. Sent on load and on re
 
 | | | Evidence |
 |---|---|---|
-| Save, `songs save` from the phone's sections menu | The draft becomes the saved song, both files written at once, and `info u_song saved`. With nothing unsaved, nothing | unknown |
+| Save, `songs save` from the phone's sections menu | Everything as it is at that moment (Brendan, 2026-12-04): `sync` first, so every part holding a put back puts it, then the draft becomes the saved song, both files written at once, `saved` on the state bus, so each kit snaps back to it as a section starts, and `info u_song saved`. With nothing unsaved, nothing (`test/gate/song-assert.sh`) | verified |
 | Revert, `songs revert`, its discard changes | Every section back to the save, at once: the section playing starts again from it, or the one now in its place if it was new, and `info u_song reverted`. With nothing unsaved, nothing | unknown |
 | On the phone | Both in the sections' **…**, offered only while the lists say the song loaded is unsaved; its name, and each section unsaved, in italics (Brendan, 2026-11-28: the Launchpad's bottom rows' rightmost buttons before, and the word unsaved above the sections) | unknown |
 | Unsaved | The song's sections' order, or a section's name, length or any part differing from the save; a change put back to what was saved is saved again. A song's own name is not a change to it: naming one renames its draft and its save at once (*A song's name is what it is called*, below) | unknown |

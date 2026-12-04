@@ -95,7 +95,7 @@ On the Launchpad, a patch's right button opens its sound: the first eight parame
 instrument's song patches; on the bottom row, eight notes to hear it with.
 
 The kit's sound (each pad's volume, pitch and effects) is on the phone's drum page. Save to patch on a sequencer patch makes that
-what it resets to, and what its saved patch brings back.
+what it resets to, and what its saved patch brings back. Saving the song makes every kit's sound as it is what it resets to.
 
 {{instruments}}
 

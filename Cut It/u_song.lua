@@ -22,6 +22,7 @@
 -- The state is a plain table and every rule a function of it, so a live reload of the rules keeps
 -- the songs. Every rule returns what leaves, in order, as {outlet, selector, atoms}:
 --   {"state", "restore", {key, atoms...}}         to the state bus: a section starting
+--   {"state", "saved", {}}                        to the state bus: the song saved, as it stands
 --   {"err", "fail" | "warn" | "info", {"u_song", text}}   to err (C-12)
 --   {"files", "swap", {kit, a, b}}                the face: two pads' files in the kit's folder swapped
 --   {"kit", "kit-move", {kit, a, b, fallback}}    to the kit-move bus: the same pads, to c_steps and u_sound
@@ -425,13 +426,15 @@ function R.put(st, atoms)
   return {}
 end
 
--- Save, the upper bottom row's rightmost button (CC 108): the draft becomes the saved song,
--- written at once, both files. Nothing to save, nothing happens.
+-- Save, the phone's sections menu's: the draft becomes the saved song, written at once, both files, and
+-- saved on the state bus, so a part that snaps back to what was last saved, as each kit does as a section
+-- starts, snaps back to this (Brendan, 2026-12-04: the Songs save keeps everything as it is right now). The
+-- face's sync has put what each part held back first. Nothing to save, nothing happens.
 function R.save(st)
   if not R.unsaved(st) then return {} end
   st.cur.saved = copy_song(st.cur.song)
   st.cur.write_saved, st.cur.dirty = true, true
-  return { report("info", "saved") }
+  return { report("info", "saved"), { "state", "saved", {} } }
 end
 
 -- Revert, the lowest row's rightmost (CC 8): every section back to the last save, at once. The

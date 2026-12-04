@@ -400,8 +400,8 @@ R.put(st, { "drums", 22 })
 R.select(st, 1)
 R.add(st)
 equal("a part changed and a section added: unsaved", R.unsaved(st), true)
-equal("save: the info line, and the saved file to write", R.save(st),
-      { { "err", "info", { "u_song", "saved" } } })
+equal("⛔ save: the info line, and saved on the state bus, what each kit snaps back to now; and the saved "
+      .. "file to write", R.save(st), { { "err", "info", { "u_song", "saved" } }, { "state", "saved", {} } })
 equal("... nothing unsaved now, both files written", { R.unsaved(st), st.cur.write_saved },
       { false, true })
 equal("save with nothing to save does nothing", R.save(st), {})
@@ -1104,6 +1104,10 @@ equal("the top row's button 4, stopped: section 2, a copy of section 1 as saved,
       { 3, "restore", { "drums", 7 } })
 sent = T.send(o, 2, "songs", { "save" })
 equal("the phone's save: nothing unsaved", unsaved_of(sent), 0)
+equal("⛔ ... the parts asked first for what they hold back, and told after that the song is saved",
+      { sent[1], (function()
+        for _, e in ipairs(sent) do if e[2] == "saved" then return e end end
+      end)() }, { { 3, "sync", {} }, { 3, "saved", {} } })
 equal("... and both files are the song", { file("cut-it-song.txt") == file("cut-it-song-draft.txt"),
       select(2, file("cut-it-song.txt"):gsub("\nsection ", "")) }, { true, 2 })
 T.send(o, 3, "put", { "drums", 9 })

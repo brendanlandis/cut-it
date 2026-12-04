@@ -31,7 +31,8 @@ outside it, so `tools/deploy.sh`, `tools/deploy.sh --clean` and a power cycle ca
 entry with no loop. Contributors `[route save restore]`; `u_state` routes `put` and rejects its own
 traffic into nothing, and a policy that is neither of its two, `section`, which `u_song` takes.
 `u_song` also sends `sync`, which a contributor holding a put back answers with it at once
-(`c_steps`, [sequencer.md](sequencer.md)); `u_state` and the rest route past it.
+(`c_steps`, `c_melody`, `u_sound`, `u_perform`), and `saved` after a save, which `c_steps` takes as what its
+kit snaps back to ([songs.md](songs.md)); `u_state` and the rest route past both.
 
 | Direction | Message | Meaning | Evidence | Item |
 |-----------|---------|---------|----------|------|
@@ -42,6 +43,7 @@ traffic into nothing, and a policy that is neither of its two, `section`, which 
 | contributor → `u_song` | `put section <key> <atoms…>` | A part of the section playing, `u_song`'s: `u_state`'s route drops it ([songs.md](songs.md)) | unknown | — |
 | `u_song` → all | `restore <key> <atoms…>` | A section starting: its parts, after `u_state`'s restore at load and whenever a section starts | unknown | — |
 | `u_song` → all | `sync` | Before a press, a phone command, PLAY, STOP or a bar that moves the song: a part holding a put back puts it now, so it lands in the section still playing ([songs.md](songs.md)) | verified | — |
+| `u_song` → all | `saved` | The song saved: what a part snaps back to is itself as it stands ([songs.md](songs.md)) | verified | — |
 
 ### `u_state`
 

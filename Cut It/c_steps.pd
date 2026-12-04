@@ -34,7 +34,7 @@
 #X obj 1300 1400 s state;
 #X obj 1450 1250 s err;
 #X obj 1600 380 r state;
-#X obj 1600 430 route restore sync;
+#X obj 1600 430 route restore sync saved;
 #X obj 1600 480 route \$2 section-1-\$2;
 #X obj 1600 530 list prepend restore;
 #X obj 1600 580 list trim;
@@ -225,3 +225,6 @@
 #X connect 26 13 114 0;
 #X obj 2400 640 r kit-move;
 #X connect 115 0 26 1;
+#X msg 1900 480 saved;
+#X connect 34 2 116 0;
+#X connect 116 0 26 1;

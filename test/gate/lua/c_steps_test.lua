@@ -2697,4 +2697,48 @@ do
         got["1 rescan"] and got["3 list"])
 end
 
+print("\n--- a song saved: what each kit snaps back to ---")
+do
+  -- Brendan, 2026-12-04: the Songs save should save everything as it is right now. A kit tweak saved with the
+  -- song, and not as a preset, still snapped back at the next section to the last preset saved.
+  for _, shown in ipairs({ true, false }) do
+    local st = R.new(1)
+    local was = R.kit_line(st)
+    was[3] = -6
+    R.restore_kit(st, was)
+    st.active, st.vol[3] = shown, 2
+    equal("⛔ the song saved (saved, off the state bus): its kit as it stands is what it snaps back to, "
+          .. (shown and "on show" or "and a kit not on show too"),
+          { R.internal.saved(st), R.restore_tweaks(st, 0), st.vol[3] }, { {}, {}, 2 })
+    st.vol[3] = 9
+    R.restore_tweaks(st, 0)
+    equal("⛔ ... and a tweak after it snaps back to the song saved", st.vol[3], 2)
+  end
+  local st = R.new(1)
+  equal("a song saved with no kit yet changes nothing", { R.internal.saved(st), st.kit_base }, { {}, nil })
+
+  -- Through the face: a kit snapped back as a section starts is put with the song, off the beat, so the song
+  -- holds what plays and a save saves that; saved off the state bus, a tweak doesn't snap back.
+  local o = T.new(class, { 1 })
+  T.send(o, 2, "init", {})
+  local base = R.kit_line(R.new(1))
+  T.send(o, 2, "restore-kit", base)
+  T.send(o, 2, "active", { 1 })
+  local function kits(sent)
+    local t = {}
+    for _, e in ipairs(sent or {}) do if e[1] == 12 then t[#t + 1] = { e[2], e[3][3] } end end
+    return t
+  end
+  T.send(o, 1, "vol", { 3, 4 })
+  equal("a kit tweak is put with the song", kits(T.fire(o, o.save_clock)), { { "song", 4 } })
+  equal("⛔ a section starting snaps it back, and puts that with the song a moment later, not on the beat",
+        { kits(T.send(o, 2, "restore-tweaks", { 0 })), kits(T.fire(o, o.kit_clock)) }, { {}, { { "song", 0 } } })
+  T.send(o, 1, "vol", { 3, 4 })
+  T.fire(o, o.save_clock)
+  T.send(o, 2, "saved", {})
+  T.send(o, 2, "restore-tweaks", { 0 })
+  equal("⛔ saved, into the second inlet as the state bus brings it, the tweak stays as the section starts: nothing to put",
+        { o.state.vol[3], kits(T.fire(o, o.kit_clock)) }, { 4, {} })
+end
+
 os.exit(T.report() == 0)

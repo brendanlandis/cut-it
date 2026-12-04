@@ -4,7 +4,7 @@
 -- calls on the rules and the rules' answers into outlets, and nothing else. ref/module/patches.md.
 --
 -- inlet 1: u_map's <row>:<param> <value>. inlet 2: the phone's sound <cmd> ..., through u_net. inlet 3:
--- u_sound.pd's own -- restore <key> <atoms...>, rows, init, and u_song's kit-move <kit> <a> <b> <fallback>, two pads
+-- u_sound.pd's own -- restore <key> <atoms...>, sync off the state bus, rows, init, and u_song's kit-move <kit> <a> <b> <fallback>, two pads
 -- of a kit swapped, off kit-move (R.kit_move). outlet 1: to m_fm1. outlet 2: to m_streich.
 -- outlet 3: tone, to the c_melody engines. outlet 4: sound <atoms>, to u_net. outlet 5: section sounds <atoms> or
 -- section presets <atoms>, to put on the state bus. outlet 6: err. outlet 7: a bang on init, the proof the Lua loaded. outlet 8: heard, to u_perform.
@@ -130,5 +130,14 @@ function SoundLua:in_2(sel, atoms)
 end
 
 function SoundLua:in_3(sel, atoms)
+  -- sync, off the state bus: u_song is about to save, start a section or load a song, so what's held back is
+  -- put now, in the section still playing (ref/module/songs.md).
+  if sel == "sync" then
+    if F.stop(self, "save") then
+      self.state.dirty_sounds = false
+      self:save_due()
+    end
+    return
+  end
   self:internal(sel, atoms)
 end

@@ -225,6 +225,10 @@ equal("⛔ the song store on a slower one: perform on outlet 4, name, dest, arg,
       { { 4, "perform", { "slider-1", "tempo", 0.0, 0, 0.6 } } })
 T.send(o, 1, "slider-1", { 0.6 })
 equal("nothing changed, the surfaces hear nothing", T.fire(o, o.show_clock), {})
+T.send(o, 1, "slider-1", { 0.7 })
+equal("⛔ sync, off the state bus as u_song is about to save or start a section: what's held back is put at once",
+      { T.send(o, 3, "sync", {}), o.save_clock.armed }, { { { 4, "perform", { "slider-1", "tempo", 0.0, 0, 0.7 } } }, nil })
+equal("... and with nothing held back, nothing", T.send(o, 3, "sync", {}), {})
 equal("⛔ pad-<nn> on inlet 1 is a column's", T.send(o, 1, "pad-41", { 1 }),
       { { 1, "list", { "tempo", 0.0, 0.5, 0.5, 1 } } })
 T.send(o, 3, "restore", {})

@@ -3,7 +3,7 @@
 -- nothing else. ref/module/patches.md.
 --
 -- inlet 1: u_map's <arg> <value>: the nanoKONTROL, and REC, and the performance page's pads. inlet 2:
--- the phone's perform <cmd> ..., through u_net. inlet 3: u_perform.pd's own -- restore <atoms...>,
+-- the phone's perform <cmd> ..., through u_net. inlet 3: u_perform.pd's own -- restore <atoms...>, sync off the state bus,
 -- rows, heard, init. outlet 1: to the map's route. outlet 2: cols and btns, to g_grid. outlet 3:
 -- perform <atoms>, to u_net. outlet 4: perform <atoms>, to the state bus. outlet 5: err. outlet 6: a
 -- bang on init, the proof the Lua loaded.
@@ -70,5 +70,14 @@ function PerformLua:in_2(sel, atoms)
 end
 
 function PerformLua:in_3(sel, atoms)
+  -- sync, off the state bus: u_song is about to save, start a section or load a song, so what's held back is
+  -- put now, in the section still playing (ref/module/songs.md).
+  if sel == "sync" then
+    if F.stop(self, "save") then
+      self.state.dirty = false
+      self:save_due()
+    end
+    return
+  end
   self:internal(sel, atoms)
 end

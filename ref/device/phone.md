@@ -273,7 +273,7 @@ the patch from its row or delete its preset.
 
 **The drums tab plays and shapes each pad; the sequencer tab mutes, solos and loops it** (Brendan, 2026-11-29): its
 instrument tab and its behavior tab, `KitView` and `SequencerView` in `phone/CutIt/DrumsView.swift`. Both show the
-kit's sixteen pads as the Launchpad lays them out, from the bottom left, each named after its sample, and the selected
+kit's sixteen pads as the Launchpad lays them out, from the bottom left, each named after its sample, a pad with none blank (Brendan, 2026-12-04), and the selected
 pad's settings on the right as bars, each dragged from anywhere on it, and on the drums tab its effects a tab each:
 distortion, delay and reverb, apart from the volume and pitch over them, with no heading; at the top of each pad which of its three are on, `dst dly rev`, each shown only while on, and at its bottom its volume at the left and its pitch at the right, each only when it isn't 0. A bar held is outlined. The drums tab's pad plays as the finger lands (`pad`); the sequencer tab's selects (`select`),
 with each pad's M and S under it, and shows the last step's bar or randomness's, one at a time, and while one is held every pad shows its own value of it under its name.

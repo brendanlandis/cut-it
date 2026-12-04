@@ -355,10 +355,9 @@ final class Cut {
     /// A number of the drums' state, at a place StateAt.swift names; and a track's, 1 the first, of a field
     /// that holds one a track.
     func drum(_ at: Int) -> Double { at < drumRaw.count ? drumRaw[at] : 0 }
-    /// A pad's name, 1 the first, or its number where the kit gives it none.
+    /// A pad's name, 1 the first, or nothing where the kit has no sample on it (Brendan, 2026-12-04).
     func padName(_ track: Int) -> String {
-        let n = padNames.indices.contains(track - 1) ? padNames[track - 1] : ""
-        return n.isEmpty ? String(format: "%02d", track) : n
+        padNames.indices.contains(track - 1) ? padNames[track - 1] : ""
     }
     func drum(_ at: Int, track: Int) -> Double {
         let i = at + track - 1

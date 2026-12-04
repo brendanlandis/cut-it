@@ -156,8 +156,8 @@ struct PadHeading: View {
     var body: some View {
         let t = cut.drumTrack
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            if cut.padNames.indices.contains(t - 1) && !cut.padNames[t - 1].isEmpty {
-                Text(cut.padNames[t - 1]).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.text)
+            if !cut.padName(t).isEmpty {
+                Text(cut.padName(t)).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.text)
             }
             Text(String(format: "%02d", t)).font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.dim)
         }

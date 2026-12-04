@@ -12,8 +12,8 @@ song of four patches, one of each behavior, on the performance page, and logs ea
 line each, a press once however often the app sends it again.
 
 The states come from the patch's own Lua, run by phone/standin.lua: the page and the patches move as the
-instrument moves them (u_patches), and the songs, sounds and controls in play take their presses too. The drums
-and the generator send their first state only. Nothing here touches the network beyond 127.0.0.1.
+instrument moves them (u_patches), and the songs, sounds, controls in play and the one kit take their presses too.
+The generator sends its first state only. Nothing here touches the network beyond 127.0.0.1.
 """
 import argparse
 import os

@@ -317,7 +317,8 @@ give a second copy ports of its own, which the script passes the app as `-port` 
 **The stand-in is the patch's own Lua, without Pd** (`phone/standin.lua`): a song of four patches, one of each
 behavior, and the states `u_patches`, `u_perform`, `u_sound`, `u_song`, `c_steps` and `c_melody` write. So the
 page and the patches move as the instrument moves them, and the songs, sounds and controls in play take their
-presses; the drums take only a kit chosen, and the generator nothing. The synth choice, velocity, tempo and kits
+presses, and so does the drums' one kit, by `c_steps`' own `R.presses`, from the phone and from a control in play;
+the generator takes nothing. The synth choice, velocity, tempo and kits
 are `standin.py`'s own. `app-assert` fails when the stand-in leaves out an address the app reads, or writes a
 state shorter than the app reads it.
 

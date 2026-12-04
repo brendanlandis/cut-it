@@ -3,8 +3,8 @@
 -- u_sound, u_song, c_steps, c_melody) with no Pd around it. standin.py hands it each press the app sends, as
 -- one line of tab-separated words, and it answers with every state the phone reads, one line each: the
 -- address, then the atoms, tab-separated, then a line "." to end them. Only the cords between u_patches and
--- the three that follow it are wired here, as u_root wires them; the drums and the generator send their
--- first state and nothing they're told moves them.
+-- the three that follow it are wired here, as u_root wires them, and the drums' presses, the phone's and a
+-- control in play's, to the one kit; the generator sends its first state and nothing it's told moves it.
 --
 --   lua phone/standin.lua [<page>]     <page> is perform (the default), songs, or patch:<row> or setup:<row>
 
@@ -28,6 +28,22 @@ local sound = S.new(read("Cut It/cut-it-instruments.txt"), read("Cut It/cut-it-f
 local song = G.new()
 local drums = D.new(1, 1)
 local melody = M.new(nil, 1)
+
+-- A press to the drums, if it is the kit's, as c_steps-lua takes one (R.taken, R.presses): the stand-in's one
+-- kit is engine 1, on show.
+local function drum(sel, a)
+  local name = D.taken(drums, sel)
+  if name and D.presses[name] then return D.presses[name](drums, a) end
+  return {}
+end
+
+-- A control in play, as u_map's destination route passes it on: the drums' to the kit, <arg> <value>.
+local function play(outs)
+  for _, o in ipairs(outs or {}) do
+    local a = o[3] or {}
+    if o[1] == "route" and a[1] == "drums" then drum(a[2], { a[3] }) end
+  end
+end
 
 -- What u_patches says to the others, as u_root's cords carry it.
 local function route(outs)
@@ -65,8 +81,10 @@ local handlers = {
   sound = { S.phone_cmds, sound },
   sections = { G.phone_cmds, song },
   songs = { G.songs_cmds, song },
-  drums = { { kit = function(st, a) return D.set_kit(st, a[1]) end }, drums },
 }
+-- The drums', by c_steps' own table, whatever the phone names.
+local drum_cmds = setmetatable({}, { __index = function(_, sel) return function(_, a) return drum(sel, a) end end })
+handlers.drums = { drum_cmds, drums }
 
 local function atom(w)
   return tonumber(w) or w
@@ -107,7 +125,8 @@ for l in io.lines() do
     for i = 3, #words do a[#a + 1] = atom(words[i]) end
     local ok, outs = pcall(f, h[2], a)
     if not ok then io.stderr:write("standin: " .. l .. ": " .. tostring(outs) .. "\n")
-    elseif who == "patches" then route(outs) end
+    elseif who == "patches" then route(outs)
+    elseif who == "perform" then play(outs) end
   end
   state()
 end

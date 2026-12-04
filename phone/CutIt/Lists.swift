@@ -17,6 +17,8 @@ enum Lists {
     static let feelNames = Choices(first: 1, names: ["straight", "triplet", "dotted"])
     /// The kit's reverb engine. c_steps.lua's R.VERB_TYPES.
     static let verbTypes = Choices(first: 0, names: ["plate", "gigaverb", "freeverb"])
+    /// How a drum track's sample plays: trigger, drag or staccato. c_steps.lua's R.MODES.
+    static let padModes = Choices(first: 1, names: ["trigger", "drag", "staccato"])
     /// A drum track's volume, in dB. c_steps.lua's R.VOL_MIN to R.VOL_MAX.
     static let vol = -30...6
     /// A drum track's pitch, in semitones. c_steps.lua's R.PITCH_MIN to R.PITCH_MAX.

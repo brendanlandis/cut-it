@@ -16,10 +16,15 @@ struct KitView: View {
     var body: some View {
         let t = cut.drumTrack
         HStack(spacing: 8) {
-            // A pad touched plays and is selected, as the Launchpad's do.
-            PadGrid(kit: true) { cut.press("drums", "pad", $0, 127) }
+            // A pad touched plays and is selected, as the Launchpad's do; let go, it ends a drag.
+            PadGrid(kit: true, release: { cut.press("drums", "pad", $0, 0) }) { cut.press("drums", "pad", $0, 127) }
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
+                    // How the pad's sample plays (Brendan, 2026-12-04): trigger, drag or staccato.
+                    segments(Lists.padModes.names, Lists.padModes.index(Int(cut.drum(DrumsAt.mode)))) {
+                        cut.press("drums", "mode", t, Lists.padModes.value($0))
+                    }
+                    .padding(.bottom, 4)
                     bar("volume", Int(cut.drum(DrumsAt.vol, track: t).rounded()), Lists.vol, per: 6,
                         text: { String(format: "%+d dB", $0) }) { cut.control("drums", "vol-\(t)", Lists.vol.fraction(Double($0))) }
                     bar("pitch", Int(cut.drum(DrumsAt.pitch, track: t).rounded()), Lists.pitch, per: 8,
@@ -174,6 +179,8 @@ struct PadGrid: View {
     var under: PadValue? = nil
     var kit = false
     var flags = false
+    /// A pad let go, where that means something: the drums tab's, which ends a drag.
+    var release: ((Int) -> Void)? = nil
     let touch: (Int) -> Void
     @Environment(Cut.self) private var cut
     /// The pads' pitch, left to left and top to top, measured: they share the grid's size.
@@ -184,7 +191,7 @@ struct PadGrid: View {
             ForEach([12, 8, 4, 0], id: \.self) { base in
                 HStack(spacing: 3) {
                     ForEach(1...4, id: \.self) { c in
-                        PadCell(track: base + c, under: under, kit: kit, flags: flags, pitch: pitch, touch: touch)
+                        PadCell(track: base + c, under: under, kit: kit, flags: flags, pitch: pitch, release: release, touch: touch)
                     }
                 }
                 // The row of the pad held over the others, so it isn't drawn under the rows below it.
@@ -205,6 +212,7 @@ private struct PadCell: View {
     let kit: Bool
     let flags: Bool
     let pitch: CGSize
+    let release: ((Int) -> Void)?
     let touch: (Int) -> Void
     @Environment(Cut.self) private var cut
     @State private var down = false
@@ -232,7 +240,7 @@ private struct PadCell: View {
                 .onChanged { _ in
                     if !down { down = true; Tick.down(); touch(track) }
                 }
-                .onEnded { _ in down = false })
+                .onEnded { _ in down = false; release?(track) })
             .simultaneousGesture(move)
             if flags {
                 HStack(spacing: 2) {

@@ -37,7 +37,8 @@ enum DrumsAt {
     static let distOn = 165
     static let delayOn = 166
     static let sendOn = 167
-    static let count = 168
+    static let mode = 168
+    static let count = 169
 }
 
 /// /cutit/melody, from c_melody.lua's R.PHONE_FIELDS.

@@ -1,6 +1,6 @@
 #N canvas 20 20 2200 1900 12;
 #X text 20 20 c_kit -- the drums \, played in Pd: sixteen c_voice \, one a pad \, each with its distortion inside it and an e_delay beside it \, and one e_verb they all send to \, summed into its outlet~. It takes the pad messages c_steps sends \, so the sequencer and the drum page play it as they played the SP-404 \, and the kit c_steps names \, a folder of the state directory's kits (ref/module/sequencer.md \, Kits)., f 70;
-#X text 20 130 creation arg: the state directory \, u_root's \$3 \, whose kits/ holds a folder a kit. inlet: kit <name> \, the kit to play \, and rescan \, to read the kit playing and the list of kits afresh \, from c_steps \, pad <1..16> <velocity> \, a pad past 16 ignored \, and from c_steps a track's vol <pad> <dB> and pitch <pad> <semitones> and its effects: drive \, tone and dist (the distortion's mix) <pad> <0-100> and char <pad> <1-4> \, its character \, to its voice \, delay-time <pad> <steps> and feedback <pad> <0-100> to its e_delay \, delay (the level) and send <pad> <0-100> to both \, send to e_verb too \, and size and damping <0-100> and verb-type <0-2>: plate \, gigaverb or freeverb \, as e_verb's type \, to e_verb \, a held repeat's tape <span> <units> and tape-off to e_tape \, and knob 4's rush <span> <hz> \, rush-rate <hz> \, rush-mix <loop> <sine> \, rush-back and rush-off to e_rush and tape-run <1 or 0> to e_tape. outlet 2: rush-at <0-1> \, the loop's place at a rush-back \, and kit-dir <folder> \, the folder of the kit named \, a tick after it is \, where c_steps reads its pads' names \, to c_steps. outlet 3: kits <playing> <names> \, the kit playing and every kit there is \, each time one is named \, to u_net. outlet~: the voices \, the delays and the reverb or its loop \, summed \, or rush's loop \, mono -- u_root adds them to the left output \, where the OLED's meter reads them with the mic (ref/module/audio.md). Two seconds after a kit is named it reports on err how many of its sixteen samples it read (C-12)., f 70;
+#X text 20 130 creation arg: the state directory \, u_root's \$3 \, whose kits/ holds a folder a kit. inlet: kit <name> \, the kit to play \, and rescan \, to read the kit playing and the list of kits afresh \, from c_steps \, pad <1..16> <velocity> \, or pad <1..16> <velocity> <ms> \, a hit that lasts that long \, a pad past 16 ignored \, and cut <pad> \, which ends one \, and from c_steps a track's vol <pad> <dB> and pitch <pad> <semitones> and its effects: drive \, tone and dist (the distortion's mix) <pad> <0-100> and char <pad> <1-4> \, its character \, to its voice \, delay-time <pad> <steps> and feedback <pad> <0-100> to its e_delay \, delay (the level) and send <pad> <0-100> to both \, send to e_verb too \, and size and damping <0-100> and verb-type <0-2>: plate \, gigaverb or freeverb \, as e_verb's type \, to e_verb \, a held repeat's tape <span> <units> and tape-off to e_tape \, and knob 4's rush <span> <hz> \, rush-rate <hz> \, rush-mix <loop> <sine> \, rush-back and rush-off to e_rush and tape-run <1 or 0> to e_tape. outlet 2: rush-at <0-1> \, the loop's place at a rush-back \, and kit-dir <folder> \, the folder of the kit named \, a tick after it is \, where c_steps reads its pads' names \, to c_steps. outlet 3: kits <playing> <names> \, the kit playing and every kit there is \, each time one is named \, to u_net. outlet~: the voices \, the delays and the reverb or its loop \, summed \, or rush's loop \, mono -- u_root adds them to the left output \, where the OLED's meter reads them with the mic (ref/module/audio.md). Two seconds after a kit is named it reports on err how many of its sixteen samples it read (C-12)., f 70;
 #X obj 20 300 inlet;
 #X obj 20 340 route pad vol pitch kit rescan;
 #X obj 20 420 route 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16;
@@ -71,7 +71,7 @@
 #X obj 1300 920 clip 5 1000;
 #X obj 1300 960 expr 15000 / \$f1;
 #X obj 1300 1000 s \$0-step;
-#X obj 500 300 route drive tone dist send delay-time feedback delay size damping char verb-type tape tape-off rush rush-rate rush-off tape-run rush-mix rush-back;
+#X obj 500 300 route drive tone dist send delay-time feedback delay size damping char verb-type tape tape-off rush rush-rate rush-off tape-run rush-mix rush-back cut;
 #X msg 500 340 \$1 drive \$2;
 #X msg 620 340 \$1 tone \$2;
 #X msg 740 340 \$1 dist \$2;
@@ -301,3 +301,6 @@
 #X connect 126 1 115 0;
 #X connect 126 0 76 0;
 #X text 1200 1800 The kits go to c_steps too \, out the outlet kit-dir takes \, so a song or engine naming none plays the first there is while there's no kit of the default name (c_steps.lua \, R.kits)., f 40;
+#X msg 500 380 \$1 cut;
+#X connect 40 19 128 0;
+#X connect 128 0 4 0;

@@ -70,7 +70,7 @@ Lines between `song` and the first `section` in its file. Sent on load and on re
 | Key | Part | Atoms | Evidence |
 |-----|------|-------|----------|
 | `song-patches` | `u_sound` | A song's saved patches from before the library (2026-11-29), which seeded it once and are read no more once it has loaded ([patches.md](patches.md), *The library*): each one's name, its instrument, its behavior or `-`, how many values, then each parameter and its value, how many knobs, then each knob and its value, and how many kit atoms, then the kit line. A song saved before 2026-11-29 holds it as `patches`, read as `song-patches`, and a line from before then has no behavior, knobs or kit, and still loads (`test/gate/lua/u_sound_test.lua`) | verified |
-| `kit` | `c_steps` | The kit's sound, 195 numbers and the name of the kit it plays ([sequencer.md](sequencer.md)). A song with none is told so, and takes its first section's (`put seed kit`) | unknown |
+| `kit` | `c_steps` | The kit's sound, 195 numbers, the name of the kit it plays and each track's mode ([sequencer.md](sequencer.md)). A song with none is told so, and takes its first section's (`put seed kit`) | unknown |
 | A song from before a section held its patches | Its own `voices`, read as `patches`, and `sounds` are given, at the read, to every section that holds none, and both its files are written without them (`test/gate/lua/u_song_test.lua`) | verified |
 
 ### The interface

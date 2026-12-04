@@ -191,9 +191,9 @@ A.check("the running values are never synced", sorted(S.repo_state()) == [song],
 import lib_scratch                                              # noqa: E402
 
 line = S.kit_preset("try").split(" ")
-A.check("a kit's preset is an instrument kit line of R.KIT, 196, atoms, its name last",
-        line[:6] == ["instrument", "kit", "try", "-", "0", "196"] and len(line) == 6 + 196
-        and line[-1] == "try", line[:6])
+A.check("a kit's preset is an instrument kit line of R.KIT_LINE, 212, atoms, its name at R.KIT, 196",
+        line[:6] == ["instrument", "kit", "try", "-", "0", "212"] and len(line) == 6 + 212
+        and line[6 + 195] == "try", line[:6])
 lua = subprocess.run([lib_scratch.LUA, "-e",
                       'local R = dofile("Cut It/c_steps.lua") local st = R.new(1, 1) st.kit = "try" '
                       'local a = R.kit_line(st) for i = 1, #a do a[i] = tostring(a[i]) end '
@@ -220,7 +220,7 @@ synced()
 S.add_presets(base)
 lines = open(LIB).read().splitlines()
 A.check("written into the repo's library after the kit presets there are, and committed",
-        lines[2].startswith("instrument kit junk_drawer - 0 196 ") and lines[3].startswith("instrument saw")
+        lines[2].startswith("instrument kit junk_drawer - 0 212 ") and lines[3].startswith("instrument saw")
         and subjects()[0] == "Add a kit preset for junk_drawer", (lines[:4], subjects()[:1]))
 S.add_presets(base)
 A.check("kept waiting until the Organelle's library has it, and never written twice",

@@ -49,6 +49,8 @@ CONSTANTS = [
     ("feelNames", "choices", "c_steps", "R.FEEL_NAMES", "A drum track's delay feel.", 'fx("feel")'),
     ("verbTypes", "choices", "c_steps", "R.VERB_TYPES", "The kit's reverb engine.",
      "{ 0, #R.VERB_TYPES - 1 }"),
+    ("padModes", "choices", "c_steps", "R.MODES", "How a drum track's sample plays: trigger, drag or staccato.",
+     "{ 1, #R.MODES }"),
     ("vol", "range", "c_steps", "{ R.VOL_MIN, R.VOL_MAX }", "A drum track's volume, in dB."),
     ("pitch", "range", "c_steps", "{ R.PITCH_MIN, R.PITCH_MAX }", "A drum track's pitch, in semitones."),
     ("trackLast", "range", "c_steps", "{ 1, R.STEPS }", "A drum track's own last step."),

@@ -1742,6 +1742,127 @@ R.internal.restore(st, oddms)
 equal("a mute or a solo is 1 or 0: a value over 1 is 1, a symbol or a value below 0 is 0",
       { st.mute[1], st.mute[2], st.solo[3] }, { 1, 0, 0 })
 
+print("\n--- a pad's mode and its staccato length ---")
+-- Each pad plays as trigger, drag or staccato (Brendan, 2026-12-04): trigger to the sample's end, drag for its
+-- run of steps at the first's velocity, staccato for a share of its step, 90% at first. A hit by hand does
+-- the same: a step's length at the tempo for staccato, a drag until the pad is let go.
+do
+  -- What a tick plays and cuts, as "pad@velocity", "pad@velocity/ms" or "cut pad".
+  local function heard(out)
+    local got = {}
+    for _, e in ipairs(out) do
+      if e[1] == "note" and e[2] == "pad" then
+        got[#got + 1] = e[3][1] .. "@" .. e[3][2] .. (e[3][3] and "/" .. e[3][3] or "")
+      elseif e[1] == "note" and e[2] == "cut" then
+        got[#got + 1] = "cut " .. e[3][1]
+      end
+    end
+    return table.concat(got, ",")
+  end
+  local function ticks(st, n)
+    local got = {}
+    for k = 1, n do got[k] = heard(R.internal.tick(st, { 120 })) end
+    return table.concat(got, " ")
+  end
+  -- Track 1 on steps 1, 2 and 4 of a loop of 4, at 95, then 32, then 95.
+  local function steps(mode)
+    local st = R.new(1)
+    R.presses.last(st, { at(16) })
+    R.presses.last(st, { at(4) })
+    for _, s in ipairs({ 1, 2, 4 }) do R.presses.step(st, { s, 100 }) end
+    R.presses.vel(st, { 2, 100 })
+    R.presses.step(st, { 2, 100 })
+    R.presses.step(st, { 2, 100 })
+    if mode then R.presses.mode(st, { 1, mode }) end
+    R.internal.start(st, {})
+    return st
+  end
+
+  local st = R.new(1)
+  equal("a new sequencer's every track triggers, its staccato length 90%",
+        { st.mode, st.staccato }, (function()
+          local m, s = {}, {}
+          for t = 1, 16 do m[t], s[t] = R.TRIGGER, 90 end
+          return { m, s }
+        end)())
+  equal("⛔ mode 3 2 sets track 3 to drag, and saves; the same again, or no track and number, does nothing",
+        { R.presses.mode(st, { 3, 2 })[1][1], st.mode[3], R.presses.mode(st, { 3, 2 }),
+          R.presses.mode(st, { 3 }), R.presses.mode(st, {}) }, { "save", R.DRAG, {}, {}, {} })
+  R.presses.mode(st, { 4, 7 })
+  R.presses.mode(st, { 5, -1 })
+  equal("a mode past 3 is staccato, one below 1 trigger", { st.mode[4], st.mode[5] }, { R.STACCATO, R.TRIGGER })
+  equal("⛔ staccato 3 40 sets track 3's length to 40%, and saves; past 100 is 100, below 1 is 1",
+        { R.presses.staccato(st, { 3, 40 })[1][1], st.staccato[3], R.presses.staccato(st, { 3, 40 }),
+          (R.presses.staccato(st, { 4, 400 }) and st.staccato[4]), (R.presses.staccato(st, { 5, 0 }) and st.staccato[5]) },
+        { "save", 40, {}, 100, 1 })
+  R.presses["staccato-6"](st, { 0.5 })
+  equal("the phone's staccato-6, 0 to 1, is 1 to 100%", st.staccato[6], 51)
+  st.track = 3
+  equal("⛔ the phone hears the selected track's mode and length",
+        { R.phone(st)[R.PHONE_AT.mode], R.phone(st)[R.PHONE_AT.staccato] }, { R.DRAG, 40 })
+
+  equal("⛔ trigger: every step plays, at its own velocity, with no length",
+        ticks(steps(), 4), "1@95 1@32  1@95")
+  equal("⛔ staccato: every step plays, each told 90% of its 125 ms at 120 BPM, rounded",
+        ticks(steps(R.STACCATO), 4), "1@95/113 1@32/113  1@95/113")
+  st = steps(R.STACCATO)
+  R.presses.staccato(st, { 1, 40 })
+  equal("⛔ ... and at 40%, 50 ms", ticks(st, 1), "1@95/50")
+  equal("⛔ drag: the first step of a run plays at its velocity, the next is not played again, the first step "
+        .. "without one cuts it, and the next run plays",
+        ticks(steps(R.DRAG), 5), "1@95  cut 1 1@95 ")
+  st = steps(R.DRAG)
+  ticks(st, 1)
+  equal("⛔ STOP cuts a drag the steps are playing", heard(R.internal.stop(st, {})), "cut 1")
+  st = steps(R.DRAG)
+  ticks(st, 1)
+  equal("⛔ ... and PLAY does", heard(R.internal.start(st, {})), "cut 1")
+  st = steps(R.DRAG)
+  ticks(st, 1)
+  R.presses.mode(st, { 1, R.TRIGGER })
+  equal("a drag changed to trigger as it sounds plays on to its sample's end: no cut",
+        ticks(st, 3), "1@32  1@95")
+
+  st = R.new(1)
+  R.presses.mode(st, { 2, R.DRAG })
+  R.presses.mode(st, { 3, R.STACCATO })
+  equal("⛔ by hand: a trigger pad plays and its release does nothing; staccato is told a step's 90%, a drag "
+        .. "plays until let go, then cut",
+        { heard(R.presses.pad(st, { 1, 90 })), heard(R.presses.pad(st, { 1, 0 })),
+          heard(R.presses.pad(st, { 3, 90 })), heard(R.presses.pad(st, { 3, 0 })),
+          heard(R.presses.pad(st, { 2, 90 })), heard(R.presses.pad(st, { 2, 0 })),
+          heard(R.presses.pad(st, { 2, 0 })) },
+        { "1@127", "", "3@127/113", "", "2@127", "cut 2", "" })
+  st = steps(R.DRAG)
+  ticks(st, 1)
+  R.presses.pad(st, { 1, 90 })
+  equal("⛔ a drag held by hand sounds on past its run's end, and is cut when let go",
+        { ticks(st, 2), heard(R.presses.pad(st, { 1, 0 })) }, { " ", "cut 1" })
+  st = steps(R.DRAG)
+  R.presses.pad(st, { 1, 90 })
+  ticks(st, 1)
+  equal("⛔ ... and one let go while its run goes on is cut by the run",
+        { heard(R.presses.pad(st, { 1, 0 })), ticks(st, 2) }, { "", " cut 1" })
+
+  st = R.new(1)
+  R.presses.mode(st, { 3, R.DRAG })
+  R.presses.mode(st, { 9, R.STACCATO })
+  R.presses.staccato(st, { 9, 25 })
+  local kl = R.kit_line(st)
+  equal("⛔ the kit's line holds each track's mode after the name, then its length",
+        { #kl, kl[R.KIT + 3], kl[R.KIT + 9], kl[R.KIT_MODED + 9], kl[R.KIT_MODED + 1] },
+        { R.KIT_LINE, R.DRAG, R.STACCATO, 25, 90 })
+  local back = R.new(1)
+  R.take_patch(back, kl)
+  equal("⛔ ... and a kit patch brings them back", { back.mode, back.staccato }, { st.mode, st.staccato })
+  R.take_patch(back, { table.unpack(kl, 1, R.KIT_MODED) })
+  equal("⛔ a kit patch from before the lengths keeps its modes, every length 90%",
+        { back.mode[3], back.mode[9], back.staccato[9] }, { R.DRAG, R.STACCATO, 90 })
+  R.restore_kit(back, { table.unpack(kl, 1, R.KIT) })
+  equal("⛔ a song's kit from before the modes triggers every track",
+        { back.mode[3], back.mode[9], back.staccato[9] }, { R.TRIGGER, R.TRIGGER, 90 })
+end
+
 print("\n--- the distortion's character ---")
 -- Each track's distortion is soft, hard, fold or crush, 1 to 4 (Brendan, 2026-11-05): the kit's
 -- (2026-11-06), told to c_kit, and on the phone after the track's send.
@@ -2623,6 +2744,7 @@ do
       st.rolled[tr] = tr % 2
       if flags then st.mute[tr], st.solo[tr] = (tr + 1) % 2, tr % 2 == 0 and 1 or 0 end
       st.names[tr] = "pad " .. tr
+      st.mode[tr], st.staccato[tr] = tr % 3 + 1, tr * 5
     end
     st.verb.size, st.verb.damping, st.verb_type, st.kit = 30, 70, 2, "606"
     return st
@@ -2633,7 +2755,8 @@ do
       local x, y = R.index(i, s), R.index(j, s)
       st.pattern[x], st.pattern[y] = st.pattern[y], st.pattern[x]
     end
-    for _, x in ipairs({ st.own, st.randomness, st.vol, st.pitch, st.rolled, st.mute, st.solo, st.names }) do sw(x) end
+    for _, x in ipairs({ st.own, st.randomness, st.vol, st.pitch, st.rolled, st.mute, st.solo, st.names, st.mode,
+                         st.staccato }) do sw(x) end
     for _, f in ipairs(R.FX) do sw(st.fx[f[1]]) end
     return st
   end
@@ -2641,11 +2764,13 @@ do
   equal("H.KIT_ATOMS is c_steps' R.KIT", H.KIT_ATOMS, R.KIT)
   equal("⛔ the kit line's pads 3 and 14 swap where c_steps keeps them (H.kit_line_moved)",
         H.kit_line_moved(R.kit_line(a), 3, 14), R.kit_line(b))
-  local nameless = R.kit_line(a)
-  nameless[#nameless] = nil
-  local want = R.kit_line(b)
-  want[#want] = nil
-  equal("⛔ ... and a song's line from before the kits had names", H.kit_line_moved(nameless, 3, 14), want)
+  local nameless = { table.unpack(R.kit_line(a), 1, R.KIT_SOUND) }
+  equal("⛔ ... and a song's line from before the kits had names", H.kit_line_moved(nameless, 3, 14),
+        { table.unpack(R.kit_line(b), 1, R.KIT_SOUND) })
+  equal("⛔ ... and one from before the modes, and before the lengths",
+        { H.kit_line_moved({ table.unpack(R.kit_line(a), 1, R.KIT) }, 3, 14),
+          H.kit_line_moved({ table.unpack(R.kit_line(a), 1, R.KIT_MODED) }, 3, 14) },
+        { { table.unpack(R.kit_line(b), 1, R.KIT) }, { table.unpack(R.kit_line(b), 1, R.KIT_MODED) } })
   equal("⛔ the sequencer's values swap (H.seq_line_moved)", H.seq_line_moved(R.seq_line(a), 3, 14), R.seq_line(b))
   equal("⛔ a section's line of 743 swaps, its mutes and solos too (H.drums_line_moved)",
         H.drums_line_moved(R.save(a)[3], 3, 14), R.save(b)[3])

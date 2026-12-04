@@ -12,7 +12,8 @@ Ten claims:
     2. c_kit reports how many samples it found, exactly
     3. a hit plays its pad's own sample, at its velocity's level
     4. no sample, a pad past 16 and velocity 0 are silent
-    5. a hit cuts the one before: a retrigger restarts the sample, never doubles it
+    5. a hit cuts the one before: a retrigger restarts the sample, never doubles it;
+       and a hit told a length stops at it, as does one told to cut
     6. a track's volume and pitch reach its voice: the level in dB on top of the
        velocity's, the pitch as the read's rate, its length over the rate
     7. a track's effects: its distortion squares a sine off and darkens with its tone,
@@ -268,7 +269,7 @@ def main():
                 "peak %.5f" % peak(seg))
 
     # ---- 5. a retrigger restarts --------------------------------------------
-    print("\n--- 5. a hit cuts the one before ---")
+    print("\n--- 5. a hit cuts the one before, and a length or a cut ends it ---")
     s = window("RETRIG")
     t1, t2 = G.hit_time(s), G.hit_time(s, 50)
     both = span(t1, t2 + G.SAMPLE_S)
@@ -280,6 +281,19 @@ def main():
             peak(late) < SILENT and rms(span(t2 + 0.02, t2 + G.SAMPLE_S - 0.03)) > TONE_RMS * 0.9,
             "peak after %.5f, rms of the second hit %.4f" %
             (peak(late), rms(span(t2 + 0.02, t2 + G.SAMPLE_S - 0.03))))
+    # A staccato pad's hit carries its length (Brendan, 2026-12-04), and a drag pad's is cut when
+    # its steps end: c_voice fades a length out over its last 3 ms, the dip a retrigger uses, and a
+    # cut over the 3 ms after it, so the silence is read from 5 ms on, a block past either.
+    for name, ms, why in (("LENGTH", G.LENGTH_MS, "pad 7 127 %d" % G.LENGTH_MS),
+                          ("CUT", G.CUT_MS, "cut 7, %d ms after the hit" % G.CUT_MS)):
+        t = G.hit_time(window(name), G.SET_MS)
+        before = rms(span(t + 0.02, t + ms / 1000.0 - 0.01))
+        after = span(t + ms / 1000.0 + 0.005, t + G.SAMPLE_S + 0.1)
+        A.check("⛔ %s: %s plays at full level, then nothing from %d ms on, where the sample "
+                "runs %d" % (name, why, ms + 5, G.SAMPLE_S * 1000),
+                abs(before - TONE_RMS) / TONE_RMS < RMS_TOL and peak(after) < SILENT,
+                "rms %.5f before, wanted %.5f; peak %.5f after"
+                % (before, TONE_RMS, peak(after)))
 
     # ---- 6. a track's volume and pitch ---------------------------------------
     print("\n--- 6. a track's volume and pitch reach its voice ---")

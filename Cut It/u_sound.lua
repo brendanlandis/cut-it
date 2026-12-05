@@ -339,6 +339,10 @@ local function fm1_bank(st)
   end
 end
 
+-- A bank is kept as the middle of its step of the bank parameter's count, 32, and one past the first 32 past 1:
+-- a song holds the bank as that number, so a bank added at the end of cut-it-dx7.txt moves none it holds. A
+-- control, whose values stop at 1, reaches the first 32; the phone's library, the rest.
+
 -- The library voice a row plays, bank and voice from 0: its DX7 voice; or a program's, which is the FM-1's
 -- own voice of that number, in its banks (Reference, m-vave-fm-1); or else the DX7 voice it would start
 -- from, the defaults, as the page shows a parameter it hasn't set. nil for an instrument with no DX7 voices.
@@ -354,7 +358,8 @@ local function base_of(st, row)
       end
     end
   end
-  return index(value_of(st, row, m.bank), m.by[m.bank].n), index(value_of(st, row, m.voice), m.by[m.voice].n)
+  return math.max(0, math.floor(value_of(st, row, m.bank) * m.by[m.bank].n)),
+         index(value_of(st, row, m.voice), m.by[m.voice].n)
 end
 
 -- The voice a row plays as its 155 bytes, the library's with the row's edits: -> the bytes, bank, voice, or
@@ -1555,10 +1560,10 @@ local function choose_voice(st, a)
   local row = row_on_show(st)
   local m = row and st.instruments[row.instrument]
   local bank, voice = math.floor(num(a[1])), math.floor(num(a[2]))
-  if not (m and m.bank and m.voice) or bank < 1 or bank > m.by[m.bank].n or voice < 1
-     or voice > m.by[m.voice].n then
-    return {}
-  end
+  if not (m and m.bank and m.voice) then return {} end
+  local last = m.by[m.bank].n
+  for b in pairs(st.library) do last = math.max(last, b) end
+  if bank < 1 or bank > last or voice < 1 or voice > m.by[m.voice].n then return {} end
   row.values[m.bank] = (bank - 0.5) / m.by[m.bank].n
   row.inst = nil
   return saved(st, R.param(st, st.at_row .. ":" .. m.voice, (voice - 0.5) / m.by[m.voice].n))

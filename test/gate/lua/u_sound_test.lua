@@ -391,6 +391,28 @@ equal("... and back", #bytes(R.restore_sounds(se, section(3, 0))), 8 * 7)
 R.rows(se, rows(4, { [4] = { "fm", 1, "h" } }))
 equal("⛔ more than 8 changed, the voice whole", #bytes(R.restore_sounds(se, section(4, 9))), 165)
 
+print("\n--- a bank past the first 32 (2026-12-04: the FM-1's own, banks 33 to 36) ---")
+local far = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
+R.bank(far, 11, file)
+R.bank(far, 34, file2)
+R.rows(far, rows(3, { [3] = { "fm", 1, "h" } }))
+R.restore_sounds(far, { 3, "-", "fm", 2, "dx7-bank", 0.328, "dx7-voice", 0.891 })
+a = R.phone(far)
+equal("⛔ a song saved before keeps its voice: 0.328 is bank 11 of the 32 it was saved on, and stays so",
+      { a[#a - 148], a[#a - 147] }, { 11, 29 })
+out = R.phone_cmds.voice(far, { 34, 2 })
+a = R.phone(far)
+equal("⛔ a bank past the first 32 from the phone's library: kept past 1, sent whole, shown as itself",
+      { far.rows[3].values["dx7-bank"], #bytes(out), a[#a - 148], a[#a - 147], a[#a - 145] },
+      { 33.5 / 32, 165, 34, 2, "E.GRAND" })
+local saved_bank = table.concat(R.save_line(far), " "):match("dx7%-bank (%S+)")
+R.rows(far, rows(4, { [4] = { "fm", 1, "h" } }))
+R.restore_sounds(far, { 4, "-", "fm", 2, "dx7-bank", tonumber(saved_bank), "dx7-voice", 1.5 / 32 })
+a = R.phone(far)
+equal("⛔ ... saved with three decimals, it comes back the same bank", { saved_bank, a[#a - 148] }, { "1.047", 34 })
+R.param(far, "4:dx7-bank", 1)
+equal("... a control, its values stopping at 1, reaches the 32nd at most", far.rows[4].values["dx7-bank"], 31.5 / 32)
+
 print("\n--- a program's voice edited ---")
 ls.bank_family = { [2] = "fm-1" }
 R.param(ls, "3:program", 12.5 / 128)

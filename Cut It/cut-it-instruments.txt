@@ -24,7 +24,7 @@ fm chorus-rate cc 17 0.5 100
 fm chorus-depth cc 18 0.5 100
 fm phaser-rate cc 21 0.5 100
 fm phaser-depth cc 22 0.5 100
-fm dx7-bank bank 36 0
+fm dx7-bank bank 32 0
 fm dx7-voice voice 32 0 127
 strings program pc 12 0
 strings registration cc 70 0.5

@@ -184,7 +184,7 @@ one, `dx7-bank` and `dx7-voice`, and the voice's 145 settings are parameters of 
 | | | Evidence |
 |---|---|---|
 | A bank file | 32 voices as a DX7 saves them, 4104 bytes. One that isn't is turned away and named in Pd's log (`test/gate/lua/u_sound_test.lua`) | verified |
-| A bank's number | Its place in `cut-it-dx7.txt`, and a song keeps a voice by it, so a new bank goes at the end | verified |
+| A bank's number | Its place in `cut-it-dx7.txt`, and a song keeps a voice by it, so a new bank goes at the end. Kept as the middle of its step of 32, `dx7-bank`'s count in `cut-it-instruments.txt`, and a bank past the first 32 past 1, so a bank added moves none a song holds; a control, its values stopping at 1, reaches the first 32, and the phone's library every one (`test/gate/lua/u_sound_test.lua`) | verified |
 | A voice chosen | Unpacked to a one-voice dump and sent whole, a byte at a time, into the FM-1's voice 128, which Cut It keeps for it, its program change ahead of it as bytes ([fm1.md](../device/fm1.md), *`byte` is a whole voice, into the one voice kept for it*). Every control change that's been set is said again behind it, as for a program | verified |
 | The same voice again | Sends nothing: each one sent is written into the FM-1's memory | verified |
 | A bank that isn't there | `warn u_sound no-dx7-bank-<n>`, and nothing is sent | verified |

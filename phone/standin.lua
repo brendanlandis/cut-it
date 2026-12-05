@@ -3,8 +3,8 @@
 -- u_sound, u_song, c_steps, c_melody) with no Pd around it. standin.py hands it each press the app sends, as
 -- one line of tab-separated words, and it answers with every state the phone reads, one line each: the
 -- address, then the atoms, tab-separated, then a line "." to end them. Only the cords between u_patches and
--- the three that follow it are wired here, as u_root wires them, and the drums' presses, the phone's and a
--- control in play's, to the one kit; the generator sends its first state and nothing it's told moves it.
+-- the three that follow it are wired here, as u_root wires them, the drums' presses, the phone's and a
+-- control in play's, to the one kit, and the phone's melody presses to the one generator, by its own R.inputs.
 --
 --   lua phone/standin.lua [<page>]     <page> is perform (the default), songs, or patch:<row> or setup:<row>
 
@@ -59,9 +59,9 @@ local function route(outs)
   end
 end
 
--- The song to start from: four patches, one of each behavior, as the phone would add them.
+-- The song to start from: five patches, one of each behavior, as the phone would add them.
 for _, v in ipairs({ { 1, "sequencer", "kit" }, { 2, "harmony", "strings" }, { 3, "melody", "fm" },
-                     { 4, "keys", "sine" } }) do
+                     { 4, "keys", "sine" }, { 5, "notes", "saw" } }) do
   route(V.add(patches, v))
 end
 -- Each add leaves its setup on show; its right button again is the performance page, and the page asked for
@@ -81,6 +81,7 @@ local handlers = {
   sound = { S.phone_cmds, sound },
   sections = { G.phone_cmds, song },
   songs = { G.songs_cmds, song },
+  melody = { M.inputs, melody },
 }
 -- The drums', by c_steps' own table, whatever the phone names.
 local drum_cmds = setmetatable({}, { __index = function(_, sel) return function(_, a) return drum(sel, a) end end })

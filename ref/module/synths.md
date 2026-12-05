@@ -122,6 +122,20 @@ Only the chosen wave runs, and the whole voice only while a note sounds and for 
 `c_melody` holds five: one for the melody, four for the chords, which share a wave. Their `outlet~`s go
 up through `c_melody` to `u_root`: everything Cut It sends out leaves there.
 
+### The notes line
+
+**A sequencer (notes) patch plays its engine's third line, a piano roll drawn on the phone (Brendan, 2026-12-04)**,
+with none of the generator: the notes as written, each a step, a pitch, a length in steps and the velocity 100.
+
+| | | Evidence |
+|---|---|---|
+| What it plays on | Its patch's instrument, told by `assign <engine> n <instrument or off>`; with none, nothing, its loop going on so it stays in time. On a Pd instrument a note takes the first of the engine's five voices free by its time, else the one free soonest, the engine being the notes patch's alone ([patches.md](patches.md)) (`test/gate/lua/c_melody_test.lua`) | verified |
+| Its loop | `last-n`, 1 to 32 steps, 16 for a new line: its own, beside the melody's and the chords' (`test/gate/lua/c_melody_test.lua`) | verified |
+| The phone's presses | `roll-add <step> <pitch> <steps>`, a note where one is taking the new length; `roll-del <step> <pitch>`; `roll-edit <step> <pitch> <to step> <to pitch> <steps>`, one where it lands going; `roll-clear 1`; `last-n <steps>`; `roll-undo 1` and `roll-redo 1`; and `roll-hear <pitch> <1 or 0>`, a note under a finger on the line's instrument. Up to 128 notes: one off the grid fails `bad-note`, one more `roll-full` (`test/gate/lua/c_melody_test.lua`) | verified |
+| Undo | The last 50 edits, each kept as the notes and loop length before it. A new edit clears redo; the loop's length dragged is one edit until another edit or an undo. A section starting with other notes clears both, so an undo never brings back another section's; one starting again with the same keeps them (`test/gate/lua/c_melody_test.lua`) | verified |
+| Answered at once | Each of those presses but `roll-hear` sends `/cutit/notes` at once, changed or not, out of its 250 ms pacing ([phone.md](../device/phone.md), *A note drawn on the piano roll waits for its answer*) (`test/gate/lua/c_melody_test.lua`) | verified |
+| Saved | The section's, at the end of its engine's `melody` line: 1, the block's layout (a line saved on 2026-12-04 before the on switch went holds 0 or 1 there, read the same), the loop's length, how many notes, then each one's step, pitch, length and velocity. A line saved before the notes line has none, and the default length (`test/gate/lua/c_melody_test.lua`) | verified |
+
 ### Where each part lives
 
 | | Lives in | Evidence |

@@ -104,6 +104,15 @@ final class Cut {
     var codes = [Int](repeating: 0, count: 32)
     var every = 4
     var melodyStep = -1
+    // The notes line's piano roll, sequencer (notes): its notes, its loop's length, where it is, and how many edits
+    // its undo and redo have.
+    var roll: [RollNote] = []
+    var rollLast = 16
+    var rollStep = -1
+    var rollUndos = 0
+    var rollRedos = 0
+    /// While a finger is on the roll, what the Organelle says doesn't move it.
+    var rollHolding = false
     // The rhythm grid, and the chords' controls.
     var total = 32
     var last = 16
@@ -192,6 +201,8 @@ final class Cut {
     // doesn't repeat one still remembered.
     private var seq = Int.random(in: 1...8_000_000)
     private var waiting: [Int: (message: [OSCValue], tries: Int)] = [:]
+    /// The piano roll's presses among them.
+    private var rollWaiting: Set<Int> = []
     /// About 4 s of sending, every 120 ms: the phone's WiFi can stall for over a second (pings to it, 2026-11-29),
     /// and a save given up in one was lost. u_once lets each through once however many arrive.
     private static let maxTries = 32
@@ -236,7 +247,9 @@ final class Cut {
     /// Coming back to the app: new sockets, and no finger is still down.
     func cameBack() {
         holding = false
+        rollHolding = false
         waiting = [:]
+        rollWaiting = []
         link.restart()
     }
 
@@ -337,16 +350,30 @@ final class Cut {
     /// A one-time press: sent until the Organelle says it heard. UDP can drop it, and a press lost on stage is a
     /// press that didn't happen. u_once lets each through only once, so one whose answer was lost isn't doubled.
     func press(_ words: Any...) {
+        once(words)
+    }
+
+    /// A press on the piano roll, which shows its own edit at once: till the Organelle has heard every one, the
+    /// roll it sends is from before them, and doesn't move what's drawn (Brendan, 2026-12-04: a tapped note
+    /// flickered, or went).
+    func rollPress(_ words: Any...) {
+        rollWaiting.insert(once(words))
+    }
+
+    @discardableResult
+    private func once(_ words: [Any]) -> Int {
         seq = seq >= 16_000_000 ? 1 : seq + 1
         let message: [OSCValue] = [.text("once"), .number(Float(seq))] + values(words)
         waiting[seq] = (message, 0)
         link.send(message)
+        return seq
     }
 
     private func resend() {
         for (id, entry) in waiting {
             if entry.tries >= Self.maxTries {
                 waiting[id] = nil
+                rollWaiting.remove(id)
                 unheard = true
             } else {
                 waiting[id] = (entry.message, entry.tries + 1)
@@ -383,17 +410,32 @@ final class Cut {
         case "/cutit/once":
             // Only a press still being sent: an answer to someone else's says nothing of ours.
             if let id = a.first?.number, waiting.removeValue(forKey: id) != nil { unheard = false }
+            if let id = a.first?.number { rollWaiting.remove(id) }
         case "/cutit/here":
             guard a.count >= 2 else { return }
             gridStep = a[0].number
             melodyStep = a[1].number
+            if a.count >= 3 { rollStep = a[2].number }
         case "/cutit/notes":
-            guard a.count >= NotesAt.count, !holding else { return }
-            loop = max(1, a[NotesAt.loop].number)
-            tonic = a[NotesAt.tonic].number
-            scale = Set((0..<7).map { a[NotesAt.scale + $0].number % 12 })
-            notes = (0..<32).map { a[NotesAt.note + $0].number }
-            codes = (0..<32).map { a[NotesAt.code + $0].number }
+            guard a.count >= NotesAt.count else { return }
+            if !holding {
+                loop = max(1, a[NotesAt.loop].number)
+                tonic = a[NotesAt.tonic].number
+                scale = Set((0..<7).map { a[NotesAt.scale + $0].number % 12 })
+                notes = (0..<32).map { a[NotesAt.note + $0].number }
+                codes = (0..<32).map { a[NotesAt.code + $0].number }
+            }
+            // The piano roll's notes, as many as it says, after the rest.
+            guard !rollHolding, rollWaiting.isEmpty else { return }
+            rollLast = max(1, a[NotesAt.lastN].number)
+            rollUndos = a[NotesAt.rollUndos].number
+            rollRedos = a[NotesAt.rollRedos].number
+            let k = min(a[NotesAt.rollCount].number, (a.count - NotesAt.roll) / NotesAt.Roll.width)
+            roll = (0..<max(0, k)).map { i in
+                let b = NotesAt.roll + i * NotesAt.Roll.width
+                return RollNote(step: a[b + NotesAt.Roll.step].number, pitch: a[b + NotesAt.Roll.pitch].number,
+                                length: a[b + NotesAt.Roll.length].number, velocity: a[b + NotesAt.Roll.velocity].number)
+            }
         case "/cutit/melody":
             guard a.count >= MelodyAt.count else { return }
             chordCount = a[MelodyAt.chords].number
@@ -590,6 +632,9 @@ extension Cut {
         guard let most = Lists.room[b] else { return true }
         return patches.enumerated().filter { i, v in i + 1 != row && v?.behavior == b }.count < most
     }
+
+    /// A behavior's name on screen: sequencer (samples) and sequencer (notes) for the two sequencers.
+    static func shown(_ b: String) -> String { Lists.shown[b] ?? b }
 
     /// Whether a behavior plays on an instrument.
     static func plays(_ b: String, _ m: String) -> Bool { Lists.plays[b]?.contains(m) ?? false }

@@ -189,7 +189,7 @@ struct LaunchpadMap: View {
 
     private var legend: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("\(page == "drums" ? "drum" : page) page").font(.system(size: 12)).foregroundStyle(Theme.label)
+            Text("\(page == "drums" ? "drum" : Cut.shown(page)) page").font(.system(size: 12)).foregroundStyle(Theme.label)
             ForEach(parts) { p in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     RoundedRectangle(cornerRadius: 3)

@@ -309,9 +309,9 @@ struct PatchScreen: View {
                 tabButton(.patch)
                 tabButton(.instrument)
             }
-            // Each tab's header: its name and saves, and the i beside the name (Brendan, 2026-11-29). The keys page
-            // holds nothing to save.
-            if tab == .behavior && patch?.behavior == "keys" {
+            // Each tab's header: its name and saves, and the i beside the name (Brendan, 2026-11-29). A behavior with
+            // no presets has the i alone.
+            if tab == .behavior && Lists.noPresets.contains(patch?.behavior ?? "") {
                 HStack(spacing: 8) { InfoButton(on: $map); Spacer(minLength: 0) }.frame(height: 32)
             } else {
                 PresetHeader(tab: tab, map: $map)
@@ -342,7 +342,7 @@ struct PatchScreen: View {
     private func title(_ t: Tab) -> String {
         switch t {
         case .instrument: return drums && !cut.kit.isEmpty ? cut.kit : (patch?.instrument ?? "")
-        case .behavior: return patch?.behavior ?? ""
+        case .behavior: return Cut.shown(patch?.behavior ?? "")
         case .patch: return "patch"
         }
     }
@@ -365,7 +365,8 @@ struct PatchScreen: View {
             Menu {
                 ForEach(list, id: \.self) { m in
                     Button { pick(t, m) } label: {
-                        if m == title(t) { Label(m, systemImage: "checkmark") } else { Text(m) }
+                        let name = t == .behavior ? Cut.shown(m) : m
+                        if name == title(t) { Label(name, systemImage: "checkmark") } else { Text(name) }
                     }
                 }
             } label: {
@@ -478,6 +479,7 @@ struct PatchScreen: View {
         case "sequencer": SequencerView()
         case "harmony": HarmonyView()
         case "melody": MelodyView()
+        case "notes": RollView()
         default: KeysView()
         }
     }
@@ -640,7 +642,7 @@ struct PresetHeader: View {
                     ForEach(cut.otherPatches) { o in
                         Button { choose(o.name) } label: {
                             Text(o.name.replacingOccurrences(of: "_", with: " "))
-                            Text(o.behavior)
+                            Text(Cut.shown(o.behavior))
                         }
                     }
                 }
@@ -800,7 +802,7 @@ struct AddPatchView: View {
         let on = o == (left ? behavior : instrument)
         let ok = can(left, i)
         let f = k.frame(left, i)
-        return Text(o).font(.system(size: 15, weight: on ? .medium : .regular))
+        return Text(left ? Cut.shown(o) : o).font(.system(size: 15, weight: on ? .medium : .regular))
             .padding(.horizontal, 12)
             .frame(width: f.width, height: f.height, alignment: left ? .leading : .trailing)
             .foregroundStyle(on ? Theme.ink : Theme.text.opacity(ok ? 1 : 0.3))
@@ -811,7 +813,7 @@ struct AddPatchView: View {
             }
             .offset(x: f.minX, y: f.minY)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(o)
+            .accessibilityLabel(left ? Cut.shown(o) : o)
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { tap(left, i) }
     }

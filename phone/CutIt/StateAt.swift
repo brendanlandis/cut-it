@@ -90,7 +90,19 @@ enum NotesAt {
     static let scale = 2
     static let note = 9
     static let code = 41
-    static let count = 73
+    static let lastN = 73
+    static let rollUndos = 74
+    static let rollRedos = 75
+    static let rollCount = 76
+    static let roll = 77
+    enum Roll {
+        static let step = 0
+        static let pitch = 1
+        static let length = 2
+        static let velocity = 3
+        static let width = 4
+    }
+    static let count = 77
 }
 
 /// /cutit/perform, from u_perform.lua's R.PHONE_FIELDS.

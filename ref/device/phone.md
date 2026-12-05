@@ -11,7 +11,7 @@ design is on its card (`cut-it/cut-it-app`). This page is the link Cut It builds
 **The phone controls the Launchpad's current page, and the OLED is not copied to it** (Brendan,
 2026-11-04). The OLED has the alerts and warnings, the levels and the name of a control as it
 moves; the phone shows the page `u_patches` names on `/cutit/patches`: `perform`, the controls in
-play; `drums`, `harmony`, `melody`, `keys` and `sound`, a patch's pages (`drums` a sequencer patch's), which the phone shows as one screen of three tabs, its
+play; `drums`, `harmony`, `melody`, `notes`, `keys` and `sound`, a patch's pages (`drums` a sequencer patch's, `notes` a sequencer (notes) patch's), which the phone shows as one screen of three tabs, its
 behavior, its patch preset and its instrument, each headed by its preset (*Each tab is headed by its preset*, below), titled with its name, the first and last a dropdown that changes it, and
 both its buttons lit while it's open (Brendan, 2026-11-29), a tab sending `patches show <r> <behavior or setup>`; `songs`,
 the songs and the sections, where the tempo, the last step, the time signature, the swing and the
@@ -98,7 +98,7 @@ Organelle -> phone
 /cutit/perform   <113 atoms>                        u_perform's controls in play, the same
 /cutit/sound     <R.phone's atoms>                  u_sound's sounds, the same
 /cutit/kits      <playing> <name> ...               c_kit's kits, the same
-/cutit/here      <step> <melody step>               the chord loop's place and the melody's, -1 stopped, each step of 40 ms or more
+/cutit/here      <step> <melody step> <notes step>  the chord loop's place, the melody's and the piano roll's, -1 stopped, each step of 40 ms or more
 /cutit/once      <seq>                              the answer to a press (A press, once)
 /cutit/ack       result                             the answer to a line check's verdict
 
@@ -141,7 +141,7 @@ button.
 | `velocity` | The keyboard tab's velocity switch, passed on whole out `u_net`'s second outlet to `c_synth`, which refuses anything but the two below as `fail c_synth bad-velocity`. Not answered: the switch comes back as `/cutit/velocity` | unknown | — |
 | `sections` | The app's sections, passed on whole out `u_net`'s fourth outlet to `u_song`, which refuses one it does not know as `fail u_song bad-selector` ([songs.md](../module/songs.md)). Not answered: the lists show them | unknown | — |
 | `songs` | The app's songs and setlists, passed on out the same fourth outlet with `songs` kept in front, so `u_song` tells them from the sections', and refuses one it does not know as `fail u_song bad-selector`. Not answered: the lists show them | unknown | — |
-| `melody` | The harmony, rhythm and melody tabs, passed on whole out `u_net`'s fifth outlet to `c_melody`, which refuses one it does not know as `fail c_melody bad-selector`: `set <control> <value>`, `audition <slot> <1 or 0>`, `move <slot> <start>`, `chord-pin <slot>` from a chord's box held 700 ms, and `roll-chords`, `roll-melody`, `roll-rhythm`, `on-h`, `on-m`, `style` and `bass`, each with a 1 ([synths.md](../module/synths.md), *The generator*). Not answered: the state shows them | unknown | — |
+| `melody` | The harmony, rhythm and melody tabs, passed on whole out `u_net`'s fifth outlet to `c_melody`, which refuses one it does not know as `fail c_melody bad-selector`: `set <control> <value>`, `audition <slot> <1 or 0>`, `move <slot> <start>`, `chord-pin <slot>` from a chord's box held 700 ms, and `roll-chords`, `roll-melody`, `roll-rhythm`, `on-h`, `on-m`, `style` and `bass`, each with a 1 ([synths.md](../module/synths.md), *The generator*). Not answered: the state shows them. And the piano roll's, `roll-add`, `roll-del`, `roll-edit`, `roll-clear`, `roll-undo`, `roll-redo`, `last-n` and `roll-hear`, each but the last answered with `/cutit/notes` at once ([synths.md](../module/synths.md), *The notes line*) | unknown | — |
 | `patches` | The app's rails and patch screen, passed on out `u_net`'s sixth outlet to `u_patches` ([patches.md](../module/patches.md)) | unknown | — |
 | `perform` | The app's performance page, passed on out `u_net`'s seventh outlet to `u_perform` ([patches.md](../module/patches.md)) | unknown | — |
 | `sound` | The app's patch screen, its instrument and patch tabs, passed on out `u_net`'s eighth outlet to `u_sound` ([patches.md](../module/patches.md)) | unknown | — |
@@ -287,6 +287,26 @@ randomness, but only the selected track's effects: sixteen of each would take th
 WiFi holds. So only those four show on the pads; of the effects, each pad shows only which are on, three numbers with a
 bit for each track.
 
+### A sequencer (notes) patch's behavior tab is its piano roll
+
+**A row a key and a column a step, with the keys down its left, each C named for its octave, C4 middle C** (Brendan,
+2026-12-04), `RollView` in `phone/CutIt/RollView.swift`, drawn from `/cutit/notes` and the third number of
+`/cutit/here`. It opens fitted to its loop across and two octaves up from C2, or around its notes. One finger writes: a
+tap on an empty place puts a note there as long as the last one written, a tap on a note takes it away, a note dragged
+moves, and one dragged from its end stretches; each sounds while the finger is down (`roll-hear`). Two fingers scroll
+either way and pinch to zoom either way, each axis apart; a finger on the keys scrolls up and down. Under it, clear, undo
+and redo, dim with nothing to take back or do again, and the loop's last step as a bar.
+
+### A note drawn on the piano roll waits for its answer
+
+The roll draws its own edit as the finger lifts. `/cutit/notes` from before the press, sent before it arrived or repeated
+by a heartbeat before the new one left, put the old roll back for a moment, and a tap read as not taken was tapped again
+(Brendan, 2026-12-04: notes flickered, and some didn't stick).
+
+**Fix:** the app takes no roll from `/cutit/notes` while one of its roll presses is unanswered (`rollPress` in
+`phone/CutIt/Cut.swift`), and `c_melody` sends the notes at once after each, changed or not, so the first to arrive after
+the answer has the edit in it ([synths.md](../module/synths.md), *The notes line*).
+
 ### A bar in a scroll view fights it for the drag
 
 A SwiftUI drag on a bar, even a simultaneous one with a minimum distance, keeps the scroll view it sits in from
@@ -315,11 +335,11 @@ press once however often the app sends it again, and answers each press as `u_on
 the page on show at the start (`perform`, `songs`, `patch:<row>` or `setup:<row>`); `--port` and `--app-port`
 give a second copy ports of its own, which the script passes the app as `-port` and `-listen`.
 
-**The stand-in is the patch's own Lua, without Pd** (`phone/standin.lua`): a song of four patches, one of each
+**The stand-in is the patch's own Lua, without Pd** (`phone/standin.lua`): a song of five patches, one of each
 behavior, and the states `u_patches`, `u_perform`, `u_sound`, `u_song`, `c_steps` and `c_melody` write. So the
 page and the patches move as the instrument moves them, and the songs, sounds and controls in play take their
-presses, and so does the drums' one kit, by `c_steps`' own `R.presses`, from the phone and from a control in play;
-the generator takes nothing. The synth choice, velocity, tempo and kits
+presses, and so does the drums' one kit, by `c_steps`' own `R.presses`, from the phone and from a control in play,
+and the one generator, by `c_melody`'s own `R.inputs`, from the phone. The synth choice, velocity, tempo and kits
 are `standin.py`'s own. `app-assert` fails when the stand-in leaves out an address the app reads, or writes a
 state shorter than the app reads it.
 

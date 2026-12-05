@@ -13,7 +13,7 @@
 --   {"play", "list", {voice, note, velocity, ms}}  to the note timing
 --   {"mono", "list", {3 or 4, wave or -1}}         to the Pd voices
 --   {"start", "bang", {}}                          to the transport
---   {"here", "here", {step, melody step}}          the loops' places, to the phone, -1 stopped
+--   {"here", "here", {step, melody step, notes step}}  the loops' places, to the phone, -1 stopped
 --   {"save", "melody", {numbers...}}               to the state bus, put section melody
 --   {"disp", <row name>, {value}}                  a control's row, to disp
 --   {"err", "fail", {"c_melody", text}}            to err (C-12)
@@ -35,6 +35,15 @@ R.UNROLLED, R.REST = -1, 0
 R.CHORD_VELOCITY = 85
 -- Softer on the Pd voices, whose notes add up on one output.
 R.CHORD_VELOCITY_PD = 60
+-- The notes line, sequencer (notes) (Brendan, 2026-12-04): a piano roll, each note a pitch, the step it
+-- starts on and how many it lasts, any number at a step, played as written, none of the generator's rolling.
+-- At most this many notes; each written at this velocity; its loop this long at first; this many edits to undo.
+-- Its patch has the engine to itself (u_patches.lua), so on a Pd instrument it plays on all five of the
+-- engine's voices.
+R.ROLL_MAX, R.ROLL_VELOCITY, R.ROLL_LAST, R.ROLL_HISTORY = 128, 100, 16, 50
+-- The layout of the notes line's block in a saved line, its first atom. Lines saved on 2026-12-04 before the
+-- line's on switch went hold 0 or 1 there, laid out as this one.
+R.ROLL_FORMAT = 1
 R.HERE_MIN_MS = 40
 -- Where the parts live: the chords around this note, the melody an octave above it.
 R.MIDDLE = 56
@@ -256,6 +265,10 @@ function R.new(rand, engine)
     st.slot[i], st.slot_start[i], st.slot_pin[i], st.slot_deg[i], st.slot_shape[i] = {}, -1, 0, 0, 0
   end
   st.center = R.MIDDLE + 12
+  -- The notes line: off until a patch has it (assign n), its notes, its loop's place and length, and when
+  -- each of its Pd voices is free, by c_steps' count.
+  st.off_n, st.roll, st.pos_n, st.busy = true, {}, 0, {}
+  st["last-n"], st["voice-n"], st.undo_n, st.redo_n = R.ROLL_LAST, 1, {}, {}
   tune(st)
   hear(st, {})
   return st
@@ -540,9 +553,15 @@ local function change_to(st, notes, out)
   hear(st, notes)
 end
 
--- What each Pd voice should be: its wave, or off when its part is elsewhere.
+-- What each Pd voice should be: its wave, or off when its part is elsewhere. A notes line has all five.
 local function waves(st, out)
-  local m, h = st["voice-m"], st["voice-h"]
+  local m, h, n = st["voice-m"], st["voice-h"], st["voice-n"]
+  if not st.off_n then
+    local w = n >= R.FIRST_PD and n - R.FIRST_PD or -1
+    out[#out + 1] = { "mono", "list", { R.MONO_M, w } }
+    out[#out + 1] = { "mono", "list", { R.MONO_H[1], w } }
+    return out
+  end
   out[#out + 1] = { "mono", "list", { R.MONO_M, (m >= R.FIRST_PD and not st.off_m) and m - R.FIRST_PD or -1 } }
   out[#out + 1] = { "mono", "list", { R.MONO_H[1], (h >= R.FIRST_PD and not st.off_h) and h - R.FIRST_PD or -1 } }
   return out
@@ -874,12 +893,50 @@ local function room(st, i)
   return st.loop
 end
 
--- A note out: on now, off after its length, on the grid.
+-- A note out: on now, off after its length, on the grid; and the notes line's that start on this step.
 local function sound(e, ms, out)
-  if e.n <= 0 then return out end
-  out[#out + 1] = { "play", "list", { e.to, e.n, e.v, 0 } }
-  out[#out + 1] = { "play", "list", { e.to, e.n, 0, math.max(20, e.len * ms - 5) } }
+  if e.n > 0 then
+    out[#out + 1] = { "play", "list", { e.to, e.n, e.v, 0 } }
+    out[#out + 1] = { "play", "list", { e.to, e.n, 0, math.max(20, e.len * ms - 5) } }
+  end
+  for _, x in ipairs(e.more or {}) do
+    out[#out + 1] = { "play", "list", { x.to, x.n, x.v, 0 } }
+    out[#out + 1] = { "play", "list", { x.to, x.n, 0, math.max(20, x.len * ms - 5) } }
+  end
   return out
+end
+
+-- The voice a notes line's note plays on, lasting `len` steps from step `count`: its synth, or on a Pd
+-- instrument the first of the five free by then, else the one free soonest.
+local ROLL_VOICES = { R.MONO_M, R.MONO_H[1], R.MONO_H[2], R.MONO_H[3], R.MONO_H[4] }
+local function roll_voice(st, count, len)
+  local v = st["voice-n"]
+  if v < R.FIRST_PD then return v end
+  local best, at = ROLL_VOICES[1], math.huge
+  for _, t in ipairs(ROLL_VOICES) do
+    local free = st.busy[t] or 0
+    if free <= count then
+      best = t
+      break
+    end
+    if free < at then best, at = t, free end
+  end
+  st.busy[best] = count + len
+  return best
+end
+
+-- A step of the notes line: its loop moves on, playing or not, so it stays in time, and while it plays the
+-- notes that start there sound, each its own length. -> {to, n, v, len} each.
+local function roll_step(st, count)
+  st.pos_n = st.pos_n % st["last-n"] + 1
+  local played = {}
+  if st.off_n then return played end
+  for _, e in ipairs(st.roll) do
+    if e.s == st.pos_n then
+      played[#played + 1] = { to = roll_voice(st, count, e.len), n = e.n, v = e.v, len = e.len }
+    end
+  end
+  return played
 end
 
 -- A step of the clock, numbered by c_steps, and how long it lasts in ms. A number seen before is
@@ -904,10 +961,11 @@ function R.step(st, atoms)
       e.len = math.min(st.gate[i] / 100, room(st, i))
     end
   end
+  e.more = roll_step(st, count)
   st.hist[count] = e
   st.hist[count - 64] = nil
-  -- Where the loop is, for the phone's grid, unless the steps come too fast for it to matter.
-  if ms >= R.HERE_MIN_MS then out[#out + 1] = { "here", "here", { here, i } } end
+  -- Where the loops are, for the phone's grids, unless the steps come too fast for it to matter.
+  if ms >= R.HERE_MIN_MS then out[#out + 1] = { "here", "here", { here, i, st.pos_n } } end
   return sound(e, ms, out)
 end
 
@@ -938,6 +996,17 @@ function R.save(st)
     a[#a + 1] = st.flag[i]
     a[#a + 1] = st.disp[i]
   end
+  -- The notes line (2026-12-04): its block's layout, its loop's length, how many notes, then each one's step,
+  -- pitch, length in steps and velocity.
+  a[#a + 1] = R.ROLL_FORMAT
+  a[#a + 1] = st["last-n"]
+  a[#a + 1] = #st.roll
+  for _, e in ipairs(st.roll) do
+    a[#a + 1] = e.s
+    a[#a + 1] = e.n
+    a[#a + 1] = e.len
+    a[#a + 1] = e.v
+  end
   st.dirty = false
   return { "save", "melody", a }
 end
@@ -962,10 +1031,20 @@ function R.knobs(st, line)
 end
 local LINE = #R.ORDER + 4 * R.STEPS + (1 + R.MAX_NOTES + 4) * R.SLOTS
 
+-- Whether two piano rolls hold the same notes, in the same order.
+local function same_roll(a, b)
+  if #a ~= #b then return false end
+  for i, e in ipairs(a) do
+    local f = b[i]
+    if e.s ~= f.s or e.n ~= f.n or e.len ~= f.len or e.v ~= f.v then return false end
+  end
+  return true
+end
+
 -- A section's melody and chords, on its step 1: both loops start again from there. A line that isn't
 -- this shape keeps what is playing, and puts that back.
 function R.restore(st, atoms)
-  if #atoms < LINE or #atoms > LINE + #R.LATER + 3 * R.STEPS then return { R.save(st) } end
+  if #atoms < LINE or #atoms > LINE + #R.LATER + 3 * R.STEPS + 3 + 4 * R.ROLL_MAX then return { R.save(st) } end
   local p = 0
   local function take()
     p = p + 1
@@ -992,7 +1071,24 @@ function R.restore(st, atoms)
   else
     st.plan_due = true
   end
-  st.pos, st.ch_pos, st.bar, st.dirty = 0, 0, 0, false
+  -- The notes line, each section's own: a line saved before it has none, playing when a patch has it. Its
+  -- edits stay undoable while the notes coming in are the ones there, as when a section starts again.
+  local was, last = st.roll, st["last-n"]
+  st.roll, st["last-n"] = {}, R.ROLL_LAST
+  if p + 3 <= #atoms then
+    take()
+    st["last-n"] = math.max(1, math.min(R.STEPS, math.floor(take())))
+    local count = math.floor(take())
+    for _ = 1, math.max(0, math.min(count, R.ROLL_MAX, (#atoms - p) // 4)) do
+      local s, n, len, v = math.floor(take()), math.floor(take()), math.floor(take()), math.floor(take())
+      if s >= 1 and s <= R.STEPS and n >= 0 and n <= 127 then
+        st.roll[#st.roll + 1] = { s = s, n = n, len = math.max(1, math.min(R.STEPS, len)),
+                                  v = math.max(1, math.min(127, v)) }
+      end
+    end
+  end
+  if last ~= st["last-n"] or not same_roll(was, st.roll) then st.undo_n, st.redo_n, st.roll_kind = {}, {}, nil end
+  st.pos, st.pos_n, st.ch_pos, st.bar, st.dirty = 0, 0, 0, 0, false
   for name, v in pairs(st.fixed) do st[name] = v end
   tune(st)
   rescale(st)
@@ -1156,6 +1252,21 @@ R.NOTES_FIELDS = {
   { "code", R.STEPS, function(st, a)
     for i = 1, R.STEPS do a[#a + 1] = st.flag[i] + 4 * st.pin[i] end
   end },
+  -- Then the notes line's piano roll (2026-12-04): its loop's length, how many edits undo and redo have, how many
+  -- notes, and each one's step, pitch, length in steps and velocity, as many as there are: the last field, its
+  -- atoms counted by roll-count.
+  own("last-n"),
+  { "roll-undos", 1, function(st, a) a[#a + 1] = #st.undo_n end },
+  { "roll-redos", 1, function(st, a) a[#a + 1] = #st.redo_n end },
+  { "roll-count", 1, function(st, a) a[#a + 1] = #st.roll end },
+  { "roll", 0, function(st, a)
+    for _, e in ipairs(st.roll) do
+      a[#a + 1] = e.s
+      a[#a + 1] = e.n
+      a[#a + 1] = e.len
+      a[#a + 1] = e.v
+    end
+  end, { "step", "pitch", "length", "velocity" } },
 }
 R.NOTES, R.NOTES_AT = laid(R.NOTES_FIELDS)
 function R.phone_notes(st)
@@ -1218,6 +1329,131 @@ local function pins_clear(st, atoms)
   for i = 1, R.STEPS do st.pin[i] = 0 end
   st.show_notes = true
   return { R.save(st) }
+end
+
+-- The notes line's piano roll, edited on the phone: a note is its step and pitch, one of each at most.
+local function roll_at(st, s, n)
+  for k, e in ipairs(st.roll) do
+    if e.s == s and e.n == n then return k end
+  end
+  return nil
+end
+local function roll_place(a, k)
+  local s, n = math.floor(num(a[k])), math.floor(num(a[k + 1]))
+  if s < 1 or s > R.STEPS or n < 0 or n > 127 then return nil end
+  return s, n
+end
+local function roll_steps(v)
+  return math.max(1, math.min(R.STEPS, math.floor(num(v))))
+end
+local function roll_edited(st)
+  st.show_notes = true
+  return { R.save(st) }
+end
+
+-- The notes line's edits, undone and redone from the phone (Brendan, 2026-12-04): each kept as the notes and the
+-- loop's length before it, the last R.ROLL_HISTORY of them. A new edit clears what redo had; the loop's length
+-- dragged is one edit, however many steps it moves, until another edit or an undo.
+local function roll_snap(st)
+  local notes = {}
+  for i, e in ipairs(st.roll) do notes[i] = { s = e.s, n = e.n, len = e.len, v = e.v } end
+  return { roll = notes, last = st["last-n"] }
+end
+local function roll_keep(st, kind)
+  if kind and kind == st.roll_kind and #st.redo_n == 0 then return end
+  st.undo_n[#st.undo_n + 1] = roll_snap(st)
+  if #st.undo_n > R.ROLL_HISTORY then table.remove(st.undo_n, 1) end
+  st.redo_n, st.roll_kind = {}, kind
+end
+
+-- roll-undo and roll-redo, presses: the notes and loop length before the last edit, or after the last undone.
+local function roll_back(from, to)
+  return function(st, a)
+    if num(a[1]) == 0 then return {} end
+    local e = table.remove(st[from])
+    if not e then return {} end
+    st[to][#st[to] + 1] = roll_snap(st)
+    st.roll, st["last-n"], st.roll_kind = e.roll, e.last, nil
+    return roll_edited(st)
+  end
+end
+
+-- roll-add <step> <pitch> <steps>: a note written there; one there already takes the new length.
+local function roll_add(st, a)
+  local s, n = roll_place(a, 1)
+  if not s then return { R.fail("bad-note") } end
+  local len, k = roll_steps(a[3] or 1), roll_at(st, s, n)
+  if k then
+    if st.roll[k].len == len then return {} end
+    roll_keep(st)
+    st.roll[k].len = len
+  else
+    if #st.roll >= R.ROLL_MAX then return { R.fail("roll-full") } end
+    roll_keep(st)
+    st.roll[#st.roll + 1] = { s = s, n = n, len = len, v = R.ROLL_VELOCITY }
+  end
+  return roll_edited(st)
+end
+
+-- roll-del <step> <pitch>: a note tapped away.
+local function roll_del(st, a)
+  local s, n = roll_place(a, 1)
+  local k = s and roll_at(st, s, n)
+  if not k then return {} end
+  roll_keep(st)
+  table.remove(st.roll, k)
+  return roll_edited(st)
+end
+
+-- roll-edit <step> <pitch> <to step> <to pitch> <steps>: a note dragged, stretched or both. One already where it
+-- lands goes.
+local function roll_edit(st, a)
+  local s, n = roll_place(a, 1)
+  local s2, n2 = roll_place(a, 3)
+  if not s or not s2 then return { R.fail("bad-note") } end
+  local k = roll_at(st, s, n)
+  if not k then return {} end
+  local e, len = st.roll[k], roll_steps(a[5] or st.roll[k].len)
+  if e.s == s2 and e.n == n2 and e.len == len then return {} end
+  roll_keep(st)
+  local there = roll_at(st, s2, n2)
+  e.s, e.n, e.len = s2, n2, len
+  if there and there ~= k then table.remove(st.roll, there) end
+  return roll_edited(st)
+end
+
+-- roll-clear, a press: every note goes.
+local function roll_clear(st, a)
+  if num(a[1]) == 0 or #st.roll == 0 then return {} end
+  roll_keep(st)
+  st.roll = {}
+  return roll_edited(st)
+end
+
+-- roll-hear <pitch> <1 or 0>: a note under a finger, on the line's instrument.
+local function roll_hear(st, a)
+  local n, down = math.floor(num(a[1])), num(a[2])
+  local v = st["voice-n"]
+  return { { "play", "list", { v >= R.FIRST_PD and R.MONO_M or v, n, down > 0 and R.ROLL_VELOCITY or 0, 0 } } }
+end
+
+-- last-n <steps>: the notes line's loop, 1 to 32 steps.
+local function set_last_n(st, a)
+  local n = roll_steps(a[1])
+  if n == st["last-n"] then return {} end
+  roll_keep(st, "last")
+  st["last-n"] = n
+  return roll_edited(st)
+end
+
+-- A press on the piano roll, answered at once with the notes as they are, changed or not (the face's notes_now): the
+-- phone draws its own edit and takes the notes sent after the press, so they must leave before a heartbeat can
+-- repeat the ones from before it, and one it doesn't change still has an answer to match.
+local function told(f)
+  return function(st, a)
+    st.show_notes, st.notes_now = true, true
+    return f(st, a)
+  end
 end
 
 -- A key from the nanoKEY. While a chord's box is held, the keys held together are that chord, sounding at
@@ -1427,15 +1663,16 @@ local function set_knobs(st, a)
   return out
 end
 
--- What the patches say this engine plays (Brendan, 2026-11-06): assign <engine> <h or m> <instrument or
--- off>. A section's own word for the instrument is overruled: a patch's instrument is the song's.
+-- What the patches say this engine plays (Brendan, 2026-11-06): assign <engine> <h, m or n> <instrument or
+-- off>, n the notes line (2026-12-04). A section's own word for the instrument is overruled: a patch's
+-- instrument is the song's.
 local function assign_line(st, a)
   if num(a[1]) ~= st.engine then return {} end
   local line, instrument = a[2], a[3]
-  local name = line == "h" and "voice-h" or "voice-m"
+  local name = line == "h" and "voice-h" or (line == "n" and "voice-n" or "voice-m")
   local off = instrument == "off"
   local out = {}
-  if line == "h" then st.off_h = off else st.off_m = off end
+  if line == "h" then st.off_h = off elseif line == "n" then st.off_n = off else st.off_m = off end
   if off then
     st.fixed[name] = nil
     if line == "h" and not st.audition then change_to(st, {}, out) end
@@ -1564,15 +1801,20 @@ local function pad_m(st, nn, down)
   return held(st, out)
 end
 
--- tone <engine> <h or m> <param> <value>, from u_sound: a Pd voice's parameter, for all of its line's.
+-- tone <engine> <h, m or n> <param> <value>, from u_sound: a Pd voice's parameter, for all of its line's,
+-- the notes line's all five.
 local function tone(st, a)
   if num(a[1]) ~= st.engine then return {} end
+  if a[2] == "n" then
+    return { { "tone", "list", { R.MONO_M, a[3], num(a[4]) } }, { "tone", "list", { R.MONO_H[1], a[3], num(a[4]) } } }
+  end
   return { { "tone", "list", { a[2] == "m" and R.MONO_M or R.MONO_H[1], a[3], num(a[4]) } } }
 end
 
--- hear <engine> <h or m> <note> <1 or 0>, from u_sound: a note to hear a line's sound with.
+-- hear <engine> <h, m or n> <note> <1 or 0>, from u_sound: a note to hear a line's sound with.
 local function hear_tone(st, a)
   if num(a[1]) ~= st.engine then return {} end
+  if a[2] == "n" then return roll_hear(st, { a[3], a[4] }) end
   local v = a[2] == "m" and st["voice-m"] or st["voice-h"]
   local slot = a[2] == "m" and R.MONO_M or R.MONO_H[1]
   local to = v >= R.FIRST_PD and slot or v
@@ -1603,6 +1845,14 @@ R.inputs = {
   ["roll-chords"] = roll_chords,
   ["on-h"] = toggle("on-h"),
   ["on-m"] = toggle("on-m"),
+  ["roll-add"] = told(roll_add),
+  ["roll-del"] = told(roll_del),
+  ["roll-edit"] = told(roll_edit),
+  ["roll-clear"] = told(roll_clear),
+  ["roll-hear"] = roll_hear,
+  ["last-n"] = told(set_last_n),
+  ["roll-undo"] = told(roll_back("undo_n", "redo_n")),
+  ["roll-redo"] = told(roll_back("redo_n", "undo_n")),
 }
 R.inputs.arrive, R.inputs.octave = control("arrive"), control("octave")
 for row = 1, 8 do
@@ -1619,10 +1869,10 @@ for _, name in ipairs(R.ORDER) do
   end
 end
 
--- PLAY: both loops start again from their beginnings on the next step, and what played is forgotten.
+-- PLAY: the loops start again from their beginnings on the next step, and what played is forgotten.
 local function start(st)
   st.running = true
-  st.pos, st.ch_pos, st.bar, st.hist = 0, 0, 0, {}
+  st.pos, st.pos_n, st.ch_pos, st.bar, st.hist, st.busy = 0, 0, 0, 0, {}, {}
   return {}
 end
 
@@ -1634,7 +1884,7 @@ local function stop(st)
   start(st)
   st.running = false
   st.here_t = -1
-  out[#out + 1] = { "here", "here", { -1, -1 } }
+  out[#out + 1] = { "here", "here", { -1, -1, -1 } }
   return out
 end
 

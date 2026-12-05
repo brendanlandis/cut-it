@@ -9,8 +9,9 @@
 -- put. outlet 3: err. outlet 4: a bang on init, the proof the Lua loaded. outlet 5: a control's row.
 -- outlet 6: melody <what the phone shows>, to u_net. outlet 7: <3 or 4> <wave, or -1 for off>, to the
 -- Pd voices, c_mono: 3 the melody's, 4 the chords' four. outlet 8: a bang to start the transport.
--- outlet 9: here <step> <melody step>, the loops' places, to u_net. outlet 10: notes <what the melody grid
--- shows>, to u_net, at most every NOTES_EVERY ms. outlet 11: held <chord> <step> <note>, to g_grid.
+-- outlet 9: here <step> <melody step> <notes step>, the loops' places, to u_net. outlet 10: notes <what the
+-- melody grid and the piano roll show>, to u_net, at most every NOTES_EVERY ms, and at once after a piano roll
+-- press. outlet 11: held <chord> <step> <note>, to g_grid.
 -- outlet 12: <3 or 4> <param> <value>, a Pd voice's parameter, to c_mono. outlet 13: knobs <engine> <h or m>
 -- <name> <value> ..., each line's playing knobs, to u_sound, when they change, from the engine on show.
 --
@@ -86,10 +87,15 @@ function MelodyLua:answered()
   -- Chords queued to roll go one at a time, so a whole new loop is no burst of work in one audio block.
   if #self.state.to_roll > 0 or #self.state.to_roll_m > 0 then F.soon(self, "roll", ROLL_EVERY) end
   if not self.active then
-    self.state.show, self.state.show_notes = false, false
+    self.state.show, self.state.show_notes, self.state.notes_now = false, false, false
     return
   end
-  if self.state.show_notes and F.soon(self, "notes", self.notes_sent and NOTES_EVERY or 20) then
+  if self.state.notes_now then
+    self.state.notes_now = false
+    F.stop(self, "notes")
+    self:notes_due()
+    self.notes_sent = true
+  elseif self.state.show_notes and F.soon(self, "notes", self.notes_sent and NOTES_EVERY or 20) then
     self.notes_sent = true
   end
   -- Only when something it shows may have changed, not on every step.

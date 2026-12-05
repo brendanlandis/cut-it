@@ -104,8 +104,14 @@ def route_of(path, first):
 
 # ------------------------------------------------------------------ reading the Swift
 # Where a call to the patch starts: cut.press( and its kin anywhere, and inside Cut.swift the bare
-# press( and send( that Cut's own methods make, but not their definitions or link.send(.
-CALL = re.compile(r"(?<![\w.])cut\.(press|send|control)\(")
+# press( and send( that Cut's own methods make, but not their definitions or link.send(. The piano
+# roll's cut.rollPress( is a press, read as one.
+CALL = re.compile(r"(?<![\w.])cut\.(press|rollPress|send|control)\(")
+
+
+def kind_of(m):
+    """A call's kind: press, send or control."""
+    return "press" if m.group(1) == "rollPress" else m.group(1)
 BARE = re.compile(r"(?<![\w.])(press|send)\(")
 
 
@@ -213,7 +219,7 @@ def calls():
             continue
         src = open(os.path.join(SWIFT, f), encoding="utf-8").read()
         plain += len(CALL.findall(src))
-        hits = [(m, m.group(1)) for m in CALL.finditer(src)]
+        hits = [(m, kind_of(m)) for m in CALL.finditer(src)]
         if f == CUT:
             inline = control_body(src)
             for m in BARE.finditer(src):
@@ -289,6 +295,7 @@ SENDS = [
     ("press", ("drums", "set-swing"), 2, "Lists.swing.clamp("),
     ("press", ("sections", "length"), 2, "Lists.sectionLength.clamp("),
     ("press", ("drums", "set-last"), 2, "Lists.trackLast.clamp("),
+    ("press", ("melody", "last-n"), 2, "Lists.rollLast.clamp("),
     ("press", ("tempo",), 1, "Lists.tempo.clamp("),
 ]
 # A range the app only drags within, sending a step at a time: the Bar of that label, and the range it
@@ -350,7 +357,7 @@ def sends_from_lists():
         for m in CALL.finditer(src):
             a, _ = args_at(src, m.end() - 1)
             if a is not None:
-                calls_at.append((f, src, m.start(), m.group(1), a))
+                calls_at.append((f, src, m.start(), kind_of(m), a))
     matched, wrong, unmatched, names = 0, [], [], set()
     for kind, head, k, must in SENDS:
         hits = [c for c in calls_at if c[3] == kind and len(c[4]) > k

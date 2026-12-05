@@ -8,7 +8,7 @@
 A Simulator build sends to 127.0.0.1 (Link.host), so it reaches this rather than the rig. This speaks u_net's
 side of ref/device/phone.md's wire format: every state the app reads, on each change and every 500 ms, with the
 heartbeat; the answer to each press (/cutit/once) and to a line check's verdict (/cutit/ack). It starts from a
-song of four patches, one of each behavior, on the performance page, and logs each message the app sends, one
+song of five patches, one of each behavior, on the performance page, and logs each message the app sends, one
 line each, a press once however often the app sends it again.
 
 The states come from the patch's own Lua, run by phone/standin.lua: the page and the patches move as the

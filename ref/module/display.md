@@ -319,8 +319,8 @@ at a quarter, and a knob's blue, full then at a quarter.
 
 ### The other pages
 
-`diag` paints its two pads, CC 81, green, the diagnostic layer, and CC 82, blue, test mode. `songs`, `sound` and
-`keys` have no cells of their own: they're the phone's.
+`diag` paints its two pads, CC 81, green, the diagnostic layer, and CC 82, blue, test mode. `songs`, `sound`,
+`keys` and `notes` have no cells of their own: they're the phone's.
 
 ### `g_grid`'s edges, on every page
 

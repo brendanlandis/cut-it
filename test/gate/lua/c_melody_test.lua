@@ -157,11 +157,13 @@ do
   R.inputs["pins-clear"](st, { 1 })
   R.inputs["roll-melody"](st, { 1 })
   equal("cleared, a roll takes them", st.note[5], R.UNROLLED)
-  equal("what the grid is sent: the loop, the tonic, seven notes of the mode, then each step's note and code",
-        #R.phone_notes(st), 2 + 7 + 2 * R.STEPS)
+  equal("what the grid is sent: the loop, the tonic, seven notes of the mode, then each step's note and code, "
+        .. "then the notes line's length, its undos and redos, and its count of notes, none",
+        #R.phone_notes(st), 2 + 7 + 2 * R.STEPS + 4)
   equal("⛔ every field of the phone's two states writes as many atoms as it says, so each is where the app "
-        .. "is told: 67 and 73", { T.fields(R.PHONE_FIELDS, st), T.fields(R.NOTES_FIELDS, st), R.PHONE, R.NOTES,
-        R.PHONE_AT.slot, R.PHONE_AT.pin, R.NOTES_AT.code }, { {}, {}, 67, 73, 14, 60, 42 })
+        .. "is told: 67 and 77, the notes' then the piano roll's notes, none here", { T.fields(R.PHONE_FIELDS, st),
+        T.fields(R.NOTES_FIELDS, st), R.PHONE, R.NOTES, R.PHONE_AT.slot, R.PHONE_AT.pin, R.NOTES_AT.code },
+        { {}, {}, 67, 77, 14, 60, 42 })
 end
 
 do
@@ -275,6 +277,131 @@ do
   m.m88(st, { 0 })
 end
 
+print("\n--- the notes line, sequencer (notes)'s piano roll ---")
+-- A loop whose chords and melody are another patch's, so all that plays is the notes line.
+local function roll_loop()
+  local st = loop({ 0 })
+  st.off_h, st.off_m, st["on-h"] = true, true, 0
+  return st
+end
+local function press(st, name, ...) return R.inputs[name](st, { ... }) end
+-- Each step's notes struck, {step, voice, note, velocity, off after ms}, steps at 125 ms.
+local function roll_round(st, steps)
+  local out = {}
+  for k = 1, steps do
+    st.count = (st.count or 0) + 1
+    local got = R.step(st, { st.count, 125, k })
+    for j, e in ipairs(got) do
+      if e[1] == "play" and e[3][3] > 0 then
+        local off = got[j + 1]
+        out[#out + 1] = { k, e[3][1], e[3][2], e[3][3], off and off[3][4] }
+      end
+    end
+  end
+  return out
+end
+local function shape(st)
+  local t = {}
+  for _, e in ipairs(st.roll) do t[#t + 1] = e.s .. ":" .. e.n .. ":" .. e.len end
+  table.sort(t)
+  return t
+end
+
+local nl = roll_loop()
+press(nl, "roll-add", 1, 60, 4)
+press(nl, "roll-add", 5, 64, 2)
+equal("⛔ with no patch of its own the notes line plays nothing, and keeps its place", { roll_round(nl, 16), nl.pos_n },
+      { {}, 16 })
+press(nl, "assign", 1, "n", "fm")
+equal("⛔ with one, each note sounds on its step and instrument, at the roll's velocity, let go after its own length",
+      roll_round(nl, 16), { { 1, 1, 60, R.ROLL_VELOCITY, 4 * 125 - 5 }, { 5, 1, 64, R.ROLL_VELOCITY, 2 * 125 - 5 } })
+press(nl, "last-n", 4)
+local at = {}
+for _, e in ipairs(roll_round(nl, 16)) do at[#at + 1] = e[1] .. ":" .. e[3] end
+equal("its loop is its own length: four steps, its note on step 1 every four", at, { "1:60", "5:60", "9:60", "13:60" })
+press(nl, "assign", 1, "n", "off")
+equal("⛔ its patch gone, it plays nothing again", roll_round(nl, 8), {})
+
+local pd = roll_loop()
+press(pd, "assign", 1, "n", "sine")
+press(pd, "roll-add", 1, 60, 4)
+press(pd, "roll-add", 1, 64, 4)
+press(pd, "roll-add", 2, 67, 1)
+press(pd, "roll-add", 5, 72, 1)
+local voices = {}
+for _, e in ipairs(roll_round(pd, 5)) do voices[#voices + 1] = e[2] end
+equal("on a Pd instrument a note takes a voice free by then: three at once on three, and one free again later",
+      voices, { R.MONO_M, R.MONO_H[1], R.MONO_H[2], R.MONO_M })
+
+local ed = roll_loop()
+press(ed, "roll-add", 3, 60, 2)
+press(ed, "roll-add", 3, 60, 5)
+equal("a note written where one is takes the new length", shape(ed), { "3:60:5" })
+press(ed, "roll-add", 9, 62, 1)
+press(ed, "roll-edit", 3, 60, 9, 62, 3)
+equal("one dragged onto another takes its place", shape(ed), { "9:62:3" })
+press(ed, "roll-del", 9, 62)
+equal("one tapped goes", shape(ed), {})
+press(ed, "roll-add", 1, 60, 1)
+press(ed, "roll-add", 2, 61, 1)
+press(ed, "roll-clear", 1)
+equal("clear takes them all", shape(ed), {})
+local bad = press(ed, "roll-add", R.STEPS + 1, 60, 1)
+equal("⛔ a note past the last step is refused", { bad[1] and bad[1][3][2], #ed.roll }, { "bad-note", 0 })
+
+local un = roll_loop()
+press(un, "roll-add", 1, 60, 1)
+press(un, "roll-add", 2, 62, 1)
+press(un, "roll-undo", 1)
+equal("undo takes back the last edit, and redo can bring it", { shape(un), #un.undo_n, #un.redo_n },
+      { { "1:60:1" }, 1, 1 })
+press(un, "roll-redo", 1)
+equal("redo brings it", shape(un), { "1:60:1", "2:62:1" })
+press(un, "roll-undo", 1)
+press(un, "roll-add", 3, 64, 1)
+equal("a new edit after an undo leaves nothing to redo", { shape(un), #un.redo_n }, { { "1:60:1", "3:64:1" }, 0 })
+local undos = #un.undo_n
+for n = 17, 20 do press(un, "last-n", n) end
+equal("the loop's length dragged over four steps is one edit", { #un.undo_n, un["last-n"] }, { undos + 1, 20 })
+press(un, "roll-undo", 1)
+equal("... which undo takes back whole", un["last-n"], R.ROLL_LAST)
+for k = 1, R.ROLL_HISTORY + 10 do press(un, "roll-add", (k - 1) % R.STEPS + 1, 40 + k, 1) end
+equal("the last R.ROLL_HISTORY edits are kept", #un.undo_n, R.ROLL_HISTORY)
+
+local told = roll_loop()
+told.show_notes = false
+press(told, "roll-del", 9, 60)
+equal("⛔ a roll press that changes nothing is still answered with the notes, so the phone has an answer to match",
+      told.show_notes, true)
+
+print("\n--- the notes line saved and restored ---")
+local sv = roll_loop()
+press(sv, "roll-add", 2, 48, 3)
+press(sv, "roll-add", 7, 55, 1)
+press(sv, "last-n", 12)
+local line = R.save(sv)[3]
+local back = roll_loop()
+R.restore(back, line)
+equal("⛔ a section's notes and loop length come back as they were saved", { shape(back), back["last-n"] },
+      { { "2:48:3", "7:55:1" }, 12 })
+local old = { table.unpack(line, 1, #line - 3 - 4 * #sv.roll) }
+local before = roll_loop()
+press(before, "roll-add", 1, 60, 1)
+R.restore(before, old)
+equal("⛔ a line saved before the notes line restores with none, and the default length", { shape(before),
+      before["last-n"] }, { {}, R.ROLL_LAST })
+local first = { table.unpack(line) }
+first[#line - 2 - 4 * #sv.roll] = 0
+local was_on = roll_loop()
+R.restore(was_on, first)
+equal("... and one from the day its block began with an on switch, read the same", shape(was_on), { "2:48:3", "7:55:1" })
+local again = #sv.undo_n
+R.restore(sv, line)
+equal("a section starting again with the same notes keeps their undo", #sv.undo_n, again)
+R.restore(sv, old)
+equal("⛔ other notes coming in clear it: an undo would bring back another section's", { #sv.undo_n, #sv.redo_n },
+      { 0, 0 })
+
 print("\n--- a song patch's knobs (u_sound) ---")
 local kn = loop({ 0, 8 })
 kn.engine = 2
@@ -305,5 +432,15 @@ end
 equal("⛔ the engine on show tells u_sound a line's knobs when one changes, out outlet 13, and only that line's",
       on(T.send(mo, 1, "set", { "fit", 20 }), 13), { "m lock 75" })
 equal("... and nothing when none did", on(T.send(mo, 1, "set", { "key", 3 }), 13), {})
+local function notes_out(sent)
+  local n = 0
+  for _, e in ipairs(sent) do if e[1] == 10 then n = n + 1 end end
+  return n
+end
+T.send(mo, 1, "active", { 1 })
+notes_out(T.send(mo, 1, "roll-add", { 1, 60, 1 }))
+equal("⛔ a piano roll press sends the notes at once, out outlet 10, before a heartbeat can repeat the ones from "
+      .. "before it; a change that isn't one waits its turn", { notes_out(T.send(mo, 1, "roll-add", { 2, 62, 1 })),
+      notes_out(T.send(mo, 1, "roll-del", { 9, 40 })), notes_out(T.send(mo, 1, "set", { "key", 5 })) }, { 1, 1, 0 })
 
 os.exit(T.report() == 0)

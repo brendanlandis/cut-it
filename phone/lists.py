@@ -29,6 +29,7 @@ LUA_BIN = os.environ.get("LUA") or shutil.which("lua5.4") or shutil.which("lua")
 #            first its lowest place, and its places as many as its words, or lists.py fails
 #   words    a list of words
 #   ints     a table of a word to a whole number, in sorted order
+#   names    a table of a word to a word, in sorted order
 #   ranges   a table of a word to { lowest, highest }, in sorted order
 #   range    two numbers, lowest and highest
 #   lists    a table of a word to a list of words, in sorted order
@@ -41,6 +42,8 @@ CONSTANTS = [
     ("keys", "choices", "c_melody", "R.KEYS", "A song's key, and a note's pitch class, C first.",
      "{ 1, #R.KEYS }"),
     ("modes", "choices", "c_melody", "R.MODES", "A song's mode.", "{ 1, #R.MODES }"),
+    ("rollLast", "range", "c_melody", "{ 1, R.STEPS }",
+     "The notes line's loop, in steps: as many as the piano roll has columns."),
     ("scaled", "ranges", "c_melody", "R.SCALED",
      "The generator's controls with a scale of their own, lowest and highest; the rest are 0 to 100."),
     ("chars", "choices", "c_steps", "R.CHARS", "A drum track's distortion character.", 'fx("char")'),
@@ -60,7 +63,9 @@ CONSTANTS = [
     ("timeTop", "range", "c_steps", "{ 1, R.MAX_NUM }", "The time signature's top number."),
     ("tempo", "range", "u_tempo", "{ R.MIN, R.MAX }", "The tempo, in BPM, as u_tempo holds it."),
     ("behaviors", "words", "u_patches", "R.BEHAVIORS", "What a patch does."),
+    ("shown", "names", "u_patches", "R.SHOWN", "A behavior's name on screen, where it isn't its own."),
     ("instruments", "words", "u_patches", "R.INSTRUMENTS", "What a patch plays on."),
+    ("noPresets", "words", "u_sound", "R.NO_PRESETS", "The behaviors with no presets of their own."),
     ("room", "ints", "u_patches", "R.ROOM",
      "How many patches a behavior takes; one not here takes any number."),
     ("plays", "lists", "u_patches", "R.PLAYS",
@@ -104,7 +109,7 @@ for spec in string.gmatch(os.getenv("LISTS"), "[^\n]+") do
       error(string.format("%s.lua's %s has %d, and %s takes %s to %s", mod, expr, #t, span, lo, hi))
     end
     out(name, lo, table.unpack(t))
-  elseif kind == "ints" or kind == "lists" or kind == "ranges" then
+  elseif kind == "ints" or kind == "names" or kind == "lists" or kind == "ranges" then
     for _, k in ipairs(sorted(v)) do
       local e = v[k]
       if type(e) == "table" then out(name, k, table.unpack(e)) else out(name, k, e) end
@@ -168,6 +173,9 @@ def swift(name, kind, rows):
     if kind == "ints":
         return "static let %s: [String: Int] = [%s]" % (
             name, ", ".join("%s: %d" % (word(k), whole(v, name)) for k, v in rows))
+    if kind == "names":
+        return "static let %s: [String: String] = [%s]" % (
+            name, ", ".join("%s: %s" % (word(k), word(v)) for k, v in rows))
     if kind == "ranges":
         return "static let %s: [String: ClosedRange<Int>] = [%s]" % (
             name, ", ".join("%s: %d...%d" % (word(k), whole(lo, name), whole(hi, name)) for k, lo, hi in rows))

@@ -447,12 +447,18 @@ local function group(st, kind, key)
   return t[key]
 end
 
--- Which presets of a kind a row takes: its instrument's, its behavior's (keys has none), or nil.
+-- The behaviors with no presets of their own: keys holds nothing a preset would keep, and the notes line's piano
+-- roll is its section's (2026-12-04). The phone shows them no presets (phone/lists.py).
+R.NO_PRESETS = { "keys", "notes" }
+local NO_PRESETS = {}
+for _, b in ipairs(R.NO_PRESETS) do NO_PRESETS[b] = true end
+
+-- Which presets of a kind a row takes: its instrument's, its behavior's, or nil.
 local function key_of(row, kind)
   if kind == "instrument" then return row.instrument end
   if kind == "patch" then return true end
   local b = R.behavior_of(row)
-  return b ~= "keys" and b or nil
+  return not NO_PRESETS[b] and b or nil
 end
 
 -- The row's field that names its preset of each kind; base_<it>, the section's.
@@ -626,11 +632,12 @@ local function delete(st, kind, key, name, out)
   return out
 end
 
--- What a row's patch does, from what u_patches tells: its line, harmony's h or melody's m; the kit, which only
--- the sequencer plays; else keys.
+-- What a row's patch does, from what u_patches tells: its line, harmony's h, melody's m or the notes line's n;
+-- the kit, which only the sequencer plays; else keys.
 function R.behavior_of(row)
   if row.line == "h" then return "harmony" end
   if row.line == "m" then return "melody" end
+  if row.line == "n" then return "notes" end
   if row.instrument == H.KIT then return "sequencer" end
   return "keys"
 end

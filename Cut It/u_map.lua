@@ -21,7 +21,7 @@ R.BOOT_MODE = "perform"
 -- The pages u_patches can put on the mode bus (Brendan, 2026-11-06; ref/module/patches.md). A table row
 -- names one of these, or all: a row for the page on show comes first, so a page can take a control
 -- back from an all row.
-R.PAGES = { perform = true, drums = true, harmony = true, melody = true, keys = true, sound = true,
+R.PAGES = { perform = true, drums = true, harmony = true, melody = true, notes = true, keys = true, sound = true,
             songs = true, diag = true }
 
 -- The Organelle's knobs: the only controls that arrive 0-1 already (mother's own scale), and

@@ -127,6 +127,35 @@ equal("⛔ ... a section starting again on the same patches leaves it up", { R.r
       { {}, "setup", 5 })
 equal("⛔ ... and the button again leaves it, no patch made", { page(R.right(st, 5)), st.patches[5] }, { "perform" })
 
+print("\n--- sequencer (notes): a c_melody engine of its own ---")
+-- What the engines are told, as "e line instrument".
+local function told(out)
+  local t = {}
+  for _, e in ipairs(of(out, "engine")) do
+    if e[2] == "assign" and (e[3][3] ~= "off" or e[3][1] <= 2) then t[#t + 1] = table.concat(e[3], " ") end
+  end
+  return t
+end
+st = seeded()
+out = R.add(st, { 5, "notes", "fm" })
+equal("⛔ a notes patch beside the seed's harmony and melody on engine 1 takes engine 2, its notes line alone on it",
+      { st.patches[5].engine, told(out) }, { 2, { "1 h strings", "1 m fm", "1 n off", "2 h off", "2 m off", "2 n fm" } })
+local rows = of(out, "sound")[2][3]
+equal("u_sound is told its row plays the notes line", { rows[1 + 4 * 3 + 1], rows[1 + 4 * 3 + 2], rows[1 + 4 * 3 + 3] },
+      { "fm", 2, "n" })
+R.add(st, { 6, "harmony", "saw" })
+equal("⛔ a harmony patch after it doesn't share its engine", st.patches[6].engine, 3)
+R.set_behavior(st, { 3, "notes" })
+equal("⛔ the seed's melody made notes leaves the harmony's engine, and the other notes patch's",
+      st.patches[3].engine, 4)
+equal("⛔ a section whose notes patch shares an engine with a line takes the first free one", (function()
+  local s = R.new()
+  local line = { "a", "harmony", "sine", 1, 1, "b", "notes", "fm", 1, 2 }
+  for _ = 3, R.ROWS do for _, x in ipairs({ "-", "-", "-", 0, 0 }) do line[#line + 1] = x end end
+  R.restore(s, line)
+  return { s.patches[1].engine, s.patches[2].engine }
+end)(), { 1, 2 })
+
 print("\n--- a patch added ---")
 st = seeded()
 R.right(st, 5)
@@ -158,6 +187,7 @@ equal("⛔ a behavior with no room warns, and adds nothing: a fifth sequencer pa
   for r = 4, 6 do R.add(s, { r, "sequencer", "kit" }) end
   return { R.add(s, { 7, "sequencer", "kit" }), s.patches[7] == nil }
 end)(), { { { "err", "warn", { "u_patches", "too-many-sequencer" } } }, true })
+
 equal("an instrument the behavior can't play on fails", R.add(st, { 6, "keys", "kit" }),
       { { "err", "fail", { "u_patches", "bad-instrument" } } })
 equal("a behavior it doesn't know fails", R.add(st, { 6, "dance", "fm" }),
@@ -196,9 +226,10 @@ print("\n--- the engines ---")
 st = seeded()
 out = R.add(st, { 5, "melody", "sine" })
 equal("⛔ each line of each engine is told its patch's instrument: row 3 the first melody's, row 5 the second's",
-      { table.unpack(of(out, "engine"), 1, 4) },
+      { table.unpack(of(out, "engine"), 1, 6) },
       { { "engine", "assign", { 1, "h", "strings" } }, { "engine", "assign", { 1, "m", "fm" } },
-        { "engine", "assign", { 2, "h", "off" } }, { "engine", "assign", { 2, "m", "sine" } } })
+        { "engine", "assign", { 1, "n", "off" } }, { "engine", "assign", { 2, "h", "off" } },
+        { "engine", "assign", { 2, "m", "sine" } }, { "engine", "assign", { 2, "n", "off" } } })
 equal("⛔ a patch's page says which engine it is in", of(R.left(st, 5), "engine")[1],
       { "engine", "active", { 2 } })
 equal("... a keys patch in none", (function()
@@ -222,7 +253,7 @@ equal("a second harmony patch is fine, on an engine of its own", { #of(R.set_beh
       st.patches[4].engine }, { 1, 2 })
 equal("⛔ so is a third, and any number of them: there are as many engines as rows (Brendan, 2026-11-28)",
       { #of(R.set_behavior(st, { 5, "harmony" }), "save"), st.patches[5].engine }, { 1, 3 })
-equal("⛔ ... each line of them told its instrument", of(R.set_instrument(st, { 5, "square" }), "engine")[5],
+equal("⛔ ... each line of them told its instrument", of(R.set_instrument(st, { 5, "square" }), "engine")[7],
       { "engine", "assign", { 3, "h", "square" } })
 R.remove(st, { 4 })
 equal("⛔ an engine let go is the next one taken", (function()
@@ -305,7 +336,7 @@ differ[8] = "sine"
 out = R.restore(st, differ)
 equal("⛔ patches that differ are assigned and the rows told, and the page stays as it is: nothing it hangs on "
       .. "changed", { #of(out, "engine"), #of(out, "sound"), #of(out, "perform"), page(out), #of(out, "save") },
-      { 2 * R.ENGINES, 2, 1, nil, 0 })
+      { 3 * R.ENGINES, 2, 1, nil, 0 })
 differ[12] = "keys"
 equal("⛔ ... and the page follows when its own patch's behavior does", page(R.restore(st, differ)), "keys")
 st = seeded()

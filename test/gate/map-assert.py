@@ -117,9 +117,9 @@ def static_lint():
     # The pages the table can name are the ones the Lua takes off the bus: a row for any other is a
     # row nothing can ever reach. all is every page's.
     names = pages()
-    A.check("u_map.lua's R.PAGES names the eight pages u_patches can show",
-            names is not None and sorted(names) == sorted(["perform", "drums", "harmony", "melody", "keys",
-                                                           "sound", "songs", "diag"]),
+    A.check("u_map.lua's R.PAGES names the nine pages u_patches can show",
+            names is not None and sorted(names) == sorted(["perform", "drums", "harmony", "melody", "notes",
+                                                           "keys", "sound", "songs", "diag"]),
             "R.PAGES: %s" % names)
     modes = (names or []) + ["all"]
     rows, bad_width, bad_dest, bad_mode = [], [], [], []

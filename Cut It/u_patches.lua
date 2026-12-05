@@ -37,11 +37,16 @@ R.ENGINES = H.ENGINES
 -- What a patch does, and what it can do that on. Harmony, melody and the drum page are ways of doing
 -- that, not patches. There are four drum sequencers, c_steps' engines, each its own kit (Brendan,
 -- 2026-11-29: "4, sounds up to 6 s"), and so four patches of it.
-R.BEHAVIORS = { "sequencer", "harmony", "melody", "keys" }
+-- notes is the notes line, a piano roll (Brendan, 2026-12-04), in a c_melody of its own.
+R.BEHAVIORS = { "sequencer", "notes", "harmony", "melody", "keys" }
+-- Each behavior's name on the phone, where it isn't the behavior's own (Brendan, 2026-12-04: the sequencer
+-- shown as sequencer (samples), beside sequencer (notes)).
+R.SHOWN = { sequencer = "sequencer (samples)", notes = "sequencer (notes)" }
 R.INSTRUMENTS = { H.KIT, table.unpack(H.melodic()) }
 -- What each behavior plays on, in the order a patch starts on them: the first one no other patch has.
 R.PLAYS = { sequencer = { H.KIT }, harmony = { "strings", "fm", "sine", "saw", "square" },
             melody = { "fm", "strings", "saw", "square", "sine" },
+            notes = { "fm", "strings", "saw", "square", "sine" },
             keys = { "fm", "strings", "sine", "saw", "square" } }
 local FOR, START = {}, R.PLAYS
 for behavior, list in pairs(R.PLAYS) do
@@ -49,17 +54,21 @@ for behavior, list in pairs(R.PLAYS) do
   for _, m in ipairs(list) do FOR[behavior][m] = true end
 end
 -- The engines each behavior's patches are in: c_steps' four, and c_melody's, a line of each a row's worth.
-local COUNT = { sequencer = H.KITS, harmony = R.ENGINES, melody = R.ENGINES }
+local COUNT = { sequencer = H.KITS, harmony = R.ENGINES, melody = R.ENGINES, notes = R.ENGINES }
 -- How many patches a behavior takes: one an engine, and any number of keys, which have none here
 -- (Brendan, 2026-11-28: as many as like of any patch but hardware).
-R.ROOM = { sequencer = H.KITS, harmony = R.ENGINES, melody = R.ENGINES }
+R.ROOM = { sequencer = H.KITS, harmony = R.ENGINES, melody = R.ENGINES, notes = R.ENGINES }
 -- The sequencer's behavior was drums until 2026-11-29: a section saved then, or a phone not yet
 -- reinstalled, still says it.
 local function renamed(m)
   return m == "drums" and "sequencer" or m
 end
--- The behaviors that play a generator line, each patch of them on an engine of its own.
-local LINED = { harmony = true, melody = true }
+-- The behaviors that play a c_melody line, each patch of them on an engine of its own. A harmony patch and a
+-- melody patch can share one; a notes patch has its engine to itself, all five of its Pd voices.
+local LINED = { harmony = true, melody = true, notes = true }
+local function apart(a, b)
+  return a ~= b and (a == "notes" or b == "notes")
+end
 -- Hardware is one patch's; the phone warns before a second patch takes it (Brendan, 2026-11-06).
 R.HARDWARE = H.HARDWARE
 
@@ -124,9 +133,9 @@ local function free_color(st, r)
   return r
 end
 
--- Each generator line's patch: { harmony = {[e] = row}, melody = {[e] = row} }.
+-- Each c_melody line's patch: { harmony = {[e] = row}, melody = {[e] = row}, notes = {[e] = row} }.
 local function lines(st)
-  local out = { harmony = {}, melody = {} }
+  local out = { harmony = {}, melody = {}, notes = {} }
   for r = 1, R.ROWS do
     local v = st.patches[r]
     if v and v.engine and out[v.behavior] then out[v.behavior][v.engine] = r end
@@ -151,13 +160,17 @@ end
 -- A patch going back to a behavior it left takes the engine it left, while no other patch has, so
 -- that behavior's settings are as it left them (Brendan, 2026-11-29: switching keeps each one's settings
 -- intact); the engine kept its line's state (c_melody's assign off). Any other patch takes the first engine
--- no patch has or left, else the first no patch has.
+-- no patch has or left, else the first no patch has. A notes patch's engine is no other line's, and theirs
+-- not its (LINED).
 local function free_engine(st, behavior, r, was)
   if not COUNT[behavior] then return nil end
   local used, left = {}, {}
   for x = 1, R.ROWS do
     local v = st.patches[x]
-    if x ~= r and v and v.behavior == behavior and v.engine then used[v.engine] = true end
+    if x ~= r and v and v.engine and (v.behavior == behavior
+       or LINED[behavior] and LINED[v.behavior] and apart(behavior, v.behavior)) then
+      used[v.engine] = true
+    end
     if x ~= r and v and v.was and v.was[behavior] then left[v.was[behavior]] = true end
   end
   if was and was <= COUNT[behavior] and not used[was] then return was end
@@ -191,9 +204,10 @@ local function assign(st)
   local out = {}
   local l = lines(st)
   for e = 1, R.ENGINES do
-    local h, m = st.patches[l.harmony[e] or 0], st.patches[l.melody[e] or 0]
+    local h, m, n = st.patches[l.harmony[e] or 0], st.patches[l.melody[e] or 0], st.patches[l.notes[e] or 0]
     out[#out + 1] = { "engine", "assign", { e, "h", h and h.instrument or "off" } }
     out[#out + 1] = { "engine", "assign", { e, "m", m and m.instrument or "off" } }
+    out[#out + 1] = { "engine", "assign", { e, "n", n and n.instrument or "off" } }
   end
   return out
 end
@@ -214,7 +228,7 @@ local function tell_rows(st, out)
     local v = st.patches[r]
     sound[#sound + 1] = v and v.instrument or "-"
     sound[#sound + 1] = R.engine_of(st, r) or 0
-    sound[#sound + 1] = v and (v.behavior == "harmony" and "h" or (v.behavior == "melody" and "m" or "-")) or "-"
+    sound[#sound + 1] = v and ({ harmony = "h", melody = "m", notes = "n" })[v.behavior] or "-"
   end
   out[#out + 1] = { "sound", "rows", sound }
   return out
@@ -553,11 +567,19 @@ function R.restore(st, a)
   end
   -- A patch with no engine, or one an earlier row's patch has, takes the first free: a sequencer patch
   -- saved before there were four (2026-11-29) says 0, and takes the first.
-  local had = { harmony = {}, melody = {}, sequencer = {} }
+  -- A notes patch on an engine an earlier row's other line has, or the other way round, does too.
+  local had = { harmony = {}, melody = {}, sequencer = {}, notes = {} }
+  local function clash(b, e)
+    if had[b][e] then return true end
+    for other in pairs(LINED) do
+      if LINED[b] and had[other][e] and apart(b, other) then return true end
+    end
+    return false
+  end
   for r = 1, R.ROWS do
     local v = st.patches[r]
     if v and COUNT[v.behavior] then
-      if not v.engine or had[v.behavior][v.engine] then
+      if not v.engine or clash(v.behavior, v.engine) then
         v.engine = nil
         v.engine = free_engine(st, v.behavior, r)
       end

@@ -51,6 +51,22 @@ drag one, every pad shows its own value of it under its name.
 
 A note or chord you edit by hand is **pinned**: rolls and drift leave it alone until you clear it.
 
+## Sequencer (notes)
+
+Notes written by hand on a piano roll, played as written: none of the melody's rolls or drift.
+
+**Phone**
+
+- **Behavior tab:** the piano roll, the keys down its left and each C named for its octave, a column a step.
+- **To write a note:** tap an empty place. It's as long as the last note written.
+- **To take one away:** tap it.
+- **To move one:** drag it. **To make one longer or shorter:** drag its end.
+- **To look around:** two fingers scroll either way and pinch to zoom either way; one finger on the keys scrolls up and
+  down.
+- **Bottom row:** clear, undo, redo, and last, how many steps the roll loops.
+
+The roll is the section's: each section has its own.
+
 ## Keys
 
 The nanoKEY plays the patch on show. A patch that does keys has nothing else: choose its instrument and play.

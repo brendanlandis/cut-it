@@ -84,8 +84,9 @@ local clean = H.name
 
 -- The page on show: perform, a patch's behavior page (its left button's) or its setup (its right's),
 -- the songs page or the diagnostics.
+-- told: what each engine's lines were last told they play on (assign), "<engine><h, m or n>" each.
 function R.new()
-  return { patches = {}, kind = "perform", row = 0, back = {} }
+  return { patches = {}, kind = "perform", row = 0, back = {}, told = {} }
 end
 
 -- The map's name for a page: perform, drums, harmony, melody, keys, sound, songs, diag. A sequencer
@@ -199,15 +200,21 @@ local function first_free(st, behavior, row)
   return START[behavior][1]
 end
 
--- What the engines play on: each line of each engine, its patch's instrument or off.
+-- What the engines play on: each line of each engine, its patch's instrument or off, said where it isn't what
+-- that line was last told. Each goes to all eight engines, and a section starting says them on its downbeat:
+-- all 24 every time were 192 calls there (Brendan, 2026-12-04: a glitch on a section's first step).
 local function assign(st)
   local out = {}
   local l = lines(st)
   for e = 1, R.ENGINES do
     local h, m, n = st.patches[l.harmony[e] or 0], st.patches[l.melody[e] or 0], st.patches[l.notes[e] or 0]
-    out[#out + 1] = { "engine", "assign", { e, "h", h and h.instrument or "off" } }
-    out[#out + 1] = { "engine", "assign", { e, "m", m and m.instrument or "off" } }
-    out[#out + 1] = { "engine", "assign", { e, "n", n and n.instrument or "off" } }
+    for _, x in ipairs({ { "h", h }, { "m", m }, { "n", n } }) do
+      local key, now = e .. x[1], x[2] and x[2].instrument or "off"
+      if st.told[key] ~= now then
+        st.told[key] = now
+        out[#out + 1] = { "engine", "assign", { e, x[1], now } }
+      end
+    end
   end
   return out
 end

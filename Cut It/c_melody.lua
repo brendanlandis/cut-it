@@ -176,8 +176,12 @@ local function fit_of(notes)
 end
 
 -- Work out the key and mode: the mode's notes, spelled with a letter each, every chord it can make,
--- with its name, spelling and Roman numeral, and the tonic's triad, which home pulls toward.
+-- with its name, spelling and Roman numeral, and the tonic's triad, which home pulls toward. The same key
+-- and mode as last time leave what it worked out, which nothing writes to: a section starting restores
+-- all eight engines on its downbeat, and this was half of each (Brendan, 2026-12-04: a glitch there).
 local function tune(st)
+  if st.tuned_key == st.key and st.tuned_mode == st.mode then return end
+  st.tuned_key, st.tuned_mode = st.key, st.mode
   local steps = R.MODES[st.mode][2]
   local tonic = math.floor(st.key - 1)
   local name = R.KEYS[st.key]
@@ -1046,9 +1050,12 @@ end
 function R.restore(st, atoms)
   if #atoms < LINE or #atoms > LINE + #R.LATER + 3 * R.STEPS + 3 + 4 * R.ROLL_MAX then return { R.save(st) } end
   local p = 0
+  -- num, inline: some 200 atoms, on the downbeat.
   local function take()
     p = p + 1
-    return num(atoms[p])
+    local v = atoms[p]
+    if type(v) ~= "number" then return 0 end
+    return math.tointeger(v) or v
   end
   for _, k in ipairs(R.ORDER) do st[k] = take() end
   for i = 1, R.STEPS do

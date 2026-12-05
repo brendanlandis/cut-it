@@ -2171,6 +2171,21 @@ for _ = 1, 2 do T.send(o, 1, "step", { 1, 0 }); T.send(o, 1, "step", { 1, 100 })
 equal("⛔ sync off the state bus puts a held pattern at once, and stops the clock",
       { T.send(o, 2, "sync", {}), o.save_clock.armed }, { { { 3, "list", line(want) } }, nil })
 equal("... and with nothing held, sync sends nothing", T.send(o, 2, "sync", {}), {})
+equal("⛔ the first engine's last step sends its bar after the others' step, so the section it starts "
+      .. "reaches them once they've played the old one's last step (Brendan, 2026-12-04: a glitch at a "
+      .. "section's change)", (function()
+  local q = T.new(class, { 1 })
+  T.send(q, 2, "init", {})
+  T.send(q, 1, "last", { at(16) })
+  T.send(q, 1, "last", { at(2) })
+  T.send(q, 2, "start", {})
+  T.send(q, 2, "tick", { 120 })
+  local order = {}
+  for _, e in ipairs(T.send(q, 2, "tick", { 120 })) do
+    if e[1] == 9 or e[1] == 11 or e[1] == 13 then order[#order + 1] = e[1] .. " " .. e[2] end
+  end
+  return order
+end)(), { "11 step", "13 step", "9 bar" })
 -- How many of what an object sent left by an outlet.
 local function left(sent, outlet)
   local n = 0

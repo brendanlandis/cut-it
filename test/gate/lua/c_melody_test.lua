@@ -402,6 +402,18 @@ R.restore(sv, old)
 equal("⛔ other notes coming in clear it: an undo would bring back another section's", { #sv.undo_n, #sv.redo_n },
       { 0, 0 })
 
+print("\n--- a section starting: eight of these at once, on its downbeat ---")
+local tu = loop({ 0, 8 })
+local chords, line_now = tu.candidates, R.save(tu)[3]
+R.restore(tu, line_now)
+check("⛔ the same key and mode keep the chords the mode can make as they were worked out, not worked out again",
+      tu.candidates == chords and #tu.candidates > 0)
+local other = loop({ 0, 8 })
+R.inputs.set(other, { "key", 3 })
+R.restore(tu, R.save(other)[3])
+equal("⛔ another key works them out for it", { tu.tonic, tu.candidates ~= chords, tu.candidates[1].root % 12 },
+      { 2, true, other.candidates[1].root % 12 })
+
 print("\n--- a song patch's knobs (u_sound) ---")
 local kn = loop({ 0, 8 })
 kn.engine = 2

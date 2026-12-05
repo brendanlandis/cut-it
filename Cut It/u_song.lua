@@ -129,6 +129,14 @@ local function copy_parts(parts)
   return out
 end
 
+-- A restore's atoms: the part's key, then its atoms, copied whole. A section starting sends some 5,000 on
+-- its downbeat, and a copy an atom at a time cost 1.5 ms of it on the Organelle (Brendan, 2026-12-04: a
+-- glitch on a section's first step).
+local function keyed(k, atoms)
+  if not atoms then return { k } end
+  return { k, table.unpack(atoms) }
+end
+
 -- A copy of a song, keeping its sections' ids: the saved song's sections are the draft's, by id.
 local function copy_song(song)
   local out = { name = song.name, parts = copy_parts(song.parts or {}), sections = {} }
@@ -223,9 +231,7 @@ local function begin(st, s)
   follow(st)
   local out, held = {}, {}
   local function send(k, atoms)
-    local a = { k }
-    for _, x in ipairs(atoms or {}) do a[#a + 1] = x end
-    local e = { "state", "restore", a }
+    local e = { "state", "restore", keyed(k, atoms) }
     if st.running and R.ON_THE_ONE[k] then held[#held + 1] = e else out[#out + 1] = e end
   end
   local first = {}
@@ -258,9 +264,7 @@ local function song_parts(st, after)
   local out, known = {}, {}
   for _, k in ipairs(R.SONG_PARTS) do
     known[k] = true
-    local a = { k }
-    for _, x in ipairs(parts[k] or {}) do a[#a + 1] = x end
-    out[#out + 1] = { "state", "restore", a }
+    out[#out + 1] = { "state", "restore", keyed(k, parts[k]) }
   end
   local keys = {}
   for k in pairs(parts) do
@@ -268,9 +272,7 @@ local function song_parts(st, after)
   end
   table.sort(keys)
   for _, k in ipairs(keys) do
-    local a = { k }
-    for _, x in ipairs(parts[k]) do a[#a + 1] = x end
-    out[#out + 1] = { "state", "restore", a }
+    out[#out + 1] = { "state", "restore", keyed(k, parts[k]) }
   end
   for _, e in ipairs(after) do out[#out + 1] = e end
   return out
@@ -470,9 +472,7 @@ function R.recall(st, key)
   end
   a = a or st.playing.parts[key]
   if not a then return {} end
-  local m = { key }
-  for _, x in ipairs(a) do m[#m + 1] = x end
-  return { { "state", "restore", m } }
+  return { { "state", "restore", keyed(key, a) } }
 end
 
 -- ------------------------------------------------------------------ the files
@@ -1623,9 +1623,7 @@ local function resend(parts, keys, out)
   for _, k in ipairs(rest) do order[#order + 1] = k end
   for _, k in ipairs(order) do
     if parts[k] then
-      local a = { k }
-      for _, x in ipairs(parts[k]) do a[#a + 1] = x end
-      out[#out + 1] = { "state", "restore", a }
+      out[#out + 1] = { "state", "restore", keyed(k, parts[k]) }
     end
   end
 end

@@ -5,6 +5,7 @@
 -- F.carry fits a class to its rules. The rest is what several faces did each in its own words:
 -- F.changed and F.differs send a list only when it differs from the last one sent, F.clocks gives a
 -- class its clocks, which F.soon starts and F.stop stops, and F.read reads a file beside the patch.
+-- F.collect and F.collect_due take Lua's garbage collector off its own timing, for every class at once.
 
 local F = {}
 -- pdlua's clock, taken while pd is in reach: the Lua tests stand pd in only while a class loads.
@@ -62,7 +63,40 @@ function F.clocks(class, names)
       local c = self[name .. "_clock"]
       if c then c:destruct() end
     end
+    if self.collecting then collectgarbage("restart") end
   end
+end
+
+-- Lua's collector runs inside whatever call allocates, and on the Organelle one step of it ran up to
+-- 12 ms, past the 6 ms audio buffer: a dropout every few seconds, most just after a section starts,
+-- whose restores allocate most (Brendan, 2026-12-04). So one object (u_song's) collects for every class
+-- (pdlua runs them all in one Lua): the collector stopped, and its basic steps taken on a clock of that
+-- object's named "gc", GC_BUDGET ms of them every GC_EVERY ms, from when the heap has grown by GC_GROWTH
+-- since a cycle ended until the next one does. A cycle's last step can't be split, and it grows with how
+-- much the patch changed while the cycle ran, so a cycle runs fast once begun: measured there, these held
+-- the longest call to under 3 ms, where a smaller budget or step size, or a later start, made it longer.
+-- The object's finalize starts the collector again.
+local GC_EVERY, GC_BUDGET, GC_GROWTH, GC_STEP = 2, 1.0, 1.2, 10
+local gc = { base = nil, busy = false }
+function F.collect(self)
+  collectgarbage("stop")
+  collectgarbage("incremental", 200, 100, GC_STEP)
+  self.collecting = true
+  gc.base, gc.busy = collectgarbage("count"), false
+  F.soon(self, "gc", GC_EVERY)
+end
+
+function F.collect_due(self)
+  F.soon(self, "gc", GC_EVERY)
+  if not gc.busy and collectgarbage("count") < gc.base * GC_GROWTH then return end
+  gc.busy = true
+  local t0 = os.clock()
+  repeat
+    if collectgarbage("step", 0) then
+      gc.busy, gc.base = false, collectgarbage("count")
+      return
+    end
+  until (os.clock() - t0) * 1000 >= GC_BUDGET
 end
 
 -- Start a clock in ms, unless it is waiting already. -> whether this started it.

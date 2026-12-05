@@ -110,7 +110,7 @@ Lines between `song` and the first `section` in its file. Sent on load and on re
 | | | Evidence |
 |---|---|---|
 | A bar | **The pattern's loop** (Brendan, 2026-11-05): `c_steps` says `bar` on the step its global loop wraps after, so a queued section starts when the global last step comes round, the whole pattern played. The time signature has no part in it | unknown |
-| When a section starts on a bar | On the last step of the old loop, in the same logical instant, so its restore reaches `c_steps` before the next step is cut: the new section's step 1 | unknown |
+| When a section starts on a bar | On the last step of the old loop, once every drum engine has played it: `c_steps` says `bar` after its step has gone to `c_melody` and the other engines. What the section doesn't hold for its step 1, the four drum patterns most of it, then goes out a part at a time, 2 ms apart (`LATER_EVERY`), and anything else reaching `u_song` first sends what's left at once, so it reaches `c_steps` before the next step is cut: the new section's step 1. A part's put while its restore is still to come is the old section's, and dropped (`test/gate/lua/u_song_test.lua`, `test/gate/lua/c_steps_test.lua`) | verified |
 | A bar that moves the song | The face sends `sync` first, `R.moves_at_bar`, so what `c_melody` has drifted lands in the section ending | unknown |
 | A section's drums restored | Every loop, the global one and each track's, starts again at step 1 on the next step, as PLAY starts the pattern, whatever last step the section before had | unknown |
 | A length | Bars, each the section's own loop; 0 is loop, the phone drags 0 to 64. A section with a length counts its bars from its start, or from PLAY, and at the end of its last starts the next by itself | unknown |
@@ -269,6 +269,25 @@ section changed, it would land in the section before.
 
 **Fix:** a section starting is playing before its first restore leaves; the put then lands in it,
 unchanged, and leaves nothing unsaved.
+
+### The other drum engines played a section's last step from the next section's pattern
+
+⛔ `c_steps` said `bar` in the first engine's tick, before that tick sent the other engines their step, so
+the section starting was restored into engines 2 to 4 first, and they played the old section's last step
+from the new one's pattern.
+
+**Fix:** `c_steps-lua` holds `bar` until its step has gone to `c_melody` and the other engines.
+
+### A section starting does too much in one instant for the audio buffer
+
+⛔ Pd runs with a 6 ms buffer on the Organelle, and a section starting did all its restores in two
+logical instants: 6 ms on the old section's last step and 21 ms on step 1, measured there (2026-12-04),
+heard as a glitch at the change (Brendan, 2026-12-04).
+
+**Fix:** what isn't held for step 1 goes 2 ms apart (*Bars and lengths*); what is must land on it, so it
+is kept cheap: a part's atoms copied whole, `c_melody` working its key out again only when the key or
+mode changed, `u_patches` assigning only the lines that changed, and no phone lists sent for step 1, which
+can't change them.
 
 ### The draft must never be written before it is read
 

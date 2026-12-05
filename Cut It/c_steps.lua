@@ -1413,8 +1413,18 @@ end
 -- c_kit told a value, unless it is the one it was told last: so a section's restore, which lands
 -- on a step, sends only what changed, since every message out of the Lua costs about 0.025 ms on
 -- the Organelle and there are 130 values to tell (the Organelle's Reference page, pdlua).
+-- Its keys, "<sel> <pad>", made once each: a restore looks up some 130 of them.
+local TOLD_KEY = setmetatable({}, { __index = function(keys, sel)
+  local by_pad = setmetatable({}, { __index = function(t, pad)
+    local k = sel .. " " .. pad
+    t[pad] = k
+    return k
+  end })
+  keys[sel] = by_pad
+  return by_pad
+end })
 local function tell(st, out, sel, pad, v)
-  local key = pad and (sel .. " " .. pad) or sel
+  local key = pad and TOLD_KEY[sel][pad] or sel
   if st.told[key] == v then return end
   st.told[key] = v
   out[#out + 1] = { "note", sel, pad and { pad, v } or { v } }
@@ -1813,7 +1823,12 @@ function R.restore(st, values)
     end
   else
     local chances = #values == R.SAVED_CHANCES
-    for i = 1, math.min(#values, cells) do st.pattern[i] = num(values[i]) end
+    -- num, inline: 512 cells, four engines' on a section's downbeat.
+    local pattern = st.pattern
+    for i = 1, math.min(#values, cells) do
+      local v = values[i]
+      pattern[i] = type(v) == "number" and v or 0
+    end
     for t = 1, R.TRACKS do
       local v, k = values[cells + t], values[cells + R.TRACKS + t]
       if v ~= nil then st.own[t] = math.floor(clip(num(v), 0, R.STEPS)) end

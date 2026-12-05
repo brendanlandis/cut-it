@@ -98,7 +98,15 @@ function StepsLua:hold(e)
     return true
   end
   if e[1] == "save" then self:kit_check() end
-  if e[1] == "bar" then self:save_now() end
+  if e[1] == "bar" then
+    self:save_now()
+    -- The bar goes once the others have stepped (in_2): the section it starts would otherwise reach them
+    -- first, and they'd play the old section's last step from the new one's pattern.
+    if self.ticking then
+      self.bar_due = e
+      return true
+    end
+  end
   return false
 end
 
@@ -215,7 +223,9 @@ function StepsLua:in_2(sel, atoms)
     -- the pattern is replaced: what was held is the old one's, and u_song's sync put it already
     F.stop(self, "save")
   end
+  self.ticking, self.bar_due = sel == "tick", nil
   self:internal(sel, atoms)
+  self.ticking = false
   if sel == "restore" or sel == "restore-old" or sel == "restore-kit" then self:kit_check() end
   if sel == "restore-tweaks" then F.soon(self, "kit", SAVE_EVERY) end
   -- After the step's hits and whatever waited for the 1, the same step to c_melody.
@@ -228,5 +238,10 @@ function StepsLua:in_2(sel, atoms)
     local st = self.state
     st.stepped = false
     self:outlet(13, "step", { (st.master - 1) % R.global_last(st) + 1, st.bpm })
+  end
+  if self.bar_due then
+    local e = self.bar_due
+    self.bar_due = nil
+    self:outlet(OUTLET.bar, e[2], e[3])
   end
 end

@@ -103,7 +103,9 @@ replace the `.pd` everywhere it is used ([sequencer.md](module/sequencer.md)). W
 class shares, answering under `pcall`, the `init` bang and the `dispatch` shortcut, is
 `lua-face.lua`: it sits beside no abstraction, so it is named for what it is. It also holds what
 several faces need: a list sent only when it differs from the last one sent, the clocks that hold
-work back, and a file read from beside the patch. What the rules share is `lua-rules.lua`, named
+work back, and a file read from beside the patch. And it paces Lua's garbage collector for every
+class, on `u_song`'s face's clock: left to itself, one step of it inside a call ran up to 12 ms on
+the Organelle, past its 6 ms audio buffer (`~/Sites/!reference/critter-guitari-organelle-s2.md`). What the rules share is `lua-rules.lua`, named
 the same way: a number off a list, a value clipped, a report's shape (C-12), the phone's fields laid
 end to end, and the instruments' names. Each rule file loads it from beside itself, by its own path
 (`debug.getinfo`), so a face, a Lua test and `phone/state-at.py` all reach it; a test that stages

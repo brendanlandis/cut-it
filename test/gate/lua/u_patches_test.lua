@@ -23,6 +23,12 @@ local function page(out)
   local m = of(out, "mode")
   return m[#m] and m[#m][2]
 end
+-- The assignments an answer makes, each <engine> <line> <instrument or off>.
+local function assigns(out)
+  local r = {}
+  for _, e in ipairs(of(out, "engine")) do if e[2] == "assign" then r[#r + 1] = e[3] end end
+  return r
+end
 local function seeded()
   local st = R.new()
   R.restore(st, {})
@@ -131,15 +137,13 @@ print("\n--- sequencer (notes): a c_melody engine of its own ---")
 -- What the engines are told, as "e line instrument".
 local function told(out)
   local t = {}
-  for _, e in ipairs(of(out, "engine")) do
-    if e[2] == "assign" and (e[3][3] ~= "off" or e[3][1] <= 2) then t[#t + 1] = table.concat(e[3], " ") end
-  end
+  for _, a in ipairs(assigns(out)) do t[#t + 1] = table.concat(a, " ") end
   return t
 end
 st = seeded()
 out = R.add(st, { 5, "notes", "fm" })
 equal("⛔ a notes patch beside the seed's harmony and melody on engine 1 takes engine 2, its notes line alone on it",
-      { st.patches[5].engine, told(out) }, { 2, { "1 h strings", "1 m fm", "1 n off", "2 h off", "2 m off", "2 n fm" } })
+      { st.patches[5].engine, told(out) }, { 2, { "2 n fm" } })
 local rows = of(out, "sound")[2][3]
 equal("u_sound is told its row plays the notes line", { rows[1 + 4 * 3 + 1], rows[1 + 4 * 3 + 2], rows[1 + 4 * 3 + 3] },
       { "fm", 2, "n" })
@@ -223,13 +227,14 @@ equal("⛔ nor the diagnostics", { R.start(st), st.kind }, { {}, "diag" })
 R.setup(st)
 
 print("\n--- the engines ---")
-st = seeded()
+st = R.new()
+out = R.restore(st, {})
+equal("⛔ the first patches tell each line of each engine its patch's instrument, or off: the seed's harmony and "
+      .. "melody on engine 1", { #assigns(out), table.unpack(assigns(out), 1, 4) },
+      { 3 * R.ENGINES, { 1, "h", "strings" }, { 1, "m", "fm" }, { 1, "n", "off" }, { 2, "h", "off" } })
 out = R.add(st, { 5, "melody", "sine" })
-equal("⛔ each line of each engine is told its patch's instrument: row 3 the first melody's, row 5 the second's",
-      { table.unpack(of(out, "engine"), 1, 6) },
-      { { "engine", "assign", { 1, "h", "strings" } }, { "engine", "assign", { 1, "m", "fm" } },
-        { "engine", "assign", { 1, "n", "off" } }, { "engine", "assign", { 2, "h", "off" } },
-        { "engine", "assign", { 2, "m", "sine" } }, { "engine", "assign", { 2, "n", "off" } } })
+equal("⛔ after that, only a line whose instrument changed is told: each goes to all eight engines, on a section's "
+      .. "downbeat", assigns(out), { { 2, "m", "sine" } })
 equal("⛔ a patch's page says which engine it is in", of(R.left(st, 5), "engine")[1],
       { "engine", "active", { 2 } })
 equal("... a keys patch in none", (function()
@@ -253,8 +258,8 @@ equal("a second harmony patch is fine, on an engine of its own", { #of(R.set_beh
       st.patches[4].engine }, { 1, 2 })
 equal("⛔ so is a third, and any number of them: there are as many engines as rows (Brendan, 2026-11-28)",
       { #of(R.set_behavior(st, { 5, "harmony" }), "save"), st.patches[5].engine }, { 1, 3 })
-equal("⛔ ... each line of them told its instrument", of(R.set_instrument(st, { 5, "square" }), "engine")[7],
-      { "engine", "assign", { 3, "h", "square" } })
+equal("⛔ ... its line told its new instrument, and no other anything", assigns(R.set_instrument(st, { 5, "square" })),
+      { { 3, "h", "square" } })
 R.remove(st, { 4 })
 equal("⛔ an engine let go is the next one taken", (function()
   R.add(st, { 7, "harmony", "sine" })
@@ -335,8 +340,8 @@ local differ = { table.unpack(same) }
 differ[8] = "sine"
 out = R.restore(st, differ)
 equal("⛔ patches that differ are assigned and the rows told, and the page stays as it is: nothing it hangs on "
-      .. "changed", { #of(out, "engine"), #of(out, "sound"), #of(out, "perform"), page(out), #of(out, "save") },
-      { 3 * R.ENGINES, 2, 1, nil, 0 })
+      .. "changed", { assigns(out), #of(out, "sound"), #of(out, "perform"), page(out), #of(out, "save") },
+      { { { 1, "h", "sine" } }, 2, 1, nil, 0 })
 differ[12] = "keys"
 equal("⛔ ... and the page follows when its own patch's behavior does", page(R.restore(st, differ)), "keys")
 st = seeded()
@@ -591,7 +596,9 @@ equal("⛔ a section that holds its patches as voices restores them", R.line(st)
 st = seeded()
 equal("⛔ an auto file's page voice is the behavior page", { page(R.internal.restore(st, { "page", "voice", 2 })),
       st.kind, st.row }, { "harmony", "behavior", 2 })
-sent = T.send(o, 3, "restore", { "voices" })
+local voices = R.line(seeded())
+voices[8] = "sine"
+sent = T.send(o, 3, "restore", { "voices", table.unpack(voices) })
 equal("... and so on the Pd face: a section's voices, its patches, to the grid and the engines",
       { sel(sent, 2)[1], sel(sent, 4)[1] }, { "patches", "assign" })
 

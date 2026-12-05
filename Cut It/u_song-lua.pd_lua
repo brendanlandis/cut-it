@@ -15,8 +15,9 @@
 -- outlet 1: to g_grid -- top <8 lamps>, when it changes.
 -- outlet 2: to u_net, when it changes: lists <R.lists' atoms>, the setlists, the songs and the
 -- loaded song's sections, whole.
--- outlet 3: to the state bus: restore <key> <atoms...>, a section starting, and sync before a
--- press, a phone command, start or stop, so a part holding back a put puts it first.
+-- outlet 3: to the state bus: restore <key> <atoms...>, a section starting, at a bar one at a time
+-- (LATER_EVERY), and sync before a press, a phone command, start or stop, so a part holding back a put puts
+-- it first.
 -- outlet 4: err. outlet 5: a bang on init, the proof the Lua loaded. outlet 6: to the kit-move bus, kit-move
 -- <kit> <a> <b> <fallback>, two pads of a kit swapped, once their files are (R.kit_move), to every c_steps and
 -- u_sound.
@@ -37,6 +38,14 @@ local OUTLET = { state = 3, err = 4, kit = 6 }
 -- shared by every class that carries rules into Pd.
 local F = dofile(SongLua._loadpath .. "lua-face.lua")
 F.carry(SongLua, R, OUTLET, 3, 5)
+F.clocks(SongLua, { "later", "gc" })
+
+-- A section starting at a bar restores what it doesn't hold for its step 1, the four drum patterns the bulk
+-- of it, some 2,300 atoms. All at once, on the old section's last step, they were 4.6 ms on the Organelle
+-- beside the step's own work, which a 6 ms audio buffer doesn't cover: a glitch at the change (Brendan,
+-- 2026-12-04). Nothing they change is heard before step 1, so they go one at a time, this many ms apart,
+-- each in an audio block of its own, and any left go at once before u_song hears anything else.
+local LATER_EVERY = 2
 
 function SongLua:initialize(_, atoms)
   self.inlets, self.outlets = 3, 6
@@ -78,6 +87,8 @@ end
 -- last sent; a song's two files, the saved song and the draft beside it, when a save, a rename or
 -- a new song asked for them; and the files of a song deleted, gone.
 function SongLua:answered()
+  -- Step 1's parts going out change none of it, and the lists cost half a ms there.
+  if self.quiet then return end
   local st = self.state
   F.changed(self, "top", 1, "top", R.top, st)
   local ok2, unsaved = pcall(R.unsaved, st)
@@ -109,7 +120,38 @@ end
 -- holding part answers with its put at once, landing here, in the section still playing, before
 -- the press.
 function SongLua:sync()
+  self:catch_up()
   self:outlet(3, "sync", {})
+end
+
+-- Lua's garbage collector, for every class, from init on (lua-face.lua, F.collect).
+function SongLua:gc_due()
+  F.collect_due(self)
+end
+
+function SongLua:later_due()
+  local q = self.later
+  if not q then return end
+  local e = table.remove(q, 1)
+  if #q > 0 then F.soon(self, "later", LATER_EVERY) else self.later = nil end
+  self:outlet(OUTLET.state, e[2], e[3])
+end
+
+-- Whatever a bar left to send, all of it now.
+function SongLua:catch_up()
+  local q = self.later
+  if not q then return end
+  F.stop(self, "later")
+  self.later = nil
+  for _, e in ipairs(q) do self:outlet(OUTLET.state, e[2], e[3]) end
+end
+
+-- Whether a part's restore is still to go: what it puts until then is the old section's, about to be replaced.
+function SongLua:waits(key)
+  for _, e in ipairs(self.later or {}) do
+    if e[3][1] == key then return true end
+  end
+  return false
 end
 
 function SongLua:in_1(sel, atoms)
@@ -132,6 +174,12 @@ end
 -- each sound on the pad it moved to and the phone shows its name there; tools/sync.py renames the Mac's samples
 -- to follow. A pad with no file leaves none where the other's was.
 function SongLua:hold(e)
+  -- A bar's restores, kept to go one at a time (LATER_EVERY).
+  if self.spreading and e[1] == "state" and e[2] == "restore" then
+    self.later = self.later or {}
+    table.insert(self.later, e)
+    return true
+  end
   if e[1] ~= "files" then return false end
   local kit, i, j = tostring(e[3][1]), e[3][2], e[3][3]
   local dir = self.dir .. "/kits/" .. kit
@@ -171,6 +219,11 @@ end
 -- (ref/module/state.md, u_state must never write a file it has not yet read).
 function SongLua:in_3(sel, atoms)
   local st = self.state
+  if sel == "put" then
+    if self:waits(atoms[1]) then return end
+  else
+    self:catch_up()
+  end
   if sel == "load" then
     local index = read(self.dir .. "/" .. R.INDEX)
     local ix = R.parse_index(index)
@@ -201,8 +254,10 @@ function SongLua:in_3(sel, atoms)
   else
     if sel == "start" or sel == "stop" then self:sync() end
     if sel == "bar" and R.moves_at_bar(st) then self:sync() end
-    self.putting = sel == "put"
+    if sel == "init" and not self.collecting then F.collect(self) end
+    self.putting, self.spreading, self.quiet = sel == "put", sel == "bar", sel == "one"
     self:internal(sel, atoms)
-    self.putting = false
+    self.putting, self.spreading, self.quiet = false, false, false
+    if self.later then F.soon(self, "later", LATER_EVERY) end
   end
 end

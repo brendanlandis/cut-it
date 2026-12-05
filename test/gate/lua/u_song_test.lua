@@ -1367,6 +1367,73 @@ equal("⛔ the bar: the parts asked to sync, since it moves the song, then the s
       { { 3, "sync", {} }, { 4, "info", { "u_song", "loaded-song-2" } }, 3 })
 os.execute("rm -rf " .. tmp)
 
+print("\n--- a bar's restores go one at a time ---")
+-- All at once on the old section's last step they were past the Organelle's 6 ms audio buffer, a glitch at
+-- the change (Brendan, 2026-12-04); nothing they change is heard before step 1.
+tmp = os.tmpname()
+os.remove(tmp)
+assert(os.execute("mkdir -p " .. tmp))
+put_file("cut-it-song.txt", "song song 1\nsection 1 0 a\ndrums 1\ndrums-2 2\nmelody 3\nsynth 4\n"
+         .. "section 2 0 b\ndrums 5\ndrums-2 6\nmelody 7\nsynth 8\n")
+o = T.new(class, { tmp })
+T.send(o, 3, "init", {})
+T.send(o, 3, "load", {})
+T.send(o, 3, "start", {})
+T.send(o, 1, "top", { 4 })
+-- What an object sent out the state bus: each restore as its key, then the rest by selector.
+local function bus(sent)
+  local w = {}
+  for _, e in ipairs(sent) do
+    if e[1] == 3 then w[#w + 1] = e[2] == "restore" and e[3][1] or e[2] end
+  end
+  return w
+end
+equal("⛔ the bar: the parts asked to sync, and no restore yet, its clock set for 2 ms",
+      { bus(T.send(o, 3, "bar", {})), o.later_clock.armed }, { { "sync" }, 2 })
+equal("⛔ ... each time it comes, one restore, in the order they'd have gone, and it's set again",
+      { bus(T.fire(o, o.later_clock)), bus(T.fire(o, o.later_clock)), o.later_clock.armed },
+      { { "perform" }, { "drums" }, 2 })
+equal("⛔ a put from a part whose restore is still to come is the old section's, and dropped",
+      { T.send(o, 3, "put", { "synth", 9 }), o.state.playing.parts.synth }, { {}, { 8 } })
+equal("⛔ anything else first sends all that are left, before its sync", bus(T.send(o, 2, "length", { 2 }))[1] and
+      { table.unpack(bus(o.sent), 1, 3) }, { "drums-2", "synth", "sync" })
+equal("... and the clock is stopped", { o.later_clock.armed, T.fire(o, o.later_clock) }, {})
+o.state.cur.song.name = "renamed"
+sent = T.send(o, 3, "one", {})
+equal("⛔ step 1: what was held for it, and nothing for the phone, whose lists it can't change",
+      { bus(sent), phone(sent) }, { { "patches", "presets", "sounds", "tweaks", "melody" } })
+equal("... they go with the next thing u_song answers", phone(T.send(o, 3, "recall", { "drums" })) ~= nil, true)
+T.send(o, 1, "top", { 3 })
+T.send(o, 3, "bar", {})
+equal("⛔ a step 1 that comes before they've all gone sends them first, then what it holds",
+      bus(T.send(o, 3, "one", {})), { "perform", "drums", "drums-2", "synth", "patches", "presets", "sounds",
+                                      "tweaks", "melody" })
+os.execute("rm -rf " .. tmp)
+
+print("\n--- Lua's collector, on u_song's clock ---")
+-- Its own steps ran up to 12 ms on the Organelle, past the 6 ms audio buffer (Brendan, 2026-12-04).
+local g = T.new(class, { "/nonexistent" })
+T.send(g, 3, "init", {})
+equal("⛔ init stops Lua's own collector, and sets u_song's gc clock for 2 ms",
+      { collectgarbage("isrunning"), g.gc_clock.armed }, { false, 2 })
+local base = collectgarbage("count")
+do
+  local junk = {}
+  for i = 1, 200000 do junk[i] = { i } end
+end
+local grown, fires = collectgarbage("count"), 0
+while collectgarbage("count") > grown / 2 and fires < 20000 do
+  T.fire(g, g.gc_clock)
+  fires = fires + 1
+end
+check("⛔ ... the clock collects what's grown, a little each time it comes",
+      collectgarbage("count") < grown / 2 and fires > 10, string.format("%.0f KB to %.0f KB in %d", grown,
+      collectgarbage("count"), fires))
+equal("... and is set again each time", g.gc_clock.armed, 2)
+g:finalize()
+equal("⛔ the object gone, Lua collects by itself again", collectgarbage("isrunning"), true)
+check("(the heap had grown past half again for this)", grown > base * 1.5, grown .. " " .. base)
+
 print("\n--- undo and redo: the songs page's edits ---")
 st = song({ "a", "b", "c" })
 local function ph(c, ...) return R.phone_cmds[c](st, { ... }) end

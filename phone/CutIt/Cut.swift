@@ -199,6 +199,34 @@ final class Cut {
         var name: String, value: Double
     }
 
+    /// The fm patch's DX7 voice (u_sound's R.phone), nil for an instrument with none: the library's banks, its bank
+    /// and voice, 1 the first, whether it has settings of its own, its name, and its settings, as Lists.voiceParams
+    /// orders them.
+    var voice: Voice?
+    struct Voice: Equatable {
+        var banks: Int, bank: Int, number: Int, edited: Bool, name: String
+        var d: [Int]
+        func value(_ i: Int) -> Int { d.indices.contains(i) ? d[i] : 0 }
+    }
+    /// The DX7 library's banks as the rig names them (u_sound's R.names), asked for one at a time, 1 the first.
+    var banks: [Int: Bank] = [:]
+    struct Bank: Equatable {
+        var tag: String
+        var voices: [Named]
+    }
+    struct Named: Equatable {
+        var name: String
+        /// Its family, Lists.families' place, 1 the first.
+        var family: Int
+    }
+    /// The fm screen's tab, family and operator on show, kept while the screen comes and goes.
+    var fmTab: FmTab = .voices
+    var fmFamily: String?
+    var fmOperator: Int?
+    private var askedNames: [Int: Date] = [:]
+    /// When a setting was last moved here: the rig's state, a moment behind, doesn't move it back meanwhile.
+    private var editedAt = Date.distantPast
+
     private let link = Link()
     // Presses not yet heard. A start somewhere in the numbers a float holds exactly, so the app starting again
     // doesn't repeat one still remembered.
@@ -525,6 +553,8 @@ final class Cut {
             lists(a)
         case "/cutit/sound":
             sound(a)
+        case "/cutit/dx7":
+            names(a)
         case "/cutit/kits":
             // The kit the first kit plays, then every kit there is; which one a patch plays comes with its drums.
             guard !a.isEmpty else { return }
@@ -609,6 +639,49 @@ final class Cut {
             let name = next().text
             return Param(name: name, value: next().value)
         }
+        let k = next().number
+        if k >= 5 + Lists.voiceParams.count {
+            let v = Voice(banks: next().number, bank: next().number, number: next().number, edited: next().number == 1,
+                          name: next().text, d: (0..<Lists.voiceParams.count).map { _ in next().number })
+            if Date().timeIntervalSince(editedAt) > 0.6 || voice?.bank != v.bank || voice?.number != v.number {
+                set(\.voice, v)
+            }
+            askNames()
+        } else {
+            set(\.voice, nil)
+        }
+    }
+
+    /// dx7 <bank> <its short name> <name> <family> ...: a bank's voices, as the library was asked for them.
+    private func names(_ a: [OSCValue]) {
+        guard a.count >= 2 else { return }
+        let b = a[0].number
+        let voices = stride(from: 2, to: a.count - 1, by: 2).map { Named(name: a[$0].text, family: a[$0 + 1].number) }
+        banks[b] = Bank(tag: a[1].text, voices: voices)
+    }
+
+    /// The banks not yet heard of, asked for again every 2 s until each answers.
+    private func askNames() {
+        guard let v = voice, v.banks > 0 else { return }
+        for b in 1...v.banks where banks[b] == nil {
+            if let t = askedNames[b], Date().timeIntervalSince(t) < 2 { continue }
+            askedNames[b] = Date()
+            send("sound", "names", b)
+        }
+    }
+
+    /// A setting of the fm patch's voice moved, Lists.voiceParams' place `i` to `value`, 0 to its top: shown at once,
+    /// and through u_perform as the instrument's other controls go, so it can be taken into play.
+    func edit(_ i: Int, _ value: Int) {
+        guard var v = voice, Lists.voiceParams.indices.contains(i) else { return }
+        let top = Lists.voiceTops[i]
+        let n = max(0, min(top, value))
+        guard v.d[i] != n else { return }
+        v.d[i] = n
+        v.edited = true
+        voice = v
+        editedAt = Date()
+        control("instrument", Lists.voiceParams[i], Double(n) / Double(top))
     }
 
     /// While a finger holds something, what the Organelle says doesn't move it.

@@ -453,8 +453,12 @@ struct PatchScreen: View {
                     Spacer()
                 }
             }
-            // A sequencer patch's instrument is its kit: its pads, and each one's sound.
-            Group { if drums { KitView() } else { params } }.frame(maxHeight: .infinity)
+            // A sequencer patch's instrument is its kit: its pads, and each one's sound. One that plays DX7 voices, the
+            // fm's, has the voice's screen.
+            Group {
+                if drums { KitView() } else if cut.voice != nil { FmView() } else { params }
+            }
+            .frame(maxHeight: .infinity)
         }
     }
 
@@ -517,9 +521,26 @@ struct PresetHeader: View {
         }
     }
 
-    /// What the field shows: the patch's name, or the preset's.
+    /// The instrument's DX7 voice, where it plays one: the field shows it while no instrument preset is on show,
+    /// and its dropdown is the library of voices.
+    private var voice: Cut.Voice? { tab == .instrument ? cut.voice : nil }
+
+    /// What the field shows: the patch's name, or the preset's, or the voice's.
     private var shown: String {
-        tab == .patch ? (patch?.shown ?? "") : (current?.replacingOccurrences(of: "_", with: " ") ?? "")
+        if tab == .patch { return patch?.shown ?? "" }
+        if let current { return current.replacingOccurrences(of: "_", with: " ") }
+        return voice?.name ?? ""
+    }
+
+    /// The voice's bank, or its number on the FM-1's screen, and a * once it has settings of its own.
+    private var tag: String {
+        guard let v = voice, current == nil, let bank = cut.banks[v.bank] else { return "" }
+        var t = bank.tag
+        if bank.voices.first?.family == 1,
+           let first = cut.banks.keys.sorted().first(where: { cut.banks[$0]?.voices.first?.family == 1 }) {
+            t = String(format: "%03d", (v.bank - first) * 32 + v.number)
+        }
+        return t + (v.edited ? "*" : "")
     }
 
     /// The main of the preset on show, which a save as new can go under.
@@ -533,9 +554,16 @@ struct PresetHeader: View {
             TextField("", text: $name)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 .focused($typing).submitLabel(.done)
-                .padding(.leading, 8).padding(.trailing, 32).frame(width: 180, height: 32)
+                .padding(.leading, 8).padding(.trailing, tag.isEmpty ? 32 : 72).frame(width: 180, height: 32)
                 .background(Theme.field, in: .rect(cornerRadius: 5))
-                .overlay(alignment: .trailing) { dropdown }
+                .overlay(alignment: .trailing) {
+                    HStack(spacing: 0) {
+                        if !typing && !tag.isEmpty {
+                            Text(tag).font(.system(size: 11)).foregroundStyle(Theme.scale).lineLimit(1)
+                        }
+                        if voice != nil { library } else { dropdown }
+                    }
+                }
                 .onSubmit(rename)
             InfoButton(on: $map)
             Spacer(minLength: 0)
@@ -622,6 +650,19 @@ struct PresetHeader: View {
         case .behavior:
             Button("delete", role: .destructive) { cut.press("sound", "bhvr-delete") }
         }
+    }
+
+    /// The fm screen's library of voices, which holds the instrument presets too, from the field's end.
+    private var library: some View {
+        Button {
+            Tick.down()
+            cut.fmTab = .voices
+        } label: {
+            Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Theme.text)
+                .frame(width: 32, height: 32).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 
     /// The presets, from the field's end, the one on show checked, each main's subs set in under it; on the patch

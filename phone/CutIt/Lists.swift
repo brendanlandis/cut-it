@@ -59,4 +59,45 @@ enum Lists {
     static let sectionLength = 0...64
     /// How many songs a setlist holds: one an Organelle key. u_song.lua's R.KEYS.
     static let setlistSize = 25
+    /// The families the DX7 library's voices are listed in, each voice's sent as its place, 1 the first. u_sound.lua's R.FAMILIES.
+    static let families = [
+        "fm-1", "piano", "electric piano", "organ", "keys", "mallets & bells", "guitar & plucked", "bass", "strings",
+        "brass", "winds", "voices", "synth", "drums & percussion", "effects", "other",
+    ]
+    /// A DX7 voice's settings, in the DX7's order: the voice's state sends them so, and a control names one. u_sound.lua's R.VOICE_NAMES.
+    static let voiceParams = [
+        "op6-rate1", "op6-rate2", "op6-rate3", "op6-rate4", "op6-level1", "op6-level2", "op6-level3", "op6-level4",
+        "op6-break", "op6-left-depth", "op6-right-depth", "op6-left-curve", "op6-right-curve", "op6-rate-scale",
+        "op6-amp-mod", "op6-velocity", "op6-level", "op6-fixed", "op6-coarse", "op6-fine", "op6-detune", "op5-rate1",
+        "op5-rate2", "op5-rate3", "op5-rate4", "op5-level1", "op5-level2", "op5-level3", "op5-level4", "op5-break",
+        "op5-left-depth", "op5-right-depth", "op5-left-curve", "op5-right-curve", "op5-rate-scale", "op5-amp-mod",
+        "op5-velocity", "op5-level", "op5-fixed", "op5-coarse", "op5-fine", "op5-detune", "op4-rate1", "op4-rate2",
+        "op4-rate3", "op4-rate4", "op4-level1", "op4-level2", "op4-level3", "op4-level4", "op4-break",
+        "op4-left-depth", "op4-right-depth", "op4-left-curve", "op4-right-curve", "op4-rate-scale", "op4-amp-mod",
+        "op4-velocity", "op4-level", "op4-fixed", "op4-coarse", "op4-fine", "op4-detune", "op3-rate1", "op3-rate2",
+        "op3-rate3", "op3-rate4", "op3-level1", "op3-level2", "op3-level3", "op3-level4", "op3-break",
+        "op3-left-depth", "op3-right-depth", "op3-left-curve", "op3-right-curve", "op3-rate-scale", "op3-amp-mod",
+        "op3-velocity", "op3-level", "op3-fixed", "op3-coarse", "op3-fine", "op3-detune", "op2-rate1", "op2-rate2",
+        "op2-rate3", "op2-rate4", "op2-level1", "op2-level2", "op2-level3", "op2-level4", "op2-break",
+        "op2-left-depth", "op2-right-depth", "op2-left-curve", "op2-right-curve", "op2-rate-scale", "op2-amp-mod",
+        "op2-velocity", "op2-level", "op2-fixed", "op2-coarse", "op2-fine", "op2-detune", "op1-rate1", "op1-rate2",
+        "op1-rate3", "op1-rate4", "op1-level1", "op1-level2", "op1-level3", "op1-level4", "op1-break",
+        "op1-left-depth", "op1-right-depth", "op1-left-curve", "op1-right-curve", "op1-rate-scale", "op1-amp-mod",
+        "op1-velocity", "op1-level", "op1-fixed", "op1-coarse", "op1-fine", "op1-detune", "pitch-rate1",
+        "pitch-rate2", "pitch-rate3", "pitch-rate4", "pitch-level1", "pitch-level2", "pitch-level3", "pitch-level4",
+        "algorithm", "feedback", "osc-sync", "lfo-speed", "lfo-delay", "lfo-pitch", "lfo-amp", "lfo-sync",
+        "lfo-wave", "pitch-sens", "transpose",
+    ]
+    /// Each of those settings' highest, from 0. u_sound.lua's R.VOICE_TOPS.
+    static let voiceTops: [Int] = [
+        99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 3, 3, 7, 3, 7, 99, 1, 31, 99, 14, 99, 99, 99, 99, 99, 99, 99, 99,
+        99, 99, 99, 3, 3, 7, 3, 7, 99, 1, 31, 99, 14, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 3, 3, 7, 3, 7, 99,
+        1, 31, 99, 14, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 3, 3, 7, 3, 7, 99, 1, 31, 99, 14, 99, 99, 99, 99,
+        99, 99, 99, 99, 99, 99, 99, 3, 3, 7, 3, 7, 99, 1, 31, 99, 14, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 3,
+        3, 7, 3, 7, 99, 1, 31, 99, 14, 99, 99, 99, 99, 99, 99, 99, 99, 31, 7, 1, 99, 99, 99, 99, 1, 5, 7, 48,
+    ]
+    /// A DX7 voice's LFO waves, by their values from 0. u_sound.lua's R.LFO_WAVES.
+    static let lfoWaves = ["triangle", "saw down", "saw up", "square", "sine", "s&h"]
+    /// A DX7 operator's keyboard scaling curves, by their values from 0. u_sound.lua's R.CURVES.
+    static let curves = ["-lin", "-exp", "+exp", "+lin"]
 }

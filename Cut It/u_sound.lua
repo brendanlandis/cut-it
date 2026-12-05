@@ -41,8 +41,41 @@ local num = H.num
 local function report(level, text) return H.report("u_sound", level, text) end
 function R.fail(text) return report("fail", text) end
 
+-- A DX7 voice's own settings (Brendan, 2026-12-04: the whole voice, controlled from the phone), each a parameter of
+-- an instrument that plays DX7 voices: { name, its number as the DX7 numbers it, its top }, in that order, 0 to 144.
+-- An operator's are op<n>-<name>, n as the DX7 numbers them, OP6's first; the rest are the voice's. A row keeps
+-- only those it has moved off the library's voice (R.param), and the FM-1 hears each as a parameter change.
+local OP_PARAMS = {
+  { "rate1", 99 }, { "rate2", 99 }, { "rate3", 99 }, { "rate4", 99 },
+  { "level1", 99 }, { "level2", 99 }, { "level3", 99 }, { "level4", 99 },
+  { "break", 99 }, { "left-depth", 99 }, { "right-depth", 99 }, { "left-curve", 3 }, { "right-curve", 3 },
+  { "rate-scale", 7 }, { "amp-mod", 3 }, { "velocity", 7 }, { "level", 99 }, { "fixed", 1 },
+  { "coarse", 31 }, { "fine", 99 }, { "detune", 14 },
+}
+local GLOBAL_PARAMS = {
+  { "pitch-rate1", 99 }, { "pitch-rate2", 99 }, { "pitch-rate3", 99 }, { "pitch-rate4", 99 },
+  { "pitch-level1", 99 }, { "pitch-level2", 99 }, { "pitch-level3", 99 }, { "pitch-level4", 99 },
+  { "algorithm", 31 }, { "feedback", 7 }, { "osc-sync", 1 },
+  { "lfo-speed", 99 }, { "lfo-delay", 99 }, { "lfo-pitch", 99 }, { "lfo-amp", 99 }, { "lfo-sync", 1 },
+  { "lfo-wave", 5 }, { "pitch-sens", 7 }, { "transpose", 48 },
+}
+R.VOICE_PARAMS = {}
+for op = 6, 1, -1 do
+  for _, p in ipairs(OP_PARAMS) do
+    R.VOICE_PARAMS[#R.VOICE_PARAMS + 1] = { "op" .. op .. "-" .. p[1], #R.VOICE_PARAMS, p[2] }
+  end
+end
+for _, p in ipairs(GLOBAL_PARAMS) do R.VOICE_PARAMS[#R.VOICE_PARAMS + 1] = { p[1], #R.VOICE_PARAMS, p[2] } end
+-- The LFO's waves and the keyboard scaling's curves, by their values, as the DX7 names them.
+R.LFO_WAVES = { "triangle", "saw down", "saw up", "square", "sine", "s&h" }
+R.CURVES = { "-lin", "-exp", "+exp", "+lin" }
+-- The same as the phone takes them (phone/lists.py): the names, and each one's top.
+R.VOICE_NAMES, R.VOICE_TOPS = {}, {}
+for i, v in ipairs(R.VOICE_PARAMS) do R.VOICE_NAMES[i], R.VOICE_TOPS[i] = v[1], v[3] end
+
 -- cut-it-instruments.txt: { instrument = { list = {params in order}, by = {param = {how, n, default, top, switch}},
--- bank = its bank parameter, voice = its voice parameter } }.
+-- bank = its bank parameter, voice = its voice parameter, edits = the DX7 voice's settings, R.VOICE_PARAMS' names,
+-- for one with both } }.
 function R.parse_instruments(text)
   local t = {}
   for line in (text or ""):gmatch("[^\r\n]+") do
@@ -55,6 +88,16 @@ function R.parse_instruments(text)
         t[m].by[p] = { how = how, n = tonumber(n) or 0, default = tonumber(d) or 0,
                        top = tonumber(top), switch = tonumber(switch) }
         if how == "bank" or how == "voice" then t[m][how] = p end
+      end
+    end
+  end
+  -- An instrument that plays DX7 voices has the voice's own settings too, each an edit to the voice it's on.
+  for _, m in pairs(t) do
+    if m.bank and m.voice then
+      m.edits = {}
+      for _, v in ipairs(R.VOICE_PARAMS) do
+        m.edits[#m.edits + 1] = v[1]
+        m.by[v[1]] = { how = "dx7", n = v[2], default = 0, top = v[3] }
       end
     end
   end
@@ -84,19 +127,88 @@ end
 function R.new(instruments_text, factory_text)
   local st = { instruments = R.parse_instruments(instruments_text), factory = R.parse_factory(factory_text),
                rows = {}, patches = {}, order = {}, at_row = 0, last_sent = {}, library = {}, voiced = {},
-               knobs = {}, names = {}, presets = { instrument = {}, behavior = {} } }
+               knobs = {}, names = {}, presets = { instrument = {}, behavior = {} }, bank_files = {},
+               bank_family = {} }
   return st
 end
 
 -- The DX7 voice library (Brendan, 2026-11-24): bank files as a DX7 saves them, 32 voices each, in Cut
--- It's dx7 folder and outside git. cut-it-dx7.txt lists them, and a bank's place there is its number.
+-- It's dx7 folder and outside git. cut-it-dx7.txt lists them, and a bank's place there is its number; a word
+-- after a file is the family all its voices are in (R.FAMILIES). -> the files, and each one's family or nil.
 function R.parse_library(text)
-  local t = {}
+  local t, families = {}, {}
   for line in (text or ""):gmatch("[^\r\n]+") do
-    local f = line:match("^%s*([^#%s]+)")
-    if f then t[#t + 1] = f end
+    local f, family = line:match("^%s*([^#%s]+)%s*([^#%s]*)")
+    if f then
+      t[#t + 1] = f
+      families[#t] = family ~= "" and family or nil
+    end
   end
-  return t
+  return t, families
+end
+
+-- The families the phone lists the library's voices in (Brendan, 2026-12-04), in its order: the FM-1's own
+-- voices first ("make it at the beginning"), a family of their banks (cut-it-dx7.txt), then the rest, which a
+-- voice is put in by its name (R.WORDS), and other for a name that says nothing.
+R.FAMILIES = { "fm-1", "piano", "electric piano", "organ", "keys", "mallets & bells", "guitar & plucked", "bass",
+               "strings", "brass", "winds", "voices", "synth", "drums & percussion", "effects", "other" }
+
+-- What in a voice's name puts it in a family: each family's patterns, as Lua patterns on the name in capitals,
+-- the first family with one that matches taking it, so a family that shares a word with another goes before it.
+-- A pattern in R.UNLESS doesn't count where the name holds one of its own.
+R.WORDS = {
+  { "electric piano", "E%.?%s?PIANO", "EPNO", "%f[%w]E%.P[%-%s%.B]", "^EP", "%f[%w]EP[%s%.D]", "RHODES", "WURLI",
+    "TINES", "ELPNO", "E%.GRAND", "ELECGRAND", "DX%-PIANO", "DX%-CP", "PIANO%-CP", "CLAV%-E%.PNO", "METAL PNO" },
+  { "piano", "PIANO", "PNO", "HONKY", "HONKEY", "PLEPIARD", "P%.F$" },
+  { "organ", "ORG", "PIPE", "CALIOPE", "ACCORDION", "HARMONIUM", "BARREL" },
+  { "keys", "HARPSI", "CEMBAL", "CLAV", "CELEST", "TOY", "KLAV", "CLATRON", "GLAVINET", "MUZACBOX", "MUSIC BOX" },
+  { "mallets & bells", "VIB", "MARIM", "XYLO", "GLOCK", "GLOKEN", "GLOC", "BELL", "CHIME", "KARIMBA", "BAMBOO MAR",
+    "ZIMBALONE", "GLASS", "STEEL", "KALIMBA", "GONG", "METARIMBA", "MALLET", "TING", "BALI", "HEXAGON" },
+  { "guitar & plucked", "GUIT", "GTR", "GT%.", "PIKA", "PIKKA", "PICK", "PLUK", "PLUCK", "BANJO", "SITAR", "KOTO",
+    "%f[%w]LUTE", "MUTELUTE", "HARP", "MANDOLIN", "ZITAR", "SHIYAMISEN", "BIWA", "CHALANGO", "DIGITAR", "NYLON",
+    "KUTO", "STRUM" },
+  { "bass", "BASS", "FRETLESS" },
+  { "strings", "STR", "VIOLIN", "VIOLA", "CELLO", "BOW", "ROSIN", "PIZZ", "ORCH", "ENSEMBLE", "STG" },
+  { "brass", "BRASS", "BRS", "BRA%.", "HORN", "TRUMP", "TPT", "TROMB", "TRB", "TBONE", "TUBA", "FLUGEL", "TROMPE" },
+  { "winds", "FLUT", "FLOOT", "PICCOLO", "OBOE", "CLARINET", "BASS CLA", "BAMBOO CLA", "BASSOON", "SAX", "REED",
+    "RECORDER", "OCARINA", "QUENA", "BAGPIPE", "HARMONICA", "HRMNCA", "WHISTLE", "WHISL", "%f[%w]WIND", "%f[%w]FL%.",
+    "ENG%.?HORN", "ENGLISHORN", "SYNTHPHONE" },
+  { "voices", "VOICE", "VOX", "CHOR", "CHOIR", "VOC", "SPEAK", "SANCTUS" },
+  { "drums & percussion", "DRUM", "DRM", "DR%.", "SNARE", "TOM", "CYMB", "HI%-HAT", "TIMBAL", "CONGA", "TIMPA",
+    "CLAP", "SLAP", "BLOCK", "CASTANET", "CLAVE", "GUIRO", "MARACA", "KABASA", "TAMB", "TRIANGLE", "AGOGO",
+    "COW ?BELL", "PERC", "SIMMON", "SMASH", "CANS", "HANDRUM", "DIGI LOG", "QUIEKER", "SAMBA", "FLEXATONE" },
+  { "synth", "SYN", "ANALOG", "FM", "PAD", "LEAD", "SWEEP", "SQR", "SAW", "SWP", "DIGI", "HIT" },
+  { "effects", "RAIN", "THUNDER", "STORM", "WATER", "BUBBL", "WAVE", "EARTH", "EXPLOS", "GUN", "MOBILE", "KLAXON",
+    "MOT[EO]RCYCLE", "AMBULANCE", "PATROL", "SIREN", "PLAIN", "HELICOPTER", "LOCOMOTIVE", "TRAIN", "SHIP",
+    "TEL CALL", "ALARM", "DOG", "CAT", "INSECT", "BIRD", "HEART", "TYPEWRITER", "CLOSING", "FACTORY", "ROBOT",
+    "BIG BEN", "TAKE OFF", "LASER", "DESCENT", "GRAND PRIX", "ST%.HELENS", "WASP", "OCTAVE WAR", "GOTCHA",
+    "WILD BOAR", "TEAPOT", "REWIND", "REWND", "FALL", "STARTREK", "SPACE", "UP UP", "DUCK", "CHAIN SAW", "ERUPT",
+    "SHIMMER", "EVOLUTION", "MULTI NOTE", "FUNKY RISE", "PI%.PO", "IMAGE" },
+}
+R.UNLESS = {
+  CLAV = { "CLAVE" },
+  HARP = { "HARPSI", "HARPON", "HARPICA", "HARPMO" },
+  BASS = { "BASS ?FLUTE", "BASS ?CLA", "BASSOON", "BASS DR" },
+  HORN = { "ENG%.HORN", "ENGLISHORN" },
+}
+
+local FAMILY = {}
+for i, f in ipairs(R.FAMILIES) do FAMILY[f] = i end
+
+-- A voice's family, its place in R.FAMILIES: its bank's, where the bank has one, or else its name's.
+function R.family(name, bank_family)
+  if bank_family and FAMILY[bank_family] then return FAMILY[bank_family] end
+  local u = name:upper()
+  for _, f in ipairs(R.WORDS) do
+    for i = 2, #f do
+      if u:find(f[i]) then
+        local unless = false
+        for _, x in ipairs(R.UNLESS[f[i]] or {}) do unless = unless or u:find(x) ~= nil end
+        if not unless then return FAMILY[f[1]] end
+      end
+    end
+  end
+  return FAMILY.other
 end
 
 -- A bank file as read: a format 9 dump, F0 43 0n 09 20 00, 32 voices of 128 packed bytes, a checksum,
@@ -186,6 +298,8 @@ end
 -- The hows that choose the synth's voice itself: a program or a DX7 voice, whichever a row chose last.
 -- Each counts in steps.
 local CHOOSES = { pc = true, bank = true, voice = true }
+-- Those, and a DX7 voice's own settings: what the voice itself is.
+local VOICED = { pc = true, bank = true, voice = true, dx7 = true }
 
 -- A whole voice into the program the instrument keeps for DX7 voices, the voice parameter's top. The FM-1
 -- takes a voice in place of the one it is on and keeps it for good (Reference, m-vave-fm-1), so its
@@ -199,25 +313,108 @@ local function into_slot(instrument, m, bytes, out)
   return out
 end
 
--- A DX7 voice from the library. The same voice isn't sent twice running, since each is written into the
--- FM-1: what an instrument was last sent is the instrument's, not a row's, so a section starting on patches
--- that have it on another row sends nothing it already holds. again: send it whatever was last sent, as a
--- recall does. True if it went.
+-- A voice's name off its 155 bytes, or off a bank's packed voice v from 0: its spaces trimmed, and a run of them
+-- one ("PIANO    1" is the ROM's PIANO 1), and the backslashes some cartridges pad a name with at its end,
+-- which a DX7 shows as yen signs, left off.
+local function name_of(d)
+  local c = {}
+  for i = 146, 155 do
+    local b = d[i] & 127
+    c[#c + 1] = (b < 32 or b == 127) and " " or string.char(b)
+  end
+  local name = table.concat(c):gsub("[%s\\]+$", ""):match("^%s*(.-)$"):gsub("%s+", " ")
+  return name ~= "" and name or "-"
+end
+
+local function bank_name(bank, v)
+  local d = {}
+  for i = 118, 127 do d[i + 28] = bank:byte(v * 128 + i + 1) end
+  return name_of(d)
+end
+
+-- The first of the FM-1's own banks in the library (cut-it-dx7.txt's fm-1), from 1, or nil.
+local function fm1_bank(st)
+  for i = 1, #st.library do
+    if st.bank_family[i] == "fm-1" then return i end
+  end
+end
+
+-- The library voice a row plays, bank and voice from 0: its DX7 voice; or a program's, which is the FM-1's
+-- own voice of that number, in its banks (Reference, m-vave-fm-1); or else the DX7 voice it would start
+-- from, the defaults, as the page shows a parameter it hasn't set. nil for an instrument with no DX7 voices.
+local function base_of(st, row)
+  local m = st.instruments[row.instrument]
+  if not (m and m.bank and m.voice) then return nil end
+  if row.values[m.bank] == nil and row.values[m.voice] == nil then
+    local f = fm1_bank(st)
+    for _, p in ipairs(m.list) do
+      if m.by[p].how == "pc" and row.values[p] ~= nil and f then
+        local n = index(row.values[p], m.by[p].n)
+        return f - 1 + n // 32, n % 32
+      end
+    end
+  end
+  return index(value_of(st, row, m.bank), m.by[m.bank].n), index(value_of(st, row, m.voice), m.by[m.voice].n)
+end
+
+-- The voice a row plays as its 155 bytes, the library's with the row's edits: -> the bytes, bank, voice, or
+-- nil and the bank that isn't there.
+local function voice_of(st, row)
+  local bank, voice = base_of(st, row)
+  if not bank then return nil end
+  local data = st.library[bank + 1]
+  if not data then return nil, bank end
+  local d = R.unpacked(data, voice)
+  local m = st.instruments[row.instrument]
+  for _, e in ipairs(m.edits) do
+    local v = row.values[e]
+    if v ~= nil then d[m.by[e].n + 1] = math.floor(v * m.by[e].top + 0.5) end
+  end
+  return d, bank, voice
+end
+
+-- One of the voice's settings changed in the voice the FM-1 is on, as the DX7's parameter change: F0 43 10,
+-- the parameter's number in two bytes, its value, F7. Not kept by the FM-1, as a whole voice is: the voice in
+-- the program kept for them is the library's, and the row's edits are said again on top of it each time.
+local function param_change(instrument, n, v, out)
+  for _, b in ipairs({ 0xF0, 0x43, 0x10, n >> 7, n & 127, v, 0xF7 }) do
+    out[#out + 1] = { instrument, "byte", { b } }
+  end
+  return out
+end
+
+-- At most this many settings changed go one by one; more, and the voice goes whole.
+local CHANGES = 8
+
+-- A row's DX7 voice to its instrument. What an instrument was last sent is the instrument's, not a row's, so
+-- a section starting on patches that have it on another row sends nothing it already holds; the same voice
+-- with settings of its own changed sends only those (R.param), and another voice goes whole, since each is
+-- written into the FM-1. again: send it whole whatever was last sent, as a recall does. -> "whole" or "edit"
+-- for what went, or false.
 local function say_voice(st, row, out, again)
   local m = st.instruments[row.instrument]
   if not (m and m.bank and m.voice) then return false end
-  local bank = index(value_of(st, row, m.bank), m.by[m.bank].n)
-  local voice = index(value_of(st, row, m.voice), m.by[m.voice].n)
-  local key = bank * m.by[m.voice].n + voice
-  if st.voiced[row.instrument] == key and not again then return false end
-  local data = st.library[bank + 1]
-  if not data then
-    out[#out + 1] = report("warn", "no-dx7-bank-" .. (bank + 1))
+  local d, bank, voice = voice_of(st, row)
+  if not d then
+    out[#out + 1] = report("warn", "no-dx7-bank-" .. ((bank or 0) + 1))
     return false
   end
-  st.voiced[row.instrument] = key
-  into_slot(row.instrument, m, dump(R.unpacked(data, voice)), out)
-  return true
+  local key = bank * m.by[m.voice].n + voice
+  local held = st.voiced[row.instrument]
+  st.voiced[row.instrument] = { key = key, d = d }
+  if held and held.key == key and not again then
+    local changed = {}
+    for i = 1, 145 do
+      if held.d[i] ~= d[i] then changed[#changed + 1] = i end
+    end
+    if #changed == 0 then return false end
+    if #changed <= CHANGES then
+      for _, i in ipairs(changed) do param_change(row.instrument, i - 1, d[i], out) end
+      return "edit"
+    end
+  end
+  into_slot(row.instrument, m, dump(d), out)
+  return "whole"
 end
 
 -- What a parameter's value says to its instrument.
@@ -235,7 +432,7 @@ local function say(st, r, row, param, value, out)
     -- A program takes the instrument off the DX7 voice it was sent.
     st.voiced[row.instrument] = nil
     out[#out + 1] = { row.instrument, "program", { index(value, p.n) } }
-  elseif p.how == "bank" or p.how == "voice" then
+  elseif p.how == "bank" or p.how == "voice" or p.how == "dx7" then
     say_voice(st, row, out)
   elseif p.how == "pd" and row.engine and row.engine > 0 then
     out[#out + 1] = { "engine", "tone", { row.engine, row.line, param, value } }
@@ -279,8 +476,11 @@ local function sounds_line(st)
       a[#a + 1] = row.patch or "-"
       a[#a + 1] = row.instrument
       local list = {}
-      for _, p in ipairs(st.instruments[row.instrument] and st.instruments[row.instrument].list or {}) do
-        if row.values[p] ~= nil then list[#list + 1] = p end
+      local m = st.instruments[row.instrument]
+      for _, l in ipairs({ m and m.list or {}, m and m.edits or {} }) do
+        for _, p in ipairs(l) do
+          if row.values[p] ~= nil then list[#list + 1] = p end
+        end
       end
       a[#a + 1] = #list
       for _, p in ipairs(list) do
@@ -394,6 +594,41 @@ function R.rows(st, a)
   return out
 end
 
+-- A voice brings its own settings with it (the FM-1's effects: Reference, m-vave-fm-1), so what's been set
+-- here is said again behind one that went whole, as a recall says it.
+local function say_effects(st, r, row, out)
+  local m = st.instruments[row.instrument]
+  for _, q in ipairs(m.list) do
+    if m.by[q].how == "cc" and row.values[q] ~= nil then say(st, r, row, q, row.values[q], out) end
+  end
+  return out
+end
+
+-- One of a DX7 voice's settings moved: kept as the row's while it differs from the library's voice, and said
+-- to the FM-1 on its own. A row on a program takes that program's voice from the library first, its own then.
+local function edit(st, r, row, p, value, out)
+  local m = st.instruments[row.instrument]
+  local bank, voice = base_of(st, row)
+  local data = st.library[bank + 1]
+  if not data then
+    out[#out + 1] = report("warn", "no-dx7-bank-" .. (bank + 1))
+    return out
+  end
+  if row.values[m.bank] == nil and row.values[m.voice] == nil then
+    for _, q in ipairs(m.list) do
+      if m.by[q].how == "pc" then row.values[q] = nil end
+    end
+    row.values[m.bank] = (bank + 0.5) / m.by[m.bank].n
+    row.values[m.voice] = (voice + 0.5) / m.by[m.voice].n
+  end
+  local e = m.by[p]
+  local v = math.floor(value * e.top + 0.5)
+  row.values[p] = v ~= R.unpacked(data, voice)[e.n + 1] and v / e.top or nil
+  st.dirty_sounds = true
+  if say_voice(st, row, out) == "whole" then say_effects(st, r, row, out) end
+  return out
+end
+
 -- A parameter moved: <row>:<param> <value>, from the map's route, the phone's or a physical control's.
 function R.param(st, row_param, value)
   local r, p = tostring(row_param):match("^(%d+):(.+)$")
@@ -406,6 +641,7 @@ function R.param(st, row_param, value)
   local how = m.by[p].how
   local out = {}
   row.fresh = nil
+  if how == "dx7" then return edit(st, r, row, p, value, out) end
   if not CHOOSES[how] then
     row.values[p] = value
     st.dirty_sounds = true
@@ -416,24 +652,20 @@ function R.param(st, row_param, value)
   value = (index(value, m.by[p].n) + 0.5) / m.by[p].n
   row.values[p] = value
   st.dirty_sounds = true
-  -- A program or a DX7 voice, whichever was chosen last: choosing one lets go of the other.
+  -- A program or a DX7 voice, whichever was chosen last: choosing one lets go of the other, and of the
+  -- settings of the voice it was on.
   for _, q in ipairs(m.list) do
     local hq = m.by[q].how
     if CHOOSES[hq] and (hq == "pc") ~= (how == "pc") then row.values[q] = nil end
   end
-  local went = true
+  for _, q in ipairs(m.edits or {}) do row.values[q] = nil end
+  local went = "whole"
   if how == "pc" then
     say(st, r, row, p, value, out)
   else
     went = say_voice(st, row, out)
   end
-  -- A voice brings its own settings with it (the FM-1's effects: Reference, m-vave-fm-1), so what's
-  -- been set here is said again behind it, as a recall says it.
-  if went then
-    for _, q in ipairs(m.list) do
-      if m.by[q].how == "cc" and row.values[q] ~= nil then say(st, r, row, q, row.values[q], out) end
-    end
-  end
+  if went == "whole" then say_effects(st, r, row, out) end
   return out
 end
 
@@ -861,7 +1093,7 @@ function R.tweaks(st, keeps)
         if row.values[k] ~= v then
           row.values[k] = v
           moved[#moved + 1] = k
-          chosen = chosen or CHOOSES[m.by[k] and m.by[k].how] or false
+          chosen = chosen or VOICED[m.by[k] and m.by[k].how] or false
         end
       end
       -- What it has set that the section doesn't hold is let go. A Pd instrument's goes back to its default;
@@ -871,10 +1103,14 @@ function R.tweaks(st, keeps)
         if row.base[k] == nil then gone[#gone + 1] = k end
       end
       table.sort(gone)
-      for _, k in ipairs(gone) do row.values[k] = nil end
+      for _, k in ipairs(gone) do
+        row.values[k] = nil
+        chosen = chosen or (m.by[k] and m.by[k].how == "dx7") or false
+      end
       row.patch, row.inst, row.bhvr = row.base_patch, row.base_inst, row.base_bhvr
       if chosen then
-        -- Its synth's voice went back: what the section holds chooses it alone, and the rest is said behind it.
+        -- Its synth's voice went back, or a setting of its DX7 voice: what the section holds chooses it alone,
+        -- what changed of the same voice going as changes, and the rest is said behind it.
         say_all(st, r, out, true)
       else
         for _, k in ipairs(moved) do say(st, r, row, k, row.values[k], out) end
@@ -1152,7 +1388,9 @@ end
 -- /cutit/sound: the patch preset the patch on show came from, those it can take, each with its main (- for a
 -- main), those of its instrument saved from another behavior, each with that behavior; the instrument preset
 -- it came from, its instrument's, each with its main; the behavior preset, its behavior's, the same; then its
--- parameters, name and value. Each group's subs follow their main.
+-- parameters, name and value; then its DX7 voice behind the count of what follows, 0 for an instrument with none:
+-- how many banks the library has, its bank and voice from 1, 1 if it has settings of its own, its name, and its
+-- 145 settings, as R.VOICE_PARAMS orders them. Each group's subs follow their main.
 function R.phone(st)
   local row = row_on_show(st)
   if not row then return { "-", 0, 0, "-", 0, "-", 0, 0 } end
@@ -1184,6 +1422,22 @@ function R.phone(st)
     a[#a + 1] = p
     a[#a + 1] = value_of(st, row, p)
   end
+  local d, bank, voice = voice_of(st, row)
+  if not d then
+    a[#a + 1] = 0
+    return a
+  end
+  local edited = 0
+  for _, e in ipairs(m.edits) do
+    if row.values[e] ~= nil then edited = 1 end
+  end
+  a[#a + 1] = 5 + 145
+  a[#a + 1] = #st.library
+  a[#a + 1] = bank + 1
+  a[#a + 1] = voice + 1
+  a[#a + 1] = edited
+  a[#a + 1] = name_of(d)
+  for i = 1, 145 do a[#a + 1] = d[i] end
   return a
 end
 
@@ -1295,10 +1549,46 @@ function R.test_voice(st, n)
   return out
 end
 
+-- voice <bank> <voice>, from the phone's library, each from 1: the row on show plays that DX7 voice, as the library
+-- has it, and comes from no instrument preset now (Brendan, 2026-12-04: the field shows the voice).
+local function choose_voice(st, a)
+  local row = row_on_show(st)
+  local m = row and st.instruments[row.instrument]
+  local bank, voice = math.floor(num(a[1])), math.floor(num(a[2]))
+  if not (m and m.bank and m.voice) or bank < 1 or bank > m.by[m.bank].n or voice < 1
+     or voice > m.by[m.voice].n then
+    return {}
+  end
+  row.values[m.bank] = (bank - 0.5) / m.by[m.bank].n
+  row.inst = nil
+  return saved(st, R.param(st, st.at_row .. ":" .. m.voice, (voice - 0.5) / m.by[m.voice].n))
+end
+
+-- A bank's short name, off its file's: the ROM's 1A, a cartridge's 101A, the FM-1's FM1-1.
+function R.tag(file)
+  return (file or "-"):gsub("%.[^.]*$", ""):gsub("^rom", ""):gsub("^vrc", ""):upper()
+end
+
+-- names <bank>, from 1: the phone's library asks for a bank's voices: dx7 <bank> <its short name>, then each
+-- voice's name and family, R.FAMILIES' place; for a bank that isn't there, none.
+function R.names(st, b)
+  b = math.floor(num(b))
+  local a = { b, R.tag(st.bank_files[b]) }
+  local data = st.library[b]
+  for v = 0, data and 31 or -1 do
+    local name = bank_name(data, v)
+    a[#a + 1] = name
+    a[#a + 1] = R.family(name, st.bank_family[b])
+  end
+  return { { "phone", "dx7", a } }
+end
+
 -- The phone's: each kind's choose, save, save as new (under 1: under the preset's main, 0: on its own),
 -- rename (a patch preset's is its row's, u_patches' rename) and delete.
 R.phone_cmds = {
   vox = function(st, a) return R.test_voice(st, a[1]) end,
+  voice = function(st, a) return choose_voice(st, a) end,
+  names = function(st, a) return R.names(st, a[1]) end,
   patch = function(st, a) return R.choose(st, nameof(a[1])) end,
   save = function(st) return R.save(st, false) end,
   saveas = function(st, a) return R.save(st, true, num(a[1]) == 1) end,

@@ -1,7 +1,9 @@
 # The DX7 voice library's banks, one file a line, each in the dx7 folder beside this: 32 voices as a DX7
 # saves them, 4104 bytes. A bank's place here is its number, and a song keeps a voice by it, so a new
-# bank goes at the end (ref/module/patches.md). The files are outside git: Yamaha's factory ROMs 1A to 4B,
-# then its VRC-101 to 112 cartridges, a and b.
+# bank goes at the end (ref/module/patches.md). A word after a file puts all its voices in that family on
+# the phone (u_sound.lua's R.FAMILIES); the rest go by their names. The files are outside git: Yamaha's
+# factory ROMs 1A to 4B, then its VRC-101 to 112 cartridges, a and b, then the FM-1's own 128 voices,
+# its banks A to D, as M-VAVE's restore sends them.
 rom1a.syx
 rom1b.syx
 rom2a.syx
@@ -34,3 +36,7 @@ vrc111a.syx
 vrc111b.syx
 vrc112a.syx
 vrc112b.syx
+fm1-1.syx fm-1
+fm1-2.syx fm-1
+fm1-3.syx fm-1
+fm1-4.syx fm-1

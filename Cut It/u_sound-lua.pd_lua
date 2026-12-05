@@ -6,8 +6,9 @@
 -- inlet 1: u_map's <row>:<param> <value>. inlet 2: the phone's sound <cmd> ..., through u_net. inlet 3:
 -- u_sound.pd's own -- restore <key> <atoms...>, sync off the state bus, rows, init, and u_song's kit-move <kit> <a> <b> <fallback>, two pads
 -- of a kit swapped, off kit-move (R.kit_move). outlet 1: to m_fm1. outlet 2: to m_streich.
--- outlet 3: tone, to the c_melody engines. outlet 4: sound <atoms>, to u_net. outlet 5: section sounds <atoms> or
--- section presets <atoms>, to put on the state bus. outlet 6: err. outlet 7: a bang on init, the proof the Lua loaded. outlet 8: heard, to u_perform.
+-- outlet 3: tone, to the c_melody engines. outlet 4: sound <atoms>, to u_net, and dx7 <bank> <name family...>, a
+-- bank's voices the phone asked for, sent once. outlet 5: section sounds <atoms> or section presets <atoms>, to put
+-- on the state bus. outlet 6: err. outlet 7: a bang on init, the proof the Lua loaded. outlet 8: heard, to u_perform.
 -- outlet 9: a bang when the kit's sound is saved, to c_steps. outlet 10: sound <11 atoms>, to g_grid. outlet 11: to c_keys.
 -- outlet 12: name <row> <name>, to u_patches, a row named after the saved patch it plays.
 
@@ -17,7 +18,8 @@ local R = dofile(SoundLua._loadpath .. "u_sound.lua")
 -- u_song's rules, for where its songs' files are: the library is seeded from them.
 local Song = dofile(SoundLua._loadpath .. "u_song.lua")
 
-local OUTLET = { fm = 1, strings = 2, engine = 3, save = 5, err = 6, heard = 8, kit = 9, keys = 11, patches = 12 }
+local OUTLET = { fm = 1, strings = 2, engine = 3, phone = 4, save = 5, err = 6, heard = 8, kit = 9, keys = 11,
+                 patches = 12 }
 
 local F = dofile(SoundLua._loadpath .. "lua-face.lua")
 F.carry(SoundLua, R, OUTLET, 3, 7)
@@ -48,7 +50,9 @@ function SoundLua:initialize(_, atoms)
   self.state = R.new(F.read(self, "cut-it-instruments.txt"), F.read(self, "cut-it-factory.txt"))
   -- The DX7 library's banks, in cut-it-dx7.txt's order. One that isn't there is no error: the files are
   -- outside git, and its voices just aren't sent (ref/module/patches.md).
-  for i, name in ipairs(R.parse_library(F.read(self, "cut-it-dx7.txt"))) do
+  local files, families = R.parse_library(F.read(self, "cut-it-dx7.txt"))
+  self.state.bank_files, self.state.bank_family = files, families
+  for i, name in ipairs(files) do
     local bank = F.read(self, "dx7/" .. name, true)
     if bank and not R.bank(self.state, i, bank) then self:error("u_sound-lua: not a DX7 bank: " .. name) end
   end

@@ -178,6 +178,19 @@ the program change, the voice, then the effects' controllers (2026-11-24).
 ⚠️ **Each voice chosen is a write into the FM-1's memory**, so `u_sound` never sends the one it
 sent last. How many writes its memory takes is not known (Reference).
 
+### A setting of the voice goes on its own, and isn't kept
+
+A setting moved on the phone goes as the DX7's parameter change, `F0 43 10`, its number in two
+bytes, its value, `F7`, into the voice the FM-1 is on, which it doesn't keep until SAVE is held
+(Reference). So the voice in 128 stays the library's, and a patch's settings are said again on top
+of it each time it is sent; more than 8 at once, and the voice goes whole with them in it
+([patches.md](../module/patches.md), *The DX7 library*).
+
+⛔ **A program's voice is taken from the FM-1's factory banks, not from the unit**, which sends
+nothing back. A setting moved on a program starts from the factory's voice of that number, so on a
+voice the unit holds otherwise (this one's 001 is BRASS 1, and 128 is Cut It's) the rest of the
+voice changes too.
+
 ### The layer stays Pd
 
 **`m_fm1` has nothing to decode, so it has no Lua** (2026-11-03), where the nano and the

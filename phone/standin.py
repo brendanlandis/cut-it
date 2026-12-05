@@ -90,16 +90,21 @@ class Rules:
     def __init__(self, page):
         self.lua = subprocess.Popen([LUA_BIN, os.path.join("phone", "standin.lua"), page], cwd=ROOT, text=True,
                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=1)
+        self.once = []
         self.states = self.read()
 
     def read(self):
+        """Every state, kept for the heartbeat; a line "!" first is a message sent once, kept in self.once."""
         states = []
         for line in self.lua.stdout:
             line = line.rstrip("\n")
             if line == ".":
                 return states
             parts = line.split("\t")
-            states.append((parts[0], [atom(w) for w in parts[1:]]))
+            if parts[0] == "!":
+                self.once.append((parts[1], [atom(w) for w in parts[2:]]))
+            else:
+                states.append((parts[0], [atom(w) for w in parts[1:]]))
         sys.exit("standin: the Lua stopped (phone/standin.lua)")
 
     def tell(self, words):
@@ -179,6 +184,9 @@ def main():
             else:
                 print("%s  send   %s" % (stamp, " ".join(words)), flush=True)
             rules.tell(words)
+            for path, args in rules.once:
+                send(path, args)
+            rules.once = []
             everything()
         if time.monotonic() >= due:
             beat += 1

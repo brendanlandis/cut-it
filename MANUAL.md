@@ -181,10 +181,19 @@ change something. Its own knobs still work, but Cut It can't see them, so they c
 
 ### DX7 voices on the FM-1
 
-An FM patch has two knobs past its effects, **dx7-bank** and **dx7-voice**: 32 banks of 32, the DX7's factory voices and
-Yamaha's cartridges. Turn either and that voice is sent to the FM-1, whose screen shows its name. It lands in the FM-1's
-voice 128, which Cut It keeps for this, so the other 127 stay as they are. An FM patch plays its program or a DX7 voice,
-whichever you chose last, and a preset keeps whichever it is.
+An FM patch's instrument tab is its DX7 voice, in four tabs, laid out the DX7's way:
+
+- **Voices**: the library, 36 banks of 32, in families down the left: the FM-1's own 128 first, numbered as its screen
+  numbers them, then your saved instrument presets, then piano, electric piano and the rest, by their names. Tap a voice
+  to play it. It lands in the FM-1's voice 128, which Cut It keeps for this, so the other 127 stay as they are.
+- **Operators**: the algorithm, its carriers lit, and each operator's level, ratio, detune and envelope. Tap an operator
+  for all of it, and drag its envelope by its points.
+- **LFO & pitch**: the LFO and the pitch envelope.
+- **Effects**: the FM-1's six, each one's name turning it on and off.
+
+The header names the voice, its bank beside it and a * once you've changed it; its end opens the voices. What you change
+is the patch's, and saved with it. An FM patch plays its program or a DX7 voice, whichever you chose last, and a preset
+keeps whichever it is; change a setting while it's on a program and it plays that program's voice from then on.
 
 ### Effects on a Pd instrument
 
@@ -198,7 +207,8 @@ Either of a patch's buttons on the phone opens its screen, and both stay lit whi
 
 - **Behavior**, on the left: the behavior's page, as the left button opens it.
 - **Patch**, in the middle: its header alone.
-- **Instrument**, on the right: every parameter as a knob, and **learn**; on a sequencer (samples) patch, its drums (*Writing parts*).
+- **Instrument**, on the right: every parameter as a knob, and **learn**; on a sequencer (samples) patch, its drums
+  (*Writing parts*); on an FM patch, its voice (*DX7 voices on the FM-1*).
 
 Each tab's header is its preset's name, with its presets in a dropdown at its end, and on the right **save** (the disk),
 **save as new** (the disk with a +) and **delete** (the trash can, which asks first).

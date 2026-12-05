@@ -98,6 +98,7 @@ Organelle -> phone
 /cutit/perform   <113 atoms>                        u_perform's controls in play, the same
 /cutit/sound     <R.phone's atoms>                  u_sound's sounds, the same
 /cutit/kits      <playing> <name> ...               c_kit's kits, the same
+/cutit/dx7       <bank> <tag> <name> <family> ...   a DX7 bank's voices, once, when the app asks (sound names <bank>)
 /cutit/here      <step> <melody step> <notes step>  the chord loop's place, the melody's and the piano roll's, -1 stopped, each step of 40 ms or more
 /cutit/once      <seq>                              the answer to a press (A press, once)
 /cutit/ack       result                             the answer to a line check's verdict
@@ -269,6 +270,18 @@ renames it, with the library's presets in a dropdown at its end, subs indented u
 and a trash can on the right, which send `sound bhvr-…`, `sound save`/`saveas`/`patch-delete` and `sound inst-…`. Save
 as new asks "under <main>" or "on its own" when there is a main to go under, and the patch tab's trash whether to remove
 the patch from its row or delete its preset.
+
+### The fm instrument tab is its DX7 voice, the DX7's way
+
+**An instrument with DX7 voices shows the voice in four tabs** (Brendan, 2026-12-04: "Yes, the DX7 way"), `FmView` in
+`phone/CutIt/FmView.swift`, in place of its parameters' knobs: **voices**, the library, its families down the left,
+the FM-1's first and the instrument presets saved second, and a family's voices on the right, each with its bank, the
+FM-1's by their number, tapped to play (`sound voice <bank> <voice>`); **operators**, the algorithm drawn, carriers lit,
+and each operator's level, ratio, detune and envelope, an operator tapped for all of its settings, its envelope
+dragged by its points; **lfo & pitch**; and **effects**, the FM-1's six, a block each, its name the on-off. A setting
+moved is `perform ctl <row> instrument <setting> <value>` ([patches.md](../module/patches.md), *The DX7 library*). The
+header's field names the voice, its bank's short name beside it, `*` once the patch has settings of its own, and its
+end opens the voices tab. The app asks for a bank's names once, `sound names <bank>`, again every 2 s until they come.
 
 ### A sequencer patch's two tabs are the kit's pads
 

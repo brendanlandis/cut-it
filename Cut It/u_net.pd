@@ -273,7 +273,7 @@
 #X obj 4400 3900 outlet;
 #X text 4000 4000 synth: whatever follows it goes to c_synth through outlet 2 \, synth in front \, as drums goes to c_steps \, and c_synth refuses a synth it does not know as bad-synth. The phone lights the chosen one from /cutit/synth \, as a drum pad is lit by the state., f 40;
 #X obj 4800 4300 inlet;
-#X obj 4800 4360 route synth velocity melody here notes patches perform sound kits;
+#X obj 4800 4360 route synth velocity melody here notes patches perform sound kits dx7;
 #X obj 4800 4420 t b a;
 #X obj 4800 4480 list append;
 #X obj 4800 4540 oscformat cutit synth;
@@ -451,6 +451,11 @@
 #X obj 10600 3600 s start;
 #X obj 10760 3600 s stop;
 #X text 10600 3680 transport: the songs page's PLAY and STOP \, each a bang on its bus \, as the nano's PLAY and STOP are from u_map (ref/module/songs.md)., f 40;
+#X obj 10600 4540 oscformat cutit dx7;
+#X obj 10600 4600 s \$0-osc;
+#X text 10600 4680 dx7: a bank's voices \, from u_sound \, which the phone asks for one bank at a time: sent once \, with no heartbeat., f 30;
 #X connect 92 11 238 0;
 #X connect 238 0 239 0;
 #X connect 238 1 240 0;
+#X connect 154 9 242 0;
+#X connect 242 0 243 0;

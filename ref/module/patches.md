@@ -173,10 +173,13 @@ presets each row's sound came from, so a preset deleted or renamed in the librar
 
 ### The DX7 library
 
-**The `fm` instrument plays any of 1,024 DX7 voices** (Brendan, 2026-11-24): Yamaha's factory ROMs 1A to 4B and its
-VRC-101 to 112 cartridges, 32 banks of 32. `cut-it-dx7.txt` lists the bank files in order and `u_sound`'s face reads each
-from the Pd patch's `dx7` folder at load; the files are Yamaha's and outside git, as the drum samples are. Two of the
-instrument's parameters choose one, `dx7-bank` and `dx7-voice`.
+**The `fm` instrument plays any of 1,152 DX7 voices** (Brendan, 2026-11-24), and every setting of each (2026-12-04:
+"control the whole voice"): Yamaha's factory ROMs 1A to 4B and its VRC-101 to 112 cartridges, then the FM-1's own 128,
+its banks A to D as M-VAVE's restore sends them (`github.com/KingParamount/fm1-factory-presets`), 36 banks of 32.
+`cut-it-dx7.txt` lists the bank files in order and `u_sound`'s face reads each from the Pd patch's `dx7` folder at load;
+the files are Yamaha's and M-VAVE's and outside git, as the drum samples are. Two of the instrument's parameters choose
+one, `dx7-bank` and `dx7-voice`, and the voice's 145 settings are parameters of their own, the DX7's names in
+`R.VOICE_PARAMS` (`op1-level`, `algorithm`, `lfo-wave`), each 0 to its top as the DX7 numbers it.
 
 | | | Evidence |
 |---|---|---|
@@ -189,6 +192,14 @@ instrument's parameters choose one, `dx7-bank` and `dx7-voice`.
 | A recall, a song loading, a section snapping back | The voice first, a program or a DX7 voice, then what's set | verified |
 | A section starting on the voice the FM-1 holds | Sends no dump: the voice last sent is kept by instrument, not by row, and forgotten when a program is chosen | verified |
 | What a song keeps | The middle of the bank's, the voice's or the program's step, so the three decimals it writes bring the same one back | verified |
+| A setting of the voice moved | Kept as the patch's while it differs from the library's voice, and let go when it is moved back. Said to the FM-1 as the DX7's parameter change, `F0 43 10`, its number in two bytes, its value, `F7`, which the FM-1 doesn't keep, so the voice kept for them stays the library's ([fm1.md](../device/fm1.md)) (`test/gate/lua/u_sound_test.lua`) | verified |
+| A setting moved on a program | The patch plays that program's voice from the FM-1's own banks now, as a DX7 voice, sent whole with the setting in it | verified |
+| Another voice chosen | Lets go of the last one's settings | verified |
+| A recall, a section snapping back | The voice whole, its settings in it. A section starting on the voice the FM-1 holds says only the settings that differ, one by one, and the voice whole past 8 | verified |
+| A bank's family | The word after its file in `cut-it-dx7.txt`, all its voices; the FM-1's are `fm-1`, which the phone lists first. Else each voice's name puts it in one, by the first of `R.WORDS`' families with a word it holds, `R.UNLESS` keeping a longer word from counting (`BASS FLUTE` is a wind), and `other` for a name with none (`test/gate/lua/u_sound_test.lua`) | verified |
+| `sound names <bank>` | The phone asks for a bank's voices, once a bank: `/cutit/dx7 <bank> <its short name> <name> <family>…`, 32 pairs, a voice's name with its spaces run together and a cartridge's backslashes left off; for a bank that isn't there, none | verified |
+| `sound voice <bank> <voice>` | A voice chosen in the phone's library, each from 1: the patch plays it as the library has it, from no instrument preset | verified |
+| What the phone shows | `/cutit/sound` ends on the voice the patch plays, behind a count, 0 for an instrument with none: the banks, its bank and voice, 1 if it has settings of its own, its name, then its 145 settings with the patch's in them | verified |
 
 **The Launchpad's sound page:** the instrument's first eight parameters as columns on rows 3 to 8, tapped to set; row 2 the
 patch presets it can take, tapped to recall; row 1 eight notes to hear it with. A row with no patch yet has none of it.

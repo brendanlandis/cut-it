@@ -4,7 +4,9 @@
 -- one line of tab-separated words, and it answers with every state the phone reads, one line each: the
 -- address, then the atoms, tab-separated, then a line "." to end them. Only the cords between u_patches and
 -- the three that follow it are wired here, as u_root wires them, the drums' presses, the phone's and a
--- control in play's, to the one kit, and the phone's melody presses to the one generator, by its own R.inputs.
+-- control in play's, to the one kit, an instrument's control in play to the sounds, and the phone's melody presses
+-- to the one generator, by its own R.inputs. The sounds have the DX7 library, as u_sound-lua reads it, and a
+-- message the sounds send the phone once (a bank's names) is a line "!", then its address and atoms.
 --
 --   lua phone/standin.lua [<page>]     <page> is perform (the default), songs, or patch:<row> or setup:<row>
 
@@ -25,6 +27,17 @@ local M = dofile("Cut It/c_melody.lua")
 local patches = V.new()
 local perform = P.new(read("Cut It/cut-it-controls.txt"))
 local sound = S.new(read("Cut It/cut-it-instruments.txt"), read("Cut It/cut-it-factory.txt"))
+do
+  local files, families = S.parse_library(read("Cut It/cut-it-dx7.txt"))
+  sound.bank_files, sound.bank_family = files, families
+  for i, name in ipairs(files) do
+    local f = io.open("Cut It/dx7/" .. name, "rb")
+    if f then
+      S.bank(sound, i, f:read("a"))
+      f:close()
+    end
+  end
+end
 local song = G.new()
 local drums = D.new(1, 1)
 local melody = M.new(nil, 1)
@@ -37,11 +50,13 @@ local function drum(sel, a)
   return {}
 end
 
--- A control in play, as u_map's destination route passes it on: the drums' to the kit, <arg> <value>.
+-- A control in play, as u_map's destination route passes it on: the drums' to the kit, <arg> <value>; an
+-- instrument's to the sounds, <row>:<param> <value>.
 local function play(outs)
   for _, o in ipairs(outs or {}) do
     local a = o[3] or {}
     if o[1] == "route" and a[1] == "drums" then drum(a[2], { a[3] }) end
+    if o[1] == "route" and a[1] == "instrument" then S.mapped(sound, a[2], a[3]) end
   end
 end
 
@@ -91,8 +106,9 @@ local function atom(w)
   return tonumber(w) or w
 end
 
-local function line(address, atoms)
+local function line(address, atoms, once)
   local out = { address }
+  if once then table.insert(out, 1, "!") end
   for _, a in ipairs(atoms) do out[#out + 1] = tostring(a) end
   io.write(table.concat(out, "\t"), "\n")
 end
@@ -127,7 +143,12 @@ for l in io.lines() do
     local ok, outs = pcall(f, h[2], a)
     if not ok then io.stderr:write("standin: " .. l .. ": " .. tostring(outs) .. "\n")
     elseif who == "patches" then route(outs)
-    elseif who == "perform" then play(outs) end
+    elseif who == "perform" then play(outs)
+    elseif who == "sound" then
+      for _, o in ipairs(outs or {}) do
+        if o[1] == "phone" then line("/cutit/" .. o[2], o[3], true) end
+      end
+    end
   end
   state()
 end

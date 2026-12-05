@@ -121,7 +121,7 @@ copy is cut-it-data, a private repo at `~/Sites/cut-it-data`, which `tools/sync.
 with the Organelle and the Mac every minute ([ref/module/data.md](ref/module/data.md)). A folder on
 the Desktop named `kit - <name>` becomes a kit.
 
-**Nor are the DX7 voice library's banks**, which are Yamaha's: `Cut It/dx7/` holds the 32 files
+**Nor are the DX7 voice library's banks**, which are Yamaha's and M-VAVE's: `Cut It/dx7/` holds the 36 files
 `cut-it-dx7.txt` lists, and `tools/deploy.sh` copies them with the patch
 ([ref/module/patches.md](ref/module/patches.md), *The DX7 library*).
 

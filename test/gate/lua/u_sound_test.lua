@@ -301,6 +301,117 @@ R.rows(st, rows(4, { [4] = { "fm", 1, "h" } }))
 equal("⛔ the FM-1 isn't sent the voice it already holds, only what's set: each one is written into it",
       kinds(R.restore_sounds(st, moved)), { "cc 4 1", "cc 7 100" })
 
+print("\n--- the library on the phone: its families and names (Brendan, 2026-12-04) ---")
+equal("a word after a bank's file is the family of all its voices",
+      { R.parse_library("rom1a.syx\n# the FM-1's\nfm1-1.syx fm-1  # its bank A\n") },
+      { { "rom1a.syx", "fm1-1.syx" }, { [2] = "fm-1" } })
+local F = {}
+for i, f in ipairs(R.FAMILIES) do F[f] = i end
+equal("⛔ the FM-1's own family goes first", F["fm-1"], 1)
+equal("a voice's name puts it in a family, the first whose word it holds",
+      { R.family("E.PIANO 1"), R.family("PIANO 1"), R.family("HARPSICH 1"), R.family("STRINGS 1"),
+        R.family("CUTIT BELL") },
+      { F["electric piano"], F.piano, F.keys, F.strings, F["mallets & bells"] })
+equal("⛔ ... except where it holds a longer word that says otherwise",
+      { R.family("BASS FLUTE"), R.family("CLAVE"), R.family("ENG.HORN") },
+      { F.winds, F["drums & percussion"], F.winds })
+equal("... a name that says nothing is other", R.family("XYZZY"), F.other)
+equal("⛔ its bank's family wins over its name; a family that isn't one doesn't",
+      { R.family("BRASS 1", "fm-1"), R.family("BRASS 1", "nope") }, { F["fm-1"], F.brass })
+equal("a bank's short name is its file's",
+      { R.tag("rom1a.syx"), R.tag("vrc101b.syx"), R.tag("fm1-2.syx") }, { "1A", "101B", "FM1-2" })
+
+-- Two voices named as banks name them: spaces run together, and a cartridge's backslashes at the end.
+local function named_voice(d, name)
+  local t = { table.unpack(d) }
+  for i = 1, 10 do t[145 + i] = name:byte(i) end
+  return t
+end
+local file2 = "\xF0\x43\x00\x09\x20\x00" .. packed(named_voice(bass, "PIANO    1"))
+              .. packed(named_voice(fancy, "E.GRAND\\\\\\")) .. string.rep(packed(bass), 30) .. "\x00\xF7"
+local ls = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
+ls.bank_files = { "rom1a.syx", "fm1-1.syx" }
+ls.bank_family = { [2] = "fm-1" }
+R.bank(ls, 1, file2)
+R.bank(ls, 2, file)
+out = R.names(ls, 1)
+equal("⛔ names <bank>: the bank, its short name, then each voice's name and family, its spaces as one and its "
+      .. "backslashes gone", { out[1][1], out[1][2], #out[1][3], table.unpack(out[1][3], 1, 6) },
+      { "phone", "dx7", 66, 1, "1A", "PIANO 1", F.piano, "E.GRAND", F["electric piano"] })
+equal("... a bank of the FM-1's own all in its family", { table.unpack(R.names(ls, 2)[1][3], 2, 6) },
+      { "FM1-1", "CUTIT BELL", F["fm-1"], "CUTIT BASS", F["fm-1"] })
+equal("⛔ ... a bank that isn't there, no voices", R.names(ls, 3), { { "phone", "dx7", { 3, "-" } } })
+
+print("\n--- a DX7 voice's own settings (Brendan, 2026-12-04: \"control the whole voice\") ---")
+R.rows(ls, rows(3, { [3] = { "fm", 1, "h" } }))
+local NB = ls.instruments.fm.by["dx7-bank"].n
+R.param(ls, "3:dx7-bank", 1.5 / NB)
+out = R.param(ls, "3:op1-level", 50 / 99)
+equal("⛔ one moved goes as the DX7's parameter change: F0 43 10, its number in two bytes, its value, F7",
+      { kinds(out), bytes(out) }, { { "byte" }, { 0xF0, 0x43, 0x10, 0, 121, 50, 0xF7 } })
+equal("... the row keeps it", ls.rows[3].values["op1-level"], 50 / 99)
+equal("⛔ a number past 127 takes the high byte", bytes(R.param(ls, "3:algorithm", 9 / 31)),
+      { 0xF0, 0x43, 0x10, 1, 6, 9, 0xF7 })
+equal("⛔ the sounds line saves them", { table.concat(R.save_line(ls), " "):match("op1%-level (%S+)"),
+      table.concat(R.save_line(ls), " "):match("algorithm (%S+)") }, { "0.505", "0.29" })
+local a = R.phone(ls)
+equal("⛔ the phone is told the voice: 150 to follow, the banks, its bank and voice from 1, edited, its name, "
+      .. "then its 145 settings with the row's in them", { table.unpack(a, #a - 150, #a - 145) },
+      { 150, 2, 2, 1, 1, "CUTIT BELL" })
+equal("... its level and algorithm as moved", { a[#a - 145 + 122], a[#a - 145 + 135] }, { 50, 9 })
+out = R.param(ls, "3:op1-level", 1)
+equal("⛔ moved back to the library's, the row lets go of it, and the FM-1 is told", { ls.rows[3].values["op1-level"],
+      bytes(out) }, { nil, { 0xF0, 0x43, 0x10, 0, 121, 99, 0xF7 } })
+R.save(ls, false)
+R.param(ls, "3:op1-level", 50 / 99)
+R.param(ls, "3:dx7-voice", 1.5 / 32)
+b = bytes(R.recall(ls, "fm-patch"))
+equal("⛔ a recall sends the voice whole, its settings in it", { #b, b[9 + 121], b[9 + 134] }, { 165, 99, 9 })
+R.param(ls, "3:dx7-voice", 1.5 / 32)
+equal("⛔ another voice chosen lets go of the last one's settings", ls.rows[3].values.algorithm, nil)
+
+-- A section's sounds line for the fm on row r: bank 2's first voice, and its first n settings each one more.
+local function section(r, n)
+  local line = { r, "-", "fm", 2 + n, "dx7-bank", 1.5 / NB, "dx7-voice", 0.5 / 32 }
+  for k = 1, n do
+    local top = R.VOICE_TOPS[k]
+    line[#line + 1], line[#line + 2] = R.VOICE_NAMES[k], (fancy[k] + 1) % (top + 1) / top
+  end
+  return line
+end
+local se = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
+R.bank(se, 2, file)
+R.rows(se, rows(3, { [3] = { "fm", 1, "h" } }))
+R.restore_sounds(se, section(3, 0))
+R.rows(se, rows(4, { [4] = { "fm", 1, "h" } }))
+equal("⛔ a section on the voice the FM-1 holds sends only what it changed, one by one",
+      #bytes(R.restore_sounds(se, section(4, 8))), 8 * 7)
+R.rows(se, rows(3, { [3] = { "fm", 1, "h" } }))
+equal("... and back", #bytes(R.restore_sounds(se, section(3, 0))), 8 * 7)
+R.rows(se, rows(4, { [4] = { "fm", 1, "h" } }))
+equal("⛔ more than 8 changed, the voice whole", #bytes(R.restore_sounds(se, section(4, 9))), 165)
+
+print("\n--- a program's voice edited ---")
+ls.bank_family = { [2] = "fm-1" }
+R.param(ls, "3:program", 12.5 / 128)
+out = R.param(ls, "3:op1-level", 50 / 99)
+b = bytes(out)
+equal("⛔ a setting moved on a program: the row plays that program's voice from the FM-1's banks, sent whole "
+      .. "with it changed", { ls.rows[3].values.program, ls.rows[3].values["dx7-bank"], ls.rows[3].values["dx7-voice"],
+      #b, b[9 + 121], b[9 + 145] },
+      { nil, 1.5 / NB, 12.5 / 32, 165, 50, ("CUTIT BASS"):byte(1) })
+
+print("\n--- a voice chosen on the phone ---")
+ls.rows[3].inst = "x"
+out = R.phone_cmds.voice(ls, { 1, 2 })
+equal("⛔ voice <bank> <voice> plays it as the library has it: sent whole, its settings let go, no preset",
+      { #bytes(out), ls.rows[3].values["dx7-bank"], ls.rows[3].values["dx7-voice"], ls.rows[3].values["op1-level"],
+        ls.rows[3].inst }, { 165, 0.5 / NB, 1.5 / 32, nil, nil })
+equal("... and saved", out[#out - 1][2], "section")
+equal("⛔ a bank or voice past the ends does nothing",
+      { R.phone_cmds.voice(ls, { NB + 1, 1 }), R.phone_cmds.voice(ls, { 1, 33 }), R.phone_cmds.voice(ls, { 0, 1 }) },
+      { {}, {}, {} })
+
 print("\n--- a patch is a behavior's on an instrument (Brendan, 2026-11-29) ---")
 local bp = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
 R.rows(bp, rows(2, { [1] = { "kit", 0, "-" }, [2] = { "strings", 1, "h" }, [3] = { "strings", 1, "m" },

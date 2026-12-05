@@ -28,6 +28,7 @@ LUA_BIN = os.environ.get("LUA") or shutil.which("lua5.4") or shutil.which("lua")
 #   choices  a list of words, or of { name, ... } entries, sent as a place: Choices(first:names:), the
 #            first its lowest place, and its places as many as its words, or lists.py fails
 #   words    a list of words
+#   numbers  a list of whole numbers
 #   ints     a table of a word to a whole number, in sorted order
 #   names    a table of a word to a word, in sorted order
 #   ranges   a table of a word to { lowest, highest }, in sorted order
@@ -74,6 +75,13 @@ CONSTANTS = [
      "The instruments that are one patch's: the app asks before a second patch takes one."),
     ("sectionLength", "range", "u_song", "{ 0, R.MAX_LENGTH }", "A section's cycles, each one pass from its first step to its last, 0 a loop."),
     ("setlistSize", "int", "u_song", "R.KEYS", "How many songs a setlist holds: one an Organelle key."),
+    ("families", "words", "u_sound", "R.FAMILIES",
+     "The families the DX7 library's voices are listed in, each voice's sent as its place, 1 the first."),
+    ("voiceParams", "words", "u_sound", "R.VOICE_NAMES",
+     "A DX7 voice's settings, in the DX7's order: the voice's state sends them so, and a control names one."),
+    ("voiceTops", "numbers", "u_sound", "R.VOICE_TOPS", "Each of those settings' highest, from 0."),
+    ("lfoWaves", "words", "u_sound", "R.LFO_WAVES", "A DX7 voice's LFO waves, by their values from 0."),
+    ("curves", "words", "u_sound", "R.CURVES", "A DX7 operator's keyboard scaling curves, by their values from 0."),
 ]
 
 LUA = r"""
@@ -99,7 +107,7 @@ for spec in string.gmatch(os.getenv("LISTS"), "[^\n]+") do
   if kind == "set" then expr, order = expr:match("^(.-):(.+)$") end
   local v = get(expr)
   if v == nil then error(mod .. ".lua has no " .. expr) end
-  if kind == "words" then
+  if kind == "words" or kind == "numbers" then
     out(name, table.unpack(v))
   elseif kind == "choices" then
     local t = {}
@@ -161,11 +169,29 @@ def whole(s, what):
     return int(n)
 
 
+def wrapped(head, items):
+    """head [items], across lines where it is long."""
+    one = "%s[%s]" % (head, ", ".join(items))
+    if len(one) <= 110:
+        return one
+    lines, cur = [], ""
+    for i in items:
+        if cur and len(cur) + len(i) + 2 > 108:
+            lines.append(cur + ",")
+            cur = ""
+        cur = cur + ", " + i if cur else i
+    lines.append(cur)
+    return "%s[\n%s,\n    ]" % (head, "\n".join("        " + l for l in lines))
+
+
 def swift(name, kind, rows):
     """The Swift declaration of one constant."""
     if kind in ("words", "set"):
         (row,) = rows
-        return "static let %s = [%s]" % (name, ", ".join(word(w) for w in row))
+        return wrapped("static let %s = " % name, [word(w) for w in row])
+    if kind == "numbers":
+        (row,) = rows
+        return wrapped("static let %s: [Int] = " % name, [str(whole(n, name)) for n in row])
     if kind == "choices":
         ((first, *names),) = rows
         return "static let %s = Choices(first: %d, names: [%s])" % (

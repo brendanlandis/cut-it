@@ -1886,7 +1886,7 @@ do
 end
 
 print("\n--- the distortion's character ---")
--- Each track's distortion is soft, hard, fold or crush, 1 to 4 (Brendan, 2026-11-05): the kit's
+-- Each track's distortion is soft, hard, fold or crush, 1 to 4 (Brendan, 2026-11-05): the sampler's
 -- (2026-11-06), told to c_sampler, and on the phone after the track's send.
 st = R.new(1)
 R.internal.init(st, {})

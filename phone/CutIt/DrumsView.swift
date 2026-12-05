@@ -70,7 +70,7 @@ struct SamplerView: View {
                             cut.press("drums", "verb-type", Lists.verbTypes.value($0))
                         }
                         effect("send", cut.drum(DrumsAt.fxSend)) { cut.control("drums", "send-\(t)", $0) }
-                        // The kit's reverb, every pad's.
+                        // The sampler's reverb, every pad's.
                         effect("size", cut.drum(DrumsAt.verbSize)) { cut.control("drums", "verb-size", $0) }
                         effect("damping", cut.drum(DrumsAt.verbDamping)) { cut.control("drums", "verb-damping", $0) }
                     }
@@ -86,7 +86,7 @@ struct SamplerView: View {
         Bar(label: label, value: v, range: range, per: per, text: text, height: 30, ring: true) { now, _ in send(now) }
     }
 
-    /// One of the selected pad's effects, or the kit's reverb, 0 to 100, sent as 0 to 1.
+    /// One of the selected pad's effects, or the sampler's reverb, 0 to 100, sent as 0 to 1.
     private func effect(_ label: String, _ v: Double, _ send: @escaping (Double) -> Void) -> some View {
         bar(label, Int(v.rounded()), 0...100, per: 2) { send(Double($0) / 100) }
     }

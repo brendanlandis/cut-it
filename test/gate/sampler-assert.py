@@ -31,8 +31,8 @@ Ten claims:
    10. a held repeat's tails: a hit under a hold sends nothing and the live sound is muted
        while its engine rings on; the last steps loop at their place and level, follow
        the tempo in speed and pitch, and no sample jumps at the seam or either crossing
-   11. rush: past the handoff the output is the frozen loop, at the rate asked, the live kit unheard,
-       and the kit comes back after; let go slowly on the way down, and it says where it was; and up at
+   11. rush: past the handoff the output is the frozen loop, at the rate asked, the live sampler unheard,
+       and the sampler comes back after; let go slowly on the way down, and it says where it was; and up at
        the top it crosses to a sine at the rate asked, as loud, and fades to nothing
 
 Standard library only.
@@ -154,7 +154,7 @@ def main():
     cap = A.require_capture(sys.stdin.read())
 
     # ---- 1. the wiring, read rather than run --------------------------------
-    print("--- 1. the sequencer's pads go to c_sampler, and the kit to the output ---")
+    print("--- 1. the sequencer's pads go to c_sampler, and the sampler to the output ---")
     boxes, cons = top_boxes(os.path.join(ROOT, "Cut It", "u_root.pd"))
     steps, kits = find(boxes, "c_steps"), find(boxes, "c_sampler")
     # Four engines, each beside its own sampler (Brendan, 2026-11-29: "4, sounds up to 6 s").
@@ -193,7 +193,7 @@ def main():
                 len(to_l) == 1 and sig == sorted((k, 0, to_l[0], 0) for k in kits)
                 and into_l == sig,
                 "c_sampler's cords %s, throw~ outL %s, the cords into it %s. A second cord "
-                "would play a kit twice; none plays it nowhere; another cord into "
+                "would play a sampler twice; none plays it nowhere; another cord into "
                 "throw~ outL puts something beside the drums on mixer channel 1"
                 % (sig, to_l, into_l))
 
@@ -684,13 +684,13 @@ def main():
     A.check("⛔ RUSH: the loop is the tone's level, read from before the recorder's fade",
             abs(rms(first) - TONE_RMS) / TONE_RMS < 0.15, "rms %.5f, the tone's %.5f" % (rms(first), TONE_RMS))
     under = span(t + G.RUSH_HIT / 1000.0 + 0.02, t + G.RUSH_TURN / 1000.0)
-    A.check("⛔ RUSH: a hit under it is unheard, the live kit muted",
+    A.check("⛔ RUSH: a hit under it is unheard, the live sampler muted",
             abs(rms(under) - rms(first)) / rms(first) < 0.05, "rms %.5f, %.5f before the hit" % (rms(under), rms(first)))
     end = t + len(G.RUSH_RATES) * G.RUSH_TURN / 1000.0
     A.check("RUSH: let go, the loop stops", peak(span(end + 0.02, end + 0.2)) < SILENT * 30,
             "peak %.5f" % peak(span(end + 0.02, end + 0.2)))
     back = inside(window("RUSH-BACK"), G.SET_MS)
-    A.check("⛔ RUSH: and the kit is back, pad 7 at its own pitch and level",
+    A.check("⛔ RUSH: and the sampler is back, pad 7 at its own pitch and level",
             abs(freq(back) - G.SAMPLES[7]) < 5 and abs(rms(back) - TONE_RMS) / TONE_RMS < 0.1,
             "%.1f Hz, rms %.5f" % (freq(back), rms(back)))
     # The echo is the second of tape's last 250 ms. Rushed over from 850 to 1050 ms after the hit, its
@@ -703,10 +703,10 @@ def main():
 
     print("\n--- 11. rush, the way down and the top ---")
     t = G.hit_time(window("RUSH-DOWN"), G.SET_MS) + G.RUSH_DOWN_MS / 1000.0
-    still, kit = rms(span(t + 0.002, t + 0.012)), span(t + 0.06, t + 0.095)
+    still, back = rms(span(t + 0.002, t + 0.012)), span(t + 0.06, t + 0.095)
     A.check("⛔ DOWN: the loop plays on over the first 40 ms, where a let go is gone in 5, and then it is the "
-            "kit, pad 7 at its own pitch", still > TONE_RMS * 0.5 and abs(freq(kit) - G.SAMPLES[7]) < 60,
-            "rms %.5f at 2-12 ms, %.1f Hz after 60" % (still, freq(kit)))
+            "sampler, pad 7 at its own pitch", still > TONE_RMS * 0.5 and abs(freq(back) - G.SAMPLES[7]) < 60,
+            "rms %.5f at 2-12 ms, %.1f Hz after 60" % (still, freq(back)))
     # c_sampler's second outlet also names its kit's folder (kit-dir), which isn't a place.
     at = [float(l.split()[-1]) for l in cap.splitlines() if l.startswith("RUSHAT: rush-at")]
     want = (G.WHERE_HZ * G.WHERE_MS / 1000.0) % 1

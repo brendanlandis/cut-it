@@ -67,7 +67,7 @@ PLAY = [
     (4200, "PRESS-STOPPED", press(94), GAP),
     (4700, "EDIT", ["\\; tempo 150"], GAP),
     (5100, "REVERT", [phone("songs", "revert")], GAP),
-    # and a kit tweak, pad 3's volume from the phone's sampler's tab, which the song saves and no preset holds
+    # and a sampler tweak, pad 3's volume from the phone's sampler's tab, which the song saves and no preset holds
     (5500, "EDIT-2", ["\\; tempo 160", phone("drums", "vol", "3", "-6")], GAP),
     (5900, "SAVE", [phone("songs", "save")], GAP),
     (6300, "PLAY", [PLAY_DRUMS], GAP),

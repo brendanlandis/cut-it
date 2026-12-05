@@ -11,7 +11,7 @@ cut-it-data, a private repo, is the master copy of the songs, the preset library
 samples. A pass:
 
 - takes each Desktop folder named `kit - <name>`, once it has stopped changing: its samples laid
-  out by type, as 606 is, into samples/<name>/, the folder to the Trash, and a kit preset of that
+  out by type, as 606 is, into samples/<name>/, the folder to the Trash, and a sampler preset of that
   name written into the library, 0 dB, no pitch, no effects;
 - compares the Organelle's songs and presets, the repo's, and what they were when last in step:
   what changed on the Organelle is committed, and what changed in the repo is sent there, Cut It
@@ -406,7 +406,7 @@ def sync_state(base):
     return True
 
 
-# --- a new kit's preset -------------------------------------------------------------------------
+# --- a new kit's sampler preset -----------------------------------------------------------------
 
 LIBRARY = "cut-it-library.txt"
 # What c_steps starts a track at (c_steps.lua, R.FX and R.VERB): each effect in R.FX's order, drive

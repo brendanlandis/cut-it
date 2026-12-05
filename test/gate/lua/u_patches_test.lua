@@ -94,7 +94,7 @@ equal("⛔ a section saved before a patch kept its engine, three atoms a row: ea
 end)(), { 1, 1, 2, 0, 0, 0, 0, 0 })
 local kept = { "a", "harmony", "sine", 3, "b", "harmony", "saw", 1, "c", "melody", "fm", 5, "d", "sequencer", "kit", 4 }
 for _ = 5, 8 do for _, x in ipairs({ "-", "-", "-", 0 }) do kept[#kept + 1] = x end end
-equal("⛔ one saved since keeps them, a sequencer patch its kit's", (function()
+equal("⛔ one saved since keeps them, a sequencer patch its engine's", (function()
   local s = R.new()
   R.restore(s, kept)
   return engines(s)
@@ -181,7 +181,7 @@ R.set_instrument(st, { 7, "fm" })
 equal("⛔ a name typed stays", st.patches[7].name, "bass")
 R.remove(st, { 7 })
 R.set_behavior(st, { 5, "melody" })
-equal("⛔ a sequencer patch takes the first kit free, of four", (function()
+equal("⛔ a sequencer patch takes the first engine free, of four", (function()
   local s = seeded()
   for r = 4, 6 do R.add(s, { r, "sequencer", "sampler" }) end
   return { engines(s), s.patches[4].name, s.patches[6].name }
@@ -242,7 +242,7 @@ equal("... a keys patch in none", (function()
   R.add(s, { 4, "keys", "sine" })
   return of(R.left(s, 4), "engine")[1]
 end)(), { "engine", "active", { 0 } })
-equal("⛔ u_perform is told the row on show and each row's engine, a sequencer patch's kit's too",
+equal("⛔ u_perform is told the row on show and each row's engine, a sequencer patch's too",
       of(R.left(st, 3), "perform")[1], { "perform", "rows", { 3, 1, 1, 1, 0, 2, 0, 0, 0 } })
 equal("⛔ the nanoKEY plays a hardware patch's instrument, unsaved: instrument, to c_synth", of(R.left(st, 2), "synth")[1],
       { "synth", "instrument", { "strings" } })
@@ -403,7 +403,7 @@ equal("⛔ a section starting again on the moved patches says nothing: they are 
       R.restore(st, R.line(st)), {})
 
 print("\n--- the sequencer patches, for c_steps ---")
--- A kit with no sequencer patch plays nothing, and a sequencer patch gone or made throws its kit's
+-- A sampler with no sequencer patch plays nothing, and a sequencer patch gone or made throws its engine's
 -- pattern away (Brendan, 2026-11-26): each c_steps hears seq-row, its patch's row, when that changes,
 -- and clear when its patch goes or comes.
 local function drums(out) return of(out, "drums") end
@@ -417,8 +417,8 @@ equal("... and the same again says nothing", drums(R.restore(st, none)), {})
 st = seeded()
 equal("⛔ the sequencer patch removed: its c_steps told there is none, and to clear its pattern",
       drums(R.remove(st, { 1 })), { { "drums", "seq-row", { 1, 0 } }, { "drums", "clear", { 1 } } })
-equal("⛔ ... and added back: told its row, and cleared, so it starts from nothing whatever the kit held; "
-      .. "its setup page on show, the page is its kit's",
+equal("⛔ ... and added back: told its row, and cleared, so it starts from nothing whatever the engine held; "
+      .. "its setup page on show, the page is its engine's",
       drums(R.add(st, { 5, "sequencer", "sampler" })),
       { { "drums", "seq-row", { 1, 5 } }, { "drums", "clear", { 1 } }, { "drums", "active", { 1 } } })
 equal("another patch removed: nothing for c_steps", drums(R.remove(st, { 2 })), {})
@@ -430,7 +430,7 @@ equal("⛔ ... and a patch made a sequencer: told its row, and cleared", drums(R
 equal("⛔ a second sequencer patch: the second c_steps told its row, and cleared",
       drums(R.add(st, { 6, "sequencer", "sampler" })),
       { { "drums", "seq-row", { 2, 6 } }, { "drums", "clear", { 2 } }, { "drums", "active", { 2 } } })
-equal("⛔ a sequencer patch's page on show: its kit's; another patch's leaves it",
+equal("⛔ a sequencer patch's page on show: its engine's; another patch's leaves it",
       { drums(R.left(st, 3)), drums(R.left(st, 6)), drums(R.left(st, 4)) },
       { { { "drums", "active", { 1 } } }, { { "drums", "active", { 2 } } }, {} })
 equal("⛔ a sequencer patch moved: its c_steps told its new row, so it keeps that row's knobs, and the "
@@ -438,7 +438,7 @@ equal("⛔ a sequencer patch moved: its c_steps told its new row, so it keeps th
       drums(R.move(st, { 6, 2 })), { { "drums", "seq-row", { 1, 4 } }, { "drums", "seq-row", { 2, 2 } } })
 equal("⛔ ... and removed: told there is none, and its pattern cleared, the first's left alone",
       drums(R.remove(st, { 2 })), { { "drums", "seq-row", { 2, 0 } }, { "drums", "clear", { 2 } } })
-equal("⛔ a section starting with another kit on show: the page follows it", (function()
+equal("⛔ a section starting with another sequencer patch on show: the page follows it", (function()
   local s = seeded()
   R.add(s, { 4, "sequencer", "sampler" })
   R.left(s, 4)
@@ -456,7 +456,7 @@ st = R.new()
 R.restore(st, old)
 R.left(st, 1)
 equal("⛔ a section saved with a sequencer patch: a sequencer, saved so, its page still the map's drums page, "
-      .. "on the first kit", { st.patches[1] and st.patches[1].behavior, R.line(st)[2], R.page_name(st), st.patches[1].engine },
+      .. "on the first engine", { st.patches[1] and st.patches[1].behavior, R.line(st)[2], R.page_name(st), st.patches[1].engine },
       { "sequencer", "sequencer", "drums", 1 })
 equal("⛔ ... its kit, as the sampler was called until 2026-12-05, a sampler, saved so",
       { st.patches[1].instrument, R.line(st)[3] }, { "sampler", "sampler" })
@@ -464,7 +464,7 @@ st = seeded()
 R.remove(st, { 1 })
 R.add(st, { 5, "drums", "kit" })
 R.set_behavior(st, { 3, "drums" })
-equal("⛔ an old phone's add and behavior with drums: sequencers, each on a kit of its own",
+equal("⛔ an old phone's add and behavior with drums: sequencers, each on a sampler of its own",
       { st.patches[5] and st.patches[5].behavior, st.patches[3].behavior, st.patches[5].engine, st.patches[3].engine,
         st.patches[5].instrument },
       { "sequencer", "sequencer", 1, 2, "sampler" })

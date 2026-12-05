@@ -80,14 +80,14 @@ EDITS = ["ROW-PRESS", "ROW-DARK", "VEL-2", "STEPS-T1", "PAD-2", "STEP-T2", "VEL-
 MARK = re.compile(r"^SEQ:\s+MARK\s+(\S+)$")
 # t_sampler, c_sampler's stand-in, prints each hit c_steps sends: track n plays pad n.
 NOTE = re.compile(r"^KITOUT:\s+(-?[\d.]+)\s+(-?[\d.]+)$")
-# The second engine's kit, t_sampler2 (scratch-gates.py): a second sequencer patch, row 4.
+# The second engine's sampler, t_sampler2 (scratch-gates.py): a second sequencer patch, row 4.
 NOTE2 = re.compile(r"^KIT2OUT:\s+(-?[\d.]+)\s+(-?[\d.]+)$")
 
 
 CELLS = 16 * 32                 # then the 16 tracks' own last steps, their randomness, volumes
 FXLESS = CELLS + 16 * 4 + 5     # and pitches, the time signature, the drunkenness, the swing
                                 # and the global last step: 581
-LINE = FXLESS + 8 * 16 + 2      # then, in a line from before each song had a kit, as the seed
+LINE = FXLESS + 8 * 16 + 2      # then, in a line from before each song had its sampler's sound, as the seed
                                 # is, each track's eight effects and the reverb's two: 711
 FLAGGED = LINE + 2 * 16         # then each track's mute and each track's solo: 743. c_steps
                                 # writes the 581 and the 743, and reads the longer lines
@@ -169,7 +169,7 @@ def events(cap):
 def played(evs, marks, lay, note="NOTE"):
     """[(step or None, sorted note-ons)] across the windows named: each run of
     note-ons belongs to the playhead of the frame painted next. note is NOTE for
-    the first engine's kit, NOTE2 for the second's."""
+    the first engine's sampler, NOTE2 for the second's."""
     out, pending = [], []
     for mark, kind, x in evs:
         if mark not in marks:
@@ -417,7 +417,7 @@ def main():
     # Four engines, the first the clock (Brendan, 2026-11-29): the second steps on its place and time.
     run2 = [r for r in played(evs, {"PLAY", "STOP"}, lay, "NOTE2") if r[1]]
     A.check("⛔ a second sequencer patch steps with the first: its track 3 on the first's steps 1, 9 "
-            "and 1 again, in its own kit, though its own section says 4/4 and a last step of 12",
+            "and 1 again, on its own sampler, though its own section says 4/4 and a last step of 12",
             run2 == [(1, [(3, 64)]), (9, [(3, 64)]), (1, [(3, 64)])], "its hits: %s" % run2)
     # A frame before the first step has no playhead yet; every other frame has
     # exactly one, over the pattern as it stands.
@@ -661,7 +661,7 @@ def main():
     # line grows by the type alone, track 4 still fold and track 1 still muted and soloed.
     got = [(l[KITCHAR:KITCHAR + 16], l[KITTYPE]) for l in kitputs("VTYPE")]
     A.check("⛔ verb-type 1, sent to u_net over OSC as the phone sends it, is put with the song's "
-            "kit: gigaverb, the characters as they were",
+            "sampler: gigaverb, the characters as they were",
             got == [([1, 1, 1, 3] + [1] * 12, 1)], "characters and type: %s" % got)
     A.check("⛔ ... and goes to c_sampler as verb-type 1, and nothing else does",
             kitfx("VTYPE") == [["verb-type", "1"]], "KITFX %s" % kitfx("VTYPE"))

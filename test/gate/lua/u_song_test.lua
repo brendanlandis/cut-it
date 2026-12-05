@@ -401,7 +401,7 @@ R.put(st, { "drums", 22 })
 R.select(st, 1)
 R.add(st)
 equal("a part changed and a section added: unsaved", R.unsaved(st), true)
-equal("⛔ save: the info line, and saved on the state bus, what each kit snaps back to now; and the saved "
+equal("⛔ save: the info line, and saved on the state bus, what each sampler snaps back to now; and the saved "
       .. "file to write", R.save(st), { { "err", "info", { "u_song", "saved" } }, { "state", "saved", {} } })
 equal("... nothing unsaved now, both files written", { R.unsaved(st), st.cur.write_saved },
       { false, true })
@@ -934,7 +934,7 @@ end
 st = R.new()
 R.put(st, { "drums", 1 })
 out = R.load(st, nil, nil)
-equal("⛔ a song with no saved patches or kit and a section with no patches, sounds or controls in play still say "
+equal("⛔ a song with no saved patches or sampler's sound and a section with no patches, sounds or controls in play still say "
       .. "so: the song's first, then the section's patches and their sounds before the rest; without them the "
       .. "last song's and section's would stay",
       { table.unpack(keys(out), 1, 9) }, { "song-patches", "sampler", "sampler-2", "sampler-3", "sampler-4", "patches", "presets", "sounds", "perform" })
@@ -1548,7 +1548,7 @@ equal("a load starts the history again", counts(), { 0, 0 })
 print("\n--- kit-move: two pads of a kit swapped in every song ---")
 do
   local H = dofile(DIR .. "lua-rules.lua")
-  -- A kit line naming kit, and a drum line, each value its own, so a swap that misses one shows.
+  -- A sampler line naming kit, and a drum line, each value its own, so a swap that misses one shows.
   local function kitline(kit, base)
     local a = {}
     for k = 1, H.SAMPLER_NAMED_ATOMS - 1 do a[k] = base + k end
@@ -1585,7 +1585,7 @@ do
   local undo_before = #s.undo
   local out = R.kit_move(s, { 606, 3.0, 10.0 }, { "606", "other" })
   local a, b, c = s.songs[1], s.songs[2], s.songs[3]
-  equal("⛔ the kit's line swaps pads 3 and 10, in the draft and the saved song",
+  equal("⛔ the sampler's line swaps pads 3 and 10, in the draft and the saved song",
         { a.song.parts.sampler, a.saved.parts.sampler }, { H.sampler_line_moved(A.parts.sampler, 3, 10), H.sampler_line_moved(A.parts.sampler, 3, 10) })
   equal("⛔ ... and its engine's drum line in each section, the draft's and the saved song's still one table; "
         .. "another kit's, and its engine's, as they were",
@@ -1612,7 +1612,7 @@ do
 
   s = three()
   R.kit_move(s, { "606", 3, 10 }, { "drums", "606" })
-  equal("with a kit named drums among them, a song that names none plays it, and stays as it was",
+  equal("with a sampler's sound named drums among them, a song that names none plays it, and stays as it was",
         { s.songs[2].song.sections[1].parts.drums, s.songs[2].write_saved }, { B.sections[1].parts.drums, false })
   s = three()
   out = R.kit_move(s, { "other", 1, 2 }, {})

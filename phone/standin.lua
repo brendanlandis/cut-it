@@ -4,7 +4,7 @@
 -- one line of tab-separated words, and it answers with every state the phone reads, one line each: the
 -- address, then the atoms, tab-separated, then a line "." to end them. Only the cords between u_patches and
 -- the three that follow it are wired here, as u_root wires them, the drums' presses, the phone's and a
--- control in play's, to the one kit, an instrument's control in play to the sounds, and the phone's melody presses
+-- control in play's, to the one sampler, an instrument's control in play to the sounds, and the phone's melody presses
 -- to the one generator, by its own R.inputs. The sounds have the DX7 library, as u_sound-lua reads it, and a
 -- message the sounds send the phone once (a bank's names) is a line "!", then its address and atoms.
 --
@@ -42,8 +42,8 @@ local song = G.new()
 local drums = D.new(1, 1)
 local melody = M.new(nil, 1)
 
--- A press to the drums, if it is the kit's, as c_steps-lua takes one (R.taken, R.presses): the stand-in's one
--- kit is engine 1, on show.
+-- A press to the drums, if it is the sampler's, as c_steps-lua takes one (R.taken, R.presses): the stand-in's one
+-- sampler is engine 1, on show.
 local function drum(sel, a)
   local name = D.taken(drums, sel)
   if name and D.presses[name] then return D.presses[name](drums, a) end

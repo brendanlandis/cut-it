@@ -57,7 +57,7 @@ local OUTLET = { note = 1, page = 2, save = 3, err = 4, disp = 6, clock = 8, bar
 -- shared by every class that carries rules into Pd.
 local F = dofile(StepsLua._loadpath .. "lua-face.lua")
 F.carry(StepsLua, R, OUTLET, 3, 5)
-F.clocks(StepsLua, { "save", "kit" })
+F.clocks(StepsLua, { "save", "sampler" })
 
 function StepsLua:initialize(_, atoms)
   self.inlets, self.outlets = 3, 14
@@ -92,12 +92,12 @@ function StepsLua:hold(e)
   end
   if st.engine == 1 and e[1] == "note" and RUSH[e[2]] then self:outlet(13, e[2], e[3]) end
   -- Anything saved may be the kit's sound; a tick saves nothing (answered tells u_sound).
-  if e[1] == "save" then self.kit_moved = true end
+  if e[1] == "save" then self.sampler_moved = true end
   if e[1] == "save" and self.holding then
     F.soon(self, "save", SAVE_EVERY)
     return true
   end
-  if e[1] == "save" then self:kit_check() end
+  if e[1] == "save" then self:sampler_check() end
   if e[1] == "bar" then
     self:save_now()
     -- The bar goes once the others have stepped (in_2): the section it starts would otherwise reach them
@@ -111,14 +111,14 @@ function StepsLua:hold(e)
 end
 
 -- The kit's sound, put with the song when it has changed.
-function StepsLua:kit_check()
-  if not self.state.kit_on then return end
-  local ok, line = pcall(R.kit_line, self.state)
+function StepsLua:sampler_check()
+  if not self.state.sampler_on then return end
+  local ok, line = pcall(R.sampler_line, self.state)
   if not ok then return end
-  if F.differs(self, "kit", line) then
+  if F.differs(self, "sampler", line) then
     -- What a song with no kit starts as is no change to it, so it lights no save.
-    local first = self.state.kit_first
-    self.state.kit_first = false
+    local first = self.state.sampler_first
+    self.state.sampler_first = false
     self:outlet(12, first and "seed" or "song", line)
   end
 end
@@ -131,13 +131,13 @@ end
 function StepsLua:save_due()
   local ok, e = pcall(R.save, self.state)
   if ok then self:outlet(3, e[2], e[3]) end
-  self:kit_check()
+  self:sampler_check()
 end
 
 -- A kit snapped back as a section starts (restore-tweaks), put with the song SAVE_EVERY ms later, off the beat,
 -- so the song holds the kit as it sounds, and a save saves that (Brendan, 2026-12-04).
-function StepsLua:kit_due()
-  self:kit_check()
+function StepsLua:sampler_due()
+  self:sampler_check()
 end
 
 -- After every answer, the phone's state, out the seventh outlet only when it differs from
@@ -156,17 +156,17 @@ function StepsLua:answered()
     self.was_active = st.active
     if st.active then
       F.forget(self, "phone")
-      F.forget(self, "kit-told")
+      F.forget(self, "sampler-told")
       F.forget(self, "seq-told")
-      self.kit_moved = true
+      self.sampler_moved = true
     end
   end
   if st.active then F.changed(self, "phone", 7, "list", R.phone, st) end
   -- The kit's sound and the sequencer's values, only when something saved or restored may have changed them:
-  -- R.kit_line is 200 atoms.
-  if st.active and self.kit_moved then
-    self.kit_moved = false
-    F.changed(self, "kit-told", 14, "kit", R.kit_told, st)
+  -- R.sampler_line is 200 atoms.
+  if st.active and self.sampler_moved then
+    self.sampler_moved = false
+    F.changed(self, "sampler-told", 14, "sampler", R.sampler_told, st)
     F.changed(self, "seq-told", 14, "seq", R.seq_told, st)
   end
 end
@@ -210,7 +210,7 @@ end
 function StepsLua:in_2(sel, atoms)
   if sel == "sync" then
     self:save_now()
-    if F.stop(self, "kit") then self:kit_check() end
+    if F.stop(self, "sampler") then self:sampler_check() end
     return
   end
   -- A follower steps with the first engine (in_3), never its own clock.
@@ -218,7 +218,7 @@ function StepsLua:in_2(sel, atoms)
   -- What waits for step 1 goes, and is answered, before the step is decided (R.one_waits).
   if sel == "tick" and R.one_waits(self.state) then self:answer(sel, R.take_one, self.state) end
   -- What the Pd patch says may change the kit's sound: a song's kit, a section's tweaks, a song patch recalled.
-  if sel ~= "tick" and sel ~= "start" and sel ~= "stop" then self.kit_moved = true end
+  if sel ~= "tick" and sel ~= "start" and sel ~= "stop" then self.sampler_moved = true end
   if sel == "restore" or sel == "restore-old" then
     -- the pattern is replaced: what was held is the old one's, and u_song's sync put it already
     F.stop(self, "save")
@@ -226,8 +226,8 @@ function StepsLua:in_2(sel, atoms)
   self.ticking, self.bar_due = sel == "tick", nil
   self:internal(sel, atoms)
   self.ticking = false
-  if sel == "restore" or sel == "restore-old" or sel == "restore-kit" then self:kit_check() end
-  if sel == "restore-tweaks" then F.soon(self, "kit", SAVE_EVERY) end
+  if sel == "restore" or sel == "restore-old" or sel == "restore-sampler" then self:sampler_check() end
+  if sel == "restore-tweaks" then F.soon(self, "sampler", SAVE_EVERY) end
   -- After the step's hits and whatever waited for the 1, the same step to c_melody.
   if sel == "tick" and self.state.last_count then
     local st = self.state

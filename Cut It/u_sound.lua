@@ -18,10 +18,10 @@
 --   {"engine", "knobs", {engine, line, name, value, ...}}   c_melody: a preset's knobs, recalled
 --   {"save", "section", {"sounds" | "presets", atoms}}   the state bus: put section sounds, or presets
 --   {"heard", "list", {"instrument", param, value}}   u_perform: a parameter moved on the Launchpad
---   {"kit", "kit-save", {"save"}}                 c_steps: the kit's sound as it stands is what it snaps back to
---   {"kit", "kit-save", {"take", atoms}}          c_steps: a kit recalled whole, R.kit_line's atoms
---   {"kit", "kit-save", {"take-sound", atoms}}    c_steps: the same, its random pitch left as it is
---   {"kit", "kit-save", {"take-seq", atoms}}      c_steps: the sequencer's values, R.seq_line's atoms
+--   {"steps", "steps-save", {"save"}}                 c_steps: the kit's sound as it stands is what it snaps back to
+--   {"steps", "steps-save", {"take", atoms}}          c_steps: a kit recalled whole, R.sampler_line's atoms
+--   {"steps", "steps-save", {"take-sound", atoms}}    c_steps: the same, its random pitch left as it is
+--   {"steps", "steps-save", {"take-seq", atoms}}      c_steps: the sequencer's values, R.seq_line's atoms
 --   {"keys", "tone" | "list", {...}}              c_keys: a keys patch on a Pd instrument
 --   {"fm", "byte", {b}}                           m_fm1: a whole DX7 voice a byte at a time, from the library
 --   {"patches", "name", {row, name}}              u_patches: the row takes the name of the saved patch it plays
@@ -926,8 +926,8 @@ function R.recall(st, name)
   say_all(st, st.at_row, out)
   say_knobs(row, p.knobs, out)
   if row.instrument == H.SAMPLER then
-    if p.kit then out[#out + 1] = { "kit", "kit-save", { "take", table.unpack(p.kit) } } end
-    if p.seq then out[#out + 1] = { "kit", "kit-save", { "take-seq", table.unpack(p.seq) } } end
+    if p.sampler then out[#out + 1] = { "steps", "steps-save", { "take", table.unpack(p.sampler) } } end
+    if p.seq then out[#out + 1] = { "steps", "steps-save", { "take-seq", table.unpack(p.seq) } } end
   end
   -- The row is named after it (Brendan, 2026-11-29: one name for both).
   if st.names[st.at_row] ~= name then out[#out + 1] = { "patches", "name", { st.at_row, name } } end
@@ -956,8 +956,8 @@ local function choose_inst(st, name)
   row.inst, row.base_inst, row.fresh = name, name, nil
   row.values, row.base = copy(p.values), copy(p.values)
   local out = say_all(st, st.at_row, {})
-  if p.kit and row.instrument == H.SAMPLER then
-    out[#out + 1] = { "kit", "kit-save", { "take-sound", table.unpack(p.kit) } }
+  if p.sampler and row.instrument == H.SAMPLER then
+    out[#out + 1] = { "steps", "steps-save", { "take-sound", table.unpack(p.sampler) } }
   end
   return saved(st, out)
 end
@@ -971,7 +971,7 @@ local function choose_bhvr(st, name)
   row.bhvr, row.base_bhvr = name, name
   local out = say_knobs(row, p.knobs, {})
   if p.seq and row.instrument == H.SAMPLER then
-    out[#out + 1] = { "kit", "kit-save", { "take-seq", table.unpack(p.seq) } }
+    out[#out + 1] = { "steps", "steps-save", { "take-seq", table.unpack(p.seq) } }
   end
   return saved(st, out)
 end
@@ -987,7 +987,7 @@ end
 -- save to patch: what its saved patch holds becomes the row's sound, its behavior's knobs or its kit and the
 -- sequencer's values as they stand, and the presets they came from; with no saved patch yet, a new one. One
 -- its c_melody or c_steps hasn't told keeps what it held. A kit's sound as it stands is also what it snaps back
--- to as a section starts (c_steps' kit-save). The saved patch is the row's name (Brendan, 2026-11-29: "The
+-- to as a section starts (c_steps' steps-save). The saved patch is the row's name (Brendan, 2026-11-29: "The
 -- patch was already named "606", shouldn't it save as that?"): one saved under another name takes the row's,
 -- and a new one is the row's name unless a saved patch has it, then the row takes the new one's.
 function R.save(st, as_new, under)
@@ -1010,9 +1010,9 @@ function R.save(st, as_new, under)
               inst = row.inst, bhvr = row.bhvr }
   if row.line == "h" or row.line == "m" then p.knobs = knobs_of(st, row) or was.knobs end
   if row.instrument == H.SAMPLER then
-    p.kit = st.kit and copy(st.kit) or was.kit
+    p.sampler = st.sampler and copy(st.sampler) or was.sampler
     p.seq = st.seq and copy(st.seq) or was.seq
-    out[#out + 1] = { "kit", "kit-save", { "save" } }
+    out[#out + 1] = { "steps", "steps-save", { "save" } }
   end
   st.patches[name] = p
   row.patch, row.base_patch, row.base, row.fresh = name, name, copy(row.values), nil
@@ -1039,8 +1039,8 @@ local function save_preset(st, kind, as_new, under, own)
     p.values = copy(row.values)
     row.base, row.fresh = copy(row.values), nil
     if row.instrument == H.SAMPLER then
-      p.kit = st.kit and copy(st.kit) or was.kit
-      out[#out + 1] = { "kit", "kit-save", { "save" } }
+      p.sampler = st.sampler and copy(st.sampler) or was.sampler
+      out[#out + 1] = { "steps", "steps-save", { "save" } }
     end
   else
     p.knobs = knobs_of(st, row) or was.knobs
@@ -1156,7 +1156,7 @@ local function parse_patches(a)
       p.knobs = next(knobs) and knobs or nil
       local n = math.floor(num(a[i]))
       i = i + 1
-      if n > 0 then p.kit = { table.unpack(a, i, i + n - 1) } end
+      if n > 0 then p.sampler = { table.unpack(a, i, i + n - 1) } end
       i = i + n
     else
       i = i + 2
@@ -1193,7 +1193,7 @@ local function patch_words(p)
   local a = { p.instrument, p.behavior or "-", p.inst or "-", p.bhvr or "-" }
   pairs_into(a, p.values)
   pairs_into(a, p.knobs)
-  list_into(a, p.kit)
+  list_into(a, p.sampler)
   return list_into(a, p.seq)
 end
 
@@ -1218,7 +1218,7 @@ function R.library_text(st)
         local a = { kind, key, n, p.parent or "-" }
         if kind == "instrument" then
           pairs_into(a, p.values)
-          list_into(a, p.kit)
+          list_into(a, p.sampler)
         else
           pairs_into(a, p.knobs)
           list_into(a, p.seq)
@@ -1275,7 +1275,7 @@ function R.load_library(st, text)
       local p = { parent = main(w[4]) }
       if kind == "instrument" then
         p.values = take_pairs() or {}
-        p.kit = take_list()
+        p.sampler = take_list()
       else
         p.knobs = take_pairs()
         p.seq = take_list()
@@ -1288,7 +1288,7 @@ function R.load_library(st, text)
       local p = { parent = main(w[3]), instrument = H.instrument(w[4]), behavior = main(w[5]), inst = main(w[6]), bhvr = main(w[7]) }
       p.values = take_pairs() or {}
       p.knobs = take_pairs()
-      p.kit = take_list()
+      p.sampler = take_list()
       p.seq = take_list()
       if not st.patches[w[2]] then st.order[#st.order + 1] = w[2] end
       st.patches[w[2]] = p
@@ -1634,14 +1634,14 @@ function R.kit_move(st, a)
   local kits = st.presets.instrument[H.SAMPLER]
   for _, n in ipairs(kits and kits.order or {}) do
     local p = kits.by[n]
-    if plays(p.kit) then
-      p.kit, moved = H.kit_line_moved(p.kit, i, j), true
+    if plays(p.sampler) then
+      p.sampler, moved = H.sampler_line_moved(p.sampler, i, j), true
     end
   end
   for _, n in ipairs(st.order) do
     local p = st.patches[n]
-    if p.instrument == H.SAMPLER and plays(p.kit) then
-      p.kit, moved = H.kit_line_moved(p.kit, i, j), true
+    if p.instrument == H.SAMPLER and plays(p.sampler) then
+      p.sampler, moved = H.sampler_line_moved(p.sampler, i, j), true
       if p.seq then p.seq = H.seq_line_moved(p.seq, i, j) end
     end
   end
@@ -1661,8 +1661,8 @@ R.internal = {
     st.knobs[a[2]] = { engine = math.floor(num(a[1])), values = v }
     return {}
   end,
-  kit = function(st, a)
-    st.kit = { table.unpack(a, 2) }
+  sampler = function(st, a)
+    st.sampler = { table.unpack(a, 2) }
     return {}
   end,
   seq = function(st, a)

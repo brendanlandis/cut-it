@@ -18,7 +18,7 @@ local R = dofile(SoundLua._loadpath .. "u_sound.lua")
 -- u_song's rules, for where its songs' files are: the library is seeded from them.
 local Song = dofile(SoundLua._loadpath .. "u_song.lua")
 
-local OUTLET = { fm = 1, strings = 2, engine = 3, phone = 4, save = 5, err = 6, heard = 8, kit = 9, keys = 11,
+local OUTLET = { fm = 1, strings = 2, engine = 3, phone = 4, save = 5, err = 6, heard = 8, steps = 9, keys = 11,
                  patches = 12 }
 
 local F = dofile(SoundLua._loadpath .. "lua-face.lua")

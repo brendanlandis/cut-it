@@ -245,7 +245,7 @@ def main():
     core = lambda l: l[:VOL] + [0] * 32 + l[PITCH + 16:FXLESS]
     cores = lambda k: [core(l) for l in puts(k)]
     # The song's sampler line: its sound, numbers, then the name of the kit it plays, at KITNAME, then each
-    # track's mode (c_steps' R.kit_line); kitputs, its numbers, the name left out.
+    # track's mode (c_steps' R.sampler_line); kitputs, its numbers, the name left out.
     kitlines = lambda k: [e[1][3:] for e in W(k)
                           if e[0] == "STATE" and e[1][:3] == ["put", "song", "sampler"]]
     KITCHAR, KITSIZE, KITTYPE, KITROLLED = 32 + 16 * 8, 32 + 16 * 9, 32 + 16 * 9 + 2, 32 + 16 * 9 + 3

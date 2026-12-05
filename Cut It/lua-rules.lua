@@ -114,7 +114,7 @@ function H.moved(t, from, to, n)
   return out
 end
 
--- The kit a drum line names (c_steps' R.kit_line, 2026-11-29): a folder of the state directory's kits/, its
+-- The kit a drum line names (c_steps' R.sampler_line, 2026-11-29): a folder of the state directory's kits/, its
 -- name a symbol, or a number where a file read one back, as 606. A line that names none plays H.DEFAULT_KIT,
 -- and while there is no kit of that name, the first there is (c_steps' R.kits, 2026-11-30).
 H.DEFAULT_KIT = "drums"
@@ -136,25 +136,25 @@ end
 -- The kit a kit line plays, fallback being H.fallback_kit's: the one it names, or with no name, or no line
 -- (nil), the default's.
 function H.kit_played(line, fallback)
-  local whole = line and (#line == H.KIT_ATOMS or #line == H.KIT_MODED_ATOMS or #line == H.KIT_LINE_ATOMS)
-  local name = whole and H.kit_name(line[H.KIT_ATOMS]) or H.DEFAULT_KIT
+  local whole = line and (#line == H.SAMPLER_NAMED_ATOMS or #line == H.SAMPLER_MODED_ATOMS or #line == H.SAMPLER_LINE_ATOMS)
+  local name = whole and H.kit_name(line[H.SAMPLER_NAMED_ATOMS]) or H.DEFAULT_KIT
   if name == H.DEFAULT_KIT then return fallback or H.DEFAULT_KIT end
   return name
 end
 
 -- Two pads of a kit swapped (Brendan, 2026-11-30: rearranged on the phone, everything follows the sound):
 -- c_steps', u_song's and u_sound's lines that hold a value a pad, each a copy with pad i's and pad j's
--- values changed places. The lines are c_steps': its kit line (R.kit_line, R.KIT_LINE atoms, R.KIT_MODED from
--- before the staccato lengths, R.KIT from before the modes, or R.KIT_SOUND with no name), its sequencer's
+-- values changed places. The lines are c_steps': its kit line (R.sampler_line, R.SAMPLER_LINE atoms, R.SAMPLER_MODED from
+-- before the staccato lengths, R.SAMPLER_NAMED from before the modes, or R.SAMPLER_SOUND with no name), its sequencer's
 -- (R.seq_line) and a section's (R.save, and the older lengths R.restore reads), and test/gate/lua/c_steps_test.lua checks these against them.
 H.PADS, H.PAD_STEPS = 16, 32
-local KIT_FX, KIT_VERB = 9, 2
+local SAMPLER_FX, SAMPLER_VERB = 9, 2
 -- Where the kit line names its kit, which ended a line before each pad had a mode (2026-12-04), and its
 -- length since, each pad's mode and then its staccato length after the name; a line of the modes alone is
--- H.KIT_MODED_ATOMS.
-H.KIT_ATOMS = 2 * H.PADS + KIT_FX * H.PADS + KIT_VERB + 1 + H.PADS + 1
-H.KIT_MODED_ATOMS = H.KIT_ATOMS + H.PADS
-H.KIT_LINE_ATOMS = H.KIT_MODED_ATOMS + H.PADS
+-- H.SAMPLER_MODED_ATOMS.
+H.SAMPLER_NAMED_ATOMS = 2 * H.PADS + SAMPLER_FX * H.PADS + SAMPLER_VERB + 1 + H.PADS + 1
+H.SAMPLER_MODED_ATOMS = H.SAMPLER_NAMED_ATOMS + H.PADS
+H.SAMPLER_LINE_ATOMS = H.SAMPLER_MODED_ATOMS + H.PADS
 
 -- A copy of a line with each block's pad i and pad j swapped: blocks, where each sixteen pads' values start
 -- (0 for the line's first), and width, how many values a pad holds there, one but for the pattern's steps.
@@ -173,12 +173,12 @@ end
 -- The kit line: each pad's volume and pitch, its nine effects, then the reverb's size, damping and type,
 -- then each pad's random pitch, then the kit's name, then each pad's mode and staccato length, as far as the
 -- line goes.
-function H.kit_line_moved(line, i, j)
+function H.sampler_line_moved(line, i, j)
   local blocks = {}
-  for b = 0, 1 + KIT_FX do blocks[#blocks + 1] = b * H.PADS end
-  blocks[#blocks + 1] = (2 + KIT_FX) * H.PADS + KIT_VERB + 1
-  blocks[#blocks + 1] = H.KIT_ATOMS
-  blocks[#blocks + 1] = H.KIT_MODED_ATOMS
+  for b = 0, 1 + SAMPLER_FX do blocks[#blocks + 1] = b * H.PADS end
+  blocks[#blocks + 1] = (2 + SAMPLER_FX) * H.PADS + SAMPLER_VERB + 1
+  blocks[#blocks + 1] = H.SAMPLER_NAMED_ATOMS
+  blocks[#blocks + 1] = H.SAMPLER_MODED_ATOMS
   return pads_swapped(line, i, j, blocks)
 end
 
@@ -199,9 +199,9 @@ function H.drums_line_moved(line, i, j)
   local blocks = { cells, cells + 16, cells + 32 }
   if n >= cells + 4 * H.PADS + 3 then blocks[#blocks + 1] = cells + 48 end
   local fx = cells + 4 * H.PADS + 5
-  if n >= fx + 8 * H.PADS + KIT_VERB then
+  if n >= fx + 8 * H.PADS + SAMPLER_VERB then
     for f = 1, 8 do blocks[#blocks + 1] = fx + (f - 1) * H.PADS end
-    local flags = fx + 8 * H.PADS + KIT_VERB
+    local flags = fx + 8 * H.PADS + SAMPLER_VERB
     if n >= flags + 2 * H.PADS then blocks[#blocks + 1] = flags; blocks[#blocks + 1] = flags + 16 end
     local char = flags + 2 * H.PADS
     if n >= char + H.PADS then blocks[#blocks + 1] = char end

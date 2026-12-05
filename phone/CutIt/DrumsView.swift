@@ -71,8 +71,8 @@ struct KitView: View {
                         }
                         effect("send", cut.drum(DrumsAt.fxSend)) { cut.control("drums", "send-\(t)", $0) }
                         // The kit's reverb, every pad's.
-                        effect("size", cut.drum(DrumsAt.verbSize)) { cut.control("drums", "kit-size", $0) }
-                        effect("damping", cut.drum(DrumsAt.verbDamping)) { cut.control("drums", "kit-damping", $0) }
+                        effect("size", cut.drum(DrumsAt.verbSize)) { cut.control("drums", "verb-size", $0) }
+                        effect("damping", cut.drum(DrumsAt.verbDamping)) { cut.control("drums", "verb-damping", $0) }
                     }
                 }
             }

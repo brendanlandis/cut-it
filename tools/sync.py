@@ -419,7 +419,7 @@ VERB_DEFAULTS = [50, 50]
 def kit_preset(name):
     """The library's line for a sampler preset that plays a kit (u_sound.lua, R.library_text): every track at 0 dB, no
     pitch, no effects, the plate, no random pitch, then the kit's name, then every track on trigger, its
-    staccato length 90: R.kit_line's atoms."""
+    staccato length 90: R.sampler_line's atoms."""
     a = [0] * 16 + [0] * 16
     for default in FX_DEFAULTS:
         a += [default] * 16

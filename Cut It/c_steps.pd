@@ -27,7 +27,7 @@
 #X obj 760 575 s \$0-cancel;
 #X obj 1000 380 inlet;
 #X obj 1000 1100 c_steps-lua \$1;
-#X obj 1000 1250 s \$0-kit;
+#X obj 1000 1250 s \$0-sampler;
 #X obj 1150 1250 s \$0-page;
 #X obj 1300 1300 list prepend put section \$2;
 #X obj 1300 1350 list trim;
@@ -39,7 +39,7 @@
 #X obj 1600 530 list prepend restore;
 #X obj 1600 580 list trim;
 #X obj 2100 380 loadbang;
-#X obj 1000 1700 r \$0-kit;
+#X obj 1000 1700 r \$0-sampler;
 #X obj 1000 1750 outlet;
 #X obj 2100 1700 r \$0-page;
 #X obj 2100 1750 outlet;
@@ -178,11 +178,11 @@
 #X text 20 2240 place <phase>: the hand-back of rush sets the phase so the next step comes when the loop's step ends \, and only then lets the ticks through: setting a phase can fire threshold~ at once \, in the next block \, and that is no step. 4 ms is two blocks and a bit \, and c_steps.lua keeps the next step 5 ms off (ref/component/sequencer.md \, Rush)., f 58;
 #X obj 3200 1750 outlet;
 #X obj 1600 640 route \$3 tweaks;
-#X obj 1600 690 list prepend restore-kit;
+#X obj 1600 690 list prepend restore-sampler;
 #X obj 1600 740 list trim;
 #X obj 1800 690 list prepend restore-tweaks;
 #X obj 1800 740 list trim;
-#X obj 2000 640 r kit-save;
+#X obj 2000 640 r steps-save;
 #X obj 2000 690 t a;
 #X obj 3400 1250 route song seed;
 #X obj 3400 1300 list prepend put song \$3;

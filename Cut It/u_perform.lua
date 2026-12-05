@@ -66,7 +66,7 @@ end
 
 -- The drum controls that are the section's time, not a kit's: the first c_steps takes them, whichever
 -- kit is on show, and every kit keeps its time (c_steps' R.CLOCK_PRESSES, which holds each of these).
-R.CLOCK = { last = true, ["kit-swing"] = true, ["kit-drunk"] = true }
+R.CLOCK = { last = true, ["swing-value"] = true, ["drunk-value"] = true }
 
 -- Whether a control is a patch's own, so its row tells it apart from another patch's.
 local function owned(dest, arg)

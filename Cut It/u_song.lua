@@ -1881,7 +1881,7 @@ function R.kit_move(st, a, kits)
       local key = H.sampler_part(e)
       plays[e] = H.kit_played(parts[key], fallback) == kit
       if plays[e] and parts[key] then
-        parts[key], changed = moved(parts[key], H.kit_line_moved), true
+        parts[key], changed = moved(parts[key], H.sampler_line_moved), true
       end
     end
     for _, s in ipairs(sections) do

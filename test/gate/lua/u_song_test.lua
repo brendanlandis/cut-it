@@ -1551,8 +1551,8 @@ do
   -- A kit line naming kit, and a drum line, each value its own, so a swap that misses one shows.
   local function kitline(kit, base)
     local a = {}
-    for k = 1, H.KIT_ATOMS - 1 do a[k] = base + k end
-    a[H.KIT_ATOMS] = kit
+    for k = 1, H.SAMPLER_NAMED_ATOMS - 1 do a[k] = base + k end
+    a[H.SAMPLER_NAMED_ATOMS] = kit
     return table.concat(a, " ")
   end
   local function drumline(base)
@@ -1586,7 +1586,7 @@ do
   local out = R.kit_move(s, { 606, 3.0, 10.0 }, { "606", "other" })
   local a, b, c = s.songs[1], s.songs[2], s.songs[3]
   equal("⛔ the kit's line swaps pads 3 and 10, in the draft and the saved song",
-        { a.song.parts.sampler, a.saved.parts.sampler }, { H.kit_line_moved(A.parts.sampler, 3, 10), H.kit_line_moved(A.parts.sampler, 3, 10) })
+        { a.song.parts.sampler, a.saved.parts.sampler }, { H.sampler_line_moved(A.parts.sampler, 3, 10), H.sampler_line_moved(A.parts.sampler, 3, 10) })
   equal("⛔ ... and its engine's drum line in each section, the draft's and the saved song's still one table; "
         .. "another kit's, and its engine's, as they were",
         { a.song.sections[1].parts.drums, a.saved.sections[1].parts.drums == a.song.sections[1].parts.drums,
@@ -1604,7 +1604,7 @@ do
   local e = s.undo[#s.undo]
   equal("⛔ the history moves too, so an undo puts back the pads as they are now",
         { #s.undo > 0 and #s.undo, e.before.parts.sampler, e.after.secs[1].parts.drums },
-        { undo_before, H.kit_line_moved(A.parts.sampler, 3, 10), H.drums_line_moved(A.sections[1].parts.drums, 3, 10) })
+        { undo_before, H.sampler_line_moved(A.parts.sampler, 3, 10), H.drums_line_moved(A.sections[1].parts.drums, 3, 10) })
   equal("⛔ out: the section playing's controls in play restored, then the files swapped, then the bus, with the "
         .. "kit a line naming none plays",
         out, { { "state", "restore", { "perform", table.unpack(a.song.sections[1].parts.perform) } },

@@ -191,12 +191,12 @@ A.check("the running values are never synced", sorted(S.repo_state()) == [song],
 import lib_scratch                                              # noqa: E402
 
 line = S.kit_preset("try").split(" ")
-A.check("a kit's preset is an instrument sampler line of R.KIT_LINE, 228, atoms, its name at R.KIT, 196",
+A.check("a kit's preset is an instrument sampler line of R.SAMPLER_LINE, 228, atoms, its name at R.SAMPLER_NAMED, 196",
         line[:6] == ["instrument", "sampler", "try", "-", "0", "228"] and len(line) == 6 + 228
         and line[6 + 195] == "try", line[:6])
 lua = subprocess.run([lib_scratch.LUA, "-e",
                       'local R = dofile("Cut It/c_steps.lua") local st = R.new(1, 1) st.kit = "try" '
-                      'local a = R.kit_line(st) for i = 1, #a do a[i] = tostring(a[i]) end '
+                      'local a = R.sampler_line(st) for i = 1, #a do a[i] = tostring(a[i]) end '
                       'print(table.concat(a, " "))'],
                      cwd=ROOT, capture_output=True, text=True)
 A.check("its sound is what c_steps starts a track at: 0 dB, no pitch, no effects",

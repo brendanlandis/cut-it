@@ -475,26 +475,26 @@ equal("... and none for melody", #(bp.presets.behavior.melody or { order = {} })
 bp.at_row = 4
 R.save(bp, false)
 equal("a keys patch saves the instrument's sound alone", { bp.patches["sine-patch"].behavior,
-      bp.patches["sine-patch"].knobs, bp.patches["sine-patch"].kit }, { "keys", nil, nil })
+      bp.patches["sine-patch"].knobs, bp.patches["sine-patch"].sampler }, { "keys", nil, nil })
 
 print("\n--- a kit patch ---")
 bp.at_row = 1
-R.internal.kit(bp, { 1, -3, 0, "808" })
+R.internal.sampler(bp, { 1, -3, 0, "808" })
 R.internal.seq(bp, { 1, 16, 0, 1 })
 out = R.save(bp, false)
 equal("⛔ saved, a patch preset from a sequencer patch holds its kit and its values as its c_steps told them, "
-      .. "and the kit snaps back to it", { bp.patches["sampler-patch"].behavior, bp.patches["sampler-patch"].kit,
+      .. "and the kit snaps back to it", { bp.patches["sampler-patch"].behavior, bp.patches["sampler-patch"].sampler,
       bp.patches["sampler-patch"].seq, out[1] },
-      { "sequencer", { -3, 0, "808" }, { 16, 0, 1 }, { "kit", "kit-save", { "save" } } })
-R.internal.kit(bp, { 1, 9, 9, "drums" })
+      { "sequencer", { -3, 0, "808" }, { 16, 0, 1 }, { "steps", "steps-save", { "save" } } })
+R.internal.sampler(bp, { 1, 9, 9, "drums" })
 out = R.recall(bp, "sampler-patch")
 equal("⛔ recalled, the kit goes to c_steps whole, and the values after it",
-      { out[1], out[2] }, { { "kit", "kit-save", { "take", -3, 0, "808" } }, { "kit", "kit-save", { "take-seq", 16, 0, 1 } } })
-R.internal.kit(bp, { 1, -3, 0, "808" })
+      { out[1], out[2] }, { { "steps", "steps-save", { "take", -3, 0, "808" } }, { "steps", "steps-save", { "take-seq", 16, 0, 1 } } })
+R.internal.sampler(bp, { 1, -3, 0, "808" })
 R.phone_cmds["inst-save"](bp)
-R.internal.kit(bp, { 1, 9, 9, "drums" })
+R.internal.sampler(bp, { 1, 9, 9, "drums" })
 equal("⛔ a kit's instrument preset chosen: its kit to c_steps, the random pitch left to the sequencer's",
-      R.phone_cmds.inst(bp, { "sampler" })[1], { "kit", "kit-save", { "take-sound", -3, 0, "808" } })
+      R.phone_cmds.inst(bp, { "sampler" })[1], { "steps", "steps-save", { "take-sound", -3, 0, "808" } })
 equal("... and the section keeps which saved patch the kit's row is on", { table.unpack(R.save_line(bp), 1, 5) },
       { "sounds", 1, "sampler-patch", "sampler", 0 })
 
@@ -506,7 +506,7 @@ local text = R.library_text(bp)
 local back = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
 R.load_library(back, text)
 equal("⛔ every preset comes back as it was saved: an old patch, a harmony one, a kit one, a sub, behavior presets",
-      { back.order, back.patches.old.behavior, back.patches["old-2"].knobs, back.patches["sampler-patch"].kit,
+      { back.order, back.patches.old.behavior, back.patches["old-2"].knobs, back.patches["sampler-patch"].sampler,
         back.patches["sampler-patch"].seq, back.patches["old-3"].parent, back.patches["old-3"].bhvr,
         back.presets.behavior.harmony.order, back.presets.behavior.harmony.by["harmony-2"].parent },
       { bp.order, nil, { smooth = 20, style = 2 }, { -3, 0, 808 }, { 16, 0, 1 }, "old", "harmony-2",
@@ -516,7 +516,7 @@ local old_lib = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt")
 R.load_library(old_lib, "instrument kit 606 - 0 1 606\npatch beat - kit sequencer - - 0 0 1 606 0\n")
 equal("⛔ a library saved before 2026-12-05 says kit for the sampler: read as the sampler's, and written so",
       { old_lib.presets.instrument.sampler and old_lib.presets.instrument.sampler.order, old_lib.patches.beat.instrument,
-        old_lib.presets.instrument.kit, R.library_text(old_lib):match("instrument sampler 606") ~= nil },
+        old_lib.presets.instrument["kit"], R.library_text(old_lib):match("instrument sampler 606") ~= nil },
       { { "606" }, "sampler", nil, true })
 equal("⛔ loaded, a song's own saved patches are no longer read", (function()
   R.internal.restore(back, { "song-patches", "x", "saw", 0 })
@@ -538,7 +538,7 @@ R.seed_library(sd, {
 })
 equal("⛔ the factory's are instrument presets; every song's saved patches are patch presets, one the same as one "
       .. "in under its name left out, one whose name is taken under the next free one",
-      { sd.presets.instrument.saw.order, sd.order, sd.patches["606-2"].kit, sd.lib_loaded, sd.lib_dirty },
+      { sd.presets.instrument.saw.order, sd.order, sd.patches["606-2"].sampler, sd.lib_loaded, sd.lib_dirty },
       { { "pluck", "pad", "brass" }, { "606", "lead", "606-2" }, { 9, 909 }, true, true })
 
 print("\n--- an instrument left and gone back to (Brendan, 2026-11-29) ---")
@@ -682,10 +682,10 @@ equal("nothing to delete, nothing done", (function() dl.at_row = 2; return R.pho
 print("\n--- kit-move: two pads of a kit swapped in every preset that plays it ---")
 do
   local H = dofile(DIR .. "lua-rules.lua")
-  local function kitline(kit, base)
+  local function samplerline(kit, base)
     local a = {}
-    for k = 1, H.KIT_ATOMS - 1 do a[k] = base + k end
-    a[H.KIT_ATOMS] = kit
+    for k = 1, H.SAMPLER_NAMED_ATOMS - 1 do a[k] = base + k end
+    a[H.SAMPLER_NAMED_ATOMS] = kit
     return a
   end
   local function seqline(base)
@@ -695,21 +695,21 @@ do
   end
   local km = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
   km.presets.instrument[H.SAMPLER] = { order = { "a", "b", "c" }, by = {
-    a = { kit = kitline("606", 0) }, b = { kit = kitline("808", 1000) }, c = { kit = kitline("drums", 2000) } } }
+    a = { sampler = samplerline("606", 0) }, b = { sampler = samplerline("808", 1000) }, c = { sampler = samplerline("drums", 2000) } } }
   km.order = { "p", "q", "r" }
-  km.patches = { p = { instrument = "sampler", kit = kitline("606", 3000), seq = seqline(0) },
-                 q = { instrument = "sampler", kit = kitline("808", 4000), seq = seqline(100) },
-                 r = { instrument = "saw", kit = kitline("606", 5000), seq = seqline(200) } }
+  km.patches = { p = { instrument = "sampler", sampler = samplerline("606", 3000), seq = seqline(0) },
+                 q = { instrument = "sampler", sampler = samplerline("808", 4000), seq = seqline(100) },
+                 r = { instrument = "saw", sampler = samplerline("606", 5000), seq = seqline(200) } }
   km.lib_dirty = false
   local out = R.internal["kit-move"](km, { 606, 2, 9, "606" })
   local ik, pp = km.presets.instrument[H.SAMPLER].by, km.patches
   equal("⛔ kit presets of the kit, and of none while it is the fallback, swap pads 2 and 9; another kit's stay",
-        { ik.a.kit, ik.c.kit, ik.b.kit },
-        { H.kit_line_moved(kitline("606", 0), 2, 9), H.kit_line_moved(kitline("drums", 2000), 2, 9), kitline("808", 1000) })
+        { ik.a.sampler, ik.c.sampler, ik.b.sampler },
+        { H.sampler_line_moved(samplerline("606", 0), 2, 9), H.sampler_line_moved(samplerline("drums", 2000), 2, 9), samplerline("808", 1000) })
   equal("⛔ a sequencer patch's saved kit and its values swap; another kit's, and a patch on no kit, stay",
-        { pp.p.kit, pp.p.seq, pp.q.kit, pp.q.seq, pp.r.kit },
-        { H.kit_line_moved(kitline("606", 3000), 2, 9), H.seq_line_moved(seqline(0), 2, 9), kitline("808", 4000),
-          seqline(100), kitline("606", 5000) })
+        { pp.p.sampler, pp.p.seq, pp.q.sampler, pp.q.seq, pp.r.sampler },
+        { H.sampler_line_moved(samplerline("606", 3000), 2, 9), H.seq_line_moved(seqline(0), 2, 9), samplerline("808", 4000),
+          seqline(100), samplerline("606", 5000) })
   equal("... the library to write, and nothing sent", { km.lib_dirty, out }, { true, {} })
   km.lib_dirty = false
   equal("a kit nothing plays, or the same pad twice: nothing to write",

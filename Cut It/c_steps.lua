@@ -144,7 +144,7 @@ R.FEEL_NAMES = { "straight", "triplet", "dotted" }
 -- (Brendan, 2026-12-04), a slider under the three while it is chosen. A pad played by hand does the same:
 -- staccato for that share of a step at the tempo, drag for as long as it is held. The sequencer's alone: c_sampler
 -- hears a hit's length, pad <pad> <velocity> <ms>, and a drag's end, cut <pad>. Kept with the kit's sound
--- (R.kit_line), the phone's three choices over the volume. Trigger at first, so a kit saved before them plays as
+-- (R.sampler_line), the phone's three choices over the volume. Trigger at first, so a kit saved before them plays as
 -- it did.
 R.MODES = { "trigger", "drag", "staccato" }
 R.TRIGGER, R.DRAG, R.STACCATO = 1, 2, 3
@@ -305,7 +305,7 @@ end
 -- drunkenness, 0 to 100, the swing, 50 to 75, and the global last step: 581 numbers. Once any track is
 -- muted or soloed (2026-11-05), 130 more, each an effect's starting point, where a line once held the
 -- effects, then the sixteen mutes and the sixteen solos, 1 or 0: 743.
--- This is the one shape written. The kit's sound is its song's (R.kit_line, 2026-11-06), so a line
+-- This is the one shape written. The kit's sound is its song's (R.sampler_line, 2026-11-06), so a line
 -- holds none; the lines that did, of 711, 759, 760 and 776 numbers, are still read (R.restore).
 function R.save(st)
   local all, cells = {}, R.TRACKS * R.STEPS
@@ -1130,7 +1130,7 @@ end
 -- drum page is on show, and the others keep its time (R.follow_timing). The rest go to the engine on
 -- show (R.internal.active), but rescan, which every kit takes.
 R.CLOCK_PRESSES = { num = true, den = true, drunk = true, ["set-swing"] = true, ["set-last"] = true,
-                    last = true, swing = true, ["kit-swing"] = true, ["kit-drunk"] = true,
+                    last = true, swing = true, ["swing-value"] = true, ["drunk-value"] = true,
                     rush = true, ["rush-back"] = true, ["rush-off"] = true,
                     ["rush-at"] = true, fast = true, recall = true }
 function R.takes(st, sel)
@@ -1186,7 +1186,7 @@ end
 -- pattern goes with it (Brendan, 2026-11-26), so one added back starts from nothing. Every hit, and
 -- each track's own last step, randomness, mute and solo, back to a blank section's; the time
 -- signature, swing, drunkenness and global last step stay, the section's clock and not the kit's,
--- and the kit's sound is the song's (R.kit_line). Put, a change to the section like any other, so
+-- and the kit's sound is the song's (R.sampler_line). Put, a change to the section like any other, so
 -- revert brings it back.
 function R.clear(st)
   for i = 1, R.TRACKS * R.STEPS do st.pattern[i] = 0 end
@@ -1490,7 +1490,7 @@ function R.set_verb_type(st, v)
 end
 
 -- The kit the drums play, from the sequencer patch's kit menu on the phone: a folder of the state
--- directory's kits/, the song's, as its sound is (R.kit_line). Saved, and told to c_sampler, which reads
+-- directory's kits/, the song's, as its sound is (R.sampler_line). Saved, and told to c_sampler, which reads
 -- its sixteen pads and plays each from its next hit. The same kit again does nothing.
 function R.set_names(st, a)
   for t = 1, R.TRACKS do
@@ -1549,7 +1549,7 @@ function R.kit_move(st, a)
       end
     end
   end
-  if st.kit_base then st.kit_base = H.kit_line_moved(st.kit_base, i, j) end
+  if st.sampler_base then st.sampler_base = H.sampler_line_moved(st.sampler_base, i, j) end
   if st.track == i then st.track = j elseif st.track == j then st.track = i end
   st.told = {}
   local out = {}
@@ -1619,7 +1619,7 @@ end
 -- and unsoloed. Nothing is put back: a line of any older shape stays as it is in the store until
 -- its section is next changed, when R.save writes it.
 -- The sound a line holds, each track's volume and pitch, its effects, the reverb's type and each
--- track's random pitch, is read only for a song with no kit of its own yet (R.restore_kit), which
+-- track's random pitch, is read only for a song with no kit of its own yet (R.restore_sampler), which
 -- takes its first section's as its kit, and before any song has loaded (R.restore_old); a song
 -- with a kit keeps its own. Read, it goes to c_sampler, every track's volume and pitch and whichever
 -- effects changed (R.tell_fx), a line of fewer than 711 bringing the effects back off, one of
@@ -1640,20 +1640,20 @@ end
 -- under a held repeat changes nothing heard until it is let go.
 -- The kit's sound, what a song's sections share (Brendan, 2026-11-06): each track's volume and pitch, its
 -- effects in R.FX's order, the reverb's size and damping and its type, and each track's random pitch,
--- R.KIT_SOUND numbers; then the kit it plays, a folder of the state directory's kits/ (2026-11-29), at R.KIT;
--- then each track's mode (2026-12-04), to R.KIT_MODED, then its staccato length, R.KIT_LINE atoms in all. A
+-- R.SAMPLER_SOUND numbers; then the kit it plays, a folder of the state directory's kits/ (2026-11-29), at R.SAMPLER_NAMED;
+-- then each track's mode (2026-12-04), to R.SAMPLER_MODED, then its staccato length, R.SAMPLER_LINE atoms in all. A
 -- song's line from before the kits has no name, and plays R.DEFAULT_KIT; one from before the modes ends at the
 -- name, and every track triggers; one from before the lengths ends at the modes, every length R.STACCATO_START.
-R.KIT_SOUND = 2 * R.TRACKS + #R.FX * R.TRACKS + #R.VERB + 1 + R.TRACKS
-R.KIT = R.KIT_SOUND + 1
-R.KIT_MODED = R.KIT + R.TRACKS
-R.KIT_LINE = R.KIT_MODED + R.TRACKS
+R.SAMPLER_SOUND = 2 * R.TRACKS + #R.FX * R.TRACKS + #R.VERB + 1 + R.TRACKS
+R.SAMPLER_NAMED = R.SAMPLER_SOUND + 1
+R.SAMPLER_MODED = R.SAMPLER_NAMED + R.TRACKS
+R.SAMPLER_LINE = R.SAMPLER_MODED + R.TRACKS
 R.DEFAULT_KIT = H.DEFAULT_KIT
 -- A pad's name where it has none (R.set_names).
 R.NO_NAME = "-"
 -- A kit's name as a line holds it: a symbol, or a number where a file read one back, as 808 (lua-rules.lua).
 R.kit_name = H.kit_name
-function R.kit_line(st)
+function R.sampler_line(st)
   local a, k = {}, 0
   for _, which in ipairs({ "vol", "pitch" }) do
     for t = 1, R.TRACKS do k = k + 1; a[k] = st[which][t] end
@@ -1670,24 +1670,24 @@ function R.kit_line(st)
   return a
 end
 
--- A kit line in today's shape, R.KIT_LINE atoms, from one of R.KIT_LINE, R.KIT_MODED, R.KIT or R.KIT_SOUND:
+-- A kit line in today's shape, R.SAMPLER_LINE atoms, from one of R.SAMPLER_LINE, R.SAMPLER_MODED, R.SAMPLER_NAMED or R.SAMPLER_SOUND:
 -- the name as R.kit_name reads it, each mode in range, trigger where the line holds none, and each staccato
 -- length, R.STACCATO_START where it holds none. nil for any other length.
-local KIT_LENGTHS = { [R.KIT_LINE] = true, [R.KIT_MODED] = true, [R.KIT] = true, [R.KIT_SOUND] = true }
-local function kit_shaped(line)
-  if not KIT_LENGTHS[#line] then return nil end
+local SAMPLER_LENGTHS = { [R.SAMPLER_LINE] = true, [R.SAMPLER_MODED] = true, [R.SAMPLER_NAMED] = true, [R.SAMPLER_SOUND] = true }
+local function sampler_shaped(line)
+  if not SAMPLER_LENGTHS[#line] then return nil end
   local a = {}
-  for i = 1, R.KIT_SOUND do a[i] = line[i] end
-  a[R.KIT] = R.kit_name(line[R.KIT])
+  for i = 1, R.SAMPLER_SOUND do a[i] = line[i] end
+  a[R.SAMPLER_NAMED] = R.kit_name(line[R.SAMPLER_NAMED])
   for t = 1, R.TRACKS do
-    a[R.KIT + t] = whole(line[R.KIT + t] or R.TRIGGER, 1, #R.MODES)
-    a[R.KIT_MODED + t] = whole(line[R.KIT_MODED + t] or R.STACCATO_START, R.STACCATO_MIN, R.STACCATO_MAX)
+    a[R.SAMPLER_NAMED + t] = whole(line[R.SAMPLER_NAMED + t] or R.TRIGGER, 1, #R.MODES)
+    a[R.SAMPLER_MODED + t] = whole(line[R.SAMPLER_MODED + t] or R.STACCATO_START, R.STACCATO_MIN, R.STACCATO_MAX)
   end
   return a
 end
 
 -- The kit's sound as a list says, and everything that hears of it told what changed.
-local function take_kit(st, v)
+local function take_sampler(st, v)
   local k = 0
   local function next_atom() k = k + 1; return v[k] end
   for t = 1, R.TRACKS do st.vol[t] = whole(next_atom(), R.VOL_MIN, R.VOL_MAX) end
@@ -1715,15 +1715,15 @@ local function take_kit(st, v)
   return out
 end
 
--- A kit patch recalled, R.kit_line's atoms (u_sound): the kit's sound becomes it, said to c_sampler, and what it
--- snaps back to, and is put with the song as an edit is. One saved before the modes, R.KIT atoms, sets every
--- track to trigger, and one before the staccato lengths, R.KIT_MODED, each length to R.STACCATO_START. A line of
+-- A kit patch recalled, R.sampler_line's atoms (u_sound): the kit's sound becomes it, said to c_sampler, and what it
+-- snaps back to, and is put with the song as an edit is. One saved before the modes, R.SAMPLER_NAMED atoms, sets every
+-- track to trigger, and one before the staccato lengths, R.SAMPLER_MODED, each length to R.STACCATO_START. A line of
 -- another length is no kit patch.
 function R.take_patch(st, line)
-  if not KIT_LENGTHS[#line] or #line == R.KIT_SOUND then return { R.fail("bad-kit-patch") } end
-  local base = kit_shaped(line)
-  st.kit_on, st.kit_wanted, st.kit_base = true, false, base
-  local out = take_kit(st, base)
+  if not SAMPLER_LENGTHS[#line] or #line == R.SAMPLER_SOUND then return { R.fail("bad-sampler-patch") } end
+  local base = sampler_shaped(line)
+  st.sampler_on, st.sampler_wanted, st.sampler_base = true, false, base
+  local out = take_sampler(st, base)
   out[#out + 1] = R.save(st)
   return out
 end
@@ -1731,17 +1731,17 @@ end
 -- A kit's instrument preset chosen (u_sound): R.take_patch, but each track's random pitch left as it is,
 -- since that is the sequencer's (R.seq_line).
 function R.take_sound(st, line)
-  if not KIT_LENGTHS[#line] or #line == R.KIT_SOUND then return { R.fail("bad-kit-patch") } end
+  if not SAMPLER_LENGTHS[#line] or #line == R.SAMPLER_SOUND then return { R.fail("bad-sampler-patch") } end
   local l = { table.unpack(line) }
-  local at = R.KIT_SOUND - R.TRACKS
+  local at = R.SAMPLER_SOUND - R.TRACKS
   for t = 1, R.TRACKS do l[at + t] = st.rolled[t] end
   return R.take_patch(st, l)
 end
 
--- u_sound: kit <engine> <R.kit_line's atoms>, the kit on show as it stands, what a preset saved takes.
-function R.kit_told(st)
+-- u_sound: kit <engine> <R.sampler_line's atoms>, the kit on show as it stands, what a preset saved takes.
+function R.sampler_told(st)
   local a = { st.engine }
-  for _, x in ipairs(R.kit_line(st)) do a[#a + 1] = x end
+  for _, x in ipairs(R.sampler_line(st)) do a[#a + 1] = x end
   return a
 end
 
@@ -1783,34 +1783,34 @@ end
 
 -- restore kit <the line>, as a song loads: this song's kit, its name read as R.kit_name reads it. None:
 -- it has none yet, and the first section it starts gives it one, playing R.DEFAULT_KIT.
-function R.restore_kit(st, values)
-  local base = kit_shaped(values)
+function R.restore_sampler(st, values)
+  local base = sampler_shaped(values)
   if not base then
-    st.kit_on, st.kit_base, st.kit_wanted = false, nil, true
+    st.sampler_on, st.sampler_base, st.sampler_wanted = false, nil, true
     st.kit = R.DEFAULT_KIT
     local out = {}
     tell(st, out, "kit", nil, st.kit)
     return out
   end
-  st.kit_on, st.kit_wanted = true, false
-  st.kit_base = base
-  return take_kit(st, base)
+  st.sampler_on, st.sampler_wanted = true, false
+  st.sampler_base = base
+  return take_sampler(st, base)
 end
 
 -- A section starting, this kit's patch's keep of u_song's tweaks line: 0 resets its knobs, to what it was last saved as,
 -- the kit it plays among them, and 1 keeps them.
 function R.restore_tweaks(st, keep)
-  if num(keep) == 1 or not st.kit_on or not st.kit_base then return {} end
-  local now = R.kit_line(st)
+  if num(keep) == 1 or not st.sampler_on or not st.sampler_base then return {} end
+  local now = R.sampler_line(st)
   local same = true
   for i = 1, #now do
-    if now[i] ~= st.kit_base[i] then
+    if now[i] ~= st.sampler_base[i] then
       same = false
       break
     end
   end
   if same then return {} end
-  return take_kit(st, st.kit_base)
+  return take_sampler(st, st.sampler_base)
 end
 
 function R.restore(st, values)
@@ -1833,7 +1833,7 @@ function R.restore(st, values)
       local v, k = values[cells + t], values[cells + R.TRACKS + t]
       if v ~= nil then st.own[t] = math.floor(clip(num(v), 0, R.STEPS)) end
       if k ~= nil then st.randomness[t] = percent(k) end
-      if not chances and not st.kit_on then
+      if not chances and not st.sampler_on then
         local db, p = values[cells + 2 * R.TRACKS + t], values[cells + 3 * R.TRACKS + t]
         if db ~= nil then st.vol[t] = whole(db, R.VOL_MIN, R.VOL_MAX) end
         if p ~= nil then st.pitch[t] = whole(p, R.PITCH_MIN, R.PITCH_MAX) end
@@ -1861,13 +1861,13 @@ function R.restore(st, values)
   -- A follower keeps the first engine's time, not what its own part saved.
   keep_time(st)
   -- A song that has no kit of its own yet takes this section's sound as it.
-  if not st.kit_on then
+  if not st.sampler_on then
     restore_fx(st, values)
     restore_type(st, values)
     restore_rolled(st, values)
-    if st.kit_wanted then
-      st.kit_on, st.kit_wanted, st.kit_first = true, false, true
-      st.kit_base = R.kit_line(st)
+    if st.sampler_wanted then
+      st.sampler_on, st.sampler_wanted, st.sampler_first = true, false, true
+      st.sampler_base = R.sampler_line(st)
     end
   end
   -- A section change happens on the beat, and a burst of messages there stalls the audio: Pd runs
@@ -1999,13 +1999,13 @@ for t = 1, R.TRACKS do
     R.presses[f .. "-" .. t] = function(st, a) return R.set_fx(st, f, t, round_to(scale(a[1], 0, 100))) end
   end
 end
-R.presses["kit-size"] = function(st, a) return R.set_verb(st, "size", round_to(scale(a[1], 0, 100))) end
-R.presses["kit-damping"] = function(st, a) return R.set_verb(st, "damping", round_to(scale(a[1], 0, 100))) end
-R.presses["kit-drunk"] = function(st, a) return R.drunk(st, round_to(scale(a[1], 0, 100))) end
-R.presses["kit-swing"] = function(st, a) return R.set_swing(st, round_to(scale(a[1], R.SWING_MIN, R.SWING_MAX))) end
+R.presses["verb-size"] = function(st, a) return R.set_verb(st, "size", round_to(scale(a[1], 0, 100))) end
+R.presses["verb-damping"] = function(st, a) return R.set_verb(st, "damping", round_to(scale(a[1], 0, 100))) end
+R.presses["drunk-value"] = function(st, a) return R.drunk(st, round_to(scale(a[1], 0, 100))) end
+R.presses["swing-value"] = function(st, a) return R.set_swing(st, round_to(scale(a[1], R.SWING_MIN, R.SWING_MAX))) end
 
 R.internal = {
-  ["restore-kit"] = function(st, a) return R.restore_kit(st, a) end,
+  ["restore-sampler"] = function(st, a) return R.restore_sampler(st, a) end,
   ["kit-move"] = function(st, a) return R.kit_move(st, a) end,
   -- names <16 names>, the kit's pads', as c_steps-lua reads them from its folder's names.txt each time c_sampler
   -- names the kit: a pad with none, or past the lines there, is R.NO_NAME. The phone shows them on its pads.
@@ -2016,22 +2016,22 @@ R.internal = {
   ["restore-tweaks"] = function(st, a)
     return R.restore_tweaks(st, st.row and st.row >= 1 and a[st.row] or 0)
   end,
-  -- From u_sound, for the sequencer patch on show's kit, and not the other kits' (every c_steps hears kit-save):
-  -- kit-save save, its sound saved on its setup page, what it snaps back to as a section starts; kit-save
+  -- From u_sound, for the sequencer patch on show's kit, and not the other kits' (every c_steps hears steps-save):
+  -- steps-save save, its sound saved on its setup page, what it snaps back to as a section starts; steps-save
   -- take <atoms>, a patch preset recalled (R.take_patch); take-sound <atoms>, an instrument preset (R.take_sound);
   -- take-seq <atoms>, a behavior preset (R.take_seq).
-  ["kit-save"] = function(st, a)
+  ["steps-save"] = function(st, a)
     if not st.active then return {} end
     if a and a[1] == "take" then return R.take_patch(st, { table.unpack(a, 2) }) end
     if a and a[1] == "take-sound" then return R.take_sound(st, { table.unpack(a, 2) }) end
     if a and a[1] == "take-seq" then return R.take_seq(st, { table.unpack(a, 2) }) end
-    st.kit_base = R.kit_line(st)
+    st.sampler_base = R.sampler_line(st)
     return {}
   end,
   -- saved, off the state bus: the song saved, its kit as it stands. That is what it snaps back to now, every
   -- engine's, on show or not (Brendan, 2026-12-04: the Songs save keeps everything as it is right now).
   saved = function(st)
-    if st.kit_on then st.kit_base = R.kit_line(st) end
+    if st.sampler_on then st.sampler_base = R.sampler_line(st) end
     return {}
   end,
   tick = function(st, a)

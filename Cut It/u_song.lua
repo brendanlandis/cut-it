@@ -22,6 +22,8 @@
 -- The state is a plain table and every rule a function of it, so a live reload of the rules keeps
 -- the songs. Every rule returns what leaves, in order, as {outlet, selector, atoms}:
 --   {"state", "restore", {key, atoms...}}         to the state bus: a section starting
+--   {"state", "stage", {key, atoms...}}           to the state bus: the same, read ahead (R.STAGED)
+--   {"state", "commit", {key}}                    to the state bus: step 1, starting what was staged
 --   {"state", "saved", {}}                        to the state bus: the song saved, as it stands
 --   {"err", "fail" | "warn" | "info", {"u_song", text}}   to err (C-12)
 --   {"files", "swap", {kit, a, b}}                the face: two pads' files in the kit's folder swapped
@@ -214,6 +216,11 @@ end
 R.ON_THE_ONE = { tempo = true, tweaks = true, patches = true, presets = true, sounds = true }
 for e = 1, H.ENGINES do R.ON_THE_ONE[H.engine_part(e)] = true end
 R.FIRST_PARTS = { "patches", "presets", "sounds" }
+-- Of those, the parts whose owner reads its line ahead: at the bar they go as stage <key> <atoms>, with the
+-- bar's restores, and step 1 sends only commit <key>, which starts what was read. An engine's melody line is
+-- some 360 atoms, and read on the downbeat the eight were a third of it (Brendan, 2026-12-04: a glitch there).
+R.STAGED = {}
+for e = 1, H.ENGINES do R.STAGED[H.engine_part(e)] = true end
 
 -- Whether each patch's knobs reset as a section starts, a row's place in its patches: 0 resets them to the sound
 -- the section saved for it, 1 keeps them as they are (Brendan, 2026-11-28: "per voice, per section", where a
@@ -231,8 +238,14 @@ local function begin(st, s)
   follow(st)
   local out, held = {}, {}
   local function send(k, atoms)
-    local e = { "state", "restore", keyed(k, atoms) }
-    if st.running and R.ON_THE_ONE[k] then held[#held + 1] = e else out[#out + 1] = e end
+    if not (st.running and R.ON_THE_ONE[k]) then
+      out[#out + 1] = { "state", "restore", keyed(k, atoms) }
+    elseif R.STAGED[k] then
+      out[#out + 1] = { "state", "stage", keyed(k, atoms) }
+      held[#held + 1] = { "state", "commit", { k } }
+    else
+      held[#held + 1] = { "state", "restore", keyed(k, atoms) }
+    end
   end
   local first = {}
   for _, k in ipairs(R.FIRST_PARTS) do

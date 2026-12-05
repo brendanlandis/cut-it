@@ -414,6 +414,26 @@ R.restore(tu, R.save(other)[3])
 equal("⛔ another key works them out for it", { tu.tonic, tu.candidates ~= chords, tu.candidates[1].root % 12 },
       { 2, true, other.candidates[1].root % 12 })
 
+print("\n--- a section's line read on the old section's last step, started on step 1 ---")
+local sg, sgo = loop({ 0, 8 }), loop({ 0, 8 })
+R.inputs.set(sgo, { "key", 5 })
+local line_b = R.save(sgo)[3]
+local before = R.save(sg)[3]
+check("(the two lines differ, in their key)", sg.key ~= sgo.key)
+equal("⛔ stage: nothing sent, and nothing it plays changes", { #R.stage(sg, line_b), R.save(sg)[3] }, { 0, before })
+local by_restore = loop({ 0, 8 })
+local said = R.restore(by_restore, line_b)
+equal("⛔ commit: what restore would have done with that line, and says the same", { R.commit(sg), R.save(sg)[3] },
+      { said, R.save(by_restore)[3] })
+equal("... once: a second commit does nothing", { R.commit(sg), R.save(sg)[3] }, { {}, R.save(by_restore)[3] })
+R.stage(sg, before)
+R.restore(sg, line_b)
+equal("⛔ a restore after a stage drops what was read: the commit after it does nothing",
+      { R.commit(sg), sg.key }, { {}, sgo.key })
+R.stage(sg, { 1, 2, 3 })
+equal("a line that isn't one, committed, keeps what is playing and puts it back, as restore does",
+      { R.commit(sg), R.save(sg)[3] }, { { R.save(sg) }, R.save(by_restore)[3] })
+
 print("\n--- a song patch's knobs (u_sound) ---")
 local kn = loop({ 0, 8 })
 kn.engine = 2
@@ -454,5 +474,48 @@ notes_out(T.send(mo, 1, "roll-add", { 1, 60, 1 }))
 equal("⛔ a piano roll press sends the notes at once, out outlet 10, before a heartbeat can repeat the ones from "
       .. "before it; a change that isn't one waits its turn", { notes_out(T.send(mo, 1, "roll-add", { 2, 62, 1 })),
       notes_out(T.send(mo, 1, "roll-del", { 9, 40 })), notes_out(T.send(mo, 1, "set", { "key", 5 })) }, { 1, 1, 0 })
+
+print("\n--- the Pd face: a section's line read ahead, started on step 1 ---")
+local ko = T.new(mclass, { 3 })
+T.send(ko, 2, "init", {})
+local kb = loop({ 0, 8 })
+R.inputs.set(kb, { "key", 6 })
+local kline = R.save(kb)[3]
+local key_was = ko.state.key
+check("(the line's key differs from the engine's)", key_was ~= kb.key)
+T.send(ko, 2, "stage", kline)
+equal("⛔ stage: the line read, nothing sent, nothing it plays changed", { ko.state.key, ko.state.staged ~= nil },
+      { key_was, true })
+T.send(ko, 2, "commit", {})
+equal("⛔ commit, on an engine a patch plays: started at once", { ko.state.key, ko.commit_clock.armed },
+      { kb.key, nil })
+for _, line in ipairs({ "h", "m", "n" }) do T.send(ko, 1, "assign", { 3, line, "off" }) end
+T.send(ko, 2, "restore", R.save(loop({ 0, 8 }))[3])
+T.send(ko, 2, "stage", kline)
+T.send(ko, 2, "commit", {})
+equal("⛔ ... on one no patch plays, nothing heard: its clock set for its own number of ms, the line not yet started",
+      { ko.commit_clock.armed, ko.state.key }, { 3, key_was })
+T.fire(ko, ko.commit_clock)
+equal("... and started when it comes", ko.state.key, kb.key)
+T.send(ko, 2, "restore", R.save(loop({ 0, 8 }))[3])
+T.send(ko, 2, "stage", kline)
+T.send(ko, 2, "commit", {})
+local pos_was = ko.state.pos
+T.send(ko, 1, "step", { 1, 120 })
+equal("⛔ its step meanwhile waits for it", { ko.state.key, ko.state.pos, ko.commit_clock.armed }, { key_was, pos_was, 3 })
+T.fire(ko, ko.commit_clock)
+local ref = T.new(mclass, { 3 })
+T.send(ref, 2, "init", {})
+for _, line in ipairs({ "h", "m", "n" }) do T.send(ref, 1, "assign", { 3, line, "off" }) end
+T.send(ref, 2, "restore", kline)
+T.send(ref, 1, "step", { 1, 120 })
+equal("⛔ ... and plays after it: the loops where they'd be had it started on step 1",
+      { ko.state.key, ko.state.pos, ko.state.ch_pos, ko.state.bar }, { kb.key, ref.state.pos, ref.state.ch_pos, ref.state.bar })
+check("(that step moved it)", ref.state.pos ~= pos_was)
+T.send(ko, 2, "restore", R.save(loop({ 0, 8 }))[3])
+T.send(ko, 2, "stage", kline)
+T.send(ko, 2, "commit", {})
+T.send(ko, 1, "set", { "fit", 30 })
+equal("⛔ anything else it hears before then starts it first", { ko.state.key, ko.commit_clock.armed }, { kb.key, nil })
 
 os.exit(T.report() == 0)

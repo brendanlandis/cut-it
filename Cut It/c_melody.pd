@@ -17,7 +17,7 @@
 #X obj 800 500 s err;
 #X obj 1000 500 s disp;
 #X obj 500 100 r state;
-#X obj 500 150 route restore sync;
+#X obj 500 150 route restore sync stage commit;
 #X obj 500 200 route \$2;
 #X obj 500 250 list prepend restore;
 #X obj 500 300 list trim;
@@ -150,3 +150,15 @@
 #X connect 2 3 63 1;
 #X obj 1650 500 s sound-behavior;
 #X connect 2 12 64 0;
+#X obj 1900 200 route \$2;
+#X obj 1900 250 list prepend stage;
+#X obj 1900 300 list trim;
+#X obj 2150 200 route \$2;
+#X msg 2150 250 commit;
+#X connect 17 2 65 0;
+#X connect 65 0 66 0;
+#X connect 66 0 67 0;
+#X connect 67 0 2 1;
+#X connect 17 3 68 0;
+#X connect 68 0 69 0;
+#X connect 69 0 2 1;

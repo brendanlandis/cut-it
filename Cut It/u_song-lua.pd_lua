@@ -16,7 +16,7 @@
 -- outlet 2: to u_net, when it changes: lists <R.lists' atoms>, the setlists, the songs and the
 -- loaded song's sections, whole.
 -- outlet 3: to the state bus: restore <key> <atoms...>, a section starting, at a bar one at a time
--- (LATER_EVERY), and sync before a press, a phone command, start or stop, so a part holding back a put puts
+-- (LATER_EVERY), with stage <key> <atoms...> for each part it reads ahead and commit <key> on step 1, and sync before a press, a phone command, start or stop, so a part holding back a put puts
 -- it first.
 -- outlet 4: err. outlet 5: a bang on init, the proof the Lua loaded. outlet 6: to the kit-move bus, kit-move
 -- <kit> <a> <b> <fallback>, two pads of a kit swapped, once their files are (R.kit_move), to every c_steps and
@@ -44,7 +44,8 @@ F.clocks(SongLua, { "later", "gc" })
 -- of it, some 2,300 atoms. All at once, on the old section's last step, they were 4.6 ms on the Organelle
 -- beside the step's own work, which a 6 ms audio buffer doesn't cover: a glitch at the change (Brendan,
 -- 2026-12-04). Nothing they change is heard before step 1, so they go one at a time, this many ms apart,
--- each in an audio block of its own, and any left go at once before u_song hears anything else.
+-- each in an audio block of its own, and any left go at once before u_song hears anything else. The melody
+-- lines read ahead for step 1 (R.STAGED) go the same way.
 local LATER_EVERY = 2
 
 function SongLua:initialize(_, atoms)
@@ -174,8 +175,8 @@ end
 -- each sound on the pad it moved to and the phone shows its name there; tools/sync.py renames the Mac's samples
 -- to follow. A pad with no file leaves none where the other's was.
 function SongLua:hold(e)
-  -- A bar's restores, kept to go one at a time (LATER_EVERY).
-  if self.spreading and e[1] == "state" and e[2] == "restore" then
+  -- A bar's restores and stages, kept to go one at a time (LATER_EVERY).
+  if self.spreading and e[1] == "state" and (e[2] == "restore" or e[2] == "stage") then
     self.later = self.later or {}
     table.insert(self.later, e)
     return true

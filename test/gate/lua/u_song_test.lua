@@ -55,10 +55,11 @@ local function own(e)
     and k ~= "tweaks" and k ~= "presets"
 end
 
+-- Each restore as its key and atoms; a stage or a commit (R.STAGED) the same, after its selector.
 local function restores(out)
   local r = {}
   for _, e in ipairs(out) do
-    if own(e) then r[#r + 1] = table.concat((function()
+    if own(e) then r[#r + 1] = (e[2] == "restore" and "" or e[2] .. " ") .. table.concat((function()
       local w = {}
       for i, a in ipairs(e[3]) do w[i] = R.fmt(a) end
       return w
@@ -914,9 +915,10 @@ print("\n--- a section starts on the 1 ---")
 st = R.new()
 st.cur.song.sections[1].parts = { drums = { 1 }, tempo = { 100 }, melody = { 3 } }
 st.running, st.queued = true, st.cur.song.sections[1]
-equal("⛔ the bar, running: the pattern now, and the melody and tempo held for step 1",
-      restores(R.bar(st)), { "drums 1" })
-equal("⛔ ... and step 1 lets them go", restores(R.one(st)), { "melody 3", "tempo 100" })
+equal("⛔ the bar, running: the pattern now, the melody to read ahead, and it and the tempo held for step 1",
+      restores(R.bar(st)), { "drums 1", "stage melody 3" })
+equal("⛔ ... and step 1 lets them go, the melody's as a commit of what it read", restores(R.one(st)),
+      { "commit melody", "tempo 100" })
 equal("... once", R.one(st), {})
 st.running, st.queued = false, st.cur.song.sections[1]
 equal("⛔ stopped, everything at once", restores(R.stop(st)),
@@ -1384,7 +1386,10 @@ T.send(o, 1, "top", { 4 })
 local function bus(sent)
   local w = {}
   for _, e in ipairs(sent) do
-    if e[1] == 3 then w[#w + 1] = e[2] == "restore" and e[3][1] or e[2] end
+    if e[1] == 3 then
+      w[#w + 1] = e[2] == "restore" and e[3][1] or (e[2] == "stage" or e[2] == "commit") and e[2] .. " " .. e[3][1]
+                  or e[2]
+    end
   end
   return w
 end
@@ -1395,19 +1400,20 @@ equal("⛔ ... each time it comes, one restore, in the order they'd have gone, a
       { { "perform" }, { "drums" }, 2 })
 equal("⛔ a put from a part whose restore is still to come is the old section's, and dropped",
       { T.send(o, 3, "put", { "synth", 9 }), o.state.playing.parts.synth }, { {}, { 8 } })
-equal("⛔ anything else first sends all that are left, before its sync", bus(T.send(o, 2, "length", { 2 }))[1] and
-      { table.unpack(bus(o.sent), 1, 3) }, { "drums-2", "synth", "sync" })
+equal("⛔ anything else first sends all that are left, the melody's stage with them, before its sync",
+      bus(T.send(o, 2, "length", { 2 }))[1] and { table.unpack(bus(o.sent), 1, 4) },
+      { "drums-2", "stage melody", "synth", "sync" })
 equal("... and the clock is stopped", { o.later_clock.armed, T.fire(o, o.later_clock) }, {})
 o.state.cur.song.name = "renamed"
 sent = T.send(o, 3, "one", {})
 equal("⛔ step 1: what was held for it, and nothing for the phone, whose lists it can't change",
-      { bus(sent), phone(sent) }, { { "patches", "presets", "sounds", "tweaks", "melody" } })
+      { bus(sent), phone(sent) }, { { "patches", "presets", "sounds", "tweaks", "commit melody" } })
 equal("... they go with the next thing u_song answers", phone(T.send(o, 3, "recall", { "drums" })) ~= nil, true)
 T.send(o, 1, "top", { 3 })
 T.send(o, 3, "bar", {})
 equal("⛔ a step 1 that comes before they've all gone sends them first, then what it holds",
-      bus(T.send(o, 3, "one", {})), { "perform", "drums", "drums-2", "synth", "patches", "presets", "sounds",
-                                      "tweaks", "melody" })
+      bus(T.send(o, 3, "one", {})), { "perform", "drums", "drums-2", "stage melody", "synth", "patches", "presets",
+                                      "sounds", "tweaks", "commit melody" })
 os.execute("rm -rf " .. tmp)
 
 print("\n--- Lua's collector, on u_song's clock ---")

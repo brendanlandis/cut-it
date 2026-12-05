@@ -1045,55 +1045,77 @@ local function same_roll(a, b)
   return true
 end
 
--- A section's melody and chords, on its step 1: both loops start again from there. A line that isn't
--- this shape keeps what is playing, and puts that back.
-function R.restore(st, atoms)
-  if #atoms < LINE or #atoms > LINE + #R.LATER + 3 * R.STEPS + 3 + 4 * R.ROLL_MAX then return { R.save(st) } end
+-- A saved line read into what a restore sets, or nil when it isn't one. A section starting reads its eight
+-- engines' lines on the old section's last step (stage), so its step 1 only applies them (commit): read on
+-- the downbeat, some 360 atoms each, they were a third of it (Brendan, 2026-12-04: a glitch there).
+function R.read(atoms)
+  local n = #atoms
+  if n < LINE or n > LINE + #R.LATER + 3 * R.STEPS + 3 + 4 * R.ROLL_MAX then return nil end
   local p = 0
-  -- num, inline: some 200 atoms, on the downbeat.
   local function take()
     p = p + 1
     local v = atoms[p]
     if type(v) ~= "number" then return 0 end
     return math.tointeger(v) or v
   end
-  for _, k in ipairs(R.ORDER) do st[k] = take() end
+  local pre = { fields = {}, note = {}, vel = {}, gate = {}, pin = {}, slot = {}, slot_start = {}, slot_pin = {},
+                slot_deg = {}, slot_shape = {}, later = {}, roll = {}, last_n = R.ROLL_LAST }
+  for i = 1, #R.ORDER do pre.fields[i] = take() end
   for i = 1, R.STEPS do
-    st.note[i], st.vel[i], st.gate[i], st.pin[i] = take(), take(), take(), take()
+    pre.note[i], pre.vel[i], pre.gate[i], pre.pin[i] = take(), take(), take(), take()
   end
   for i = 1, R.SLOTS do
-    local n, list = take(), {}
+    local count, list = take(), {}
     for j = 1, R.MAX_NOTES do
       local t = take()
-      if j <= n then list[j] = t end
+      if j <= count then list[j] = t end
     end
-    st.slot[i] = list
-    st.slot_start[i], st.slot_pin[i], st.slot_deg[i], st.slot_shape[i] = take(), take(), take(), take()
+    pre.slot[i] = list
+    pre.slot_start[i], pre.slot_pin[i], pre.slot_deg[i], pre.slot_shape[i] = take(), take(), take(), take()
   end
-  for _, k in ipairs(R.LATER) do
-    if p < #atoms then st[k] = take() end
+  -- What a line saved before them lacks is left as it is.
+  for i = 1, #R.LATER do
+    if p < n then pre.later[i] = take() end
   end
-  if p < #atoms then
-    for i = 1, R.STEPS do st.target[i], st.flag[i], st.disp[i] = take(), take(), take() end
-  else
-    st.plan_due = true
+  if p < n then
+    pre.target, pre.flag, pre.disp = {}, {}, {}
+    for i = 1, R.STEPS do pre.target[i], pre.flag[i], pre.disp[i] = take(), take(), take() end
   end
-  -- The notes line, each section's own: a line saved before it has none, playing when a patch has it. Its
-  -- edits stay undoable while the notes coming in are the ones there, as when a section starts again.
-  local was, last = st.roll, st["last-n"]
-  st.roll, st["last-n"] = {}, R.ROLL_LAST
-  if p + 3 <= #atoms then
+  -- The notes line, each section's own: a line saved before it has none.
+  if p + 3 <= n then
     take()
-    st["last-n"] = math.max(1, math.min(R.STEPS, math.floor(take())))
+    pre.last_n = math.max(1, math.min(R.STEPS, math.floor(take())))
     local count = math.floor(take())
-    for _ = 1, math.max(0, math.min(count, R.ROLL_MAX, (#atoms - p) // 4)) do
-      local s, n, len, v = math.floor(take()), math.floor(take()), math.floor(take()), math.floor(take())
-      if s >= 1 and s <= R.STEPS and n >= 0 and n <= 127 then
-        st.roll[#st.roll + 1] = { s = s, n = n, len = math.max(1, math.min(R.STEPS, len)),
-                                  v = math.max(1, math.min(127, v)) }
+    for _ = 1, math.max(0, math.min(count, R.ROLL_MAX, (n - p) // 4)) do
+      local s, k, len, v = math.floor(take()), math.floor(take()), math.floor(take()), math.floor(take())
+      if s >= 1 and s <= R.STEPS and k >= 0 and k <= 127 then
+        pre.roll[#pre.roll + 1] = { s = s, n = k, len = math.max(1, math.min(R.STEPS, len)),
+                                    v = math.max(1, math.min(127, v)) }
       end
     end
   end
+  return pre
+end
+
+-- A section's melody and chords, from a line R.read: both loops start again from there. The notes line's
+-- edits stay undoable while the notes coming in are the ones there, as when a section starts again.
+local function apply(st, pre)
+  for i, k in ipairs(R.ORDER) do st[k] = pre.fields[i] end
+  -- Its tables, whole: read for it alone, each as long as the one it replaces, and nothing else holds them.
+  st.note, st.vel, st.gate, st.pin = pre.note, pre.vel, pre.gate, pre.pin
+  st.slot, st.slot_start, st.slot_pin, st.slot_deg, st.slot_shape =
+    pre.slot, pre.slot_start, pre.slot_pin, pre.slot_deg, pre.slot_shape
+  for i, k in ipairs(R.LATER) do
+    local v = pre.later[i]
+    if v ~= nil then st[k] = v end
+  end
+  if pre.target then
+    st.target, st.flag, st.disp = pre.target, pre.flag, pre.disp
+  else
+    st.plan_due = true
+  end
+  local was, last = st.roll, st["last-n"]
+  st.roll, st["last-n"] = pre.roll, pre.last_n
   if last ~= st["last-n"] or not same_roll(was, st.roll) then st.undo_n, st.redo_n, st.roll_kind = {}, {}, nil end
   st.pos, st.pos_n, st.ch_pos, st.bar, st.dirty = 0, 0, 0, 0, false
   for name, v in pairs(st.fixed) do st[name] = v end
@@ -1110,6 +1132,34 @@ function R.restore(st, atoms)
   queue_melody(st)
   st.quiet, st.dirty = #st.to_roll + #st.to_roll_m > 0, false
   return waves(st, {})
+end
+
+-- A section's line, at once. A line that isn't this shape keeps what is playing, and puts that back.
+function R.restore(st, atoms)
+  st.staged = nil
+  local pre = R.read(atoms)
+  if not pre then return { R.save(st) } end
+  return apply(st, pre)
+end
+
+-- A section's line, read on the old section's last step to start on step 1, when commit applies it, as a
+-- restore would; a commit with none read does nothing.
+function R.stage(st, atoms)
+  st.staged = R.read(atoms) or false
+  return {}
+end
+
+-- True when no patch plays any of its lines: nothing of it is heard.
+function R.silent(st)
+  return st.off_m == true and st.off_h == true and st.off_n == true
+end
+
+function R.commit(st)
+  local pre = st.staged
+  st.staged = nil
+  if pre == nil then return {} end
+  if not pre then return { R.save(st) } end
+  return apply(st, pre)
 end
 
 -- ---------------------------------------------------------------------- what reaches it
@@ -1906,6 +1956,8 @@ end
 
 R.internal = {
   restore = function(st, a) return R.restore(st, a) end,
+  stage = function(st, a) return R.stage(st, a) end,
+  commit = function(st) return R.commit(st) end,
   start = start,
   stop = stop,
   init = boot,

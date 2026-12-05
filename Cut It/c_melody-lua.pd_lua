@@ -3,8 +3,8 @@
 --
 -- inlet 1: <note> <velocity> from m_nanokey, <control> <0-1>, the roll pads and the home pad from u_map, and
 -- step <count> <ms> from c_steps, and set <control> <value>, the roll pads and the home pad from u_net, and
--- u_sound's tone, hear and knobs, each for one engine. inlet 2: c_melody.pd's own -- restore <the saved line>, sync,
--- start, stop, init.
+-- u_sound's tone, hear and knobs, each for one engine. inlet 2: c_melody.pd's own -- restore <the saved line>, stage
+-- <the saved line> and commit, sync, start, stop, init.
 -- outlet 1: <synth> <note> <velocity> <ms>, to the note timing. outlet 2: melody <the line>, to
 -- put. outlet 3: err. outlet 4: a bang on init, the proof the Lua loaded. outlet 5: a control's row.
 -- outlet 6: melody <what the phone shows>, to u_net. outlet 7: <3 or 4> <wave, or -1 for off>, to the
@@ -27,7 +27,7 @@ local OUTLET = { play = 1, save = 2, err = 3, disp = 5, mono = 7, start = 8, her
 
 local F = dofile(MelodyLua._loadpath .. "lua-face.lua")
 F.carry(MelodyLua, R, OUTLET, 2, 4)
-F.clocks(MelodyLua, { "save", "roll", "notes" })
+F.clocks(MelodyLua, { "save", "roll", "notes", "commit" })
 
 -- The line is a few hundred numbers, so a fader's drag puts it at most this often. What a roll changes is
 -- not put at all until something needs it: sync, which u_song sends before it acts, so a loop
@@ -75,6 +75,20 @@ function MelodyLua:roll_due()
   self:answer("roll-next", R.roll_next, self.state)
 end
 
+-- A section's line read ahead (R.stage), started now. An engine no patch plays starts it this many ms after
+-- step 1, its own number, so that instant holds only the ones heard (Brendan, 2026-12-04: a glitch there).
+-- Its steps till then wait, and play after it, so its loops keep their place; anything else it hears before
+-- then starts it first.
+function MelodyLua:commit_due()
+  F.stop(self, "commit")
+  self.state.show = true
+  F.stop(self, "save")
+  self:internal("commit", {})
+  local due = self.steps_due
+  self.steps_due = nil
+  for _, a in ipairs(due or {}) do self:in_1("step", a) end
+end
+
 function MelodyLua:notes_due()
   self.state.show_notes = false
   local ok, now = pcall(R.phone_notes, self.state)
@@ -107,6 +121,14 @@ function MelodyLua:answered()
 end
 
 function MelodyLua:in_1(sel, atoms)
+  if F.waiting(self, "commit") then
+    if sel == "step" then
+      self.steps_due = self.steps_due or {}
+      self.steps_due[#self.steps_due + 1] = atoms
+      return
+    end
+    self:commit_due()
+  end
   if sel == "active" then
     local now = atoms[1] == self.engine
     if now and not self.active then
@@ -135,6 +157,16 @@ function MelodyLua:in_1(sel, atoms)
 end
 
 function MelodyLua:in_2(sel, atoms)
+  if F.waiting(self, "commit") then self:commit_due() end
+  -- A section's line, read on the old section's last step, changes nothing until its commit (R.stage).
+  if sel == "stage" then
+    self:internal(sel, atoms)
+    return
+  end
+  if sel == "commit" then
+    if R.silent(self.state) then F.soon(self, "commit", self.engine) else self:commit_due() end
+    return
+  end
   self.state.show = true
   if sel == "sync" then
     if F.waiting(self, "save") or self.state.dirty then self:save_now() end

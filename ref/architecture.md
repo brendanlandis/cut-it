@@ -7,6 +7,31 @@ decisions that are about the *joins* rather than about any one part.
 The single rule everything below follows from: **a device publishes what its surface did; exactly one
 file decides what that means; and nothing below that file knows what hardware exists.**
 
+## The words
+
+**Brendan's (2026-12-05), in the code, the docs, the phone and the manual alike.** They were written
+when "kit" had come to mean both an instrument and the samples it plays, and an instrument's limit was
+written on a behavior.
+
+| Word | Means |
+|---|---|
+| Module | A behavior or an instrument. Any behavior can play any instrument that takes what it sends: notes go to FM, strings, sine, saw and square; pad hits go to the sampler |
+| Behavior | What a patch does: it decides what to play and when, and sends it to an instrument as notes or pad hits. Sequencer (samples), sequencer (notes), harmony, melody and keys |
+| Instrument | What a patch plays on: it takes notes or pad hits and makes the sound. FM and strings (hardware), sine, saw and square (Pd), and the sampler |
+| Patch | A row of the Launchpad: one behavior playing one instrument, with a name. A section has up to eight. Not a Pd file, which is a **Pd file** |
+| Preset | One module's settings kept by name: a behavior preset (how it plays) or an instrument preset (how it sounds). A **saved patch** is the two together, kept to start a row from |
+| Sampler | The instrument that plays a kit: sixteen pads, a sample each, through their own distortion, delay and reverb (`c_kit`). Called "kit" until 2026-12-05 |
+| Kit | Sixteen samples, one a pad: a folder in cut-it-data, made from a Desktop folder named `kit - <name>`. The sampler plays one, chosen on the patch's instrument tab |
+| Instance | An instance of a module plays for only one patch at a time; more than one patch can use a module through different instances of it, as two patches of sequencer (notes) on sine do. How many instances a module has is its own limit, in [patches.md](module/patches.md) |
+| Voice | An FM voice, the DX7's, and a synth's polyphony: sine, saw and square each have five. Never a patch, which was called a voice until 2026-11-29, nor a sampler pad's player |
+| Component | Any Pd part of the patch, `u_tempo`, `u_song`, `g_grid`, each with its page in `module/`. A behavior's or an instrument's code is a component too |
+| Recorder | v0.4's instrument, planned: it records live sound from the Organelle's keys, then loops and chops it |
+
+The code keeps one word of its own: an **engine** is one copy of a behavior's component, built in
+`u_root`: `c_melody`, eight, each holding one instance of harmony, of melody and of sequencer
+(notes), its harmony and melody sharing its chords; and `c_steps`, four, each one instance of
+sequencer (samples). The phone and the manual don't say it.
+
 ## The shape
 
 ```

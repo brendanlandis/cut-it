@@ -85,10 +85,13 @@ printed by `robot fetch page <slug>`; `robot` is `~/Sites/app.regularnotebook.co
 **There are TWO deployable folders**, and a folder's name is what appears in the Organelle menu. An
 Organelle patch is a folder containing `main.pd` plus its abstractions.
 
-⛔ **"Patch" means three things here** (Brendan, 2026-11-29): a row of the Launchpad, a behavior on an
-instrument ([ref/module/patches.md](ref/module/patches.md); a "voice" until then); a song's or the
-factory's saved sound to start a row from, a **saved patch**; and a Pd file. Write "saved patch" or
-"Pd file" wherever a bare "patch" could be read as another.
+⛔ **Cut It's words are Brendan's, and every file says them** (2026-12-05): module, behavior,
+instrument, patch, preset, sampler, kit, instance, voice, component and recorder, each defined
+once in [ref/architecture.md](ref/architecture.md), *The words*. The ones that bite: a **patch** is
+a row of the Launchpad, a behavior playing an instrument; a song's or the factory's sound to start a
+row from is a **saved patch**, and a `.pd` is a **Pd file**: write those wherever a bare "patch"
+could be read as another. The **sampler** is the instrument and a **kit** the samples it plays,
+never the other way round.
 
 `Cut It/` is the instrument. ⛔ **`Cut It Debug/` is the second one** — six screens steered from the
 keyboard that answer, from the front panel, the questions that otherwise need a laptop and a network.

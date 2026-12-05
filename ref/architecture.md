@@ -320,7 +320,7 @@ one today, since a second keyboard would want its own. The v0.4 filter stages ar
 ## Open
 
 - ⬜ **The filter stages have no `e_` yet**: the only ones are the drums' effects, inside `c_sampler`.
-  The four filter stages, the drum mode and the sampler are v0.4, and they are the first thing to
+  The four filter stages, the drum mode and the recorder are v0.4, and they are the first thing to
   sit *between* `u_map` and the audio chain rather than beside it. See
   [plan-v04.md](../plan-v04.md) §3.
 - ⬜ **Nothing composes two `c_clock` instances yet.** Poly-tempo is built and has one consumer. See

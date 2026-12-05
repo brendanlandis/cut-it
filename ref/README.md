@@ -29,7 +29,7 @@ say — a topic-major layout spreads one device over four files, one session at 
 actually exists, so it cannot go stale.
 
 ⚠️ **v0.4 grows `component/`, not `device/`.** The device set is fixed by the hardware; the filter
-stages, drum mode, sampler and capture each become a component page.
+stages, drum mode, recorder and capture each become a component page.
 
 
 ## Writing a page — use the `docs` skill
@@ -60,7 +60,7 @@ python3 test/gate/docs-check.py -v
 ## The standard for v0.4
 
 **Written down because it is what keeps the next hundred pages from costing what the last ones
-did.** v0.4 grows `ref/component/` — one page per filter stage, the drum mode, the sampler.
+did.** v0.4 grows `ref/component/` — one page per filter stage, the drum mode, the recorder.
 
 - ⛔ **An `e_` page is written AFTER the stage is hardware-verified, not before.** A pre-written
   page is how a completion marker silently becomes false.

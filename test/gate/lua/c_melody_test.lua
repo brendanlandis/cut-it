@@ -124,7 +124,7 @@ R.inputs.bass(st, { 1 })
 equal("bass only: one note, low", step(st, 1), { { R.STRINGS, 45 } })
 st = loop({ 0, 8 })
 st.slot[1], st.slot[2] = { 45, 57, 60, 64 }, { 47, 59 }
-R.inputs.set(st, { "voice-h", R.FIRST_PD })
+R.inputs.set(st, { "instrument-h", R.FIRST_PD })
 for pos = 1, 8 do step(st, pos) end
 local notes = {}
 for _, e in ipairs(R.step(st, { 100, 125, 9 })) do

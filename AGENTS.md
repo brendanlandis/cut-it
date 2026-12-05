@@ -10,7 +10,7 @@ one row of `Cut It/cut-it-map.txt`.
 
 ✅ **The documentation refactor is done** — 10 root files and ~10,300 lines of prose became 2 files
 and 21 `ref/` pages, held together by `test/gate/docs-check.py`. **v0.4 is the sound**: four filter
-stages, the drum mode, the sampler. v0.1 is superseded and kept only for reference.
+stages, the drum mode, the recorder. v0.1 is superseded and kept only for reference.
 
 **This file is a router.** It says where to look, not what is true.
 

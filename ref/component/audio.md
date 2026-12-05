@@ -154,7 +154,7 @@ deferred — item 264. The SP-404 has since left the rig altogether (Brendan, 20
 ## Open
 
 - ⬜ **There is no DSP yet.** The chain is input → the sum → output, and the four filter stages,
-  the drum mode and the sampler are v0.4. See [plan-v04.md](../../plan-v04.md) §3.
+  the drum mode and the recorder are v0.4. See [plan-v04.md](../../plan-v04.md) §3.
 - ⬜ **Whether the mic straight in has enough level on the S2**
   (`cut-it/inbox#check-the-mic-straight-into-the-s2`). On the Organelle 1 an SM58 sung close peaked
   about 3 dB under full scale with +22.5 dB of gain (its Reference page,

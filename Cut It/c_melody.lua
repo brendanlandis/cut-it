@@ -27,7 +27,7 @@ R.FM, R.STRINGS = 1, 2
 -- Where a part can sound: the two synths, or a basic Pd voice, c_mono, one note each. The melody has one
 -- c_mono, 3, and the chords four, 4 to 7, a note each (Brendan, 2026-11-05: a chord on a Pd voice plays
 -- all of it). The FM-1 plays twelve at once, so a chord on fm is all of it too.
-R.VOICES = H.melodic()
+R.INSTRUMENTS = H.melodic()
 R.FIRST_PD = 3
 R.MONO_M = 3
 R.MONO_H = { 4, 5, 6, 7 }
@@ -61,11 +61,11 @@ R.MODES = {
 -- The controls, each 0 to 100 but those with a scale of their own: what the map sends, 0 to 1, is
 -- scaled here.
 R.ORDER = { "lock", "fit", "leap", "notes", "length", "echo", "loop", "range",
-            "chord-lock", "smooth", "tension", "home", "span", "chords", "voice-h", "voice-m",
+            "chord-lock", "smooth", "tension", "home", "span", "chords", "instrument-h", "instrument-m",
             "key", "mode", "on-h", "on-m", "total" }
 R.BOOT = { lock = 75, fit = 50, leap = 35, notes = 50, length = 50, echo = 40, loop = 16, range = 24,
            ["chord-lock"] = 75, smooth = 60, tension = 30, home = 65, span = 2, chords = 4,
-           ["voice-h"] = 2, ["voice-m"] = 1, key = 1, mode = 6, ["on-h"] = 0, ["on-m"] = 0, total = 32 }
+           ["instrument-h"] = 2, ["instrument-m"] = 1, key = 1, mode = 6, ["on-h"] = 0, ["on-m"] = 0, total = 32 }
 -- Those with a scale of their own, lowest and highest: the phone scales its knobs to them too
 -- (phone/lists.py writes them into the app).
 R.SCALED = { loop = { 1, 32 }, range = { 5, 48 }, chords = { 1, R.SLOTS }, span = { 1, 8 } }
@@ -272,7 +272,7 @@ function R.new(rand, engine)
   -- The notes line: off until a patch has it (assign n), its notes, its loop's place and length, and when
   -- each of its Pd voices is free, by c_steps' count.
   st.off_n, st.roll, st.pos_n, st.busy = true, {}, 0, {}
-  st["last-n"], st["voice-n"], st.undo_n, st.redo_n = R.ROLL_LAST, 1, {}, {}
+  st["last-n"], st["instrument-n"], st.undo_n, st.redo_n = R.ROLL_LAST, 1, {}, {}
   tune(st)
   hear(st, {})
   return st
@@ -516,18 +516,18 @@ end
 
 -- Where the melody sounds now.
 local function melody_to(st)
-  local v = st["voice-m"]
+  local v = st["instrument-m"]
   return v >= R.FIRST_PD and R.MONO_M or v
 end
 
 -- Which of a chord's notes sound. Bass only (Brendan, 2026-11-06): its root alone, down in the bass, on any
--- voice. A held tonic isn't the chord's root, which is then the next note. Else what its voice can play.
+-- voice. A held tonic isn't the chord's root, which is then the next note. Else what its instrument can play.
 local function playable(st, notes)
   if st.bass == 1 and #notes > 0 then
     local root = st.pedal == 1 and notes[2] or notes[1]
     return { into(root, R.MIDDLE - 15, R.MIDDLE - 4) }
   end
-  local v = st["voice-h"]
+  local v = st["instrument-h"]
   local limit = v >= R.FIRST_PD and #R.MONO_H or #notes
   local sorted = {}
   for i, n in ipairs(notes) do sorted[i] = n end
@@ -541,7 +541,7 @@ end
 -- too, so every chord is heard to land when it should (Brendan, 2026-11-05). where[note] is the voice a note
 -- is sounding on, and on the Pd voices each new note takes the next of the four.
 local function change_to(st, notes, out)
-  local v = st["voice-h"]
+  local v = st["instrument-h"]
   local pd = v >= R.FIRST_PD
   for _, n in ipairs(st.pressed) do
     out[#out + 1] = { "play", "list", { st.where[n], n, 0, 0 } }
@@ -559,7 +559,7 @@ end
 
 -- What each Pd voice should be: its wave, or off when its part is elsewhere. A notes line has all five.
 local function waves(st, out)
-  local m, h, n = st["voice-m"], st["voice-h"], st["voice-n"]
+  local m, h, n = st["instrument-m"], st["instrument-h"], st["instrument-n"]
   if not st.off_n then
     local w = n >= R.FIRST_PD and n - R.FIRST_PD or -1
     out[#out + 1] = { "mono", "list", { R.MONO_M, w } }
@@ -914,7 +914,7 @@ end
 -- instrument the first of the five free by then, else the one free soonest.
 local ROLL_VOICES = { R.MONO_M, R.MONO_H[1], R.MONO_H[2], R.MONO_H[3], R.MONO_H[4] }
 local function roll_voice(st, count, len)
-  local v = st["voice-n"]
+  local v = st["instrument-n"]
   if v < R.FIRST_PD then return v end
   local best, at = ROLL_VOICES[1], math.huge
   for _, t in ipairs(ROLL_VOICES) do
@@ -1190,13 +1190,13 @@ local function control(name)
   end
 end
 
-local function set_voice(st, name, v)
-  v = math.max(1, math.min(#R.VOICES, math.floor(v)))
+local function set_instrument(st, name, v)
+  v = math.max(1, math.min(#R.INSTRUMENTS, math.floor(v)))
   if st[name] == v then return {} end
   st[name] = v
-  local out = { { "disp", "voice", { R.VOICES[v] } } }
+  local out = { { "disp", "instrument", { R.INSTRUMENTS[v] } } }
   waves(st, out)
-  if name == "voice-h" and #st.sounding > 0 then change_to(st, st.sounding, out) end
+  if name == "instrument-h" and #st.sounding > 0 then change_to(st, st.sounding, out) end
   out[#out + 1] = R.save(st)
   return out
 end
@@ -1254,7 +1254,7 @@ for _, name in ipairs(R.ORDER) do KNOWN[name] = true end
 
 local function set(st, atoms)
   local name, v = atoms[1], num(atoms[2])
-  if name == "voice-h" or name == "voice-m" then return set_voice(st, name, v) end
+  if name == "instrument-h" or name == "instrument-m" then return set_instrument(st, name, v) end
   if name == "key" then return set_key(st, v) end
   if name == "mode" then return set_mode(st, v) end
   if not KNOWN[name] then return { R.fail("bad-control") } end
@@ -1264,7 +1264,7 @@ end
 -- What the phone shows, field by field, in the order it goes: a name, how many atoms it takes, what
 -- writes them and, for a field of groups, what each group holds. The chords' controls, the slot sounding,
 -- whether each part is on, the key and mode, the grid's length and the pattern's last step, each slot's
--- name, spelling, Roman numeral and start, the two voices, the melody's controls, then each slot's pin.
+-- name, spelling, Roman numeral and start, the two instruments, the melody's controls, then each slot's pin.
 -- The app and g_grid.lua read the list by position. The app takes each field's place from this table:
 -- phone/state-at.py writes them into phone/CutIt/StateAt.swift, and test/gate/app-assert.py fails when
 -- that file is behind. g_grid.lua's are held by its test, which reads what R.phone writes.
@@ -1285,7 +1285,7 @@ R.PHONE_FIELDS = {
       a[#a + 1] = i <= st.chords and st.slot_start[i] or -1
     end
   end, { "name", "spell", "roman", "start" } },
-  own("voice-h"), own("voice-m"), own("lock"), own("fit"), own("leap"), own("notes"), own("length"),
+  own("instrument-h"), own("instrument-m"), own("lock"), own("fit"), own("leap"), own("notes"), own("length"),
   own("echo"), own("loop"), own("range"), own("style"), own("bass"), own("arrive"), own("octave"),
   { "pin", R.SLOTS, function(st, a)
     for i = 1, R.SLOTS do a[#a + 1] = st.slot_pin[i] end
@@ -1373,10 +1373,10 @@ local function note_rest(st, atoms)
   return { R.save(st) }
 end
 
--- note-hear <note> <1 or 0>: a note under a finger, on the melody's voice.
+-- note-hear <note> <1 or 0>: a note under a finger, on the melody's instrument.
 local function note_hear(st, atoms)
   local n, down = math.floor(num(atoms[1])), num(atoms[2])
-  local to = st["voice-m"] >= R.FIRST_PD and R.MONO_M or st["voice-m"]
+  local to = st["instrument-m"] >= R.FIRST_PD and R.MONO_M or st["instrument-m"]
   return { { "play", "list", { to, n, down > 0 and 90 or 0, 0 } } }
 end
 
@@ -1490,7 +1490,7 @@ end
 -- roll-hear <pitch> <1 or 0>: a note under a finger, on the line's instrument.
 local function roll_hear(st, a)
   local n, down = math.floor(num(a[1])), num(a[2])
-  local v = st["voice-n"]
+  local v = st["instrument-n"]
   return { { "play", "list", { v >= R.FIRST_PD and R.MONO_M or v, n, down > 0 and R.ROLL_VELOCITY or 0, 0 } } }
 end
 
@@ -1726,7 +1726,7 @@ end
 local function assign_line(st, a)
   if num(a[1]) ~= st.engine then return {} end
   local line, instrument = a[2], a[3]
-  local name = line == "h" and "voice-h" or (line == "n" and "voice-n" or "voice-m")
+  local name = line == "h" and "instrument-h" or (line == "n" and "instrument-n" or "instrument-m")
   local off = instrument == "off"
   local out = {}
   if line == "h" then st.off_h = off elseif line == "n" then st.off_n = off else st.off_m = off end
@@ -1736,7 +1736,7 @@ local function assign_line(st, a)
     waves(st, out)
     return out
   end
-  for i, v in ipairs(R.VOICES) do
+  for i, v in ipairs(R.INSTRUMENTS) do
     if v == instrument then
       st.fixed[name] = i
       if st[name] ~= i then
@@ -1872,7 +1872,7 @@ end
 local function hear_tone(st, a)
   if num(a[1]) ~= st.engine then return {} end
   if a[2] == "n" then return roll_hear(st, { a[3], a[4] }) end
-  local v = a[2] == "m" and st["voice-m"] or st["voice-h"]
+  local v = a[2] == "m" and st["instrument-m"] or st["instrument-h"]
   local slot = a[2] == "m" and R.MONO_M or R.MONO_H[1]
   local to = v >= R.FIRST_PD and slot or v
   return { { "play", "list", { to, math.floor(num(a[3])), num(a[4]) > 0 and 90 or 0, 0 } } }
@@ -1920,7 +1920,7 @@ for row = 1, 8 do
   end
 end
 for _, name in ipairs(R.ORDER) do
-  if not R.inputs[name] and name ~= "voice-h" and name ~= "voice-m" and name ~= "key"
+  if not R.inputs[name] and name ~= "instrument-h" and name ~= "instrument-m" and name ~= "key"
      and name ~= "mode" and name ~= "total" then
     R.inputs[name] = control(name)
   end

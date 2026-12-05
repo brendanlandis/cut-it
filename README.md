@@ -7,7 +7,7 @@ written in Pure Data. How it plays is in [MANUAL.md](MANUAL.md), and how to work
 ## Changelog
 
 **v0.4, the instrument (next).** The sound itself: four filter stages (chop, filter and pitch,
-tremolo, reverb and freeze), the drum mode, the sampler and compose-time capture, each reached
+tremolo, reverb and freeze), the drum mode, the recorder and compose-time capture, each reached
 from a control by a row of the map that v0.3 built.
 
 **v0.3.x, the last of the groundwork (August 7–12, 2026).** A one-command test runner, a gate for
@@ -26,6 +26,6 @@ phone, with headless tests and hardware checks. It passes audio through and know
 control is doing, but makes no sound of its own.
 
 **v0.1, the first sketch (2020–2024).** The original idea, a chain of four "pedals" played from
-the Organelle's keys: a sampler that loops and chops, Chop Shop, tremolo, and reverb and freeze.
+the Organelle's keys: a recorder that loops and chops, Chop Shop, tremolo, and reverb and freeze.
 Only a tremolo, sample playback and MIDI clock were built before it was set aside; the rest
 stayed a design on paper.

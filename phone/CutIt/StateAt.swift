@@ -65,8 +65,8 @@ enum MelodyAt {
         static let start = 3
         static let width = 4
     }
-    static let voiceH = 45
-    static let voiceM = 46
+    static let instrumentH = 45
+    static let instrumentM = 46
     static let lock = 47
     static let fit = 48
     static let leap = 49

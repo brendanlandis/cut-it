@@ -368,5 +368,5 @@ values.
 ## Open
 
 - ⬜ **Nothing consumes a beat for musical purposes yet.** `u_root`'s `c_clock 1 8` drives the grid's
-  bottom row and nothing else; the filter stages, drum mode and sampler that would use the audio-rate
+  bottom row and nothing else; the filter stages, drum mode and recorder that would use the audio-rate
   phase outlet are v0.4. See [plan-v04.md](../../plan-v04.md) §3.

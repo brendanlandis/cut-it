@@ -11,7 +11,7 @@ What is left is two synths you can hear and a chord under real fingers.
   Streichfett) up, and the PA on.
 - The section's patches the seed's: row 2 harmony on the Streichfett, row 3 melody on the FM-1.
 
-13 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md). Why
+16 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md). Why
 each thing behaves as it does: [synths](../../ref/module/synths.md),
 [streichfett](../../ref/device/streichfett.md), [nanokey](../../ref/device/nanokey.md).
 
@@ -81,3 +81,21 @@ each thing behaves as it does: [synths](../../ref/module/synths.md),
   - **Do:** Pull the Streichfett's USB cable, and watch the OLED for up to eight seconds. Plug it back in, wait up to 30 seconds, press row 2's left button and play the nanoKEY.
   - **Pass if:** The OLED warns m_streich device-lost within about eight seconds of the pull. After the replug the Streichfett plays the nanoKEY's keys.
   - **Note:** It is polled every two seconds and lost after three missed replies; `u_present`'s shared re-wire brings it back ([presence](../../ref/module/presence.md)).
+
+- [ ] **14. A DX7 voice from the phone's library**
+  - **Need:** Row 3's page on show, its patch on the FM-1.
+  - **Do:** On the phone tap fm, the rightmost tab, then voices, then electric piano on the left, and E.PIANO 1, 1A. Play the nanoKEY. Then tap fm-1, the top family, and 001, and play it again.
+  - **Pass if:** The FM-1's screen shows E.PIANO 1 and the nanoKEY plays an electric piano; the header's field reads E.PIANO 1 with 1A beside it. At 001 the field reads PIANO 1 with 001, and it plays a piano.
+  - **Note:** Each voice lands in the FM-1's voice 128, so its other 127 stay as they were ([fm1](../../ref/device/fm1.md)).
+
+- [ ] **15. A setting of the voice heard, and kept**
+  - **Need:** Row 3's fm tab on show, as step 14 left it, on PIANO 1.
+  - **Do:** Tap operators, and turn operator 1's level down to 0 while you hold a key. Turn it back up. Then tap 2 and drag its envelope's first point to the right, and play a few keys.
+  - **Pass if:** The note thins out as the level goes down and comes back as it comes up, at once, with no click or gap. A * appears beside 001 in the header. After the drag each note swells in slowly.
+  - **Note:** A setting goes as the DX7's parameter change, which the FM-1 doesn't keep, so the voice in its 128 stays the library's ([patches](../../ref/module/patches.md), *The DX7 library*).
+
+- [ ] **16. The voice's settings come back with the patch**
+  - **Need:** Row 3 as step 15 left it, its envelope slow.
+  - **Do:** Tap the disk on the right, then voices, and any other voice; play it. Then tap saved, the second family, and the preset named after the patch, and play again.
+  - **Pass if:** The other voice plays as the library has it, no *. At the preset the slow PIANO 1 is back, its * with it.
+  - **Note:** The disk saves the instrument preset the patch plays, a new one named after the patch when it plays none ([patches](../../ref/module/patches.md), *Instruments and presets*).

@@ -326,12 +326,12 @@
 #X connect 177 0 169 0;
 #X obj 5900 3900 outlet;
 #X obj 6000 4300 inlet;
-#X text 5250 4000 sections: whatever follows it goes to u_song out the fourth outlet \, which refuses what it does not know as fail u_song bad-selector. What it changes shows in the lists that come back (ref/module/songs.md)., f 50;
+#X text 5250 4000 sections: whatever follows it goes to u_song out the fourth outlet \, which refuses what it does not know as fail u_song bad-selector. What it changes shows in the lists that come back (ref/component/songs.md)., f 50;
 #X text 6000 4620 inlet 5: u_song's lists \, lists <atoms> \, the setlists \, the songs and the loaded song's sections \, sent as /cutit/lists when they change and again on every heartbeat., f 40;
 #X connect 92 5 178 0;
 #X obj 6950 3600 list prepend songs;
 #X obj 6950 3660 list trim;
-#X text 6700 4000 songs: whatever follows it goes to u_song out the fourth outlet \, songs in front \, which refuses what it does not know as fail u_song bad-selector. What it changes shows in the lists that come back (ref/module/songs.md)., f 50;
+#X text 6700 4000 songs: whatever follows it goes to u_song out the fourth outlet \, songs in front \, which refuses what it does not know as fail u_song bad-selector. What it changes shows in the lists that come back (ref/component/songs.md)., f 50;
 #X obj 6000 4240 route lists;
 #X connect 92 6 182 0;
 #X connect 182 0 183 0;
@@ -450,7 +450,7 @@
 #X obj 10600 3540 route start stop;
 #X obj 10600 3600 s start;
 #X obj 10760 3600 s stop;
-#X text 10600 3680 transport: the songs page's PLAY and STOP \, each a bang on its bus \, as the nano's PLAY and STOP are from u_map (ref/module/songs.md)., f 40;
+#X text 10600 3680 transport: the songs page's PLAY and STOP \, each a bang on its bus \, as the nano's PLAY and STOP are from u_map (ref/component/songs.md)., f 40;
 #X obj 10600 4540 oscformat cutit dx7;
 #X obj 10600 4600 s \$0-osc;
 #X text 10600 4680 dx7: a bank's voices \, from u_sound \, which the phone asks for one bank at a time: sent once \, with no heartbeat., f 30;

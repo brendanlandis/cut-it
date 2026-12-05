@@ -5,7 +5,7 @@
 # A script because Pd's text write rewrites the whole file, so u_err can hold
 # only the current session ($CUR); appending is native here, and `date` gives
 # the wall clock Pd 0.49 lacks. tools/fetch-errors.sh reads both files, so a
-# fetch is right even before a roll. ref/module/error.md
+# fetch is right even before a roll. ref/component/error.md
 #
 # Every step tolerates failure: a full or missing SD card must not stop the boot.
 

@@ -1,5 +1,5 @@
 #N canvas 20 20 1100 760 12;
-#X text 20 20 u_nolua -- the alarm for a module whose Lua never loaded \, one in each module with rules in Lua \, the module's name its one argument: [u_nolua c_synth]. A bang at load sends init out to the module's face \, and the face's proof bang \, which answers it \, shuts the spigot. No proof means the Lua never loaded -- pdlua missing \, or an error in the Lua -- and fail <module> no-lua says so on err (C-12). The module's own loadbang bangs it \, so init keeps its place among the module's loadbangs: one in here would fire before them all \, as an abstraction's do. ref/conventions.md \, C-13., f 70;
+#X text 20 20 u_nolua -- the alarm for a component whose Lua never loaded \, one in each component with rules in Lua \, the component's name its one argument: [u_nolua c_synth]. A bang at load sends init out to the component's face \, and the face's proof bang \, which answers it \, shuts the spigot. No proof means the Lua never loaded -- pdlua missing \, or an error in the Lua -- and fail <component> no-lua says so on err (C-12). The component's own loadbang bangs it \, so init keeps its place among the component's loadbangs: one in here would fire before them all \, as an abstraction's do. ref/conventions.md \, C-13., f 70;
 #X obj 20 240 inlet;
 #X obj 400 240 inlet;
 #X obj 20 300 t b b;
@@ -10,7 +10,7 @@
 #X obj 20 560 symbol \$1;
 #X msg 20 620 fail \$1 no-lua;
 #X obj 20 680 s err;
-#X text 600 240 inlet 1: a bang at load \, from the module's loadbang. inlet 2: the face's proof bang. outlet: init \, to the face., f 50;
+#X text 600 240 inlet 1: a bang at load \, from the component's loadbang. inlet 2: the face's proof bang. outlet: init \, to the face., f 50;
 #X connect 1 0 3 0;
 #X connect 3 1 4 0;
 #X connect 4 0 5 0;

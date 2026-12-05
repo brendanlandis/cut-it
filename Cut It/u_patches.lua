@@ -2,7 +2,7 @@
 -- right button chooses the patch's instrument, names it and sets it, and the button across from it, on
 -- the left, is what it does (Brendan, 2026-11-06). Plain Lua with no Pd in it, so
 -- test/gate/lua/u_patches_test.lua runs it on the Mac with lua.org's interpreter. u_patches-lua.pd_lua
--- is its Pd face, and u_patches.pd keeps the cords. ref/module/patches.md.
+-- is its Pd face, and u_patches.pd keeps the cords. ref/component/patches.md.
 --
 -- The state is a plain table and every rule a function of it. Every rule returns what leaves, in
 -- order, as {outlet, selector, atoms}:

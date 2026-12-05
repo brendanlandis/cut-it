@@ -14,7 +14,7 @@
 
 # The nanoKONTROL output carries only the device inquiry, which is how m_nano
 # tells an unplugged nano from an untouched one. Without it m_nano is declared
-# lost a few seconds into every boot (item 274, ref/module/boot.md).
+# lost a few seconds into every boot (item 274, ref/component/boot.md).
 #
 # The Launchpad's third port carries one thing in Programmer Mode: the layout
 # announcement a tap on Setup makes, which m_launchpad reads as lp-setup
@@ -43,7 +43,7 @@ aconnect "nanoKEY":0 "Pure Data":3           2>/dev/null || true  # -> Pd ch 49-
 # Undo mother's own autoconnect, which puts the lowest-numbered client on Pd's
 # Midi-In 1, m_launchpad's channel block, whichever device that is. Every device
 # that is not the Launchpad, because the order moves between boots
-# (ref/module/boot.md, Traps).
+# (ref/component/boot.md, Traps).
 aconnect -d "nanoKONTROL":0 "Pure Data":0    2>/dev/null || true
 aconnect -d "Streichfett":0 "Pure Data":0    2>/dev/null || true
 aconnect -d "nanoKEY":0 "Pure Data":0        2>/dev/null || true

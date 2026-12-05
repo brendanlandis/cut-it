@@ -1,5 +1,5 @@
 #N canvas 20 20 2500 1860 12;
-#X text 20 20 c_clock -- one clock \, not the clock: Cut It runs poly-tempo \, so anything that needs a beat owns an instance with its own rate and time signature \, following u_tempo's reference. ref/module/tempo.md, f 58;
+#X text 20 20 c_clock -- one clock \, not the clock: Cut It runs poly-tempo \, so anything that needs a beat owns an instance with its own rate and time signature \, following u_tempo's reference. ref/component/tempo.md, f 58;
 #X text 20 150 creation arg 1: the ratio to master tempo -- 1 follows it \, 1.5 runs half again as fast. creation arg 2: beats per bar. Both are corrected to 1 and 4 if they are nonsense \, and both say so on err. inlets: none. outlets \, left to right: the raw beat PHASE as a signal \, a beat bang \, the beat number within the bar \, and a bar bang., f 58;
 #X obj 20 290 r tempo;
 #X obj 20 370 *;
@@ -61,7 +61,7 @@
 #X obj 2210 450 del 2000;
 #X msg 2210 495 warn c_clock bad-beats;
 #X obj 2210 540 s err;
-#X text 20 1300 The x24 and the wrap~ rebuild u_tempo's pulse off this instance's own phasor \, so two clocks at the same rate fire in the same block by construction (ref/module/tempo.md)., f 58;
+#X text 20 1300 The x24 and the wrap~ rebuild u_tempo's pulse off this instance's own phasor \, so two clocks at the same rate fire in the same block by construction (ref/component/tempo.md)., f 58;
 #X text 20 1500 One phasor for the signal outlet and the events both: a second oscillator would drift from the first., f 58;
 #X text 20 1630 A signal fan-out needs no trigger. C-3 is for messages., f 58;
 #X text 900 1300 Start resets \, stop does not halt: halting is the consumer's business. The start reset is all that aligns instances to each other and to master., f 44;
@@ -73,7 +73,7 @@
 #X obj 20 330 f 120;
 #X obj 400 290 loadbang;
 #X obj 400 330 del 300;
-#X text 700 240 Seeds its own tempo at 300 ms: u_tempo publishes once at load \, so an instance born later would otherwise sit at 0 Hz (ref/module/tempo.md)., f 50;
+#X text 700 240 Seeds its own tempo at 300 ms: u_tempo publishes once at load \, so an instance born later would otherwise sit at 0 Hz (ref/component/tempo.md)., f 50;
 #X connect 2 0 71 0;
 #X connect 71 0 3 0;
 #X connect 72 0 73 0;

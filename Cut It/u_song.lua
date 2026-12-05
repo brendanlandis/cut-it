@@ -3,13 +3,13 @@
 -- loads; and the text of their files. Plain Lua with no Pd in it, so
 -- test/gate/lua/u_song_test.lua runs it on the Mac with lua.org's interpreter. u_song-lua.pd_lua
 -- is its Pd face, which reads and writes the files, and u_song.pd keeps the cords, the state bus,
--- the transport and the draft's timer. ref/module/songs.md.
+-- the transport and the draft's timer. ref/component/songs.md.
 --
 -- A song holds what all its sections share, under each part's key, its saved patches (song-patches) and
 -- each kit's sound (put song <key>). A section is its name, its length in bars (0 loops until another is
 -- queued) and its parts: what each part of the instrument put while it played, under the part's own key
 -- (patches, sounds, drums to drums-4, tempo, synth, velocity), as the atoms it put. The store knows nothing about what a key means, as
--- u_state knows nothing (ref/module/state.md): a part puts `put section <key> <atoms...>` on the
+-- u_state knows nothing (ref/component/state.md): a part puts `put section <key> <atoms...>` on the
 -- state bus, which lands in the playing section, and a section starting sends every part it holds
 -- back as `restore <key> <atoms...>`.
 --
@@ -208,7 +208,7 @@ end
 -- 2026-11-25: a section holds its own patches, a behavior on an instrument a row, where the song held
 -- one set for all its sections); each of the three always, so a section that holds none says so, and
 -- is given some. The rest follow in the keys'
--- order. A part puts straight back what it restores (ref/module/state.md), and that put lands here,
+-- order. A part puts straight back what it restores (ref/component/state.md), and that put lands here,
 -- in the section now playing.
 -- A part in R.ON_THE_ONE, while the transport runs, waits for the next step 1 (R.one), so it lands
 -- on the beat and the old section's last step plays out at its own tempo (Brendan, 2026-11-05), on
@@ -1173,7 +1173,7 @@ local function find(list, x)
 end
 
 -- The log's line for a song loaded: its name, a word, in the 21 characters C-12 allows. info
--- draws nothing on the OLED, which is for alerts and warnings (ref/module/error.md).
+-- draws nothing on the OLED, which is for alerts and warnings (ref/component/error.md).
 local function loaded(rec)
   return report("info", "loaded-" .. rec.song.name:gsub(" ", "-"))
 end

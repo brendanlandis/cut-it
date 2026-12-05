@@ -1,6 +1,6 @@
 #N canvas 20 20 3000 1400 12;
 #X declare -lib pdlua;
-#X text 20 20 u_sound -- a patch's sound: each instrument's parameters \, and the library of presets beside the songs \, in the state directory \$1. The rules are in u_sound.lua \, the instruments in cut-it-instruments.txt and the factory's instrument presets \, which seed the library \, in cut-it-factory.txt. ref/module/patches.md, f 58;
+#X text 20 20 u_sound -- a patch's sound: each instrument's parameters \, and the library of presets beside the songs \, in the state directory \$1. The rules are in u_sound.lua \, the instruments in cut-it-instruments.txt and the factory's instrument presets \, which seed the library \, in cut-it-factory.txt. ref/component/patches.md, f 58;
 #X text 700 20 inlet 1: u_map's <row>:<param> <value>. inlet 2: the phone's sound <cmd> ... \, through u_net. Outlet 1: to m_fm1. Outlet 2: to m_streich. Outlet 3: tone \, to the c_melody engines. Outlet 4: sound <atoms> \, to u_net. It hears patches-sound \, and sound-behavior: knobs and kit \, what a song patch saved takes from the c_melody and c_steps on show. It says sound-patches: name <row> <name> \, a row named after the saved patch it plays \, to u_patches. It puts section sounds and section presets \, the presets each row's sound came from. A song's part song-patches (patches until 2026-11-29) \, its saved patches before the library \, seeds the library once and is read no more., f 58;
 #X obj 20 300 inlet;
 #X obj 300 300 inlet;

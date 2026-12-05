@@ -1,7 +1,7 @@
 -- g_grid-lua -- g_grid.lua's Pd face, made inside g_grid.pd as [g_grid-lua $0-surface]. It reads
 -- the layout table, turns the instrument's messages into calls on the rules, and writes a frame's
 -- cells into g_grid's frame buffer when asked, and nothing else: what a page shows is in
--- g_grid.lua. ref/module/display.md.
+-- g_grid.lua. ref/component/display.md.
 --
 -- creation arg: the frame buffer's name, g_grid's $0-surface.
 -- inlet 1: what the home shows: c_steps' drum page, u_song's top, the mode bus as page,

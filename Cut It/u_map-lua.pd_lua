@@ -1,6 +1,6 @@
 -- u_map-lua -- u_map.lua's Pd face, made inside u_map.pd as [u_map-lua]. It reads the table,
 -- turns messages into calls on the rules and the rules' answers into outlets, and nothing else:
--- what the map does is in u_map.lua. ref/module/map.md.
+-- what the map does is in u_map.lua. ref/component/map.md.
 --
 -- inlet 1: param, every control. inlet 2: the mode bus.
 -- inlet 3: u_map.pd's own -- init at load, window-shut at 1000 ms, live from the recover

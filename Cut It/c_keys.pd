@@ -1,5 +1,5 @@
 #N canvas 20 20 2200 1300 12;
-#X text 20 20 c_keys -- the nanoKEY on a Pd instrument: four notes at once \, sine \, saw or square \, with its patch's effects. ref/module/patches.md, f 58;
+#X text 20 20 c_keys -- the nanoKEY on a Pd instrument: four notes at once \, sine \, saw or square \, with its patch's effects. ref/component/patches.md, f 58;
 #X text 800 20 inlet: <slot> <note> <velocity> from c_synth \, 0 a release \, wave <0-2 or -1> \, and tone <param> <value> from u_sound. outlet~: the sound., f 58;
 #X obj 20 240 inlet;
 #X obj 20 290 route wave tone;

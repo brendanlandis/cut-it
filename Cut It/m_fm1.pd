@@ -35,7 +35,7 @@
 #X obj 1400 1440 loadbang;
 #X msg 1400 1500 expect m_fm1 none;
 #X obj 1400 1560 s presence;
-#X text 1750 1440 none is a kind: the FM-1 answers no device inquiry \, so it registers as undetectable on purpose rather than being left out by mistake. u_present's whole-rig re-wire still brings it back (ref/module/presence.md)., f 44;
+#X text 1750 1440 none is a kind: the FM-1 answers no device inquiry \, so it registers as undetectable on purpose rather than being left out by mistake. u_present's whole-rig re-wire still brings it back (ref/component/presence.md)., f 44;
 #X obj 2300 660 unpack f f;
 #X obj 2500 1900 r panic;
 #X obj 2500 1960 t b b;

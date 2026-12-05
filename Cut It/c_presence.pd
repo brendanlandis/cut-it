@@ -57,7 +57,7 @@
 #X obj 1300 1650 list prepend seen;
 #X obj 1300 1710 list trim;
 #X obj 1300 1770 s presence;
-#X text 1300 2280 seen is published once \, on the first answer \, and the f is read before the flag is written. It lets g_oled's diag layer tell gone from never seen \, since lost goes out unarmed. The select's reject goes nowhere (C-8 \, ref/module/presence.md)., f 84;
+#X text 1300 2280 seen is published once \, on the first answer \, and the f is read before the flag is written. It lets g_oled's diag layer tell gone from never seen \, since lost goes out unarmed. The select's reject goes nowhere (C-8 \, ref/component/presence.md)., f 84;
 #X connect 7 0 8 0;
 #X connect 8 0 9 0;
 #X connect 9 1 12 0;

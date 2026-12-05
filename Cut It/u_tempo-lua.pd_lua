@@ -1,6 +1,6 @@
 -- u_tempo-lua -- u_tempo.lua's Pd face, made inside u_tempo.pd as [u_tempo-lua]. It turns
 -- messages into calls on the rules and the rules' answers into outlets, and nothing else: what
--- tap tempo does is in u_tempo.lua. ref/module/tempo.md.
+-- tap tempo does is in u_tempo.lua. ref/component/tempo.md.
 --
 -- inlet 1: tap <ms since the last tap>, from u_tempo.pd's timer, tempo <bpm>, the phone's, from
 -- u_net, restored <bpm> off the state bus, fast <1 or 0> <bpm>, the 500 BPM repeat, from c_steps

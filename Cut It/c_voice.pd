@@ -1,5 +1,5 @@
 #N canvas 20 20 1800 1500 12;
-#X text 20 20 c_voice -- one drum pad's sample \, played from memory. c_kit names its file in the kit playing \, <state>/kits/<kit>/NN.wav \, NN its pad \, and it plays it from the start on every hit after the file is read \, so a hit cuts the one before as a one-shot pad on the 404 did. ref/module/sequencer.md \, Kits., f 70;
+#X text 20 20 c_voice -- one drum pad's sample \, played from memory. c_kit names its file in the kit playing \, <state>/kits/<kit>/NN.wav \, NN its pad \, and it plays it from the start on every hit after the file is read \, so a hit cuts the one before as a one-shot pad on the 404 did. ref/component/sequencer.md \, Kits., f 70;
 #X text 20 140 creation arg 1: its pad \, 1 to 16 \, and arg 2: c_kit's \$0 \, for the count of samples loaded and the throws to its delay and the reverb. inlet: a velocity \, 0 to 127 \, 0 ignored \, load <path> \, its file in a kit \, from c_kit \, and vol <dB> and pitch <semitones> \, its track's volume and pitch from c_steps \, for the hits after them \, and its effects: drive \, tone \, dist (the mix) and char (the character \, 1 to 4) for its distortion \, delay (the level) and send <0-100>. outlet~: the sample \, mono \, its distortion mixed in. It throws the same at the delay's level to its e_delay \, \$2-d\$1 \, and at the send to e_verb \, \$2-verb. When a sample starts playing \, it tells e_drive the sample's peak \, so a drive means the same on every pad., f 70;
 #X obj 20 560 inlet;
 #X obj 700 240 loadbang;
@@ -308,7 +308,7 @@
 #X obj 300 600 t b b;
 #X msg 380 640 0 3;
 #X msg 300 640 13;
-#X text 1300 940 A hit's length (Brendan \, 2026-12-04): a velocity and a length in ms \, a list \, from c_steps for a staccato hit \, and the level falls over its last 3 ms \, or at the sample's end if that comes first. A float alone is a hit at length 0 \, the whole sample. cut ends a drag: the level falls to 0 in 3 ms \, which cancels the fall the hit set \, and switch~ goes off 10 ms after. ref/module/sequencer.md \, Modes., f 40;
+#X text 1300 940 A hit's length (Brendan \, 2026-12-04): a velocity and a length in ms \, a list \, from c_steps for a staccato hit \, and the level falls over its last 3 ms \, or at the sample's end if that comes first. A float alone is a hit at length 0 \, the whole sample. cut ends a drag: the level falls to 0 in 3 ms \, which cancels the fall the hit set \, and switch~ goes off 10 ms after. ref/component/sequencer.md \, Modes., f 40;
 #X connect 2 0 60 0;
 #X connect 60 0 61 0;
 #X connect 60 1 67 0;

@@ -1,6 +1,6 @@
 -- u_perform-lua -- u_perform.lua's Pd face, made inside u_perform.pd as [u_perform-lua]. It reads the
 -- controls' table, turns messages into calls on the rules and the rules' answers into outlets, and
--- nothing else. ref/module/patches.md.
+-- nothing else. ref/component/patches.md.
 --
 -- inlet 1: u_map's <arg> <value>: the nanoKONTROL, and REC, and the performance page's pads. inlet 2:
 -- the phone's perform <cmd> ..., through u_net. inlet 3: u_perform.pd's own -- restore <atoms...>, sync off the state bus,
@@ -71,7 +71,7 @@ end
 
 function PerformLua:in_3(sel, atoms)
   -- sync, off the state bus: u_song is about to save, start a section or load a song, so what's held back is
-  -- put now, in the section still playing (ref/module/songs.md).
+  -- put now, in the section still playing (ref/component/songs.md).
   if sel == "sync" then
     if F.stop(self, "save") then
       self.state.dirty = false

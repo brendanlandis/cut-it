@@ -1,6 +1,6 @@
 #N canvas 20 20 3000 1400 12;
 #X declare -lib pdlua;
-#X text 20 20 u_perform -- the controls in play: which of a patch's controls each of the nanoKONTROL's faders \, knobs and buttons moves \, for this section \, and where each stands. The rules are in u_perform.lua. ref/module/patches.md, f 58;
+#X text 20 20 u_perform -- the controls in play: which of a patch's controls each of the nanoKONTROL's faders \, knobs and buttons moves \, for this section \, and where each stands. The rules are in u_perform.lua. ref/component/patches.md, f 58;
 #X text 700 20 inlet 1: u_map's <arg> <value>: the nanoKONTROL \, REC and the performance page's pads. inlet 2: the phone's perform <cmd> ... \, through u_net. Outlet 1: cols and btns \, to g_grid. Outlet 2: perform <atoms> \, to u_net. It says on map-route \, what u_map's own lookups say \, and hears patches-rows and perform-heard., f 58;
 #X obj 20 300 inlet;
 #X obj 300 300 inlet;

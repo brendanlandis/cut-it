@@ -1,7 +1,7 @@
 -- u_perform.lua -- the controls in play: which of a patch's controls each of the nanoKONTROL's faders,
 -- knobs and buttons moves, for this section, and where each stands (Brendan, 2026-11-06). Plain Lua
 -- with no Pd in it, so test/gate/lua/u_perform_test.lua runs it on the Mac with lua.org's interpreter.
--- u_perform-lua.pd_lua is its Pd face, and u_perform.pd keeps the cords. ref/module/patches.md.
+-- u_perform-lua.pd_lua is its Pd face, and u_perform.pd keeps the cords. ref/component/patches.md.
 --
 -- Taking a control into play: arm (REC, or the phone), move the control on the patch's page, then
 -- move the physical one. It lasts for the section, whose list this is, and a new section copies it.

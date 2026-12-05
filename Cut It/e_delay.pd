@@ -1,5 +1,5 @@
 #N canvas 20 20 1400 1200 12;
-#X text 20 20 e_delay -- one drum track's delay \, in c_kit beside its c_voice: echoes of the track a note value apart \, 1/2 to 1/32 or 5/2 to 5/32 \, straight \, triplet or dotted \, which follow the tempo \, with feedback and a level (Brendan \, 2026-11-05). ref/module/sequencer.md, f 70;
+#X text 20 20 e_delay -- one drum track's delay \, in c_kit beside its c_voice: echoes of the track a note value apart \, 1/2 to 1/32 or 5/2 to 5/32 \, straight \, triplet or dotted \, which follow the tempo \, with feedback and a level (Brendan \, 2026-11-05). ref/component/sequencer.md, f 70;
 #X text 20 130 creation arg 1: c_kit's \$0 \, for the length of a step and the throws \, arg 2: its pad \, 1 to 16. In: its voice's sound at the level \, thrown by c_voice to \$1-d\$2. inlet: delay-time <steps> \, a sixteenth a step \, feedback <0-100> \, delay <0-100> \, the level \, and send <0-100> \, its track's send to the reverb \, from c_steps through c_kit. Out: the echoes \, thrown to c_kit's \$1-out \, and at the send to e_verb's \$1-verb., f 70;
 #X obj 20 300 catch~ \$1-d\$2;
 #X obj 700 300 inlet;

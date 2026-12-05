@@ -1,6 +1,6 @@
 #N canvas 20 20 2500 1300 12;
-#X text 20 20 u_init -- owns the ordered startup. loadbang fires before ALSA connections exist \, so startup is one timed sequence here rather than del objects scattered through the patch. ref/module/boot.md, f 58;
-#X text 620 20 creation arg 1: the state directory \, the \$3 u_state and u_map take \; the recover breadcrumb is written there. inlets: none. outlet 1: a bang at the Launchpad stage \, to m_launchpad. outlet 2: a bang at the last stage \, to u_state \, to restore. Wires \, not sends: the stage timings stay in this one file \, and u_present's 4000 settle is coupled to them (ref/module/boot.md)., f 58;
+#X text 20 20 u_init -- owns the ordered startup. loadbang fires before ALSA connections exist \, so startup is one timed sequence here rather than del objects scattered through the patch. ref/component/boot.md, f 58;
+#X text 620 20 creation arg 1: the state directory \, the \$3 u_state and u_map take \; the recover breadcrumb is written there. inlets: none. outlet 1: a bang at the Launchpad stage \, to m_launchpad. outlet 2: a bang at the last stage \, to u_state \, to restore. Wires \, not sends: the stage timings stay in this one file \, and u_present's 4000 settle is coupled to them (ref/component/boot.md)., f 58;
 #X text 20 160 Each stage reports to disp as it is reached: a stage on screen means the sequence got that far \, not that the hardware answered., f 58;
 #X declare -path ../mac-stubs;
 #X obj 620 300 loadbang;
@@ -35,11 +35,11 @@
 #X connect 2 0 3 0;
 #X connect 3 0 4 0;
 #X restore 900 760 pd panic-display;
-#X text 140 920 Stage timings are guesses with evidence: the 1500 ms is item 266 (ref/module/boot.md). If the Launchpad comes up unlit \, lengthen the second delay before suspecting the SysEx., f 58;
+#X text 140 920 Stage timings are guesses with evidence: the 1500 ms is item 266 (ref/component/boot.md). If the Launchpad comes up unlit \, lengthen the second delay before suspecting the SysEx., f 58;
 #X text 620 920 wire.sh runs from /tmp/patch \, Pd's working directory on the device. Each aconnect may fail without stopping the rest., f 46;
 #X text 1080 920 shell exists only on the Organelle \; mac-stubs/shell.pd stands in for it in the syntax check., f 46;
 #X obj 900 570 print wire;
-#X text 140 1050 The stages are modals \, taking the whole screen. The last sends modal-off \, and home's output meters come back: nothing else at rest says the boot is done (ref/module/display.md)., f 58;
+#X text 140 1050 The stages are modals \, taking the whole screen. The last sends modal-off \, and home's output meters come back: nothing else at rest says the boot is done (ref/component/display.md)., f 58;
 #X text 620 1050 A message box typed modal booting already has modal as its selector. C-6, f 46;
 #X obj 1180 240 loadbang;
 #X msg 1180 375 0;
@@ -47,7 +47,7 @@
 #X text 1550 240 mother's own MIDI mapping goes off first: its omni ctlin 21 to 26 collide with the nano's top row \, and a program change loads another patch (Reference \, critter-guitari-organelle-1)., f 44;
 #X obj 1180 285 t b b;
 #X obj 1320 330 del 2000;
-#X text 1550 680 Sent twice: the mother binary pushes its own midiInGate 1 about half a second in \, so the 2 s copy is the one that works (ref/module/boot.md)., f 44;
+#X text 1550 680 Sent twice: the mother binary pushes its own midiInGate 1 about half a second in \, so the 2 s copy is the one that works (ref/component/boot.md)., f 44;
 #X obj 1350 420 s midiOutGate;
 #X text 1550 900 midiOutGate 0: mother echoes the keys and knobs to every output port \, lighting Launchpad pads and playing whatever listens on the others. Our own midiout is untouched., f 50;
 #X connect 3 0 4 0;
@@ -97,7 +97,7 @@
 #X text 20 620 Right to left \, all four ordered: the breadcrumb first \, since after the reload nothing is left to write it \; then panic \, so killing Pd leaves no stuck note \; then 300 ms for the silence to reach the wire., f 62;
 #X text 20 860 A fork on an event \, within the rule's terms: rare \, one per gesture (u_map's del 2000 bounds it) \, and it ends the patch \, so nothing can cascade behind it., f 62;
 #X text 900 620 The stamp is milliseconds since load \, enough to tell one attempt from another in the log., f 44;
-#X text 900 860 shell's outlet goes nowhere: oscsend is fire and forget \, and the patch that would read a reply is about to be killed (ref/module/map.md)., f 44;
+#X text 900 860 shell's outlet goes nowhere: oscsend is fire and forget \, and the patch that would read a reply is about to be killed (ref/component/map.md)., f 44;
 #X connect 4 0 3 0;
 #X connect 1 0 2 0;
 #X connect 2 3 3 1;

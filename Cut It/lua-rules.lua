@@ -19,10 +19,10 @@ function H.clip(x, lo, hi)
   return x
 end
 
--- A warn or a fail as u_err takes it (C-12): <level> <module> <text>, the text one symbol of 21
+-- A warn or a fail as u_err takes it (C-12): <level> <source> <text>, the text one symbol of 21
 -- characters at most.
-function H.report(module, level, text)
-  return { "err", level, { module, string.sub(text, 1, 21) } }
+function H.report(source, level, text)
+  return { "err", level, { source, string.sub(text, 1, 21) } }
 end
 
 -- A patch's or a preset's name: lowercase, one symbol, spaces as _, this long at most, or nil for one with

@@ -45,7 +45,7 @@
 #X obj 1700 1500 - 1;
 #X obj 1700 1550 div 16;
 #X obj 1700 1600 + 1;
-#X text 1300 1780 c_devid 62 is Waldorf's manufacturer byte \, 0x3E \, which no other device in the rig sends. The 120 ms stagger keeps its reply clear of the Launchpad's and the nano's on the one sysexin (ref/module/presence.md)., f 50;
+#X text 1300 1780 c_devid 62 is Waldorf's manufacturer byte \, 0x3E \, which no other device in the rig sends. The 120 ms stagger keeps its reply clear of the Launchpad's and the nano's on the one sysexin (ref/component/presence.md)., f 50;
 #X text 1700 1660 The port is derived from the channel block \, (block-1)/16+1 \, as m_nano's is: 33 is port 3., f 40;
 #X text 1300 1980 c_presence's second outlet stays unconnected: this file holds nothing that goes stale while the Streichfett is away. c_presence reports a loss and u_present re-wires., f 50;
 #X connect 3 0 4 0;

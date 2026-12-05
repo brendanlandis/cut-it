@@ -11,7 +11,7 @@
 #X obj 20 640 spigot;
 #X obj 20 800 outlet;
 #X text 700 400 notein fires right to left: the channel opens or shuts the spigot \, the velocity lands in pack's cold inlet \, then the note sends the pair. Any channel of the port \, 0 <= channel - block < 16 \, so a nanoKEY set to another channel still plays \, and the Launchpad \, the nano and the Streichfett \, on the ports below \, never do., f 50;
-#X text 700 700 Passive on the presence roster \, as m_organelle is: it registers at load and says seen with every key it passes \, ahead of the key \, so g_oled's diag layer reads here once it has played \, and it is never polled and never ages. Polling is ruled out: its identity reply carries Korg's 42 \, the nanoKONTROL's byte \, so c_devid 66 would take it as the nano's (ref/device/nanokey.md \, ref/module/presence.md)., f 50;
+#X text 700 700 Passive on the presence roster \, as m_organelle is: it registers at load and says seen with every key it passes \, ahead of the key \, so g_oled's diag layer reads here once it has played \, and it is never polled and never ages. Polling is ruled out: its identity reply carries Korg's 42 \, the nanoKONTROL's byte \, so c_devid 66 would take it as the nano's (ref/device/nanokey.md \, ref/component/presence.md)., f 50;
 #X obj 20 1000 loadbang;
 #X obj 20 1050 del 2000;
 #X obj 20 1100 f \$1;

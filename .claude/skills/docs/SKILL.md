@@ -27,7 +27,7 @@ python3 test/gate/docs-check.py -v
 |-------|-------|--------|
 | `ref/device/` | How Cut It **uses** one physical thing each, and nothing else. **Fixed set** — the hardware decides it. What the thing *is* is in Reference, below | `device` |
 | Reference | **What is true of an outside device, app, plugin or service, whoever uses it** — specs, MIDI, behavior, measurements, traps. One page per thing, `used_by: [cut-it]`, on Regular Notebook, through `robot` (the `projects` skill). Not in this repo, and only its page names are gated. A new device fact goes here, never on a `ref/device/` page | frontmatter + free |
-| `ref/component/` | One instrument concern each. **This is what v0.4 grows** | `module` |
+| `ref/component/` | One instrument concern each. **This is what v0.4 grows** | `component` |
 | `ref/` | Cross-cutting: `conventions`, `architecture`, `README` | `rules` / `freeform` |
 | Cut It's cards | Everything open. **`ref/` states what IS; the board states what's OPEN.** Regular Notebook's board: a card per project, active or done, loosies in Cut It's inbox. A page cites one as `cut-it/<slug>` or `cut-it/inbox`, and the gate resolves it there | — |
 | `plan-*.md` | The old home of what's open. `plan-v04.md` is the last one and is being moved onto the board by hand; do not add to it | — |
@@ -38,7 +38,7 @@ exactly what exists.
 ## The page schemas
 
 Line 1 declares the schema. `##` is the fixed skeleton and must appear exactly, in this order;
-`###` inside a section is free. The directory decides which: `ref/component/` pages are `module`,
+`###` inside a section is free. The directory decides which: `ref/component/` pages are `component`,
 `ref/device/` pages are `device`.
 
 ```markdown

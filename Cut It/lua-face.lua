@@ -152,7 +152,7 @@ function F.carry(class, R, outlets, inlets, proof)
     end
     for _, e in ipairs(out) do
       -- A class with a hold() may keep an answer back to send later, as c_steps-lua does its
-      -- pattern (ref/module/sequencer.md); it answers true for one it kept.
+      -- pattern (ref/component/sequencer.md); it answers true for one it kept.
       if not (self.hold and self:hold(e)) then self:outlet(outlets[e[1]], e[2], e[3]) end
     end
     if self.answered then self:answered() end
@@ -167,7 +167,7 @@ function F.carry(class, R, outlets, inlets, proof)
 
   -- Every message straight to its inlet's method. pdlua's own dispatch first builds and tries
   -- two method names from the selector, a large share of a message's cost on the Organelle
-  -- (ref/module/map.md). A pdlua that stopped calling dispatch would lose only the shortcut.
+  -- (ref/component/map.md). A pdlua that stopped calling dispatch would lose only the shortcut.
   local names = {}
   for i = 1, inlets do names[i] = "in_" .. i end
   function class:dispatch(inlet, sel, atoms)

@@ -2,7 +2,7 @@
 -- nanoKONTROL's LOOP, by way of the map, and the phone's tempo, from the arrangement screen. Plain Lua
 -- with no Pd in it, so test/gate/lua/u_tempo_test.lua runs it on the Mac with lua.org's
 -- interpreter. u_tempo-lua.pd_lua is its Pd face, and u_tempo.pd keeps the timer between taps,
--- the clock and the transport. ref/module/tempo.md.
+-- the clock and the transport. ref/component/tempo.md.
 --
 -- The state is a plain table and every rule a function of it, so a live reload of the rules keeps
 -- a count of taps. Every rule returns what leaves, in order, as {outlet, selector, atoms}:

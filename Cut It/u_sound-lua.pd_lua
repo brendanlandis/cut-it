@@ -1,7 +1,7 @@
 -- u_sound-lua -- u_sound.lua's Pd face, made inside u_sound.pd as [u_sound-lua <state directory>]. It reads the
 -- instruments' and the factory's tables, the DX7 library and the library of presets beside the songs (seeding it
 -- from the factory and the songs the first time), writes that library whole when it changes, turns messages into
--- calls on the rules and the rules' answers into outlets, and nothing else. ref/module/patches.md.
+-- calls on the rules and the rules' answers into outlets, and nothing else. ref/component/patches.md.
 --
 -- inlet 1: u_map's <row>:<param> <value>. inlet 2: the phone's sound <cmd> ..., through u_net. inlet 3:
 -- u_sound.pd's own -- restore <key> <atoms...>, sync off the state bus, rows, init, and u_song's kit-move <kit> <a> <b> <fallback>, two pads
@@ -49,7 +49,7 @@ function SoundLua:initialize(_, atoms)
   self.dir = type(atoms[1]) == "string" and atoms[1] or nil
   self.state = R.new(F.read(self, "cut-it-instruments.txt"), F.read(self, "cut-it-factory.txt"))
   -- The DX7 library's banks, in cut-it-dx7.txt's order. One that isn't there is no error: the files are
-  -- outside git, and its voices just aren't sent (ref/module/patches.md).
+  -- outside git, and its voices just aren't sent (ref/component/patches.md).
   local files, families = R.parse_library(F.read(self, "cut-it-dx7.txt"))
   self.state.bank_files, self.state.bank_family = files, families
   for i, name in ipairs(files) do
@@ -135,7 +135,7 @@ end
 
 function SoundLua:in_3(sel, atoms)
   -- sync, off the state bus: u_song is about to save, start a section or load a song, so what's held back is
-  -- put now, in the section still playing (ref/module/songs.md).
+  -- put now, in the section still playing (ref/component/songs.md).
   if sel == "sync" then
     if F.stop(self, "save") then
       self.state.dirty_sounds = false

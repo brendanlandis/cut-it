@@ -1,7 +1,7 @@
 #N canvas 20 20 4500 1800 12;
 #X declare -lib pdlua;
-#X text 20 20 g_grid -- the Launchpad's 108 addressable LEDs \, and their sole owner (C-5). g_oled's arbiter shape: layers with a priority and a time to live \, redrawn by a frame clock. ref/module/display.md, f 58;
-#X text 20 170 creation arg 1: the Launchpad's Pd MIDI output port (1 on the device). inlet 0: surface ownership from m_launchpad \, 1 while in Programmer Mode. inlet 1: the beat number within the bar \, from u_root's c_clock. inlet 2: what the home shows \, meaning and never a cell: c_steps' drum page \, u_song's top and unsaved \, u_patches' patches \, the generator's melody \, notes \, here and held \, and u_perform's cols and btns. ref/module/display.md, f 58;
+#X text 20 20 g_grid -- the Launchpad's 108 addressable LEDs \, and their sole owner (C-5). g_oled's arbiter shape: layers with a priority and a time to live \, redrawn by a frame clock. ref/component/display.md, f 58;
+#X text 20 170 creation arg 1: the Launchpad's Pd MIDI output port (1 on the device). inlet 0: surface ownership from m_launchpad \, 1 while in Programmer Mode. inlet 1: the beat number within the bar \, from u_root's c_clock. inlet 2: what the home shows \, meaning and never a cell: c_steps' drum page \, u_song's top and unsaved \, u_patches' patches \, the generator's melody \, notes \, here and held \, and u_perform's cols and btns. ref/component/display.md, f 58;
 #X text 20 320 One deviation from g_oled: home is every page's cells and the edges \, all of them g_grid-lua's. Each page's painter is in g_grid.lua., f 58;
 #X text 20 520 g_grid owns the LEDs and m_launchpad owns the mode. The first frame after ownership paints all 108 indices \, so that frame is the init clear., f 58;
 #X obj 20 720 inlet;
@@ -297,7 +297,7 @@
 #X obj 2100 900 midiout;
 #X obj 2280 840 f \$1;
 #X obj 2280 780 loadbang;
-#X text 1500 1330 A 50 Hz frame clock that repaints only when dirty \, unlike g_oled: these are ALSA MIDI writes \, on top of about 96 a second from the clock. Idle \, it sends nothing (ref/module/display.md)., f 90;
+#X text 1500 1330 A 50 Hz frame clock that repaints only when dirty \, unlike g_oled: these are ALSA MIDI writes \, on top of about 96 a second from the clock. Idle \, it sends nothing (ref/component/display.md)., f 90;
 #X text 1500 1520 The spigot comes before the flag is cleared \, so what changed while the surface was not ours is painted in the first frame back., f 90;
 #X text 2100 990 The port is an object-box \$1: in a message box \$1 is the incoming message's first atom (ref/conventions.md \, C-1)., f 50;
 #X connect 4 0 6 0;

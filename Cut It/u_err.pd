@@ -1,5 +1,5 @@
 #N canvas 20 20 1450 1400 12;
-#X text 20 20 u_err -- the error bus. Anything reports with [s err] and a message box: <level> <source> <text> \, where level is info \, warn or fail (C-12). This decides what reaches the screen \; g_oled decides how it looks. ref/module/error.md, f 58;
+#X text 20 20 u_err -- the error bus. Anything reports with [s err] and a message box: <level> <source> <text> \, where level is info \, warn or fail (C-12). This decides what reaches the screen \; g_oled decides how it looks. ref/component/error.md, f 58;
 #X text 20 120 creation args: none. inlets: none. outlets: none., f 58;
 #X declare -path ../mac-stubs;
 #X text 20 170 U_ERR DOES NOT DRAW. C-5 allows exactly one abstraction to send on oscOut \, and that is g_oled \, so this forwards onto disp as alert <level> <source> <text> instead. plan-v04.md says u_err draws to the ALERT buffer \; where the two disagree the convention wins -- two writers \, one screen., f 58;
@@ -20,7 +20,7 @@
 #X text 480 940 Callers use a message box \, which carries the level as its selector. C-6, f 46;
 #N canvas 30 30 1700 1750 logfile 0;
 #X text 20 20 The log that survives the session. Capture is unconditional: the menu-launched patch has no console to scroll back., f 58;
-#X text 20 145 Two files: text write rewrites the whole file \, so this holds only the session \, cut-it-err.cur \, and logroll.sh carries it into cut-it-err.log at load with a wall-clock stamp. tools/fetch-errors.sh reads both (ref/module/error.md)., f 58;
+#X text 20 145 Two files: text write rewrites the whole file \, so this holds only the session \, cut-it-err.cur \, and logroll.sh carries it into cut-it-err.log at load with a wall-clock stamp. tools/fetch-errors.sh reads both (ref/component/error.md)., f 58;
 #X obj 20 300 inlet;
 #X obj 20 350 list append;
 #X obj 20 400 t b l b b b;
@@ -61,7 +61,7 @@
 #X text 620 1300 text set past the end appends \, which is how the log grows with nothing tracking its length (Reference \, pure-data)., f 46;
 #X text 1220 1300 The bng lives here \, not on the dev panel: reaching a sibling abstraction would take another bare global name. C-2, f 46;
 #X obj 580 560 makefilename %d;
-#X text 20 1450 The stamp is a symbol \, through makefilename: text writes a float with %g \, which loses precision 16 min 40 s in \, and this log is the only record of when anything happened (ref/module/error.md \, item 290)., f 78;
+#X text 20 1450 The stamp is a symbol \, through makefilename: text writes a float with %g \, which loses precision 16 min 40 s in \, and this log is the only record of when anything happened (ref/component/error.md \, item 290)., f 78;
 #X connect 2 0 3 0;
 #X connect 3 0 4 0;
 #X connect 4 4 5 0;

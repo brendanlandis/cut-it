@@ -1,6 +1,6 @@
 -- c_synth-lua -- c_synth.lua's Pd face, made inside c_synth.pd as [c_synth-lua]. It turns
 -- messages into calls on the rules and the rules' answers into outlets, and nothing else: what
--- the router does is in c_synth.lua. ref/module/synths.md.
+-- the router does is in c_synth.lua. ref/component/synths.md.
 --
 -- inlet 1: <note> <velocity> from m_nanokey, 0 a release, instrument <choice> from u_patches, synth
 -- <choice> and velocity <on or off> from u_net. inlet 2: c_synth.pd's own -- restore <the saved choice>,

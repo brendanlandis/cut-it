@@ -1,7 +1,7 @@
 -- u_song-lua -- u_song.lua's Pd face, made inside u_song.pd as [u_song-lua $1]. It turns messages
 -- into calls on the rules and the rules' answers into outlets, reads the songs' files at the load
 -- and writes them when the rules ask: what the store does is in u_song.lua.
--- ref/module/songs.md.
+-- ref/component/songs.md.
 --
 -- creation arg: the state directory, u_state's, absolute with no trailing slash: the songs' list
 -- and the setlists are cut-it-songs.txt there, and each song is two files, its saved song and its
@@ -116,7 +116,7 @@ function SongLua:answered()
 end
 
 -- A part may hold its put back while it changes fast: c_steps sends its pattern at most every
--- 100 ms (ref/module/sequencer.md). Anything here that saves, reverts, copies, starts a section
+-- 100 ms (ref/component/sequencer.md). Anything here that saves, reverts, copies, starts a section
 -- or loads a song needs the latest, so it asks for it first: sync on the state bus, which a
 -- holding part answers with its put at once, landing here, in the section still playing, before
 -- the press.
@@ -217,7 +217,7 @@ end
 
 -- The load reads the index and every song's files and hands their text to the rules; the flush
 -- writes each draft that has changed, and the index, never before the load has read them
--- (ref/module/state.md, u_state must never write a file it has not yet read).
+-- (ref/component/state.md, u_state must never write a file it has not yet read).
 function SongLua:in_3(sel, atoms)
   local st = self.state
   if sel == "put" then

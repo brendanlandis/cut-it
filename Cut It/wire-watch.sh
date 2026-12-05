@@ -4,7 +4,7 @@
 #
 # It exists because u_present's recovery is gated on a loss, and a device
 # registered none, the FM-1, can never be lost: plugged in after
-# boot, it would sit unsubscribed forever (item 285, ref/module/presence.md).
+# boot, it would sit unsubscribed forever (item 285, ref/component/presence.md).
 
 # The hash covers all of `aconnect -l`, the clients and what each is connected
 # to. The names alone miss a device that comes back inside one heartbeat: an

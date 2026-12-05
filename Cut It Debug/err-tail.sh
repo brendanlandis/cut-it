@@ -9,7 +9,7 @@
 # Plain sh, with tail, tr and cut.
 #
 # The log is u_err's, left by the instrument. Loading this patch rolls .cur into
-# .log, so the session that went wrong is already in .log. ref/module/error.md
+# .log, so the session that went wrong is already in .log. ref/component/error.md
 LOG=/sdcard/cut-it-err.log
 
 if [ -f "$LOG" ]; then

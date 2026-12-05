@@ -2,7 +2,7 @@
 -- each key it holds is sounding on, and whether a key's velocity reaches it. Plain Lua with no Pd
 -- in it, so test/gate/lua/c_synth_test.lua runs it on the Mac with lua.org's interpreter.
 -- c_synth-lua.pd_lua is its Pd face, and c_synth.pd keeps the cords and the state bus.
--- ref/module/synths.md.
+-- ref/component/synths.md.
 --
 -- The state is a plain table and every rule a function of it, so a live reload of the rules keeps
 -- the choice and the keys held. Every rule returns what leaves, in order, as
@@ -161,7 +161,7 @@ function R.instrument(st, atoms)
   return { { "choice", "synth", { choice } } }
 end
 
--- A section's restore of synth: the choice saved, put straight back (ref/module/state.md). One
+-- A section's restore of synth: the choice saved, put straight back (ref/component/state.md). One
 -- that names no synth keeps the one the section held and puts that back, so the file is repaired.
 -- Once a patch's page has said which synth plays, the saved choice doesn't overrule it, and still
 -- goes back as it came: putting back the patch's instead changed the song at every restore, so

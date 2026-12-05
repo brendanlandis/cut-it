@@ -1,6 +1,6 @@
 #!/bin/sh
 # Reload the whole patch, the second tier of panic. Run by u_init when recover
-# is raised (ref/module/map.md).
+# is raised (ref/component/map.md).
 #
 #   sh recover.sh
 #

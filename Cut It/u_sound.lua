@@ -9,7 +9,7 @@
 -- the factory's and every song's saved patches. Each patch's sound as it stands is its section's, as its
 -- patches are (Brendan, 2026-11-25), with the presets it came from.
 -- Plain Lua with no Pd in it, so test/gate/lua/u_sound_test.lua runs it on the Mac with lua.org's
--- interpreter. u_sound-lua.pd_lua is its Pd face, and u_sound.pd keeps the cords. ref/module/patches.md.
+-- interpreter. u_sound-lua.pd_lua is its Pd face, and u_sound.pd keeps the cords. ref/component/patches.md.
 --
 -- The state is a plain table and every rule a function of it. Every rule returns what leaves, in
 -- order, as {outlet, selector, atoms}:

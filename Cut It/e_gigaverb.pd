@@ -1,5 +1,5 @@
 #N canvas 20 20 1500 1150 12;
-#X text 20 20 e_gigaverb -- the reverb's gigaverb \, one of e_verb's three engines (Brendan \, 2026-11-05): ELSE's giga.rev~ \, Juhana Sadeharju's Gigaverb: early reflections \, diffusers and a four-line feedback delay network \, in a room of 25 square meters. Its two sides are summed: mono. ref/module/sequencer.md, f 70;
+#X text 20 20 e_gigaverb -- the reverb's gigaverb \, one of e_verb's three engines (Brendan \, 2026-11-05): ELSE's giga.rev~ \, Juhana Sadeharju's Gigaverb: early reflections \, diffusers and a four-line feedback delay network \, in a room of 25 square meters. Its two sides are summed: mono. ref/component/sequencer.md, f 70;
 #X text 20 150 creation arg 1: c_kit's \$0 \, for the throw. arg 2: e_verb's \$0 \, for its input. In: the sends \, on e_verb's \$2-in. inlet: want <1 or 0> \, size <0-100> and damping <0-100> \, from e_verb. Out: the reverb alone \, thrown to c_kit's \$1-out. outlet: 1 or 0 as its switch~ turns., f 70;
 #X obj 700 300 inlet;
 #X obj 700 340 route want size damping;

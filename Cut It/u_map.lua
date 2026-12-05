@@ -2,7 +2,7 @@
 -- parameter pickup. Plain Lua with no Pd in it, so
 -- test/gate/lua/u_map_test.lua runs it on the Mac with lua.org's interpreter.
 -- u_map-lua.pd_lua is its Pd face, and u_map.pd keeps the destination route and
--- its handlers, the boot timers and the files pickup reads. ref/module/map.md.
+-- its handlers, the boot timers and the files pickup reads. ref/component/map.md.
 --
 -- The state is a plain table and every rule a function of it. Every rule returns what leaves,
 -- in order, as {outlet, selector, atoms}:
@@ -18,7 +18,7 @@ local H = dofile((debug.getinfo(1, "S").source:match("^@(.*[/\\])") or "") .. "l
 -- pushes knobs.txt before anything else speaks (item 234).
 R.BOOT_MODE = "perform"
 
--- The pages u_patches can put on the mode bus (Brendan, 2026-11-06; ref/module/patches.md). A table row
+-- The pages u_patches can put on the mode bus (Brendan, 2026-11-06; ref/component/patches.md). A table row
 -- names one of these, or all: a row for the page on show comes first, so a page can take a control
 -- back from an all row.
 R.PAGES = { perform = true, drums = true, harmony = true, melody = true, notes = true, keys = true, sound = true,

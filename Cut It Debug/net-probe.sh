@@ -11,7 +11,7 @@
 # the phone needs a literal address, and on the house network the lease moves
 # unless the router reserves it: this Organelle's is 192.168.1.15, and its own
 # access point takes the same address (device/s2/wifi_setup.py).
-# ref/module/debug.md
+# ref/component/debug.md
 
 # ---- 1: our own address ----------------------------------------------------
 # Not `hostname -i`, which answers a loopback address from /etc/hosts here.

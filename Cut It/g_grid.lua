@@ -2,7 +2,7 @@
 -- says of itself, meaning and never a cell (C-5). Plain Lua with no Pd in it, so
 -- test/gate/lua/g_grid_test.lua runs it on the Mac with lua.org's interpreter. g_grid-lua.pd_lua is
 -- its Pd face, which writes a frame's cells into g_grid's frame buffer, and g_grid.pd keeps
--- everything else: the layers, the frame clock and the SysEx. ref/module/display.md.
+-- everything else: the layers, the frame clock and the SysEx. ref/component/display.md.
 --
 -- The state is a plain table and every rule a function of it, so a live reload of the rules keeps
 -- the page. Every rule but R.paint returns what leaves, in order, as {outlet, selector, atoms}:
@@ -15,7 +15,7 @@ local H = dofile((debug.getinfo(1, "S").source:match("^@(.*[/\\])") or "") .. "l
 
 -- A color is what g_grid's frame buffer holds: a palette index below 128, and 128 + k for entry
 -- k of g_grid.pd's RGB table, from 0 (paint's array define $0-rgb). g_grid_test.lua reads the
--- table and checks each entry named here is the color ref/module/display.md gives it.
+-- table and checks each entry named here is the color ref/component/display.md gives it.
 R.DARK, R.DIM, R.PLAYHEAD = 0, 1, 21
 R.LEVEL = 128        -- velocity level v at full brightness is R.LEVEL + v - 1, white to red
 R.QUARTER = 136      -- ... and at a quarter, R.QUARTER + v - 1: a velocity button not selected

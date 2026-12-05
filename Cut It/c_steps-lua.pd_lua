@@ -1,6 +1,6 @@
 -- c_steps-lua -- c_steps.lua's Pd face, made inside c_steps.pd as [c_steps-lua $1]. It turns
 -- messages into calls on the rules and the rules' answers into outlets, and nothing else: what
--- the sequencer does is in c_steps.lua. ref/module/sequencer.md.
+-- the sequencer does is in c_steps.lua. ref/component/sequencer.md.
 --
 -- creation arg: its engine, 1 to 4, one a sequencer patch (Brendan, 2026-11-29). The first is the
 -- clock, and the others follow it through their third inlet (c_steps.lua's R.takes). Its bank, vestigial
@@ -76,7 +76,7 @@ local RUSH = { rush = true, ["rush-rate"] = true, ["rush-mix"] = true, ["rush-ba
 -- at most once every SAVE_EVERY ms: the first change starts the clock, later ones only mark it
 -- held, and the clock puts the pattern as it then stands. Before anything that needs the latest pattern -- a bar, which can start the next section,
 -- and u_song's presses, which can save, revert, copy or start one -- it is put at once: on bar
--- here, and on sync, which u_song sends on the state bus before it acts (ref/module/songs.md).
+-- here, and on sync, which u_song sends on the state bus before it acts (ref/component/songs.md).
 local SAVE_EVERY = 100
 
 -- lua-face.lua's hold: a press's or the phone's save is kept back; the patch's own messages'

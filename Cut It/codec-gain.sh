@@ -6,7 +6,7 @@
 # the factory's (-2 dB). The input is the line input with all the gain the chip
 # has, Capture 31, +12 dB, which is also the factory's; set rather than assumed,
 # so the steps mean the same thing at every load. Mic Boost acts only on the Mic
-# input, which the Input Mux does not select. ref/module/audio.md
+# input, which the Input Mux does not select. ref/component/audio.md
 #
 # Every line may fail: a missing control must not stop the boot. Their output
 # goes nowhere, since [shell] hands every line to Pd: one echo, at the end, for

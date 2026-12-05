@@ -4,7 +4,7 @@
 -- effects and the reverb's, each track's mute and solo, and which notes fire on a step. Plain
 -- Lua with no Pd in it, so test/gate/lua/c_steps_test.lua runs it on the Mac with
 -- lua.org's interpreter. c_steps-lua.pd_lua is its Pd face, and c_steps.pd keeps the clock, the
--- transport and the cords to c_kit, g_grid and u_state. ref/module/sequencer.md.
+-- transport and the cords to c_kit, g_grid and u_state. ref/component/sequencer.md.
 --
 -- The state is a plain table and every rule a function of it, so a live reload of the rules keeps
 -- the pattern. Every rule returns what leaves, in order, as {outlet, selector, atoms}:
@@ -299,7 +299,7 @@ function R.cell_step(st, n)
 end
 
 -- What a section holds of the drums and the arrangement page (Brendan, 2026-11-04), put as the
--- section's <part> (ref/module/songs.md): the whole pattern, zeros included, 512 velocities, then the
+-- section's <part> (ref/component/songs.md): the whole pattern, zeros included, 512 velocities, then the
 -- 16 tracks' own last steps, 0 for one that follows the global last step, then their randomness, 0 to
 -- 100, then 32 zeros, where a line once held their volumes and pitches, then the time signature, the
 -- drunkenness, 0 to 100, the swing, 50 to 75, and the global last step: 581 numbers. Once any track is
@@ -369,7 +369,7 @@ local function tell_quiet(st, out)
 end
 
 -- At load: the page's selection, before anything is pressed, and the step clock straight; the
--- pattern, put, so the section playing holds the drums from the start (ref/module/songs.md); and
+-- pattern, put, so the section playing holds the drums from the start (ref/component/songs.md); and
 -- every effect's value to c_kit, which sets none of its own at load (R.tell_fx).
 function R.boot(st)
   local out = { { "page", "vel", { st.level } }, { "page", "track", { st.track } },
@@ -706,7 +706,7 @@ end
 -- R.TAPE_MAX of it if longer. units: the same steps, in steps, as they run now. e_tape reads the span
 -- in the units' time at the tempo in force, so the tails follow the tempo, as the steps do. An even
 -- window keeps its pairs of sixteenths, so its swing is in both; an odd one plays alternately long
--- and short (Swing is the clock's, ref/module/sequencer.md), so both leave the swing out, and it
+-- and short (Swing is the clock's, ref/component/sequencer.md), so both leave the swing out, and it
 -- comes round in time with the hits every second time, at the speed they had.
 function R.tape(st)
   local even, pair = #st.win % 2 == 0, st.pair
@@ -1027,7 +1027,7 @@ end
 -- Last, on the global loop's last step, bar: a bar is the pattern's loop (Brendan, 2026-11-05),
 -- so the song store starts a queued section when the global loop next comes round to its step 1,
 -- the whole pattern played, and its restore reaches here before that step is cut
--- (ref/module/songs.md).
+-- (ref/component/songs.md).
 function R.tick(st)
   local out = {}
   local first = R.take_one(st)
@@ -1635,7 +1635,7 @@ end
 -- global last step restored holds its knob again, as the phone's does, and the step clock takes
 -- the swing. Every loop, the global one included, starts again at step 1 on the next step: a
 -- section starts on its own step 1, whatever its last step and the one before it had, as PLAY
--- starts the pattern (ref/module/songs.md). A repeat held through it goes on playing the steps it
+-- starts the pattern (ref/component/songs.md). A repeat held through it goes on playing the steps it
 -- holds, as they were heard, while the new section's loops go on underneath, as a pattern edit
 -- under a held repeat changes nothing heard until it is let go.
 -- The kit's sound, what a song's sections share (Brendan, 2026-11-06): each track's volume and pitch, its
@@ -1899,7 +1899,7 @@ function R.restore(st, values)
 end
 
 -- u_state's restore of section-1-<part>, the auto key the pattern had before sections, at the
--- first load after that update (ref/module/songs.md, *The auto keys before sections are read
+-- first load after that update (ref/component/songs.md, *The auto keys before sections are read
 -- once*): taken as a section's line is, and put as the section's, as it came, its sound still in
 -- it, so the song it becomes takes that sound as its kit when it first loads.
 function R.restore_old(st, values)

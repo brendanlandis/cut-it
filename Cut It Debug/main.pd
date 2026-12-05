@@ -1,10 +1,10 @@
 #N canvas 20 20 4020 3960 12;
-#X text 20 20 Cut It Debug -- what otherwise needs a laptop and a network \, answered from the front panel: what MIDI is arriving and on what channel \, whether each output device answers \, the error log \, this Organelle's address \, and a re-wire by hand. A separate patch \, because the instrument's Pd is what has usually stopped answering. ref/module/debug.md, f 96;
+#X text 20 20 Cut It Debug -- what otherwise needs a laptop and a network \, answered from the front panel: what MIDI is arriving and on what channel \, whether each output device answers \, the error log \, this Organelle's address \, and a re-wire by hand. A separate patch \, because the instrument's Pd is what has usually stopped answering. ref/component/debug.md, f 96;
 #X text 20 200 Selecting this stops the instrument: loading any patch restarts Pd. u_state's data survives \, outside both patch folders. A Launchpad left in Programmer Mode by a killed instrument needs tools/lp-live.sh \, which needs no Pd., f 96;
 #X text 20 380 It wires itself: loading a patch drops Pd's ALSA connections \, and an unwired debug patch would report silence. wire.sh is idempotent and connects by name (items 287 and 292). It must not ask the presence bus \, which lived in the Pd this load just killed., f 96;
 #X text 20 580 The keyboard is the menu \, from the lowest key: k1 leaves (goHome) \, k2 to k7 pick the six screens \, and k13 and k17 fire the FM-1 probe and a re-wire from any screen. k15 fired the SP-404's probe until the 404 left the rig (2026-11-04) \, and is unbound., f 96;
 #X text 20 740 The encoder is not taken: enableSubMenu would take its click too \, the press that leaves a running patch (items 313 and 314)., f 96;
-#X text 20 920 Every line is one symbol \, dashes for spaces: whether the display joins arguments with spaces is not measured (ref/module/debug.md)., f 96;
+#X text 20 920 Every line is one symbol \, dashes for spaces: whether the display joins arguments with spaces is not measured (ref/component/debug.md)., f 96;
 #X text 20 1100 err-tail.sh and net-probe.sh emit a fixed four and three lines \, routed to rows by position. The two share one shell and wire.sh has its own \, so a slow re-wire cannot interleave into the router., f 96;
 #X text 20 1280 No console \, so the screen is the output. Prove the probe before believing the silence: move a nanoKONTROL fader before concluding anything is dead., f 96;
 #X obj 20 1560 loadbang;
@@ -159,7 +159,7 @@
 #X obj 2600 3050 t f f;
 #X obj 2750 3110 change -1;
 #X obj 2750 3160 select 3 4;
-#X text 2600 3220 The two script screens fork on selection \, not on repaint: change lets only a new screen number reach the forks \, so the shell runs once rather than 3.3 times a second (ref/module/debug.md). -1 so the first selection is not swallowed., f 78;
+#X text 2600 3220 The two script screens fork on selection \, not on repaint: change lets only a new screen number reach the forks \, so the shell runs once rather than 3.3 times a second (ref/component/debug.md). -1 so the first selection is not swallowed., f 78;
 #X connect 100 0 157 0;
 #X connect 157 1 101 0;
 #X connect 157 0 158 0;

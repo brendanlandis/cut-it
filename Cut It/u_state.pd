@@ -1,5 +1,5 @@
 #N canvas 30 30 2700 2200 12;
-#X text 20 20 u_state -- the data store \, and the only file that says when state is written. It owns two u_store instances and the state bus \, and knows nothing about what a key means: a contributor names its own key and policy. ref/module/state.md, f 58;
+#X text 20 20 u_state -- the data store \, and the only file that says when state is written. It owns two u_store instances and the state bus \, and knows nothing about what a key means: a contributor names its own key and policy. ref/component/state.md, f 58;
 #X text 900 20 creation arg 1: the data DIRECTORY \, absolute and with no trailing slash. inlet 1: a bang meaning RESTORE NOW \, wired from u_init because startup ORDER is u_init's. outlets: none -- everything leaves on the state bus., f 58;
 #X text 1560 20 The bus is one name with disjoint selectors \, so there is no loop: contributors send put and route save and restore \, and this file routes put and rejects its own traffic into nothing., f 58;
 #X text 20 180 A manual answer must be synchronous: by the time the save broadcast returns every answer is stored \, which is why the write needs no settle timer. A contributor that answers from behind a del is simply missing from the file., f 90;
@@ -52,7 +52,7 @@
 #X obj 20 800 symbol \$1;
 #X obj 20 850 print u_state-dir;
 #X text 20 890 C-9, f 44;
-#X text 320 1820 The directory and both files are made once at load by state-dir.sh \, so a fresh install prints no file errors at boot (ref/module/state.md). On the Mac shell is stubbed \, which is why main-dev.pd passes a directory that exists., f 44;
+#X text 320 1820 The directory and both files are made once at load by state-dir.sh \, so a fresh install prints no file errors at boot (ref/component/state.md). On the Mac shell is stubbed \, which is why main-dev.pd passes a directory that exists., f 44;
 #X text 900 700 list append forces the selector to list \, so a key named write or load cannot be taken by u_store for a command., f 44;
 #X text 1560 900 The commit is right to left: save goes out from the right outlet \, every contributor answers during it \, and only then does the left outlet write the file. Reversed \, the file is one commit stale., f 44;
 #X text 2200 620 u_err's shape \, a dirty flag and a metro: capture is unconditional and only the write is rate-limited \, so a burst cannot thrash the SD card. select 1's reject goes nowhere. C-8, f 44;

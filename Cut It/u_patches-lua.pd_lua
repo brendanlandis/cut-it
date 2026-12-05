@@ -1,5 +1,5 @@
 -- u_patches-lua -- u_patches.lua's Pd face, made inside u_patches.pd as [u_patches-lua]. It turns messages
--- into calls on the rules and the rules' answers into outlets, and nothing else. ref/module/patches.md.
+-- into calls on the rules and the rules' answers into outlets, and nothing else. ref/component/patches.md.
 --
 -- inlet 1: u_map's <arg> <value>: a left or right button, setup. inlet 2: the phone's patches
 -- <cmd> ..., through u_net. inlet 3: u_patches.pd's own -- restore <key> <atoms...>, start, stop, init.

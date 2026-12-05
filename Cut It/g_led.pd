@@ -17,7 +17,7 @@
 #X text 20 740 led is a reserved disp selector: g_oled matches it and drops it. C-5, f 58;
 #X text 760 240 No list append before the second route: running already arrives as the selector., f 44;
 #X text 760 640 The reject branch needs one: a reject carries a bare symbol \, which the trigger cannot convert. C-8, f 44;
-#X text 20 880 mother sets led 0 on quitting \, so the safe exit needs nothing here. No layers \, decided: ref/module/display.md., f 58;
+#X text 20 880 mother sets led 0 on quitting \, so the safe exit needs nothing here. No layers \, decided: ref/component/display.md., f 58;
 #X connect 2 0 3 0;
 #X connect 3 0 4 0;
 #X connect 4 0 5 0;

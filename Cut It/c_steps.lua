@@ -113,7 +113,7 @@ R.PITCH_MIN, R.PITCH_MAX = -12, 12
 -- before the effects loads with them off and costs nothing. The tone starts open (Brendan,
 -- 2026-11-05: 60, a 3.5 kHz low-pass, dulled every drum), and the character soft.
 R.FX = { { "drive", 0, 100, 50 }, { "tone", 0, 100, 100 }, { "dist", 0, 100, 0 },
-         { "note", 1, 5, 3 }, { "feel", 1, 3, 1 }, { "feedback", 0, 100, 40 },
+         { "note", 1, 6, 3 }, { "feel", 1, 3, 1 }, { "feedback", 0, 100, 40 },
          { "delay", 0, 100, 0 }, { "send", 0, 100, 0 }, { "char", 1, 4, 1 } }
 R.VERB = { { "size", 0, 100, 50 }, { "damping", 0, 100, 50 } }
 -- What turns each effect on for a track, the distortion's, the delay's and the reverb's, above 0.
@@ -131,9 +131,11 @@ R.CHARS = { "soft", "hard", "fold", "crush" }
 R.VERB_TYPES = { "plate", "gigaverb", "freeverb" }
 -- The delay's times, counted in note values with triplets and dotted ones (Brendan, 2026-11-05):
 -- each note value in steps, a step a sixteenth, so the delay follows the tempo; and each feel's
--- share of it. The phone shows their names.
-R.NOTES = { 8, 4, 2, 1, 0.5 }
-R.NOTE_NAMES = { "1/2", "1/4", "1/8", "1/16", "1/32" }
+-- share of it. The phone shows their names. 5/16, every five steps, five against the bar's
+-- sixteen (Brendan, 2026-12-04: he heard a half note triplet's 5 1/3 as it), comes last, so a
+-- song saved before it keeps its notes.
+R.NOTES = { 8, 4, 2, 1, 0.5, 5 }
+R.NOTE_NAMES = { "1/2", "1/4", "1/8", "1/16", "1/32", "5/16" }
 R.FEELS = { 1, 2 / 3, 3 / 2 }
 R.FEEL_NAMES = { "straight", "triplet", "dotted" }
 -- How each track's sample plays (Brendan, 2026-12-04), 1 to 3: trigger, start to finish; drag, for as long
@@ -1437,7 +1439,7 @@ end
 
 -- The drum screen's effect controls for the selected track, sent with the track (Brendan,
 -- 2026-11-05): drive, tone, dist (the distortion's mix), char (its character, 1 to 4, soft, hard,
--- fold, crush), delay-note (1 to 5, 1/2 to 1/32), delay-feel (1 to 3, straight, triplet,
+-- fold, crush), delay-note (1 to 6, 1/2 to 1/32 and 5/16), delay-feel (1 to 3, straight, triplet,
 -- dotted), feedback, delay (its level) and send, each <track> <value>. Saved, and told to c_kit.
 -- The same value again, or a message without a track and a number, does nothing.
 function R.set_fx(st, field, track, v)

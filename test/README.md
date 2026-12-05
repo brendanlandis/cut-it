@@ -52,7 +52,7 @@ were false.
 | `fm1-assert.sh` | `device/fm1` |
 | `debug-assert.sh` | `component/debug` — the SECOND deployable |
 | `sequencer-assert.sh` | `component/sequencer` |
-| `kit-assert.sh` | `component/sequencer` — the kit and its effects, the reverb's three types among them, as a signal |
+| `sampler-assert.sh` | `component/sequencer` — the sampler and its effects, the reverb's three types among them, as a signal |
 | `sync-assert.py` | `component/data` — `tools/sync.py`, the Mac's side, offline |
 | `synths-assert.sh` | `component/synths`, and `device/streichfett` and `device/nanokey`, its two layers |
 
@@ -72,10 +72,10 @@ surfaces gets two gates for the same reason.
 
 **No page declares `Gate: none` any more.** `component/audio`, `device/nanokontrol` and
 `device/organelle` were the last three, and each has its own gate now. ⛔ **`audio-assert.sh` and
-`kit-assert.sh` are the two that read a SIGNAL back** — the first records `u_root`'s output to a
+`sampler-assert.sh` are the two that read a SIGNAL back** — the first records `u_root`'s output to a
 soundfile and asserts the input passes through on the right, each contact once and unattenuated,
 and none of it on the left, that a drum reaches the left alone, and that nothing reports a level, since the info bar is the meter; the second
-records `c_kit`'s drums and asserts their levels, silences and retrigger, and a track's volume and
+records `c_sampler`'s drums and asserts their levels, silences and retrigger, and a track's volume and
 pitch, read back as a level, a frequency and a length, and the distortion's: more drive never
 quieter, a sample driven by its own peak, and soft, hard, fold and crush each a shape of its own,
 read back as a level, a crest, a lopsidedness, crossings a cycle and whether a 441 Hz sine still
@@ -502,7 +502,7 @@ nothing.** The gate fails if either half does.
 
 It plays the drum page on `param`, as `m_launchpad` publishes it, from a state directory
 seeded with a song whose one section holds a pattern, and reads only what leaves the patch: the pads
-for `c_kit`, the grid's frames, the state bus and the song's draft. First the time signature, over
+for `c_sampler`, the grid's frames, the state bus and the song's draft. First the time signature, over
 OSC as the phone sends it: 9/8 and 3/4 set the page's rows and blue steps, at 3/4 the second
 row's first cell is step 7 and the top row's seventh does nothing, and back to the seed's 7/8,
 whose rows of seven every later frame is read in. **A note's step is the playhead of the frame painted after it** —
@@ -517,10 +517,10 @@ which a map row could give a knob, is held at 50% until turned all the way down,
 the global last step and the swing are put as they change, a section's. Knob 4's rush runs through the
 running patch from its hold to the loop's rate, `pad-38` home and knob 1 taking over, with nothing of it
 put in the section.
-The drum screen's pads come over OSC too: a track's volume and pitch reach `c_kit`'s stand-in,
-`test/stubs/t_kit.pd`, which prints them, as every track's do at the restore, and the seed's
+The drum screen's pads come over OSC too: a track's volume and pitch reach `c_sampler`'s stand-in,
+`test/stubs/t_sampler.pd`, which prints them, as every track's do at the restore, and the seed's
 effects, four tracks' and the reverb's size, reach it at the restore too, those alone, since
-`c_kit` was told the rest at load, and come back whole in the song's draft; a track at full
+`c_sampler` was told the rest at load, and come back whole in the song's draft; a track at full
 randomness plays a coin on every step, at a level's velocity, while the rest play as written; with
 four tracks at full randomness, repeat pad 2 held after step 3 replays steps 2, 3 and 2 with
 exactly the hits and velocities their coins fell to, and let go, the loop of 3 goes on at 1; and
@@ -528,7 +528,7 @@ at full drunkenness at most 60 of 96 sixteenths hold exactly one step. Then trac
 then soloed as well, over OSC: muted, it is silent while track 2 plays, soloed, it plays though
 muted while track 2 is silent, each is put as a 743-number line, and the Launchpad shows the pads
 that won't play dim, pink or the selected red at a quarter. Then track 4's distortion is made fold,
-over OSC: it is put with the song's kit, the section's line keeping its mute and solo, and `c_kit`'s
+over OSC: it is put with the song's kit, the section's line keeping its mute and solo, and `c_sampler`'s
 stand-in hears `char 4 3` and nothing else; the song's draft ends with all three.
 
 ⚠️ **The layout table is read, not restated**, so a frame is decoded with the same table the patch

@@ -12,7 +12,8 @@ instrument put while that section played, under the part's own key. The Launchpa
 the loaded song's sections, and the phone's sections page makes, orders, names and sets them, and
 saves and reverts the song; **the Organelle's keys load songs** from the setlist
 chosen, and the next arrow goes on to the next, and the phone's songs page makes, loads, names and arranges songs
-into setlists (`cut-it/songs-and-sections`). **A song also holds what all its sections share, under each part's key**:
+into setlists (`cut-it/songs-and-sections`), and plays them: PLAY and STOP, arrows over its songs and its sections,
+and a tap on either cues it (Brendan, 2026-12-04). **A song also holds what all its sections share, under each part's key**:
 its kit ([patches.md](patches.md)); its presets are in the library every song shares ([patches.md](patches.md), *The library*).
 
 **The one decision this page turns on: the store knows nothing about what a part's key means**,
@@ -93,6 +94,7 @@ Lines between `song` and the first `section` in its file. Sent on load and on re
 |--------|----|------|------|----------|
 | 1 | 91 | Back a section from the one queued, or else the one playing | Dim, palette 1, while there is one that way | unknown |
 | 2 | 92 | Forward a section, the same way | The same | unknown |
+| — | — | The nanoKONTROL's REW and FF are buttons 1 and 2, on every page (Brendan, 2026-12-04; `test/gate/lua/u_map_test.lua`, [nanokontrol.md](../device/nanokontrol.md)) | — | verified |
 | 3–8 | 93–98 | The six section buttons: the section each shows | A section dim green, RGB 0, 32, 8; the one playing full green, 0, 127, 32; the one queued full and dark by turns, a beat each; none dark | unknown |
 
 | | | Evidence |
@@ -112,7 +114,7 @@ Lines between `song` and the first `section` in its file. Sent on load and on re
 | A bar that moves the song | The face sends `sync` first, `R.moves_at_bar`, so what `c_melody` has drifted lands in the section ending | unknown |
 | A section's drums restored | Every loop, the global one and each track's, starts again at step 1 on the next step, as PLAY starts the pattern, whatever last step the section before had | unknown |
 | A length | Bars, each the section's own loop; 0 is loop, the phone drags 0 to 64. A section with a length counts its bars from its start, or from PLAY, and at the end of its last starts the next by itself | unknown |
-| The last section with a length | Has no next, and plays on as a loop until another is queued | unknown |
+| The last section with a length | Has no next, and plays on as a loop until another is queued; but where the setlist entry it was loaded from goes on, its last bar loads the setlist's next song, at its section 1 (*Songs and setlists*, below). A last section that loops waits, whatever its entry (`test/gate/lua/u_song_test.lua`) | verified |
 | A press during a section with a length | Still jumps, at the next bar | unknown |
 
 ### Save and revert
@@ -148,8 +150,8 @@ song 1                     the songs, in the songs tab's order
 song 3
 song 2
 set friday at the bell     a setlist, its name to the end of the line, then its entries in order:
-entry 2                    entry <song id>
-entry 3 next-bar
+entry 2                    entry <song id>, then on where it goes on to the next by itself
+entry 3 on
 ```
 
 One song file is one song, a line a record, read and written by the Lua face, plain text anyone can read:
@@ -176,14 +178,16 @@ page (`R.lists` in `u_song.lua`).
 | | | Evidence |
 |---|---|---|
 | The state | `/cutit/lists`, sent when it changes and on every heartbeat: the setlist chosen and how many, each one's name; the entry selected and how many, each one's song and its words; the song selected and how many, each one's name and its words; then the song loaded, its name, 1 while it's unsaved, the section playing, the one queued, 0 for none, and the one selected, and how many sections, each one's name, its length, 1 while it's unsaved, so the phone shows it in italics (Brendan, 2026-11-28), and each row's `tweaks`; last, how many edits undo has, and redo | unknown |
-| A song's words | `loaded`, `next bar` while it waits, and `unsaved` while its draft differs from its save, joined by a middle dot; `-` for none. The phone shows `unsaved` as the name in italics (Brendan, 2026-11-28) | unknown |
+| A song's words | `loaded`, `next bar` while it waits, and `unsaved` while its draft differs from its save, joined by a middle dot; `-` for none; and an entry's `goes on`, where it does. The phone shows `unsaved` as the name in italics (Brendan, 2026-11-28), and `goes on` as its icon | unknown |
 | A section unsaved | One that differs from the saved section of its id, its name, length or parts, or that has never been saved. Moving one changes the song, not the section | unknown |
 
 ### The sections page, on the phone
 
 | | | Evidence |
 |---|---|---|
-| The selection | The phone's, held here: what `blank`, `copy`, `up`, `down`, `length`, `delete` and `name` act on. Playing a section stays the top row's | unknown |
+| The selection | The phone's, held here: what `blank`, `copy`, `up`, `down`, `length`, `delete` and `name` act on. `select` sets it and nothing more; the phone sends `cue` | unknown |
+| `cue` | `cue <n>`, a row tapped (Brendan, 2026-12-04: a tap cues it too): selected, and asked for as a top-row button asks, at once while stopped and at the bar while playing, in place of a song or a section queued. The section playing, tapped, takes back whatever is queued, and doesn't start again (`test/gate/lua/u_song_test.lua`) | verified |
+| `step` | `step <-1 or 1>`, the arrows over the sections: a section back or on from the one queued, or else the one playing, in place of a song queued; at the song's first or last, nothing, and the arrow that way is dim. The selection stays (`test/gate/lua/u_song_test.lua`) | verified |
 | `blank` | The **+** menu's blank: a section after the selected, "section 1", or the first "section 2" up the song does not have, of nothing: no length, each part as it was put before any song loaded, and no patches; selected (Brendan, 2026-11-28) (`test/gate/lua/u_song_test.lua`) | verified |
 | `copy` | The **+** menu's copy: the selected section as saved, after it, named after it, "verse" to "verse 2", the first number from 2 the song does not have, and selected. Its changes since the save stay with it, not the copy; one never saved is copied as it stands (Brendan, 2026-11-28) (`test/gate/lua/u_song_test.lua`) | verified |
 | `saveas` | The **+** menu's copy with changes: the selected section, as it stands, becomes a new section after it, named after it, and selected; if it was playing, the new one plays, and nothing heard changes. The section it was goes back to what it holds as saved, so playing around leaves it as it was; one never saved keeps what it has (Brendan, 2026-11-06; the selected section, not the one playing, since 2026-11-28) (`test/gate/lua/u_song_test.lua`) | verified |
@@ -198,6 +202,7 @@ page (`R.lists` in `u_song.lua`).
 | | | Evidence |
 |---|---|---|
 | A setlist | A name and up to 25 entries, each a song; the same song may be in it twice. One is chosen at a time, the one the setlists tab shows (Brendan, 2026-11-05) | unknown |
+| An entry goes on, or waits | Each entry but the last either goes on to the next by itself, when its song's last section has played its cycles, or waits for next, as every entry did before (Brendan, 2026-12-04: a setting of the setlist's, not the song's). A new entry waits. `on <n> <0 or 1>` from the phone, an edit undo takes back (`R.entry_on`, `test/gate/lua/u_song_test.lua`) | verified |
 | The keys | Key N, from the lowest, `og-key-60`, is the Nth entry of the setlist chosen: moving an entry moves its song to another key. A key past the setlist's end does nothing; a press counts, a release nothing (Brendan, 2026-11-05) | unknown |
 | Stopped | A key loads its song at once: nothing is playing to start after. The song loaded, at its section 1 already, is nothing to do | unknown |
 | Playing | The song waits for the pattern to come round, as a queued section does, and loads on its step 1 | unknown |
@@ -212,7 +217,10 @@ page (`R.lists` in `u_song.lua`).
 | | | Evidence |
 |---|---|---|
 | The selections | One kind (Brendan, 2026-11-29: "There should be only one kind of selection here"): the song selected is the song loaded, for `name` and `delete`, and the entry selected the one it's at, the entry a key, the arrow or a tap loaded it from, else its first, 0 for a song not in the setlist chosen, for `remove`. Every command on the songs page and every load ends by setting them so (`test/gate/lua/u_song_test.lua`) | verified |
-| `select` and `entry` | A row tapped asks for its song as its key would, an entry's from that entry, so the next arrow goes on from it: stopped, loaded at once; playing, queued for the bar, and selected as it loads. The song loaded, tapped, stays at the section it's at, and its other entry, in a setlist twice, is selected at once (Brendan, 2026-11-28: a tap that only selected looked like it did nothing; the songs page is for setting up and writing, so it has no load) (`test/gate/lua/u_song_test.lua`) | verified |
+| `select` and `entry` | A row tapped asks for its song as its key would, an entry's from that entry, so the next arrow goes on from it: stopped, loaded at once; playing, queued for the bar, and selected as it loads. The song loaded, tapped, stays at the section it's at, takes back a song queued (Brendan, 2026-12-04), and its other entry, in a setlist twice, is selected at once (Brendan, 2026-11-28: a tap that only selected looked like it did nothing) (`test/gate/lua/u_song_test.lua`) | verified |
+| The arrows over the songs | The row before or after the song queued, or else the one loaded, in the list on show, asked for as its tap asks; dim where there is none. The app works the row out and sends its `entry` or `select` (Brendan, 2026-12-04) | unknown |
+| PLAY and STOP | Centered in the page's top row (Brendan, 2026-12-04): `transport start` and `transport stop`, which `u_net` puts on the `start` and `stop` buses as the nano's PLAY and STOP are; PLAY lit while the drums say they're playing ([phone.md](../device/phone.md), `test/gate/phone-assert.sh`) | verified |
+| A setlist entry's icon | At its row's right edge, but the last's: an arrow down while it goes on, two bars while it waits, tapped to flip (Brendan, 2026-12-04) | unknown |
 | `load` | The selected song, which is the song loaded, from its section 1, as a key asks for it. The phone no longer sends it | unknown |
 | `new` | **+** in all songs, or its new song in a setlist: a song after the selected, "song 2", the first number from 2 no song has, of one blank section: "section 1", no length, each part as it was put before any song loaded, and no patches; its song parts the same way. Nothing of the song it was made from. Saved as it is; the setlist chosen's last entry, while it has room; and asked for as its key would ask, so loaded at once, or at the bar while playing (Brendan, 2026-11-25), and selected, there too, as it loads (`test/gate/lua/u_song_test.lua`) | verified |
 | `add` | `add <n>`, song *n*, or with none the selected song, the setlist chosen's last entry, from silence; past 25, `warn u_song set-full`. A setlist's **+** offers the songs not in it, after new song (Brendan, 2026-11-28) | unknown |
@@ -236,7 +244,7 @@ The arrows under the phone's right column, on the songs page (Brendan, 2026-11-2
 
 | | | Evidence |
 |---|---|---|
-| What is undone | The songs page's edits: a section's blank, copy, copy with changes, move, cycles, delete, name and reset knob positions; a song's new, name, add, delete and discard changes; an entry's move and remove, a new setlist and its name; and the section's settings bars, time, last step, tempo, swing and drunk. Not a pattern, a sound or a patch, nor a tap, a load, save or choose (`test/gate/lua/u_song_test.lua`) | verified |
+| What is undone | The songs page's edits: a section's blank, copy, copy with changes, move, cycles, delete, name and reset knob positions; a song's new, name, add, delete and discard changes; an entry's move, remove and goes on, a new setlist and its name; and the section's settings bars, time, last step, tempo, swing and drunk. Not a pattern, a sound or a patch, nor a tap, a load, save or choose (`test/gate/lua/u_song_test.lua`) | verified |
 | `undo`, `redo` | On `sections`, from either list. Each puts back only what its edit changed: a name, a length, the order, and a part atom by atom where its length is the same, so a pattern changed since stays (*An undo puts back only what the edit changed*, below). A section or song taken away comes back, the same one; a song with its files kept and written again, and loaded again when the edit had loaded another in its place (`test/gate/lua/u_song_test.lua`) | verified |
 | `mark`, `mark-end` | A bar held and let go: what its owner puts between, `c_steps` or `u_tempo` into the section playing, is one edit. Another edit or an undo ends one too; one with nothing put is none. Cycles, the store's own, needs neither: dragged on one section, it is one edit | verified |
 | The section playing | Taken away by an undo or a redo, the one in its place starts, as a delete starts it; brought back, the one playing plays on | verified |

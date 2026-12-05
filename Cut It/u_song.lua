@@ -654,22 +654,23 @@ end
 --   chosen <n>                the setlist chosen, the one the keys play, 1 the first
 --   song <id>                 a song, in the songs' order: its files are named for its id
 --   set <name>                a setlist, its name to the end of the line, then its entries:
---   entry <song id>           a song of it, in order
+--   entry <song id> [on]      a song of it, in order; on when it goes on to the next by itself (goes_on)
 function R.index_text(st)
   local out = { "next " .. st.next_song, "current " .. st.cur.id, "chosen " .. st.set }
   for _, rec in ipairs(st.songs) do out[#out + 1] = "song " .. rec.id end
   for _, set in ipairs(st.sets) do
     out[#out + 1] = "set " .. set.name
     for _, e in ipairs(set.entries) do
-      out[#out + 1] = "entry " .. e.song.id
+      out[#out + 1] = "entry " .. e.song.id .. (e.on and " on" or "")
     end
   end
   return table.concat(out, "\n") .. "\n"
 end
 
 -- The index's text as { next, current, chosen, songs = {ids}, sets = {{name, entries}} }, or nil
--- when there is none: no song line. A song named twice is once; an entry's words after its id,
--- how it once started, are left; a set with no name is set 1.
+-- when there is none: no song line. A song named twice is once; an entry's word after its id is on
+-- when it goes on to the next by itself, and any other, how it once started, is left; a set with no
+-- name is set 1.
 function R.parse_index(text)
   if type(text) ~= "string" then return nil end
   local ix = { songs = {}, sets = {} }
@@ -688,7 +689,7 @@ function R.parse_index(text)
       ix.sets[#ix.sets + 1] = { name = name, entries = {} }
     elseif k == "entry" and n and #ix.sets > 0 then
       local es = ix.sets[#ix.sets].entries
-      es[#es + 1] = { id = n }
+      es[#es + 1] = { id = n, on = words[3] == "on" or nil }
     end
   end
   if #ix.songs == 0 then return nil end
@@ -773,7 +774,7 @@ function R.load(st, draft_text, saved_text, index_text, files)
   for _, set in ipairs(ix and ix.sets or {}) do
     local es = {}
     for _, e in ipairs(set.entries) do
-      if by[e.id] and #es < R.KEYS then es[#es + 1] = { song = by[e.id] } end
+      if by[e.id] and #es < R.KEYS then es[#es + 1] = { song = by[e.id], on = e.on } end
     end
     st.sets[#st.sets + 1] = { name = set.name, entries = es }
   end
@@ -849,14 +850,26 @@ end
 -- The end of a bar, from c_steps. A bar is the pattern's loop (Brendan, 2026-11-05): the global
 -- last step has just played, and the global loop comes round to its step 1 next, so the whole
 -- pattern has played. A song queued for the next bar loads, its section 1 starting; else a queued
--- section starts; else a section with a length that has played its bars hands over to the next. The last section with a length has no next, and plays on as a
--- loop, until another is queued.
+-- section starts; else a section with a length that has played its bars hands over to the next. The last
+-- section with a length hands over to the setlist's next song where its entry goes on (goes_on); else it
+-- has no next, and plays on as a loop, until another is queued.
 -- Whether this bar starts another section or song. c_melody puts its drifting loops only when asked,
 -- so the face asks before one does.
+-- The entry after the song loaded's, when the song goes on to it by itself (Brendan, 2026-12-04: each
+-- setlist entry goes on or waits): its entry is on, and there is one after it. A song not in the setlist
+-- chosen waits, and so does a last section that loops, which has no last bar.
+local function goes_on(st)
+  local at = loaded_entry(st)
+  local es = st.sets[st.set].entries
+  if not at or not es[at].on or not es[at + 1] then return nil end
+  return at + 1
+end
+
 function R.moves_at_bar(st)
   if st.pending or st.queued then return true end
   local len = st.playing.length
-  return len > 0 and st.bars + 1 >= len and st.cur.song.sections[R.index(st, st.playing) + 1] ~= nil
+  if len == 0 or st.bars + 1 < len then return false end
+  return st.cur.song.sections[R.index(st, st.playing) + 1] ~= nil or goes_on(st) ~= nil
 end
 
 function R.bar(st)
@@ -867,6 +880,11 @@ function R.bar(st)
   if len > 0 and st.bars >= len then
     local nxt = st.cur.song.sections[R.index(st, st.playing) + 1]
     if nxt then return begin(st, nxt) end
+    local k = goes_on(st)
+    if k then
+      st.at_entry = k
+      return R.load_now(st, st.sets[st.set].entries[k].song)
+    end
   end
   return {}
 end
@@ -920,12 +938,39 @@ end
 
 -- ------------------------------------------------------------------ the sections, from the phone
 
--- A row tapped: that section selected for editing. Playing it stays the top row's.
+-- A row selected for editing, and no more.
 function R.select(st, n)
   local s = st.cur.song.sections[math.floor(num(n))]
   if not s then return {} end
   st.selected = s
   return {}
+end
+
+-- A row tapped on the phone (Brendan, 2026-12-04: a tap cues it too): selected, and asked for as a
+-- top-row button asks, at once while stopped and at the bar while playing, in place of a song or a
+-- section queued. The section playing, tapped, takes back whatever is queued, and doesn't start again.
+function R.cue(st, n)
+  local s = st.cur.song.sections[math.floor(num(n))]
+  if not s then return {} end
+  st.selected = s
+  st.pending = nil
+  if s == st.playing then
+    st.queued = nil
+    follow(st)
+    return {}
+  end
+  return R.go(st, s)
+end
+
+-- The phone's section arrows, step <-1 or 1>: a section back or on from the one queued, or else the one
+-- playing, as the top row's arrows step, in place of a song queued; at the song's first or last, nothing.
+-- The song's arrows are the song's.
+function R.step(st, d)
+  local at = R.index(st, st.queued or st.playing)
+  local s = st.cur.song.sections[at + (num(d) < 0 and -1 or 1)]
+  if not s then return {} end
+  st.pending = nil
+  return R.go(st, s)
 end
 
 -- The phone's + (Brendan, 2026-11-28): blank, copy, and copy with changes, which is save as new.
@@ -1121,9 +1166,12 @@ end
 -- A song's row tapped: asked for, as its key would ask (Brendan, 2026-11-28: a tap that only selected
 -- looked like it did nothing): stopped, loaded at once; playing, queued for the bar. It's selected as it
 -- loads, as the song selected is the song loaded (select_loaded). The song loaded, tapped, stays at the section
--- it's at.
+-- it's at, and takes back a song queued (Brendan, 2026-12-04: the phone's song arrows step back to it).
 local function tapped(st, rec)
-  if rec == st.cur then return {} end
+  if rec == st.cur then
+    st.pending = nil
+    return {}
+  end
   return R.ask(st, rec)
 end
 
@@ -1267,6 +1315,18 @@ function R.entry_remove(st)
   return {}
 end
 
+-- on <n> <0 or 1>: entry n of the setlist chosen goes on to the next by itself, 1, or waits for next, 0
+-- (Brendan, 2026-12-04; goes_on).
+function R.entry_on(st, n, v)
+  local e = st.sets[st.set].entries[math.floor(num(n))]
+  if not e then return {} end
+  local on = num(v) == 1 or nil
+  if e.on == on then return {} end
+  e.on = on
+  st.index_dirty = true
+  return {}
+end
+
 -- new set: an empty setlist after the one chosen, "set 2" as songs are "song 2", and chosen.
 function R.set_new(st)
   local names = {}
@@ -1290,7 +1350,7 @@ end
 -- ---- the lists, /cutit/lists
 
 -- A song's row's words: queued for the next bar, or loaded; and unsaved when
--- its draft differs from its save. - for none.
+-- its draft differs from its save. - for none. An entry's add goes on, when it does (R.lists).
 local function status(st, rec, unsaved_now)
   local w = {}
   local p = st.pending
@@ -1319,7 +1379,9 @@ function R.lists(st, unsaved_now)
   a[#a + 1] = #es
   for _, e in ipairs(es) do
     a[#a + 1] = e.song.song.name
-    a[#a + 1] = status(st, e.song, unsaved_now)
+    local w = status(st, e.song, unsaved_now)
+    if e.on then w = w == "-" and "goes on" or w .. " · goes on" end
+    a[#a + 1] = w
   end
   a[#a + 1] = find(st.songs, st.sel_song) or 0
   a[#a + 1] = #st.songs
@@ -1403,7 +1465,7 @@ local function snap(st, rec)
   end
   for i, set in ipairs(st.sets) do
     local es = {}
-    for j, e in ipairs(set.entries) do es[j] = e.song end
+    for j, e in ipairs(set.entries) do es[j] = { song = e.song, on = e.on } end
     sets[i] = { name = set.name, entries = es }
   end
   return { rec = rec, secs = secs, parts = copy_parts(rec.song.parts or {}), cur = st.cur,
@@ -1431,8 +1493,8 @@ local function same_sets(a, b)
   for i, set in ipairs(a) do
     local t = b[i]
     if set.name ~= t.name or #set.entries ~= #t.entries then return false end
-    for j, r in ipairs(set.entries) do
-      if t.entries[j] ~= r then return false end
+    for j, e in ipairs(set.entries) do
+      if t.entries[j].song ~= e.song or t.entries[j].on ~= e.on then return false end
     end
   end
   return true
@@ -1602,7 +1664,7 @@ local function restore_songs(st, left, want, out)
     st.sets = {}
     for i, set in ipairs(want.sets) do
       local es = {}
-      for j, r in ipairs(set.entries) do es[j] = { song = r } end
+      for j, e in ipairs(set.entries) do es[j] = { song = e.song, on = e.on } end
       st.sets[i] = { name = set.name, entries = es }
     end
     st.index_dirty = true
@@ -1806,6 +1868,8 @@ R.presses = {
 -- What arrives on the second: the phone's sections, through u_net.
 R.phone_cmds = {
   select = function(st, a) return R.select(st, a[1]) end,
+  cue = function(st, a) return R.cue(st, a[1]) end,
+  step = function(st, a) return R.step(st, a[1]) end,
   blank = edit("blank", function(st) return R.blank(st) end),
   copy = edit("copy", function(st) return R.add(st) end),
   saveas = edit("saveas", function(st) return R.save_new(st) end),
@@ -1845,6 +1909,7 @@ R.songs_cmds = {
   move = edit("entry-move", function(st, a) return R.entry_move(st, a[1], a[2]) end),
   ["new-set"] = edit("new-set", function(st) return R.set_new(st) end),
   remove = edit("remove", function(st) return R.entry_remove(st) end),
+  on = edit("entry-on", function(st, a) return R.entry_on(st, a[1], a[2]) end),
   ["set-name"] = edit("set-name", function(st, a) return R.set_rename(st, a) end),
   ["kit-move"] = function(st, a, kits) return R.kit_move(st, a, kits) end,
   choose = function(st, a)

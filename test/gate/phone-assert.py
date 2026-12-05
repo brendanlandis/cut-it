@@ -52,7 +52,7 @@ ADDRS = {"/cutit/hb", "/cutit/ack", "/mark",
          # the driver's taps for the inbound half: u_net's outlets, err, and the presence
          # bus, which re-wire once wrote and must not now
          "/probe/drums", "/probe/synth", "/probe/tempo", "/probe/sections", "/probe/err",
-         "/probe/presence", "/probe/patches", "/probe/perform"}
+         "/probe/presence", "/probe/patches", "/probe/perform", "/probe/start", "/probe/stop"}
 # The state addresses, each sent on a change and again on every heartbeat.
 STATE = ("/cutit/drums", "/cutit/synth", "/cutit/velocity", "/cutit/tempo",
          "/cutit/melody", "/cutit/notes", "/cutit/patches",
@@ -71,7 +71,7 @@ WINDOWS = ["idle", "dispsweep", "dispother", "tempo", "tpsweep", "idle2", "cmdwi
            "cmddrumsnew", "cmdverbtype", "cmdrolled", "cmdsynth", "cmdsynthnew", "cmdtempo", "cmdtemponew", "cmdvel",
            "cmdvelnew", "tmmodeon", "tmmode", "drumstate", "cmdsecsel", "cmdsecnew",
            "cmdsecup", "cmdsecdown", "cmdseclen", "cmdsecdel", "cmdsecname", "cmdsecnew2",
-           "cmdsongs", "liststate", "cmdpatches", "cmdperform", "cmdonce", "cmdonce2", "patchstate", "done"]
+           "cmdsongs", "liststate", "cmdpatches", "cmdperform", "cmdonce", "cmdonce2", "patchstate", "cmdplay", "cmdstop", "done"]
 
 
 # ------------------------------------------------------------------- collection
@@ -389,6 +389,14 @@ def main():
              for g in args(w, a)]
     A.check("before c_synth says anything, the repeats carry no choice and no switch",
             early and all(g == [] for g in early), early[:3])
+
+    # -- the songs page's PLAY and STOP (ref/module/songs.md) -------------------
+    one("cmdplay", "/probe/start", [], "⛔ transport start is a bang on the start bus")
+    one("cmdstop", "/probe/stop", [], "⛔ transport stop is a bang on the stop bus")
+    starts = [(w, a) for w in WINDOWS for a in ("/probe/start", "/probe/stop") for _ in args(w, a)]
+    A.check("... and nothing else in the run reaches either bus",
+            starts == [("cmdplay", "/probe/start"), ("cmdstop", "/probe/stop")], starts)
+    none_of("cmdplay", CMD, "and reaches nothing else, unacknowledged: the drums' state says it")
 
     # -- the sections (ref/module/songs.md) ------------------------------------
     for win, cmd, rest in (("cmdsecsel", "select", [2.0]),

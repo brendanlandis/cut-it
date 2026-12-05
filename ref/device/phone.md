@@ -145,6 +145,7 @@ button.
 | `patches` | The app's rails and patch screen, passed on out `u_net`'s sixth outlet to `u_patches` ([patches.md](../module/patches.md)) | unknown | — |
 | `perform` | The app's performance page, passed on out `u_net`'s seventh outlet to `u_perform` ([patches.md](../module/patches.md)) | unknown | — |
 | `sound` | The app's patch screen, its instrument and patch tabs, passed on out `u_net`'s eighth outlet to `u_sound` ([patches.md](../module/patches.md)) | unknown | — |
+| `transport` | The songs page's PLAY and STOP (Brendan, 2026-12-04): `transport start` and `transport stop`, each a bang on the `start` or `stop` bus, through a `[route start stop]` of its own, as the nano's PLAY and STOP are; anything else after `transport` reaches nothing. Not answered: the drums' state says whether they're playing ([songs.md](../module/songs.md)) | verified | — |
 
 What the app sends of these, every word in a command's place, `app-assert` reads from its Swift and
 checks against `u_net`'s routes and the tables behind them, so a misspelling fails in the gates
@@ -400,8 +401,8 @@ pad, the phone itself, a Send line — on a cord out of `u_tempo` into `u_net`'s
 shows the tempo in force, not one it asked for. The status string the footer carried, until the
 footer went too, was the wrong vehicle: one slot shared with every other status, and a word.
 
-The phone's tempo goes to `u_tempo` by a cord, and `u_tempo` writes the bus, so nothing from the phone
-reaches a bus by itself (*The inbound vocabulary is closed*, below).
+The phone's tempo goes to `u_tempo` by a cord, and `u_tempo` writes the bus, so nothing from the phone but
+PLAY and STOP reaches a bus by itself (*The inbound vocabulary is closed*, below).
 
 ### Two instruments will fight over one phone
 
@@ -541,10 +542,10 @@ identically.**
 
 ### The inbound vocabulary is closed, and the closure is the design
 
-Eleven commands, every one of them a **literal argument on a `route` box you can read**, with
+Twelve commands, every one of them a **literal argument on a `route` box you can read**, with
 everything else falling out of an unconnected reject. That is the same allowlist guard `u_map` uses
 for its destinations and it is here for the same reason: the set of things a datagram can reach
-stays the set of boxes you can read. **All but `result` pass on what follows them**: `c_steps`,
+stays the set of boxes you can read. **All but `result` and `transport` pass on what follows them**: `c_steps`,
 `c_synth`, `u_tempo`, `u_song`, `c_melody`, `u_patches`, `u_perform` and `u_sound` hold those lists
 and refuse the rest, as `bad-selector`, `bad-synth`, `bad-tempo` and `bad-velocity`, so a new drum control or synth
 needs nothing here (Brendan, 2026-11-04).
@@ -553,7 +554,9 @@ needs nothing here (Brendan, 2026-11-04).
 0.49 cannot supply one (Reference, *Pure Data*), and a bidirectional link does not change that.
 0.57's can, with `-f` (above).
 
-⛔ **Nothing from the phone reaches the buses by itself** (Brendan, 2026-11-04). A `send` command
+⛔ **Nothing from the phone reaches the buses by itself** (Brendan, 2026-11-04), **but PLAY and STOP**: `transport
+start` and `stop` are a bang on the `start` and `stop` buses, through a literal `[route start stop]` in `u_net`, as the
+nano's are from `u_map` (Brendan, 2026-12-04: PLAY and STOP on the songs page). A `send` command
 once carried a checklist's Send line to `u_inject`, in test mode only, so the phone could run any
 checklist alone; it went when the checklists split into two suites, since the line check, the one
 the phone carried, sends nothing, and the development checklists' lines go from the Mac. The tempo

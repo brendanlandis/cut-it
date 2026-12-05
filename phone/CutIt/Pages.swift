@@ -945,7 +945,8 @@ struct SongsView: View {
         naming = n
     }
 
-    /// The setlist dropdown, naming it and a new one beside it, and the settings at the far end (Brendan, 2026-11-29).
+    /// The setlist dropdown, naming it and a new one beside it, and the settings at the far end (Brendan, 2026-11-29);
+    /// PLAY and STOP centered between them (Brendan, 2026-12-04), PLAY lit while the transport runs.
     private var header: some View {
         HStack(spacing: 4) {
             Menu {
@@ -967,8 +968,41 @@ struct SongsView: View {
             icon("pencil", "name this setlist", on: !showAll) { ask(.set, setName) }
             icon("plus", "new setlist") { showAll = false; cut.press("songs", "new-set") }
             Spacer()
+            transport("play.fill", "play", lit: cut.playing) { cut.press("transport", "start") }
+            transport("stop.fill", "stop", lit: false) { cut.press("transport", "stop") }
+            Spacer()
             icon("gearshape", "settings") { settings = true }
         }
+    }
+
+    private func transport(_ name: String, _ label: String, lit: Bool, _ action: @escaping () -> Void) -> some View {
+        Button { Tick.down(); action() } label: {
+            Image(systemName: name).font(.system(size: 15, weight: .semibold))
+                .frame(width: 48, height: Self.dropdown)
+                .foregroundStyle(lit ? Theme.ink : Theme.text)
+                .background(lit ? Theme.playing : Theme.field, in: .rect(cornerRadius: 5))
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain).accessibilityLabel(label)
+    }
+
+    /// A column's arrows, back and on (Brendan, 2026-12-04): each dim where there is nothing that way.
+    private func arrows(back: Bool, on: Bool, _ step: @escaping (Int) -> Void) -> some View {
+        HStack(spacing: 4) {
+            arrow("backward.end.fill", "back", on: back) { step(-1) }
+            arrow("forward.end.fill", "on", on: on) { step(1) }
+        }
+    }
+
+    private func arrow(_ name: String, _ label: String, on: Bool, _ action: @escaping () -> Void) -> some View {
+        Button { Tick.down(); action() } label: {
+            Image(systemName: name).font(.system(size: 14, weight: .semibold))
+                .frame(maxWidth: .infinity, minHeight: Self.dropdown, maxHeight: Self.dropdown)
+                .foregroundStyle(on ? Theme.text : Theme.scale)
+                .background(Theme.field, in: .rect(cornerRadius: 5))
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain).disabled(!on).accessibilityLabel(label)
     }
 
     private func icon(_ name: String, _ label: String, on: Bool = true, _ action: @escaping () -> Void) -> some View {
@@ -984,6 +1018,7 @@ struct SongsView: View {
 
     private var songs: some View {
         VStack(spacing: 4) {
+            arrows(back: songRows.indices.contains(songAt - 2), on: songRows.indices.contains(songAt)) { stepSong($0) }
             // A setlist's songs drag to reorder, held first (Brendan, 2026-11-28); the list of all songs doesn't.
             List {
                 if showAll {
@@ -997,9 +1032,12 @@ struct SongsView: View {
                     }
                 } else {
                     ForEach(cut.setEntries, id: \.key) { e in
+                        // Each entry but the last goes on to the next by itself or waits for next (Brendan, 2026-12-04).
+                        let on = e.words.contains("goes on")
                         ListRow(number: e.id, name: e.name, words: e.words, selected: e.id == cut.entrySelected,
                                 playing: e.words.contains("loaded"), queued: e.words.contains("next"),
-                                unsaved: e.unsaved, grip: true) {
+                                unsaved: e.unsaved, grip: true, goesOn: e.id < cut.setEntries.count ? on : nil,
+                                flip: { cut.press("songs", "on", e.id, on ? 0 : 1) }) {
                             cut.press("songs", "entry", e.id)
                         }
                         .rowInList()
@@ -1045,6 +1083,22 @@ struct SongsView: View {
         }
     }
 
+    /// The rows the songs column shows.
+    private var songRows: [Cut.Row] { showAll ? cut.allSongs : cut.setEntries }
+
+    /// Where the song arrows step from, 1 the first row: the song queued, else the one loaded; 0 for neither shown.
+    private var songAt: Int {
+        if let q = songRows.firstIndex(where: { $0.words.contains("next") }) { return q + 1 }
+        return showAll ? cut.songSelected : cut.entrySelected
+    }
+
+    /// A song arrow: the row before or after, asked for as its tap asks (queued for the bar while playing).
+    private func stepSong(_ d: Int) {
+        let k = songAt + d
+        guard songRows.indices.contains(k - 1) else { return }
+        if showAll { cut.press("songs", "select", k) } else { cut.press("songs", "entry", k) }
+    }
+
     private var notInSet: [Cut.Row] {
         cut.allSongs.filter { s in !cut.setEntries.contains { $0.name == s.name } }
     }
@@ -1058,14 +1112,16 @@ struct SongsView: View {
     }
 
     private var sections: some View {
-        // No heading: the song is the one lit in the songs column (Brendan, 2026-11-28).
+        // No heading: the song is the one lit in the songs column (Brendan, 2026-11-28). The arrows step from the
+        // section queued, else the one playing, and a tap cues the section too (Brendan, 2026-12-04).
         VStack(spacing: 4) {
+            arrows(back: sectionAt > 1, on: sectionAt < cut.sections.count) { cut.press("sections", "step", $0) }
             List {
                 ForEach(cut.sections, id: \.key) { s in
                     ListRow(number: s.id, name: s.name, words: s.words, selected: s.id == cut.sectionSelected,
                             playing: s.id == cut.sectionPlaying, queued: s.id == cut.sectionQueued,
                             unsaved: s.unsaved, grip: true) {
-                        cut.press("sections", "select", s.id)
+                        cut.press("sections", "cue", s.id)
                     }
                     .rowInList()
                 }
@@ -1100,6 +1156,8 @@ struct SongsView: View {
     private var selected: Cut.Row? {
         cut.sections.first { $0.id == cut.sectionSelected }
     }
+
+    private var sectionAt: Int { cut.sectionQueued > 0 ? cut.sectionQueued : cut.sectionPlaying }
 
     /// onMove's offsets, from 0, `to` counted before the row leaves, as places from 1 after it lands.
     private func dragged(_ kind: String, _ from: IndexSet, _ to: Int) {
@@ -1188,42 +1246,65 @@ struct ListRow: View {
     let queued: Bool
     var unsaved = false
     var grip = false
+    /// A setlist entry's: whether it goes on to the next song by itself, an arrow down, or waits for next, two bars, tapped
+    /// to flip (Brendan, 2026-12-04); nil for none.
+    var goesOn: Bool? = nil
+    var flip: () -> Void = {}
     let tap: () -> Void
 
     var body: some View {
-        Button { tap() } label: {
-            HStack(spacing: 6) {
-                if grip {
-                    Image(systemName: "line.3.horizontal").font(.system(size: 11)).foregroundStyle(quiet)
+        HStack(spacing: 0) {
+            Button { tap() } label: {
+                HStack(spacing: 6) {
+                    if grip {
+                        Image(systemName: "line.3.horizontal").font(.system(size: 11)).foregroundStyle(quiet)
+                    }
+                    if let number {
+                        Text(String(number)).font(.system(size: 12)).foregroundStyle(quiet).frame(width: 18, alignment: .trailing)
+                    }
+                    // Unsaved, in italics (Brendan, 2026-11-28). Playing, in the playing color.
+                    Text(name).font(.system(size: 15)).italic(unsaved).lineLimit(1)
+                        .foregroundStyle(selected ? Theme.ink : (playing ? Theme.playing : Theme.text))
+                    Spacer(minLength: 2)
+                    Text(shownWords).font(.system(size: 12)).foregroundStyle(quiet).lineLimit(1)
                 }
-                if let number {
-                    Text(String(number)).font(.system(size: 12)).foregroundStyle(quiet).frame(width: 18, alignment: .trailing)
-                }
-                // Unsaved, in italics (Brendan, 2026-11-28). Playing, in the playing color.
-                Text(name).font(.system(size: 15)).italic(unsaved).lineLimit(1)
-                    .foregroundStyle(selected ? Theme.ink : (playing ? Theme.playing : Theme.text))
-                Spacer(minLength: 2)
-                Text(shownWords).font(.system(size: 12)).foregroundStyle(quiet).lineLimit(1)
+                .padding(.leading, 8).padding(.trailing, goesOn == nil ? 8 : 6)
+                .frame(maxHeight: .infinity)
+                .contentShape(.rect)
             }
-            .padding(.horizontal, 8).frame(height: 38)
-            .background(selected ? Theme.selection : Theme.alt, in: .rect(cornerRadius: 5))
-            // The bar marks a row playing or queued, but not a selected one playing (Brendan, 2026-11-29).
-            .overlay(alignment: .leading) {
-                if queued || (playing && !selected) {
-                    Rectangle().fill(queued ? Theme.accent : Theme.playing).frame(width: 4)
+            .buttonStyle(.plain)
+            if let goesOn {
+                Button { Tick.down(); flip() } label: {
+                    Image(systemName: goesOn ? "arrow.down" : "pause.fill")
+                        .font(.system(size: goesOn ? 15 : 12, weight: .bold))
+                        .foregroundStyle(selected ? Theme.ink : (goesOn ? Theme.text : Theme.edge))
+                        .frame(width: 30, height: 30)
+                        .background(selected ? Theme.ink.opacity(0.18) : Theme.field, in: .rect(cornerRadius: 5))
+                        .contentShape(.rect)
                 }
+                .buttonStyle(.plain)
+                .padding(.trailing, 4)
+                .accessibilityLabel(goesOn ? "goes on" : "waits")
             }
-            .clipShape(.rect(cornerRadius: 5))
         }
-        .buttonStyle(.plain)
+        .frame(height: 38)
+        .background(selected ? Theme.selection : Theme.alt, in: .rect(cornerRadius: 5))
+        // The bar marks a row playing or queued, but not a selected one playing (Brendan, 2026-11-29).
+        .overlay(alignment: .leading) {
+            if queued || (playing && !selected) {
+                Rectangle().fill(queued ? Theme.accent : Theme.playing).frame(width: 4)
+            }
+        }
+        .clipShape(.rect(cornerRadius: 5))
     }
 
     private var quiet: Color { selected ? Theme.ink.opacity(0.7) : Theme.dim }
 
-    /// What the row says besides: next bar, or a section's length. Loaded is the playing color, and unsaved the
-    /// italics.
+    /// What the row says besides: next bar, or a section's length. Loaded is the playing color, unsaved the italics,
+    /// and goes on the icon.
     private var shownWords: String {
-        words.components(separatedBy: " · ").filter { !["-", "loaded", "unsaved"].contains($0) }.joined(separator: " · ")
+        words.components(separatedBy: " · ").filter { !["-", "loaded", "unsaved", "goes on"].contains($0) }
+            .joined(separator: " · ")
     }
 }
 

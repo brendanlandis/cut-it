@@ -59,8 +59,9 @@ TEXT_SUFFIXES = ('.md', '.pd', '.sh', '.py', '.txt', '.lua', '.pd_lua')
 # The plans (two folders, and plan-v04.md until Brendan's move of it lands) are
 # archives he is converting into !projects by hand (2026-11-02), and they go when
 # he's done: their names for retired files are history. Matched by name, as a
-# directory or a file.
-SKIP_DIRS = {'.git', '__pycache__', 'device-state', 'node_modules',
+# directory or a file. A session's worktree under .claude/worktrees is another
+# checkout, its own branch's files, which this one's patch can't answer for.
+SKIP_DIRS = {'.git', '__pycache__', 'device-state', 'node_modules', 'worktrees',
              '! v0.1 plans', '! v0.2 plans', 'plan-v04.md'}
 
 # Open work is a card on Regular Notebook's board, and an outside thing's facts a

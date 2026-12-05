@@ -44,8 +44,9 @@ toggle — and names them by physical position, because what a control *means* i
 page. `xport-4` is **LOOP**, which taps the tempo ([tempo.md](../module/tempo.md)), and `xport-6` **REC**, which arms a
 control to take into play ([patches.md](../module/patches.md)).
 
-⚠️ **The other two, REW and FF, draw nothing**, because they fall through to the table and miss it, and only a
-mapped control names itself (Brendan, 2026-11-04; [map.md](../module/map.md)). Which name each
+`xport-1` is **REW** and `xport-3` **FF**, the Launchpad top row's arrows on every page (Brendan, 2026-12-04): a
+section back, and one on, each queued for the end of the pattern's loop, FF on a song's last section the
+setlist's next song, REW on its first nothing ([songs.md](../module/songs.md), *The top row*). Which name each
 publishes is `nano-assert`'s.
 
 Because CC 41–46 give `div 10` = 4, `m_nano` folds the row in as a **fifth control kind** and reads

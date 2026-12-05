@@ -6,6 +6,8 @@ all xport-2 start 0
 all xport-5 stop 0
 all xport-4 arrangement 21
 all xport-6 perform arm
+all xport-1 section 1
+all xport-3 section 2
 all lp-cc-90 recover 0
 all lp-setup patches setup
 all lp-cc-91 section 1

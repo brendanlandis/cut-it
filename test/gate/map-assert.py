@@ -154,11 +154,13 @@ def static_lint():
     A.check("⛔ ... and no page takes any back", not taken,
             "pages' own rows for shared controls: %s" % sorted(taken))
     # The top row is the song's sections on every page, each button's arg its place on the
-    # row (u_song.lua's R.press): a row naming another place moves a lamp off its button.
+    # row (u_song.lua's R.press): a row naming another place moves a lamp off its button. The
+    # nano's REW and FF are its arrows, 1 and 2 (Brendan, 2026-12-04).
     sec = sorted((f[1], f[3]) for _, f in rows if len(f) == 4 and f[2] == "section")
     A.check("⛔ the top row's eight are the section destination, CC 91 to 98 its buttons 1 to 8, "
-            "and nothing else names it", sec == sorted(("lp-cc-%d" % (90 + n), "%d" % n)
-                                                       for n in range(1, 9)),
+            "the nano's REW and FF its arrows, and nothing else names it",
+            sec == sorted([("lp-cc-%d" % (90 + n), "%d" % n) for n in range(1, 9)]
+                          + [("xport-1", "1"), ("xport-3", "2")]),
             "section rows: %s" % sorted(set(sec)))
     # The Organelle's keys load songs on every page, each key's arg its place from the lowest,
     # the nth song of the setlist chosen (u_song.lua's R.key): a key naming another place loads

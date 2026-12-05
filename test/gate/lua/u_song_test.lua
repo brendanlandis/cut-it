@@ -763,6 +763,86 @@ last_section(st)
 R.press(st, 2)
 equal("⛔ from the fourth entry, the fifth", st.at_entry, 5)
 
+print("\n--- the phone's sections: a tap cues, the arrows step ---")
+st = song({ "a", "b", "c" })
+equal("stopped, a tap starts the section at once, and selects it",
+      { restores(R.phone_cmds.cue(st, { 2 })), st.selected.name }, { { "drums 2" }, "b" })
+equal("... the section playing, tapped while stopped, does nothing", R.phone_cmds.cue(st, { 2 }), {})
+R.start(st)
+equal("playing, a tap queues it for the bar", { R.phone_cmds.cue(st, { 3 }), st.queued.name, st.selected.name },
+      { {}, "c", "c" })
+equal("⛔ ... the section playing, tapped, takes the queue back, and doesn't start again",
+      { R.phone_cmds.cue(st, { 2 }), st.queued, st.selected.name, R.bar(st) }, { {}, nil, "b", {} })
+equal("a row that isn't there does nothing", { R.phone_cmds.cue(st, { 9 }), st.selected.name }, { {}, "b" })
+R.phone_cmds.step(st, { 1 })
+equal("⛔ the arrow on queues the next from the one playing", st.queued.name, "c")
+equal("... on from c, the last, nothing", { R.phone_cmds.step(st, { 1 }), st.queued.name }, { {}, "c" })
+R.phone_cmds.step(st, { -1 })
+R.phone_cmds.step(st, { -1 })
+equal("... back twice from the one queued: a", st.queued.name, "a")
+equal("... back from the first, nothing", { R.phone_cmds.step(st, { -1 }), st.queued.name }, { {}, "a" })
+equal("... the selection stays where it was", st.selected.name, "b")
+st = load3()
+st.set = 1
+R.key(st, 1)
+R.start(st)
+R.key(st, 2)
+R.phone_cmds.cue(st, { 2 })
+equal("⛔ a section tapped takes the place of a song queued", { st.pending, st.queued.name }, { nil, "y" })
+R.key(st, 2)
+R.phone_cmds.step(st, { 1 })
+equal("⛔ ... and so does an arrow", { st.pending, st.queued.name }, { nil, "z" })
+
+print("\n--- the song loaded, tapped, takes back a song queued ---")
+st = load3()
+st.set = 1
+R.key(st, 2)
+R.start(st)
+R.key(st, 3)
+equal("night drive queued", st.pending.rec.song.name, "night drive")
+equal("⛔ song 1's row tapped: nothing queued, and song 1 plays on",
+      { R.songs_cmds.entry(st, { 2 }), st.pending, st.cur.id, R.bar(st) }, { {}, nil, 1, {} })
+
+print("\n--- a setlist entry goes on to the next song, or waits ---")
+st = load3()
+st.set = 1
+equal("each entry waits at first", { st.sets[1].entries[1].on, st.sets[1].entries[2].on }, { nil, nil })
+R.songs_cmds.on(st, { 1, 1 })
+equal("on <n> 1: entry 1 goes on", st.sets[1].entries[1].on, true)
+equal("... its words say so on the phone", R.lists(st)[7 + 1], "unsaved · goes on")
+equal("⛔ ... the index writes it, and reads it back; a word from before, how an entry started, is not on",
+      { R.index_text(st):match("entry 7 on\n") ~= nil, R.parse_index(R.index_text(st)).sets[1].entries[1].on,
+        R.parse_index(ixt).sets[1].entries[2].on }, { true, true, nil })
+equal("... undo takes it back, an edit", { R.undo(st), st.sets[1].entries[1].on }, { {}, nil })
+R.redo(st)
+R.key(st, 1)
+R.start(st)
+st.cur.song.sections[3].length = 1
+last_section(st)
+equal("lantern's last section, of one cycle: the bar moves the song", R.moves_at_bar(st), true)
+out = at_one(R.bar(st))
+equal("⛔ ... and loads song 1, the next entry, at its section 1", { out[1], st.cur.id, st.at_entry,
+      R.index(st, st.playing) }, { { "err", "info", { "u_song", "loaded-song-1" } }, 1, 2, 1 })
+st.cur.song.sections[2].length = 1
+last_section(st)
+equal("⛔ song 1's entry waits: its last section plays on", { R.moves_at_bar(st), R.bar(st), st.cur.id },
+      { false, {}, 1 })
+R.key(st, 1)
+R.bar(st)
+st.cur.song.sections[3].length = 0
+last_section(st)
+equal("⛔ a last section that loops waits, whatever its entry", { R.moves_at_bar(st), R.bar(st), st.cur.id },
+      { false, {}, 7 })
+R.songs_cmds.on(st, { 1, 0 })
+equal("on <n> 0: it waits again", st.sets[1].entries[1].on, nil)
+R.songs_cmds.on(st, { 3, 1 })
+R.key(st, 3)
+R.bar(st)
+st.cur.song.sections[1].length = 1
+last_section(st)
+equal("the setlist's last entry, on, has no next: it waits", { R.moves_at_bar(st), R.bar(st), st.cur.id },
+      { false, {}, 3 })
+
 print("\n--- a section starts on the 1 ---")
 -- The old section's last step plays out at its own tempo (Brendan, 2026-11-05): "the next section
 -- begins just a fraction of a second too early".
@@ -995,8 +1075,8 @@ st = load3()
 st.set = 1
 R.start(st)
 R.put(st, { "tempo", 91 })
-R.key(st, 2)
 R.songs_cmds.entry(st, { 3 })
+R.key(st, 2)
 local ph = R.lists(st)
 equal("the setlist chosen and how many, their names, the entry selected and how many",
       { table.unpack(ph, 1, 6) }, { 1, 2, "friday at the bell", "set 1", 3, 3 })

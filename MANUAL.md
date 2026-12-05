@@ -60,6 +60,8 @@ The Launchpad's top row is always the song's sections: back, forward, then six b
 - Pressed while stopped, it starts at once.
 - A section with cycles hands over to the next by itself. One without loops until you move on.
 
+The nanoKONTROL's **REW** and **FF** are back and forward too.
+
 ### Moving on to the next song
 
 On a song's last section, the forward arrow turns **blue**. Pressing it queues the setlist's next song for the next bar, and
@@ -71,12 +73,17 @@ the arrow blinks until it starts. Back takes it back.
 On the setlist's last song, or one that isn't in the setlist, the arrow is dark. The Organelle's keys do the same for any
 song: key N is the Nth song of the setlist, next bar while playing and at once while stopped.
 
+Or let it go on by itself: each song in a setlist but the last has an icon at its right edge on the phone. An arrow
+down goes on to the next song when its last section's cycles are done; two bars wait for you. Tap it to flip it. A
+last section that loops always waits.
+
 ### The songs and sections page
 
-Songs, under the phone's left column, opens it, and lights up while it's open. Three columns:
+Songs, under the phone's left column, opens it, and lights up while it's open. **PLAY** and **STOP** are in the middle
+of its top row. Three columns:
 
 - **Songs:** the setlist's, numbered by Organelle key. The dropdown chooses another setlist, or all songs.
-- **Sections:** the loaded song's. Orange is playing, cyan is queued.
+- **Sections:** the loaded song's. Green is playing, cyan is queued.
 - **The section:** its time signature, last step, cycles, tempo, swing and drunkenness, and **reset knob positions**. Cycles is how
   many times it plays from its first step to its last before the next section starts; none loops. Drag a bar sideways,
   anywhere along it, to change its setting.
@@ -87,8 +94,10 @@ The arrows under the right column undo and redo what you've done on this page: n
 songs and sections, the setlists, and the section's bars. Patterns and sounds aren't undone. They go back as far as
 the last time Cut It started.
 
-Tap a song to load it. While playing, it's queued for the next bar, and loads there. The song lit is always the one loaded. Hold a song or
-a section, then drag it by its grip to move it; a song takes its Organelle key with it.
+Tap a song to load it. While playing, it's queued for the next bar, and loads there. The song lit is always the one loaded. Tap a
+section to play it the same way. Tap the song loaded, or the section playing, to take back what's queued. The arrows
+over the songs and over the sections step back and forward one at a time. Hold a song or a section, then drag it by
+its grip to move it; a song takes its Organelle key with it.
 
 Under the songs, **+** in a setlist offers a new song, then the songs that aren't in it; **−** takes the lit one
 off. In all songs, **+** makes a new song and **−** deletes the lit one, after asking. **Rename** names it.
@@ -402,10 +411,10 @@ Generated from the tables the instrument reads, so nothing can go unlisted.
 | nanoKONTROL STOP | STOP |
 | nanoKONTROL LOOP | tap tempo |
 | nanoKONTROL REC | arm: take a control into play |
+| nanoKONTROL REW, Launchpad top row 1 | back a section |
+| nanoKONTROL FF, Launchpad top row 2 | forward a section, or the next song |
 | Launchpad top-left corner | recover |
 | Launchpad Setup | the diagnostics page |
-| Launchpad top row 1 | back a section |
-| Launchpad top row 2 | forward a section, or the next song |
 | Launchpad top row 3 to Launchpad top row 8 | the section it shows |
 | Organelle key 1 to Organelle key 25 | that song of the setlist |
 | Launchpad left column, row 1 to Launchpad left column, row 8 | that row's behavior |

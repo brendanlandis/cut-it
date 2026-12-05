@@ -52,7 +52,7 @@ def con(a, ao, b, bi):
 
 # --------------------------------------------------- the band across the top
 lb = obj(20, 60, "loadbang")
-qd = obj(20, 120, "del 67600")
+qd = obj(20, 120, "del 68600")
 qm = msg(20, 170, "\\; pd quit")
 con(lb, 0, qd, 0)
 con(qd, 0, qm, 0)
@@ -184,6 +184,9 @@ probe(1000, 2700, "synth", "r \\$0-tap-synth")
 probe(1300, 2700, "sections", "r \\$0-tap-sections")
 probe(1600, 2700, "patches", "r \\$0-tap-patches")
 probe(1900, 2700, "perform", "r \\$0-tap-perform")
+# The songs page's PLAY and STOP, which u_net puts on the start and stop buses itself.
+probe(2200, 2700, "start", "r start")
+probe(2500, 2700, "stop", "r stop")
 txt(20, 2180,
     "u_net is the only abstraction in this run \\, so anything seen on presence came from the "
     "inbound path. The cords are c_steps \\, c_synth \\, u_tempo \\, u_song \\, u_patches and u_perform \\, hence the "
@@ -325,7 +328,11 @@ SEQ = [
     (63900, "cmdonce2", [("cmd", ("cutit", "once 7 perform ctl 2 melody smooth 0.25"))]),
     (64100, "patchstate", [("sy", "patches drums behavior 1"), ("sy", "perform 1"),
                            ("sy", "kits drums 808x drums")]),
-    (65600, "done",     []),
+    # -- the songs page's PLAY and STOP: transport start and stop, each a bang on its bus
+    #    (Brendan, 2026-12-04)
+    (65600, "cmdplay", [("cmd", ("cutit", "transport start"))]),
+    (66100, "cmdstop", [("cmd", ("cutit", "transport stop"))]),
+    (66600, "done",     []),
 ]
 
 PITCH, TOP = 2000, 940

@@ -1,4 +1,4 @@
-#N canvas 20 20 10600 5200 12;
+#N canvas 20 20 11000 5200 12;
 #X text 20 20 u_net -- the phone link \, and the only file that talks to the phone: the Cut It app shows the Launchpad's page and controls it (ref/device/phone.md). Outbound it sends the heartbeat \, c_steps' state \, c_synth's choice and velocity switch \, the tempo \, u_song's lists \, c_melody's state \, u_patches' patches \, u_perform's controls and u_sound's sounds \; inbound it takes a closed vocabulary of eleven commands. It writes err \, and nothing else may learn a phone exists., f 58;
 #X text 700 20 creation arg 1: the phone's host \, the fallback when phone-ip.sh finds none. arg 2: its OSC receive port \, 8001 for the Cut It app \, never 4001-4003 (mother's). arg 3: this end's inbound UDP port \, 9001 on the device and different on the Mac. inlet 1: a bang from u_map that flips test mode. inlet 2: the c_steps on show's state \, 169 atoms \, its kit's name and its pads' names near the end. inlet 3: c_synth's choice and velocity switch \, c_melody's state \, here <step> and notes \, u_patches' \, u_perform's and u_sound's states \, and c_kit's kits <playing> <names>. inlet 4: u_tempo's BPM. inlet 5: u_song's lists \, lists <atoms>. outlet 1: c_steps \, the drum screen's sync \, snap and select <n> and its pads' vol \, pitch \, randomness and set-track-last <track> <value> \, and its mute \, solo and rnd-pitch <track> <0 or 1> \, and mode <track> <1-3> \, and the arrangement screen's num and den <-1 or 1> \, drunk <0-100> \, set-swing and set-last. outlet 2: c_synth \, synth <choice> and velocity <on or off>. outlet 3: u_tempo \, tempo <bpm>. outlet 4: u_song \, the sections' select \, new \, saveas \, up \, down \, length \, delete \, name and tweaks \, and songs <command> .... outlet 5: c_melody \, whatever follows melody. outlet 6: u_patches \, whatever follows patches. outlet 7: u_perform \, whatever follows perform. outlet 8: u_sound \, whatever follows sound., f 58;
 #X text 1400 20 State \, never events: every message carries the whole value \, so a dropped datagram is corrected by the next., f 58;
@@ -91,12 +91,12 @@
 #X obj 240 3280 oscparse;
 #X obj 240 3340 list trim;
 #X obj 240 3400 route cutit;
-#X obj 240 3460 route result drums synth tempo velocity sections songs melody patches perform sound;
+#X obj 240 3460 route result drums synth tempo velocity sections songs melody patches perform sound transport;
 #X obj 2500 3540 r \$0-ack;
 #X obj 2500 3600 list append;
 #X obj 2500 3660 oscformat cutit ack;
 #X obj 2500 3720 s \$0-osc;
-#X text 20 3880 The inbound vocabulary is closed: eleven commands \, all literal route arguments \, and everything else dropped by an unconnected reject. drums \, synth \, tempo \, velocity \, sections and songs pass on whatever follows them \, and c_steps \, c_synth \, u_tempo and u_song refuse what they do not know \, as bad-selector \, bad-synth \, bad-tempo and bad-velocity (Brendan \, 2026-11-04) \; melody \, patches \, perform and sound pass on the same way. re-wire \, clear-alert and test-note went when the phone stopped copying the OLED (Brendan \, 2026-11-04). Nothing from the phone reaches the buses: tempo goes to u_tempo by a cord \, and u_tempo writes it. netreceive in 0.49 cannot tell who sent a datagram (Reference \, pure-data)., f 66;
+#X text 20 3880 The inbound vocabulary is closed: twelve commands \, all literal route arguments \, and everything else dropped by an unconnected reject. drums \, synth \, tempo \, velocity \, sections and songs pass on whatever follows them \, and c_steps \, c_synth \, u_tempo and u_song refuse what they do not know \, as bad-selector \, bad-synth \, bad-tempo and bad-velocity (Brendan \, 2026-11-04) \; melody \, patches \, perform and sound pass on the same way. re-wire \, clear-alert and test-note went when the phone stopped copying the OLED (Brendan \, 2026-11-04). Nothing else from the phone reaches the buses but transport start and stop \, the songs page's PLAY and STOP \, which go on start and stop as the nano's do (Brendan \, 2026-12-04): tempo goes to u_tempo by a cord \, and u_tempo writes it. netreceive in 0.49 cannot tell who sent a datagram (Reference \, pure-data)., f 66;
 #X text 660 3880 The listen is armed at 2000 ms \, C-9 for a socket: a second bind of one UDP port prints an error \, and the silence gate quits at about 735 ms. The port is \$3 \, so object boxes again., f 66;
 #X text 1940 3880 One ack is left \, ack result \, which flashes the line check's Pass or Fail (below). The app's other presses are answered by u_once \, as /cutit/once <seq> \, and the state that comes back shows the rest \, so no other command is acknowledged here., f 66;
 #X text 2580 3880 One outlet per receiver \, by cords: c_steps \, c_synth \, u_tempo \, u_song \, c_melody \, u_patches \, u_perform and u_sound \, left to right \, since outlet order is x position. sections and songs share u_song's \, songs keeping its word in front \, and synth and velocity share c_synth's \, each keeping its own. The fm synth's test-note outlet went with the diagnostic commands (Brendan \, 2026-11-04)., f 66;
@@ -447,3 +447,10 @@
 #X connect 233 0 234 0;
 #X connect 234 0 235 0;
 #X connect 236 0 233 0;
+#X obj 10600 3540 route start stop;
+#X obj 10600 3600 s start;
+#X obj 10760 3600 s stop;
+#X text 10600 3680 transport: the songs page's PLAY and STOP \, each a bang on its bus \, as the nano's PLAY and STOP are from u_map (ref/module/songs.md)., f 40;
+#X connect 92 11 238 0;
+#X connect 238 0 239 0;
+#X connect 238 1 240 0;

@@ -68,6 +68,17 @@ for _, page in ipairs(PAGE_NAMES) do
 end
 equal("⛔ the shipped table parses: the Organelle's four knobs are the same on every page, tempo, last "
       .. "step, track last step and rush (Brendan, 2026-11-06)", knobs, want_knobs)
+local xport = {}
+for _, page in ipairs(PAGE_NAMES) do
+  for _, c in ipairs({ "xport-1", "xport-3" }) do
+    local r = R.lookup(shipped.map, page, c)
+    xport[#xport + 1] = r and (r.dest .. " " .. r.arg) or "none"
+  end
+end
+local want_xport = {}
+for _ = 1, #PAGE_NAMES do want_xport[#want_xport + 1] = "section 1" want_xport[#want_xport + 1] = "section 2" end
+equal("⛔ the nano's REW and FF are the top row's arrows on every page: back a section, and on, past a song's "
+      .. "last into the setlist's next (Brendan, 2026-12-04)", xport, want_xport)
 for name in pairs(shipped.map) do
   check("a shipped row's page is one u_patches can put on the bus, or all: " .. name,
         name == "all" or R.PAGES[name])

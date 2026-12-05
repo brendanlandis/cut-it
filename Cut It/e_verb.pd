@@ -1,6 +1,6 @@
 #N canvas 20 20 1700 1500 12;
 #X text 20 20 e_verb -- the drums' one reverb \, in c_kit: each track's send \, and its size \, damping and type \, the kit's (Brendan \, 2026-11-05). Three engines \, each behind the same controls: plate \, gigaverb and freeverb \, each in its own switch~ \, so only the chosen one runs. mono. ref/component/sequencer.md, f 70;
-#X text 20 150 creation arg: c_kit's \$0 \, for the throws. In: the tracks' sends \, thrown to \$1-verb by every c_voice and e_delay. inlet: send <pad> <0-100> \, every track's send \, size <0-100> \, damping <0-100> and type <0-2> \, 0 plate \, 1 gigaverb \, 2 freeverb \, from c_steps through c_kit. Out: the reverb alone \, wet \, thrown to c_kit's \$1-out by the engines., f 70;
+#X text 20 150 creation arg: c_kit's \$0 \, for the throws. In: the tracks' sends \, thrown to \$1-verb by every c_pad and e_delay. inlet: send <pad> <0-100> \, every track's send \, size <0-100> \, damping <0-100> and type <0-2> \, 0 plate \, 1 gigaverb \, 2 freeverb \, from c_steps through c_kit. Out: the reverb alone \, wet \, thrown to c_kit's \$1-out by the engines., f 70;
 #X obj 1000 300 inlet;
 #X obj 1000 340 route send size damping type;
 #X obj 20 700 e_plate \$1 \$0;

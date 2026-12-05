@@ -8,13 +8,13 @@ Ten claims:
 
     1. u_root sends the sequencer's pads to c_kit, and to nothing else, and
        c_kit's outlet~ to the left output, alone there; and kits.py cuts a pad
-       to the length c_voice's buffers hold
+       to the length c_pad's buffers hold
     2. c_kit reports how many samples it found, exactly
     3. a hit plays its pad's own sample, at its velocity's level
     4. no sample, a pad past 16 and velocity 0 are silent
     5. a hit cuts the one before: a retrigger restarts the sample, never doubles it;
        and a hit told a length stops at it, as does one told to cut
-    6. a track's volume and pitch reach its voice: the level in dB on top of the
+    6. a track's volume and pitch reach its pad: the level in dB on top of the
        velocity's, the pitch as the read's rate, its length over the rate
     7. a track's effects: its distortion squares a sine off and darkens with its tone,
        and passes the dry sound untouched at mix 0; its delay echoes a note value later
@@ -59,7 +59,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 # A tone of amplitude a has RMS a/sqrt(2).
 TONE_RMS = G.AMP / (2 ** 0.5)
-# c_voice's velocity: 30 dB of range, even in dB, 127 at 0 dB.
+# c_pad's velocity: 30 dB of range, even in dB, 127 at 0 dB.
 def level_db(v):
     return 30.0 * (v / 127.0 - 1.0)
 
@@ -72,7 +72,7 @@ ENGINES = ("e_plate", "e_gigaverb", "e_freeverb")
 # How far apart the types' levels may be; and when each one's reverb starts after a click, the
 # first sample over REFLECTION, in samples: gigaverb at once, the plate after its shortest path,
 # the right half's first tap, 266 of the paper's samples at 29761 Hz, 394 here, and freeverb after
-# its shortest comb, 1116 (25.3 ms). The voice's throw reaches e_verb a block late, 64 samples, as
+# its shortest comb, 1116 (25.3 ms). The pad's throw reaches e_verb a block late, 64 samples, as
 # measured (ref/component/sequencer.md, The effects), and up to two blocks are allowed, so a change in
 # the order Pd runs c_kit in moves none of them into another's range.
 LEVEL_DB = 1.5
@@ -197,15 +197,15 @@ def main():
                 "throw~ outL puts something beside the drums on mixer channel 1"
                 % (sig, to_l, into_l))
 
-    # A pad's length is written twice: kits.py cuts every file to it, and c_voice's
+    # A pad's length is written twice: kits.py cuts every file to it, and c_pad's
     # buffers hold it, never resized. sfload misreads a file longer than its buffer,
     # so one changed alone loads pads wrong on the rig, and nothing else would say.
-    voice = open(os.path.join(ROOT, "Cut It", "c_voice.pd")).read()
-    bufs = re.findall(r"array define \\\$0-[ab] (\d+);", voice)
+    pad = open(os.path.join(ROOT, "Cut It", "c_pad.pd")).read()
+    bufs = re.findall(r"array define \\\$0-[ab] (\d+);", pad)
     cut = re.search(r"^MAX_SECONDS = (\d+)$", open(os.path.join(ROOT, "tools", "kits.py")).read(), re.M)
-    A.check("⛔ kits.py cuts a pad to the length c_voice's two buffers hold",
+    A.check("⛔ kits.py cuts a pad to the length c_pad's two buffers hold",
             len(bufs) == 2 and cut is not None and all(int(b) == int(cut.group(1)) * G.RATE for b in bufs),
-            "c_voice's buffers %s, kits.py's MAX_SECONDS %s at %d Hz"
+            "c_pad's buffers %s, kits.py's MAX_SECONDS %s at %d Hz"
             % (bufs, cut and cut.group(1), G.RATE))
 
     # ---- 2. the count -------------------------------------------------------
@@ -283,7 +283,7 @@ def main():
             "peak after %.5f, rms of the second hit %.4f" %
             (peak(late), rms(span(t2 + 0.02, t2 + G.SAMPLE_S - 0.03))))
     # A staccato pad's hit carries its length (Brendan, 2026-12-04), and a drag pad's is cut when
-    # its steps end: c_voice fades a length out over its last 3 ms, the dip a retrigger uses, and a
+    # its steps end: c_pad fades a length out over its last 3 ms, the dip a retrigger uses, and a
     # cut over the 3 ms after it, so the silence is read from 5 ms on, a block past either.
     for name, ms, why in (("LENGTH", G.LENGTH_MS, "pad 7 127 %d" % G.LENGTH_MS),
                           ("CUT", G.CUT_MS, "cut 7, %d ms after the hit" % G.CUT_MS)):
@@ -297,7 +297,7 @@ def main():
                 % (before, TONE_RMS, peak(after)))
 
     # ---- 6. a track's volume and pitch ---------------------------------------
-    print("\n--- 6. a track's volume and pitch reach its voice ---")
+    print("\n--- 6. a track's volume and pitch reach its pad ---")
     for name, db in (("VOL", -6.0), ("BOOST", 6.0)):
         seg = inside(window(name), G.SET_MS)
         want = TONE_RMS * 10 ** (db / 20.0)
@@ -491,7 +491,7 @@ def main():
             "rms %.4f and %.4f against the dry's %.4f" % (rms(seg), rms(half), TONE_RMS))
     pk = inside(window("PEAK"), G.SET_MS)
     A.check("⛔ PEAK: pad 5's sample, a quarter of pad 1's level, is driven as hard at the same "
-            "drive: c_voice tells e_drive its sample's peak", crest(pk) < 1.2
+            "drive: c_pad tells e_drive its sample's peak", crest(pk) < 1.2
             and abs(crest(pk) - crest(half)) < 0.05,
             "crest %.3f against pad 1's %.3f; a sine's is 1.41" % (crest(pk), crest(half)))
     A.check("PEAK: ... and comes out a quarter as loud, its own peak's share",

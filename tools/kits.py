@@ -5,7 +5,7 @@ half of tools/sync.py, which sends them to the Organelle.
 A kit is a folder in cut-it-data's samples/ (its README): its name is the folder's, made one
 lowercase symbol, and its files are its pads, each name starting with the pad's two digits, 01 to
 16, in any format ffmpeg reads. Each becomes NN.wav, mono 16-bit at 44.1 kHz, the device's rate, at
-most MAX_SECONDS long, which is the room each pad has in c_voice. Beside them, names.txt holds each
+most MAX_SECONDS long, which is the room each pad has in c_pad. Beside them, names.txt holds each
 pad's name, its file's past the digits, a line a pad, for the phone's drum screens. The conversions
 are kept in CACHE, so a kit converts again only when one of its files changed.
 
@@ -32,7 +32,7 @@ HOST = os.environ.get("HOST", "music@192.168.1.15")
 # main.pd's u_root arguments: the state folder and u_net's port; main-dev.pd's for the Mac.
 DEVICE_KITS, DEVICE_PORT = "/sdcard/cut-it-state/kits", 9001
 MAC_KITS, MAC_PORT = "/tmp/kits", 9002
-# A pad's room in c_voice: its two buffers are this long, 264600 samples, and a load never resizes
+# A pad's room in c_pad: its two buffers are this long, 264600 samples, and a load never resizes
 # them, since a resize would stop the audio while Pd rebuilds its graph.
 MAX_SECONDS = 6
 MAX_SAMPLES = MAX_SECONDS * 44100

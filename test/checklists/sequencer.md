@@ -217,7 +217,7 @@ Page 2's drum page on the Launchpad, the sequencer playing the drum samples from
   - **Need:** Playing, from the step before, pad 1 back on soft. Light steps 3, 7, 11 and 15 of the track whose sample is the quietest of the kit, a hat if there is one.
   - **Do:** On the phone tap that track's pad, then distortion: mix all the way up, character soft, drive at about three quarters, the same as pad 1. Listen to both. Then turn the quiet track's mix back to 0.
   - **Pass if:** The quiet drum is as plainly distorted as pad 1 at the same drive, not barely touched, and stays about as loud against pad 1 as it was dry. At mix 0 it is exactly as it was.
-  - **Note:** Each sample's own peak scales what goes into the distortion (Brendan, 2026-11-05): `c_voice` tells `e_drive` the peak once the sample is read.
+  - **Note:** Each sample's own peak scales what goes into the distortion (Brendan, 2026-11-05): `c_pad` tells `e_drive` the peak once the sample is read.
 
 - [ ] **43. The character is saved with a section**
   - **Need:** Pad 1's distortion from the steps before, soft, mix up. The Launchpad's top row with two sections, the second a copy of the first: on the phone's songs page, songs on the phone, tap section 1 in the middle column, then **new** under it, and tap songs again.

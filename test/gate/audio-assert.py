@@ -146,10 +146,10 @@ def lint():
             "sum, as c_kit does, so the audio path stays wires on one canvas; a throw~ "
             "of its own sums into mother's catch~ out of sight of it" % throws)
     # The drums' effects reach each other by throw~ and catch~ inside c_kit, under its $0
-    # (ref/component/sequencer.md, The effects): voices to their delays and the reverb, the delays
+    # (ref/component/sequencer.md, The effects): pads to their delays and the reverb, the delays
     # and the reverb's three engines to c_kit's own catch~, which is c_kit's outlet~. Exactly
     # these, so a new throw~ is a decision and not a leak.
-    kit = {"\\$2-verb": ["c_voice.pd"], "\\$2-d\\$1": ["c_voice.pd"],
+    kit = {"\\$2-verb": ["c_pad.pd"], "\\$2-d\\$1": ["c_pad.pd"],
            "\\$1-out": ["e_delay.pd", "e_freeverb.pd", "e_gigaverb.pd", "e_plate.pd"],
            "\\$1-verb": ["e_delay.pd"], "\\$0-verb": ["e_line.pd"]}
     kit_catch = {"\\$1-d\\$2": ["e_delay.pd"], "\\$1-verb": ["e_verb.pd"],

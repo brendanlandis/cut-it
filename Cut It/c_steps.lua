@@ -100,7 +100,7 @@ R.RUSH_RAW, R.RUSH_PURE = 8000, 16000
 -- A hand-back's next step is at least this far off, in ms, so the step clock's ticks are back on by
 -- then (c_steps.pd).
 R.RUSH_LAND = 5
--- Each track's own volume, in dB, and pitch, in semitones, played by its c_voice; and its
+-- Each track's own volume, in dB, and pitch, in semitones, played by its c_pad; and its
 -- randomness, 0 to 100 (Brendan, 2026-11-05).
 R.VOL_MIN, R.VOL_MAX = -30, 6
 R.PITCH_MIN, R.PITCH_MAX = -12, 12

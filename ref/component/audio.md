@@ -63,7 +63,7 @@ What Cut It sends out with nothing playing, from the code and the Organelle's Re
 
 | Out | At rest | Evidence |
 |---|---|---|
-| Left | Nothing: `c_kit` adds nothing at rest, since each voice's `switch~` keeps its DSP off except while it sounds, and nothing else reaches the left | unknown |
+| Left | Nothing: `c_kit` adds nothing at rest, since each pad's `switch~` keeps its DSP off except while it sounds, and nothing else reaches the left | unknown |
 | Right | Both of the input's contacts passed through at unity: the mic's tip, the input's own hiss (not measured on the S2), and whatever sound reaches the open mic; and the ring, the noise floor of a contact a TS plug grounds | unknown |
 
 Nothing else in the patch makes a sound: there is no oscillator, no stage and no synth inside it,

@@ -1,7 +1,7 @@
 <!-- schema: component -->
 # The sequencer
 
-**Files:** `Cut It/c_steps.pd`, `Cut It/c_steps.lua`, `Cut It/c_steps-lua.pd_lua`, `Cut It/c_kit.pd`, `Cut It/c_voice.pd`, `Cut It/e_drive.pd`, `Cut It/e_delay.pd`, `Cut It/e_delays.pd`, `Cut It/e_verb.pd`, `Cut It/e_plate.pd`, `Cut It/e_gigaverb.pd`, `Cut It/e_freeverb.pd`, `Cut It/e_tail.pd`, `Cut It/e_tape.pd`, `Cut It/e_rec.pd`, `Cut It/e_rush.pd`, `tools/kits.py` · **Gate:** `test/gate/sequencer-assert.sh`, `test/gate/kit-assert.sh` · **Checklist:** `test/checklists/sequencer.md`
+**Files:** `Cut It/c_steps.pd`, `Cut It/c_steps.lua`, `Cut It/c_steps-lua.pd_lua`, `Cut It/c_kit.pd`, `Cut It/c_pad.pd`, `Cut It/e_drive.pd`, `Cut It/e_delay.pd`, `Cut It/e_delays.pd`, `Cut It/e_verb.pd`, `Cut It/e_plate.pd`, `Cut It/e_gigaverb.pd`, `Cut It/e_freeverb.pd`, `Cut It/e_tail.pd`, `Cut It/e_tape.pd`, `Cut It/e_rec.pd`, `Cut It/e_rush.pd`, `tools/kits.py` · **Gate:** `test/gate/sequencer-assert.sh`, `test/gate/kit-assert.sh` · **Checklist:** `test/checklists/sequencer.md`
 
 ## What it is
 
@@ -110,29 +110,29 @@ one command (2026-11-29); choosing another never stops the sound (*Kits*, below)
 
 | | Is | Evidence |
 |---|---|---|
-| `c_kit` | Takes `pad <1..16> <velocity>` from `c_steps`' outlet 1, a pad past 16 ignored, and `vol <pad> <dB>` and `pitch <pad> <semitones>`, a track's volume and pitch, its effects, `kit <name>`, the kit to play, and `rescan`, and holds sixteen `c_voice`, one a pad, each with its `e_drive` inside it, sixteen `e_delay` inside one `e_delays`, whose own `switch~` is off while all sixteen are, so at rest they are skipped once a block rather than sixteen times (0.2–0.3% of the core; idle went from 15.3–16.0% to 15.3–15.6%, 2026-11-05), and one `e_verb`, summed out its `outlet~`, which `u_root` sends to the left output, alone there, where the OLED meters it ([audio.md](audio.md)) | unknown |
+| `c_kit` | Takes `pad <1..16> <velocity>` from `c_steps`' outlet 1, a pad past 16 ignored, and `vol <pad> <dB>` and `pitch <pad> <semitones>`, a track's volume and pitch, its effects, `kit <name>`, the kit to play, and `rescan`, and holds sixteen `c_pad`, one a pad, each with its `e_drive` inside it, sixteen `e_delay` inside one `e_delays`, whose own `switch~` is off while all sixteen are, so at rest they are skipped once a block rather than sixteen times (0.2–0.3% of the core; idle went from 15.3–16.0% to 15.3–15.6%, 2026-11-05), and one `e_verb`, summed out its `outlet~`, which `u_root` sends to the left output, alone there, where the OLED meters it ([audio.md](audio.md)) | unknown |
 | A kit | A folder, `<state>/kits/<name>/`, beside the songs: `/sdcard/cut-it-state/kits` on the device, `/tmp/kits` for the Mac's `main-dev.pd`, the folder `u_root`'s third argument names and gives `c_kit` as its own | verified |
 | A sample | `NN.wav` in its kit's folder, NN its pad, `01` to `16`: mono 16-bit WAV at 44.1 kHz, at most 6 s, as `tools/kits.py` writes it | verified |
-| `kit <name>` | Each pad's sample read from that kit, 30 ms apart, into the one of its `c_voice`'s two buffers not playing, by ELSE's `[else/sfload -t]` in a thread of its own; each pad takes its new sample at its next hit, so what rings goes on and the sound never stops. A pad the kit has no sample for goes silent at its next hit. A kit asked for while a pad is still loading is read once that load is done: the last asked for wins | verified |
+| `kit <name>` | Each pad's sample read from that kit, 30 ms apart, into the one of its `c_pad`'s two buffers not playing, by ELSE's `[else/sfload -t]` in a thread of its own; each pad takes its new sample at its next hit, so what rings goes on and the sound never stops. A pad the kit has no sample for goes silent at its next hit. A kit asked for while a pad is still loading is read once that load is done: the last asked for wins | verified |
 | `rescan` | The kit playing named again: every pad read again, and the list of kits found again, so a kit just sent plays at once | verified |
 | The kit's folder | A tick after each `kit`, out `c_kit`'s second outlet to its `c_steps`, `kit-dir <folder>`, where it reads its pads' names (*Kits*, below) | verified |
 | The kits | After each `kit` and `rescan`, out `c_kit`'s third outlet: `kits <playing> <names…>`, the one playing, then every folder in `<state>/kits/` in order. The first kit's goes to `u_net`, which sends the phone it as `/cutit/kits`, at once and on every heartbeat; the phone takes the list from it, and the kit a patch plays from the drum state of the patch on show | verified |
 | A hit | Plays its pad's sample from the start. The level dips to 0 in 2 ms and the read restarts, so a hit cuts the one before, as a one-shot pad on the 404 did, without a click. `pad <pad> <velocity> <ms>` sounds for *ms*, its level falling over the last 3, and `cut <pad>` ends a hit in 3 ms (*Modes*, below) | unknown |
 | Velocity | 30 dB of range, even in dB: 127 is 0 dB, 95 (level 6) about −7.6, 16 (level 1) about −26. 0 plays nothing | unknown |
-| A track's volume | −30 to +6 dB, added in that pad's `c_voice` to the velocity's own: at 0 dB the velocity's level is as it was, and +6 at 127 is twice the sample's amplitude. Taken at the next hit | unknown |
+| A track's volume | −30 to +6 dB, added in that pad's `c_pad` to the velocity's own: at 0 dB the velocity's level is as it was, and +6 at 127 is twice the sample's amplitude. Taken at the next hit | unknown |
 | A track's pitch | −12 to +12 semitones, as the sample's playback rate, 2^(*st*/12): an octave up plays it twice as fast and half as long, an octave down half as fast and twice as long. Worked out when it arrives, and taken at the next hit | unknown |
-| A pad with no sample | Silent, and no error: `c_voice` checks the file is there before reading it | verified |
+| A pad with no sample | Silent, and no error: `c_pad` checks the file is there before reading it | verified |
 | The count | 2 s after each `kit`, on `err`: `info c_kit samples-<n>`, the pads it found, however few; with none, `warn c_kit kit-missing` while other kits are there, `info c_kit no-samples` when there are none at all | verified |
 | Its memory | Two buffers a pad, 264600 samples each, 6 s at 44.1 kHz, made at load and never resized: 32 in all, about 68 MB at the 8 bytes a sample Pd takes on the device, 34 MB on a 32-bit build. `tools/kits.py` cuts a sample to the same length, and `test/gate/kit-assert.sh` fails when the two differ | unknown |
 | Four kits' memory | On the S2, of 906 MB: with one kit, Pd resident at 97 MB and about 663 MB free; with four, Pd at 256 MB and about 507 MB free, and Pd at about 10% of a core stopped (2026-11-29) | verified |
-| What it costs | About 0.65% of the Organelle's core for each voice while it sounds; `switch~` keeps a silent voice's DSP off (the Organelle's Reference page). With the effects in it, 0.74–0.78% while a voice sounds with none of its own on, and 0.6% more for the kit at rest (*The effects*, below) | verified |
-| A track's distortion | `e_drive`, inside its `c_voice`: the sound scaled to its sample's peak, which `c_voice` tells it once the sample is read, so a drive means the same on every pad, times a gain of g = 10^(drive/50) into `[clip~ lo hi] [-~ 0.25] [cos~] [*~ k] [clip~ lo2 hi2]`, a sine of it, the peak going in at an eighth of a cycle at drive 0 and g times that; then a makeup of 1/√g, but never below −8 dB, 0.4, times the peak again and the character's trim; `hip~ 15` against the DC a lopsided clip leaves; a one-pole low-pass at 300 Hz (tone 0) to 18 kHz (100), even in octaves; and mixed with the dry sound by `dist`, its mix: the voice sums the dry with mix × (driven − dry). At mix 100 a sine at drive 100 is a square at 0.36 of its peak, as loud as at drive 50; at mix 0 the dry passes untouched | verified |
+| What it costs | About 0.65% of the Organelle's core for each pad while it sounds; `switch~` keeps a silent pad's DSP off (the Organelle's Reference page). With the effects in it, 0.74–0.78% while a pad sounds with none of its own on, and 0.6% more for the kit at rest (*The effects*, below) | verified |
+| A track's distortion | `e_drive`, inside its `c_pad`: the sound scaled to its sample's peak, which `c_pad` tells it once the sample is read, so a drive means the same on every pad, times a gain of g = 10^(drive/50) into `[clip~ lo hi] [-~ 0.25] [cos~] [*~ k] [clip~ lo2 hi2]`, a sine of it, the peak going in at an eighth of a cycle at drive 0 and g times that; then a makeup of 1/√g, but never below −8 dB, 0.4, times the peak again and the character's trim; `hip~ 15` against the DC a lopsided clip leaves; a one-pole low-pass at 300 Hz (tone 0) to 18 kHz (100), even in octaves; and mixed with the dry sound by `dist`, its mix: the pad sums the dry with mix × (driven − dry). At mix 100 a sine at drive 100 is a square at 0.36 of its peak, as loud as at drive 50; at mix 0 the dry passes untouched | verified |
 | Its characters | Brendan's (2026-11-05), the same chain's numbers, lo hi k lo2 hi2 and a trim: **soft**, −0.25 0.25 1 −1 1 and 0.9, a sine-shaped soft clip; **hard**, −0.25 0.25 3 −0.6 1 and 1, a hard knee, lopsided; **fold**, unclipped, 1 −1 1 and 1.1, the sine folding back past a quarter cycle; **crush**, −0.25 0.25 1.5 −1 1 and 0.8, its gain 0.175 × 10^(drive/100), a range of ten, its makeup down to −6 dB, then rounded to 6 bits, 32 steps either side of 0, and held at 22 kHz × 2^(−0.03 × drive), 22 kHz at drive 0 to 2.8 kHz at 100. Choosing one is numbers, and costs nothing: the crush's rounding and hold are a subpatch, `pd crush`, with a `switch~` of its own, on only for crush | verified |
-| A track's delay | `e_delay`, beside its `c_voice`: what the voice throws it at the delay's level, squared, `(level/100)²`, plus its own echoes at feedback × 0.95, a block after they were read, into a 15 s buffer, a dotted 5/2 at 60 BPM, read a note value later: the time in steps times a step's length, 15000 / BPM ms from the tempo bus, so it follows the tempo, gliding there over 50 ms. A half note at 240 BPM echoes 500 ms after its hit, to the sample, and every repeat round the feedback lands a note value after the one before, on the grid: a 1/32 at 240 BPM and a 1/16 triplet at 133, neither a whole number of samples, to a hundredth of one. The level is what goes in, so echoes already made ring out when it goes down | verified |
+| A track's delay | `e_delay`, beside its `c_pad`: what the pad throws it at the delay's level, squared, `(level/100)²`, plus its own echoes at feedback × 0.95, a block after they were read, into a 15 s buffer, a dotted 5/2 at 60 BPM, read a note value later: the time in steps times a step's length, 15000 / BPM ms from the tempo bus, so it follows the tempo, gliding there over 50 ms. A half note at 240 BPM echoes 500 ms after its hit, to the sample, and every repeat round the feedback lands a note value after the one before, on the grid: a 1/32 at 240 BPM and a 1/16 triplet at 133, neither a whole number of samples, to a hundredth of one. The level is what goes in, so echoes already made ring out when it goes down | verified |
 | Rush | `e_rush`, between all of the above and `c_kit`'s `outlet~`: `rush <span> <hz>`, `rush-rate <hz>` and `rush-off` from `c_steps` freeze the kit's whole output and loop what is being repeated of it (*Rush*, below) | unknown |
-| A held repeat's tails | `e_tape`, between `c_kit`'s `catch~` and its `outlet~`: everything on `$0-out`, the delays and the reverb, the voices' dry sound going round it. A 12.5 s delay line records it all the time, in an `e_rec` with a `switch~`, and a `pd play` with a `switch~` of its own reads it while a repeat is held. `tape <span> <units>` zeroes the sends, freezes the recording three blocks later, then plays *span* ms of it in *units* steps' time at the tempo in force. Off: the sends back, the live sound and the loop crossing back in 10 ms, the recording running on once the player is silent (*A held repeat's tails*, below) | verified |
-| The reverb | `e_verb`, one for the kit, since sixteen are more than the Organelle can afford, of three types the phone chooses between (Brendan, 2026-11-05): the **plate**, Dattorro's in vanilla boxes, `e_plate`, the one it starts on; **gigaverb**, ELSE's `giga.rev~`, `e_gigaverb`; and **freeverb**, Jezar's Freeverb in vanilla boxes, its eight combs and four allpasses, `e_freeverb`. Each takes what every voice and delay throws `e_verb` at its track's send, squared, behind the same controls: size is its decay, measured the same in each, 0.5 s at 0 to 10 s at 100, even in ratio, 2.2 s at 50; damping darkens each tail alike, none at 0; and their levels are matched, so a change of type does not jump. Mono: the plate's and gigaverb's two sides are summed. Its output is the reverb alone (*Three reverbs behind the same controls*, below) | verified |
-| Off when unused | Each effect has a `switch~`: a distortion is on while its mix is above 0; a delay while its level is, and at 0, once what goes into it has been below −80 dBFS for its time and 100 ms, its buffer then cleared; each of the reverb's engines while it is the type and any send is above 0, and once it is not, until its tail has been below −80 dBFS for 300 ms, so a type changed away from rings out first, and `e_verb` while any engine is. The voice's throws to its delay and the reverb are switched the same way, on while its level or its send is | verified |
+| A held repeat's tails | `e_tape`, between `c_kit`'s `catch~` and its `outlet~`: everything on `$0-out`, the delays and the reverb, the pads' dry sound going round it. A 12.5 s delay line records it all the time, in an `e_rec` with a `switch~`, and a `pd play` with a `switch~` of its own reads it while a repeat is held. `tape <span> <units>` zeroes the sends, freezes the recording three blocks later, then plays *span* ms of it in *units* steps' time at the tempo in force. Off: the sends back, the live sound and the loop crossing back in 10 ms, the recording running on once the player is silent (*A held repeat's tails*, below) | verified |
+| The reverb | `e_verb`, one for the kit, since sixteen are more than the Organelle can afford, of three types the phone chooses between (Brendan, 2026-11-05): the **plate**, Dattorro's in vanilla boxes, `e_plate`, the one it starts on; **gigaverb**, ELSE's `giga.rev~`, `e_gigaverb`; and **freeverb**, Jezar's Freeverb in vanilla boxes, its eight combs and four allpasses, `e_freeverb`. Each takes what every pad and delay throws `e_verb` at its track's send, squared, behind the same controls: size is its decay, measured the same in each, 0.5 s at 0 to 10 s at 100, even in ratio, 2.2 s at 50; damping darkens each tail alike, none at 0; and their levels are matched, so a change of type does not jump. Mono: the plate's and gigaverb's two sides are summed. Its output is the reverb alone (*Three reverbs behind the same controls*, below) | verified |
+| Off when unused | Each effect has a `switch~`: a distortion is on while its mix is above 0; a delay while its level is, and at 0, once what goes into it has been below −80 dBFS for its time and 100 ms, its buffer then cleared; each of the reverb's engines while it is the type and any send is above 0, and once it is not, until its tail has been below −80 dBFS for 300 ms, so a type changed away from rings out first, and `e_verb` while any engine is. The pad's throws to its delay and the reverb are switched the same way, on while its level or its send is | verified |
 
 ### The pattern in a section
 
@@ -162,7 +162,7 @@ one command (2026-11-29); choosing another never stops the sound (*Kits*, below)
 first note and drops the rest: a kick and a hat on the same sixteenth would play one.
 
 **Fix:** nothing between the sequencer and the drums limits the rate: `c_kit` plays every pad of a
-step, a voice each. While the SP-404 played them, `m_404`'s budget was a token bucket that passed
+step, a `c_pad` each. While the SP-404 played them, `m_404`'s budget was a token bucket that passed
 sixteen at once; anything that takes the pads out as MIDI again needs the same.
 
 ### Never cut steps from `c_clock`'s beat bang
@@ -211,12 +211,12 @@ one before, and the echoes drift off the grid.
 Brendan moved the drums off the 404 (2026-11-04) for control of every hit: a pitch, a start point
 or a retrigger per step is a message here, where the 404 offered a note and its velocity, and the
 flourish he wants (a pad retriggered slower and lower over a few seconds) has no way to be played
-on the 404 over MIDI (the SP-404's Reference page). A voice costs little on the Organelle, about
+on the 404 over MIDI (the SP-404's Reference page). A pad costs little on the Organelle, about
 0.65% of its core while it sounds, and the mic needs no preamp in front of the Organelle's input,
 so the 404 is no longer the rig's audio front end. The same day it left the rig altogether
 ([rig.md](../rig.md)).
 
-**One `c_voice` a pad, as an abstraction**, since a copied subpatch is not allowed (C-13). It
+**One `c_pad` a pad, as an abstraction**, since a copied subpatch is not allowed (C-13). It
 reads the sample `c_kit` names, from the kit playing (*Kits*, below).
 
 ### Kits
@@ -253,9 +253,9 @@ lines back, which change nothing in the store (`R.kit_move`). Where each line ke
 it reads (`test/gate/lua/c_steps_test.lua`).
 
 **Switching never stops the sound.** A table resized while DSP runs makes Pd rebuild its whole
-graph, a gap in the audio, so each `c_voice` makes two buffers of the longest sample a pad takes,
+graph, a gap in the audio, so each `c_pad` makes two buffers of the longest sample a pad takes,
 6 s, and never resizes them: the new sample is read into the one not playing, in `sfload`'s own
-thread, and the voice changes over at the pad's next hit, the sample ringing until then going on.
+thread, and the pad changes over to it at its next hit, the sample ringing until then going on.
 A pad loads one sample at a time, and a kit chosen while it loads is read after it, the last
 chosen winning, so a quick run through the list ends on the right kit. `c_kit` starts the sixteen
 30 ms apart, so their copies into the tables, which Pd makes on its main thread, don't all land in
@@ -503,12 +503,12 @@ so these shrink about four to five times there; none is measured there one by on
 | | Its share of the core |
 |---|---|
 | The kit at rest, every effect off | 1.7%, 0.6 more than before the effects |
-| A voice sounding, no effect on | 0.74–0.78%, 0.1 more than before |
-| A distortion, while its voice sounds | 0.33%, before its characters (below) |
+| A pad sounding, no effect on | 0.74–0.78%, 0.1 more than before |
+| A distortion, while its pad sounds | 0.33%, before its characters (below) |
 | A delay | 1.05%, before its feedback's line of a block, which adds about 15% of that (*The effects*, below) |
 | The reverb before its types, four combs and two allpasses | 1.7% |
 | Its plate, gigaverb and freeverb | about 4.5%, 3.8% and 3.0%, estimates scaled from the Mac until measured here (*Three reverbs behind the same controls*, below) |
-| All sixteen with every effect on, every voice sounding | 39–42%, sixteen voices alone 13.5–14.2%, before the characters and the reverb's types |
+| All sixteen with every effect on, every pad sounding | 39–42%, sixteen pads alone 13.5–14.2%, before the characters and the reverb's types |
 
 ⚠️ **The distortion's characters are estimates until measured on the Organelle** (2026-11-05):
 each character's `e_drive` and the one before them, 64 copies each fed a drum sample, 60 s of
@@ -517,12 +517,12 @@ scaled to the 0.33% the old one measured on the Organelle. The low figure is the
 the high one the instructions', which the Mac's Reference page counts the nearer guess where a
 box calls a function:
 
-| Character, while its voice sounds | Against the old distortion | Estimate on the Organelle 1 |
+| Character, while its pad sounds | Against the old distortion | Estimate on the Organelle 1 |
 |---|---|---|
 | Soft, hard or fold | 2.0× the cycles, 2.55× the instructions | 0.65–0.85% |
 | Crush | 2.8× the cycles, 4.1× the instructions | 0.9–1.35% |
 
-So all sixteen with every effect on, every voice sounding, would be about 44–51% rather than
+So all sixteen with every effect on, every pad sounding, would be about 44–51% rather than
 39–42%. The crush stage computed for every character, rather than behind its own `switch~`, cost
 soft, hard and fold 2.6× the cycles. At rest nothing changes: the distortion is off at mix 0, its
 crush stage with it.
@@ -532,24 +532,24 @@ mix, its level or every send is 0, and a delay or the reverb stays on after that
 tail has died, so turning one down never cuts what it is still sounding. Nothing gets louder or
 thinner for being switched: a switched-off abstraction's output is silence, and the distortion adds
 to the dry sound only what it changes. The 0.6 the kit costs at rest more than it did is sixteen
-`delwrite~`s, which cost a little even switched off, and the voices' switched-off distortion and
+`delwrite~`s, which cost a little even switched off, and the pads' switched-off distortion and
 sends. On the Organelle 1's full rig of 15.2% that made about 15.8%, inside its budget of 16.2%;
 the S2 idles with them deployed at 7.0–7.6 % ([device-os.md](../device-os.md)).
 
-**The distortion is in the voice, the delay beside it.** A distortion only ever sounds while its
-voice does, so in `c_voice` it costs nothing between hits; a delay's echoes outlive the hit, so it
-is an `e_delay` of its own in `c_kit`, beside the voice.
+**The distortion is in the pad, the delay beside it.** A distortion only ever sounds while its
+pad does, so in `c_pad` it costs nothing between hits; a delay's echoes outlive the hit, so it
+is an `e_delay` of its own in `c_kit`, beside the pad.
 
 **They reach each other by `throw~` and `catch~` under `c_kit`'s `$0`, not by cords** (C-1). A
 switched-off abstraction with a signal inlet or outlet still copies a block through it every
 block: sixteen delays corded in and out cost 2.2% of the core at rest, against 0.3% thrown to. The
-voices' dry sound stays on its cords into `c_kit`'s `outlet~`, as it was. Two things keep the
+pads' dry sound stays on its cords into `c_kit`'s `outlet~`, as it was. Two things keep the
 throws safe. A `catch~` that is switched off does not empty itself, so whatever is thrown at it
 piles up until it runs again: each one is on whenever anything but zeros can reach it, a delay
 while its level is above 0, the reverb while any send is. And Pd runs boxes with no signal inlet
 in the reverse of their order in the file, so `c_kit`'s delays, its reverb and its `catch~` come
-after the voices and run before them: the delays first, then the reverb, then the `catch~`, so
-each catches its throws in the block they were made, and only a voice's throw to its delay arrives
+after the pads and run before them: the delays first, then the reverb, then the `catch~`, so
+each catches its throws in the block they were made, and only a pad's throw to its delay arrives
 a block late, 64 samples, which `e_delay` takes off the time it reads at. `kit-assert` holds an
 echo to the sample, and `audio-assert` holds exactly these throws, all private to `c_kit`.
 
@@ -575,7 +575,7 @@ makeup stops at −8 dB, and at drive 75 the research measured a kick +2 dB, a s
 +1 against the dry, by their level, their peaks never above the dry's. `[-~ 0.25] [cos~]` is a
 sine of its input, a soft clip below a quarter cycle and a fold past it, so soft, hard and fold
 are five numbers of one chain (`~/Sites/!reference/pure-data.md`, *Distortion*), and crush is
-soft's into a rounding and a hold. `expr~ tanh` cost 1.4% of the core a voice. There is no
+soft's into a rounding and a hold. `expr~ tanh` cost 1.4% of the core a pad. There is no
 oversampling: a clipped drum's aliasing is part of its edge, and oversampling took it off and
 cost 5.6 times the old clip.
 
@@ -666,7 +666,7 @@ one's tail.
 
 **`kit-assert` tells the engines apart by ear**: a click's reverb starts at once in gigaverb, after
 394 samples in the plate, the right half's first tap, and after 1116 in freeverb, its shortest
-comb, each a block later for the voice's throw. So a type routed to the wrong engine, or to two,
+comb, each a block later for the pad's throw. So a type routed to the wrong engine, or to two,
 fails, where a tail and a level would pass.
 
 ### A held repeat's tails
@@ -715,11 +715,11 @@ dip to silence, 8 ms of tape, in a repeat that spans it. The loop's end stays on
 been. The player has to be silent before the recorder runs again, 11.7 ms after a release, or the
 head reads a moving line.
 
-**The sends are zeroed at the voices, one block's ramp, and no `catch~` is ever switched off** (*They
+**The sends are zeroed at the pads, one block's ramp, and no `catch~` is ever switched off** (*They
 reach each other by `throw~`*, above). A hit's sound only rises 2 ms in, so a hit on the replay's
 first step sends nothing at all. The engines ring on, muted, with their own tails dying, so what is
 heard after a short hold is what would have been there. An echo going on into the reverb counts as
-its tail, and goes on. A voice sounding at a release sends what is left of it.
+its tail, and goes on. A pad sounding at a release sends what is left of it.
 
 **The loop's length is capped at 12 s**, four steps at the legal tempo's slowest, 5 BPM; the line holds
 12.5 s for the seam and the recording's end, 2.2 MB. A repeat longer than that, only a very drunk one
@@ -833,7 +833,7 @@ well". A rule in `chance`, on the hit the coin plays and no other, so the toggle
 which hits play or how loud. The pitch is kept with the step's decision, so a repeat replays it, and told
 to `c_kit` before the hit only when `c_kit` holds another, which `c_steps` tracks: a hit its randomness
 didn't roll is told the set pitch again, and a track that rolls nothing sends no more than it did. It
-makes `pitch <pad> <semitones>` a message of a playing pattern, so `c_voice` no longer scans its sample for
+makes `pitch <pad> <semitones>` a message of a playing pattern, so `c_pad` no longer scans its sample for
 its peak on every one, which was harmless when a person dragged a pitch.
 
 ### Modes
@@ -853,7 +853,7 @@ phone's drums tab.
 A pad played by hand does the same (Brendan, 2026-12-04): staccato for its share of a straight step at the tempo, and
 drag until the pad is let go, the Launchpad's release or the phone's finger lifting, `pad <n> 0`
 (`R.release_pad`). A run of steps and a hand each hold a drag, and its cut waits for both. The modes are the
-sequencer's alone: `c_kit` hears a hit's length and a cut, and `c_voice` cuts by its level, which falls in 3 ms
+sequencer's alone: `c_kit` hears a hit's length and a cut, and `c_pad` cuts by its level, which falls in 3 ms
 and cancels the fall the hit set. They are the kit's sound's, after its name in the line (*The pattern in a
 section*, above).
 
@@ -861,7 +861,7 @@ section*, above).
 
 Brendan's (2026-11-05), to test the drum effects one track at a time: an M and an S under each
 pad on the phone, saved per section, and **tails ring out**. So a mute is a rule in `c_steps.lua`,
-in `R.tick`, not a gain in `c_kit`: the track's hits stop, and what its voice, its delay and the
+in `R.tick`, not a gain in `c_kit`: the track's hits stop, and what its pad, its delay and the
 reverb are already sounding goes on until it dies away, as when a delay's level goes down. The
 gate is the last thing a step asks, after the track's randomness has rolled, so a muted track
 plays neither what is written nor a coin its randomness adds nor a repeat's step, and its dice are

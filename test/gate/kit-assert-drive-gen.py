@@ -4,7 +4,7 @@
     kit-assert-drive-gen.py OUT-DRIVE.pd OUT-HARNESS.pd STATEDIR WAVPATH
 
 The harness holds c_kit alone, told the kit drums at load as c_steps tells it, and
-records its outlet~; the samples go where c_voice reads them, kits/drums/ in the
+records its outlet~; the samples go where c_pad reads them, kits/drums/ in the
 scratch state directory, which holds no kit of the Mac's. Pads 1, 5, 7, 9 and 10 only, so
 the count c_kit reports is a number no other run could give, and a pad with no
 sample is there to be silent. Pad 5's is a quarter of the others' level, so the
@@ -48,7 +48,7 @@ RATE = 44100
 
 # The samples: a tone each on pads 1, 5 and 7, so the analyzer can tell them apart by pitch, pad
 # 5's at a quarter of the others' level; a click on pad 9, one sample CLICK_S into silence, past
-# c_voice's 2 ms dip and 1 ms rise, so what follows it is the reverb alone; and on pad 10 BURST_S
+# c_pad's 2 ms dip and 1 ms rise, so what follows it is the reverb alone; and on pad 10 BURST_S
 # of pink noise from there, its spectrum near enough a drum kit's that the reverb's types are as
 # loud on it as on Brendan's drums, where a click or a tone is not: a click's flat top end makes
 # gigaverb 2 to 3 dB quieter, a tone's tail rises and falls with the room's modes.

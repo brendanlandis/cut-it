@@ -247,7 +247,7 @@ def kit(g):
     # A harness holding c_kit alone, with five samples the generator writes into
     # the scratch state's kits/drums: a state directory holds no kit of the Mac's,
     # so the run hears these and nothing else.
-    S.require("Cut It/c_kit.pd", "Cut It/c_voice.pd", "Cut It/u_root.pd")
+    S.require("Cut It/c_kit.pd", "Cut It/c_pad.pd", "Cut It/u_root.pd")
     s, cap = _harness_gate(
         g, 72, lambda s: s.state, lambda s: s.path("out.wav"),
         why=["      Without it nothing instantiates c_kit, nothing records, and",

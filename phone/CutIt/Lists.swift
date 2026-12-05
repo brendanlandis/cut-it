@@ -14,7 +14,7 @@ enum Lists {
     /// A drum track's distortion character. c_steps.lua's R.CHARS.
     static let chars = Choices(first: 1, names: ["soft", "hard", "fold", "crush"])
     /// A drum track's delay time as a note value. c_steps.lua's R.NOTE_NAMES.
-    static let noteNames = Choices(first: 1, names: ["1/2", "1/4", "1/8", "1/16", "1/32", "5/16"])
+    static let noteNames = Choices(first: 1, names: ["1/2", "1/4", "1/8", "1/16", "1/32", "5/2", "5/4", "5/8", "5/16", "5/32"])
     /// A drum track's delay feel. c_steps.lua's R.FEEL_NAMES.
     static let feelNames = Choices(first: 1, names: ["straight", "triplet", "dotted"])
     /// The kit's reverb engine. c_steps.lua's R.VERB_TYPES.

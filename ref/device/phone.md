@@ -175,7 +175,7 @@ send `den`: the bottom number changes nothing, so the app has no control for it 
 | `randomness` | Its random bar, `randomness <track> <0-100>`, in fives from the phone | verified | — |
 | `drive` | The selected track's distortion, `drive <track> <0-100>`, from its bar on the drums tab; and `tone` and `dist`, its mix, the same way (Brendan, 2026-11-05) | verified | — |
 | `char` | Its distortion's character, `char <track> <1-4>`, soft, hard, fold or crush, from the buttons over its bars (Brendan, 2026-11-05) | verified | — |
-| `delay-note` | The selected track's delay time, `delay-note <track> <1-6>`, 1/2 to 1/32 and 5/16, from the delay's first row of buttons; and `delay-feel <track> <1-3>`, straight, triplet or dotted, from its second | verified | — |
+| `delay-note` | The selected track's delay time, `delay-note <track> <1-10>`, 1/2 to 1/32 from the delay's first row of buttons and 5/2 to 5/32 from its second; and `delay-feel <track> <1-3>`, straight, triplet or dotted, from its third | verified | — |
 | `feedback` | Its delay's feedback, `feedback <track> <0-100>`, and `delay`, its level, the same way | verified | — |
 | `send` | Its send to the reverb, `send <track> <0-100>` | verified | — |
 | `size` | The reverb's size, `size <0-100>`, the kit's, no track; and `damping`, the same way | verified | — |

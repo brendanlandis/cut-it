@@ -42,8 +42,8 @@ local FX = { { "drive", 50 }, { "tone", 100 }, { "dist", 0 }, { "note", 3 }, { "
              { "feedback", 40 }, { "delay", 0 }, { "send", 0 }, { "char", 1 } }
 local BLOCK = 8
 local VERB = { { "size", 50 }, { "damping", 50 } }
--- A delay's time in steps: 1/2 to 1/32 and 5/16, straight, triplet or dotted.
-local NOTE_STEPS, FEEL_SHARE = { 8, 4, 2, 1, 0.5, 5 }, { 1, 2 / 3, 3 / 2 }
+-- A delay's time in steps: 1/2 to 1/32, then 5/2 to 5/32, straight, triplet or dotted.
+local NOTE_STEPS, FEEL_SHARE = { 8, 4, 2, 1, 0.5, 40, 20, 10, 5, 2.5 }, { 1, 2 / 3, 3 / 2 }
 
 -- An effect's value for a track, from fx = { drive = { [3] = 70 }, ... }, its starting point unless
 -- given; and the reverb's, from verb = { size = 80 }.
@@ -1542,19 +1542,33 @@ equal("⛔ ... a half note triplet, two thirds of eight steps", (function()
   R.presses["delay-note"](st, { 7, 1 })
   return R.presses["delay-feel"](st, { 7, 2 })[2]
 end)(), { "note", "delay-time", { 7, 16 / 3 } })
-equal("⛔ ... and 5/16, the sixth, every five steps, five against the bar (Brendan, 2026-12-04), "
-      .. "after 1/32, so a song saved before it keeps its notes", (function()
+equal("⛔ ... and five of each, after 1/32, so a song saved before them keeps its notes (Brendan, "
+      .. "2026-12-04): 5/16 every five steps, five against the bar, and 5/2 forty", (function()
   R.presses["delay-feel"](st, { 7, 1 })
-  local said = R.presses["delay-note"](st, { 7, 6 })[2]
+  local five = R.presses["delay-note"](st, { 7, 9 })[2]
+  local forty = R.presses["delay-note"](st, { 7, 6 })[2]
   R.presses["delay-note"](st, { 7, 1 })
   R.presses["delay-feel"](st, { 7, 2 })
-  return { said, R.NOTE_NAMES[6], R.NOTE_NAMES[5] }
-end)(), { { "note", "delay-time", { 7, 5 } }, "5/16", "1/32" })
-equal("... and the notes run 1 to 6 and the feels 1 to 3, clipped", (function()
-  R.presses["delay-note"](st, { 8, 9 })
+  return { five, forty, R.NOTE_NAMES }
+end)(), { { "note", "delay-time", { 7, 5 } }, { "note", "delay-time", { 7, 40 } },
+          { "1/2", "1/4", "1/8", "1/16", "1/32", "5/2", "5/4", "5/8", "5/16", "5/32" } })
+equal("⛔ ... and e_delay holds the longest of them, a dotted 5/2, at 60 BPM, its time clipped to that and its "
+      .. "buffer 10 ms longer (Brendan, 2026-12-04)", (function()
+  local f = assert(io.open("Cut It/e_delay.pd"))
+  local pd = f:read("a")
+  f:close()
+  local longest = 0
+  for _, n in ipairs(R.NOTES) do
+    for _, share in ipairs(R.FEELS) do longest = math.max(longest, n * share) end
+  end
+  return { longest * 15000 / 60, tonumber(pd:match("clip 3 (%d+);")),
+           tonumber(pd:match("delwrite~ \\%$0%-buf (%d+);")) }
+end)(), { 15000, 15000, 15010 })
+equal("... and the notes run 1 to 10 and the feels 1 to 3, clipped", (function()
+  R.presses["delay-note"](st, { 8, 99 })
   R.presses["delay-feel"](st, { 8, 0 })
   return { st.fx.note[8], st.fx.feel[8], st.told["delay-time 8"] }
-end)(), { 6, 1, 5 })
+end)(), { 10, 1, 2.5 })
 equal("⛔ the reverb's size and damping are the kit's, one each: to c_kit with no pad, and a save",
       { R.presses.size(st, { 80 }), R.presses.damping(st, { 20 })[2], R.presses.size(st, {}) },
       { { { "save", "list", line(zeros(CELLS)) }, { "note", "size", { 80 } } },

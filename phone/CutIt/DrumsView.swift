@@ -39,7 +39,7 @@ struct KitView: View {
                     bar("pitch", Int(cut.drum(DrumsAt.pitch, track: t).rounded()), Lists.pitch, per: 8,
                         text: { String(format: "%+d", $0) }) { cut.control("drums", "pitch-\(t)", Lists.pitch.fraction(Double($0))) }
                     // Apart from the volume and pitch, which aren't an effect's (Brendan, 2026-11-29).
-                    Tabs(tab: $fx).padding(.top, 14).padding(.bottom, 2)
+                    Tabs(tab: $fx).padding(.top, 8).padding(.bottom, 2)
                     switch fx {
                     case .distortion:
                         segments(Lists.chars.names, Lists.chars.index(Int(cut.drum(DrumsAt.fxChar)))) {
@@ -49,8 +49,14 @@ struct KitView: View {
                         effect("tone", cut.drum(DrumsAt.fxTone)) { cut.control("drums", "tone-\(t)", $0) }
                         effect("mix", cut.drum(DrumsAt.fxDist)) { cut.control("drums", "dist-\(t)", $0) }
                     case .delay:
-                        segments(Lists.noteNames.names, Lists.noteNames.index(Int(cut.drum(DrumsAt.fxNote)))) {
-                            cut.press("drums", "delay-note", t, Lists.noteNames.value($0))
+                        // The note values in two rows, the Lua's first half and its second: 1/2 to 1/32, then
+                        // five of each, 5/2 to 5/32 (Brendan, 2026-12-04).
+                        let per = (Lists.noteNames.names.count + 1) / 2
+                        ForEach(0..<2, id: \.self) { row in
+                            segments(Array(Lists.noteNames.names.dropFirst(row * per).prefix(per)),
+                                     Lists.noteNames.index(Int(cut.drum(DrumsAt.fxNote))) - row * per) {
+                                cut.press("drums", "delay-note", t, Lists.noteNames.value($0 + row * per))
+                            }
                         }
                         segments(Lists.feelNames.names, Lists.feelNames.index(Int(cut.drum(DrumsAt.fxFeel)))) {
                             cut.press("drums", "delay-feel", t, Lists.feelNames.value($0))
@@ -90,7 +96,7 @@ struct KitView: View {
             ForEach(Array(names.enumerated()), id: \.offset) { i, n in
                 Button { Tick.down(); pick(i) } label: {
                     Text(n).font(.system(size: 12)).lineLimit(1).minimumScaleFactor(0.7)
-                        .frame(maxWidth: .infinity, minHeight: 28)
+                        .frame(maxWidth: .infinity, minHeight: 26)
                         .foregroundStyle(i == on ? Theme.ink : Theme.text)
                         .background(i == on ? Theme.selection : Theme.field, in: .rect(cornerRadius: 4))
                 }

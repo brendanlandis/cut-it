@@ -1881,7 +1881,7 @@ do
   equal("⛔ a kit patch from before the lengths keeps its modes, every length 90%",
         { back.mode[3], back.mode[9], back.staccato[9] }, { R.DRAG, R.STACCATO, 90 })
   R.restore_sampler(back, { table.unpack(kl, 1, R.SAMPLER_NAMED) })
-  equal("⛔ a song's kit from before the modes triggers every track",
+  equal("⛔ a song's sampler from before the modes triggers every track",
         { back.mode[3], back.mode[9], back.staccato[9] }, { R.TRIGGER, R.TRIGGER, 90 })
 end
 
@@ -2027,7 +2027,7 @@ do
   equal("the swing", st.swing, R.SWING_MIN)
 end
 
-print("\n--- the kit's sound is the song's ---")
+print("\n--- the sampler's sound is the song's ---")
 do
   local st = R.new(1)
   equal("a song with no kit yet says so, and plays the kit drums",
@@ -2075,7 +2075,7 @@ do
         end)() }, { -4, "808", { "note vol", "note kit", "save list" } })
   equal("a line of another length is no kit patch", R.internal["steps-save"](st, { "take", 1, 2 })[1][2], "fail")
   R.restore_sampler(st, kept)
-  equal("⛔ a song's kit restored", st.vol[3], -6)
+  equal("⛔ a song's sampler restored", st.vol[3], -6)
   equal("⛔ the kit it plays is the line's last, drums", R.sampler_line(st)[R.SAMPLER_NAMED], "drums")
   local set = R.presses.kit(st, { "808x" })
   equal("⛔ choosing a kit saves the section and tells c_sampler its name",
@@ -2440,7 +2440,7 @@ equal("⛔ clear: every hit, each track's own last step, randomness, mute and so
 equal("⛔ ... and the page told: the selected track's last step and its steps, and no pad quiet",
       { cleared[2], cleared[3], cleared[4] },
       { { "page", "last", { 12 } }, { "page", "steps", zeros(32) }, quiet() })
-equal("⛔ the kit's sound is the song's, and stays", st.vol[3], -6)
+equal("⛔ the sampler's sound is the song's, and stays", st.vol[3], -6)
 equal("a clear of what is clear already puts the same line, and tells the page no pad", (function()
   local again = R.internal.clear(st, {})
   return { #again, again[1] }

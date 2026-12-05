@@ -300,7 +300,7 @@ struct PatchScreen: View {
 
     private var tab: Tab { cut.pageKind == "behavior" ? .behavior : (cut.patchTab ? .patch : .instrument) }
     private var patch: Cut.Patch? { cut.pagePatch }
-    private var drums: Bool { patch?.behavior == "sequencer" }
+    private var sampler: Bool { patch?.instrument == "sampler" }
 
     var body: some View {
         VStack(spacing: 6) {
@@ -338,10 +338,10 @@ struct PatchScreen: View {
 
     // MARK: the tabs
 
-    /// A sequencer's instrument is its kit, by the kit's name, until the rig has said which.
+    /// The sampler's tab is named for the kit it plays, until the rig has said which.
     private func title(_ t: Tab) -> String {
         switch t {
-        case .instrument: return drums && !cut.kit.isEmpty ? cut.kit : (patch?.instrument ?? "")
+        case .instrument: return sampler && !cut.kit.isEmpty ? cut.kit : (patch?.instrument ?? "")
         case .behavior: return Cut.shown(patch?.behavior ?? "")
         case .patch: return "patch"
         }
@@ -351,7 +351,7 @@ struct PatchScreen: View {
     private func choices(_ t: Tab) -> [String] {
         let list: [String]
         switch t {
-        case .instrument: list = drums ? cut.kits : instruments
+        case .instrument: list = sampler ? cut.kits : instruments
         case .behavior: list = behaviors
         case .patch: list = []
         }
@@ -410,7 +410,7 @@ struct PatchScreen: View {
     private func pick(_ t: Tab, _ m: String) {
         if t == .behavior {
             cut.press("patches", "behavior", cut.pageRow, m)
-        } else if drums {
+        } else if sampler {
             cut.press("drums", "kit", m)
         } else {
             choose(m)
@@ -418,7 +418,7 @@ struct PatchScreen: View {
     }
 
     /// The behaviors that play on the patch's instrument and have room for another patch, and its own (Brendan,
-    /// 2026-11-29: none that isn't available for it). A kit patch's is the sequencer alone.
+    /// 2026-11-29: none that isn't available for it). The sampler's is the sequencer (samples) alone.
     private var behaviors: [String] {
         guard let v = patch else { return [] }
         return Lists.behaviors.filter { b in
@@ -453,10 +453,10 @@ struct PatchScreen: View {
                     Spacer()
                 }
             }
-            // A sequencer patch's instrument is its kit: its pads, and each one's sound. One that plays DX7 voices, the
+            // The sampler's tab is its pads, and each one's sound. One that plays DX7 voices, the
             // fm's, has the voice's screen.
             Group {
-                if drums { KitView() } else if cut.voice != nil { FmView() } else { params }
+                if sampler { SamplerView() } else if cut.voice != nil { FmView() } else { params }
             }
             .frame(maxHeight: .infinity)
         }

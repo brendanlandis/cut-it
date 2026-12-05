@@ -17,7 +17,7 @@ enum Lists {
     static let noteNames = Choices(first: 1, names: ["1/2", "1/4", "1/8", "1/16", "1/32", "5/2", "5/4", "5/8", "5/16", "5/32"])
     /// A drum track's delay feel. c_steps.lua's R.FEEL_NAMES.
     static let feelNames = Choices(first: 1, names: ["straight", "triplet", "dotted"])
-    /// The kit's reverb engine. c_steps.lua's R.VERB_TYPES.
+    /// The sampler's reverb types. c_steps.lua's R.VERB_TYPES.
     static let verbTypes = Choices(first: 0, names: ["plate", "gigaverb", "freeverb"])
     /// How a drum track's sample plays: trigger, drag or staccato. c_steps.lua's R.MODES.
     static let padModes = Choices(first: 1, names: ["trigger", "drag", "staccato"])

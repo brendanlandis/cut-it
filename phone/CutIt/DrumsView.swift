@@ -1,15 +1,15 @@
 import SwiftUI
 
-/// A sequencer patch's two tabs (Brendan, 2026-11-29): the drums tab, its instrument, plays each pad and shapes its
-/// sound; the sequencer tab, its behavior, mutes, solos and loops each pad. Both show the kit's sixteen pads by name,
+/// A sequencer (samples) patch's two tabs (Brendan, 2026-11-29): the sampler's tab, its instrument, plays each pad and
+/// shapes its sound; the sequencer's tab, its behavior, mutes, solos and loops each pad. Both show the kit's sixteen pads by name,
 /// and the selected pad's settings on the right as bars. The rig sends every pad's volume, pitch, last step and
 /// randomness, but only the selected pad's effects, so an effect's bar shows on the right alone; of the others it
-/// sends which are on. So each pad on the drums tab shows its effects that are on at its top, and its volume and
-/// pitch where they aren't 0 at its bottom; on the sequencer tab, while a bar is dragged, its own value of it under
+/// sends which are on. So each pad on the sampler's tab shows its effects that are on at its top, and its volume and
+/// pitch where they aren't 0 at its bottom; on the sequencer's tab, while a bar is dragged, its own value of it under
 /// its name. The effects are a tab each (Brendan, 2026-11-29), so the column fits without scrolling, but for
 /// staccato's length slider, which pushes it past the bottom: then it scrolls (Brendan, 2026-12-04). A bar takes a
 /// drag in any direction from anywhere on it.
-struct KitView: View {
+struct SamplerView: View {
     enum Fx: String, CaseIterable { case distortion, delay, reverb }
     @Environment(Cut.self) private var cut
     @State private var fx = Fx.distortion
@@ -106,7 +106,7 @@ struct KitView: View {
     }
 }
 
-/// The sequencer tab: a pad touched is selected; each pad's mute and solo under it; and the selected pad's last step
+/// The sequencer's tab: a pad touched is selected; each pad's mute and solo under it; and the selected pad's last step
 /// or randomness, one bar at a time, its random pitch, and sync and snap for every pad.
 struct SequencerView: View {
     enum Shown: String, CaseIterable { case last, random }
@@ -154,7 +154,7 @@ struct SequencerView: View {
     private var pending: Int { Int(cut.drum(DrumsAt.pending)) }
 }
 
-/// What a pad shows of itself: its volume and pitch at its bottom on the drums tab, and on the sequencer tab, under
+/// What a pad shows of itself: its volume and pitch at its bottom on the sampler's tab, and on the sequencer's tab, under
 /// its name, its last step or randomness while that bar is dragged.
 enum PadValue {
     case volume, pitch, last, random
@@ -186,7 +186,7 @@ struct PadHeading: View {
     }
 }
 
-/// The kit's sixteen pads, counted from the bottom left as the Launchpad's are, the selected one lit; on the drums
+/// The kit's sixteen pads, counted from the bottom left as the Launchpad's are, the selected one lit; on the sampler's
 /// tab, at each one's top, which of its effects are on, and at its bottom its volume and pitch; on the sequencer
 /// tab, under each name, while a bar is dragged, its value of it, and its mute and solo. A pad held and dragged onto
 /// another swaps with it (Cut's movePad).
@@ -194,7 +194,7 @@ struct PadGrid: View {
     var under: PadValue? = nil
     var kit = false
     var flags = false
-    /// A pad let go, where that means something: the drums tab's, which ends a drag.
+    /// A pad let go, where that means something: the sampler's tab's, which ends a drag.
     var release: ((Int) -> Void)? = nil
     let touch: (Int) -> Void
     @Environment(Cut.self) private var cut

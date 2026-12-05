@@ -33,7 +33,7 @@
 --
 -- There are four of it, one a sequencer patch (H.SAMPLERS, Brendan, 2026-11-29), each its own engine, the
 -- first the clock: it takes the presses that are the section's time (R.takes), and the others step with
--- it and keep its time (R.follow_step, R.follow_timing), so every kit's bar falls together. The rest of
+-- it and keep its time (R.follow_step, R.follow_timing), so every engine's bar falls together. The rest of
 -- the presses go to the engine whose patch's page is on show (R.internal.active), which alone draws the
 -- page, a knob's row and the phone's state.
 
@@ -88,7 +88,7 @@ R.REPEATS = 4
 -- less than e_tape's line: four steps at the legal tempo's slowest, 5 BPM. A longer repeat, only
 -- ever a very drunk one down there, plays the last R.TAPE_MAX in the time its steps take.
 R.TAPE_MAX = 12000
--- Rush's loop (Brendan, 2026-11-05): e_rush records the kit's whole output, and past u_tempo's
+-- Rush's loop (Brendan, 2026-11-05): e_rush records the sampler's whole output, and past u_tempo's
 -- handoff freezes and loops the last steps of it. It holds a little more than this much, in ms: 32
 -- steps at 640 BPM, far more than the 480 ms of them at 1000 BPM it is for; a knob thrown from a slow
 -- tempo gets the last of what ran. The rest of the turn takes the loop from speed 1 to R.RUSH_HZ.
@@ -106,7 +106,7 @@ R.VOL_MIN, R.VOL_MAX = -30, 6
 R.PITCH_MIN, R.PITCH_MAX = -12, 12
 -- Each track's effects (Brendan, 2026-11-05), c_sampler's to play: a distortion, its drive, its tone
 -- and its mix; a delay, its time a note value and a feel, its feedback and its level; its send
--- to the one reverb, whose size and damping are the kit's; and the distortion's character. Each
+-- to the one reverb, whose size and damping are the sampler's; and the distortion's character. Each
 -- is 0 to 100 but the note, the feel and the character, places in R.NOTES, R.FEELS and R.CHARS.
 -- In the order the phone gets them, each with its range and what a track starts at: a mix, a
 -- level or a send of 0 is off, and c_sampler switches that effect's DSP off, so a pattern saved
@@ -118,7 +118,7 @@ R.FX = { { "drive", 0, 100, 50 }, { "tone", 0, 100, 100 }, { "dist", 0, 100, 0 }
 R.VERB = { { "size", 0, 100, 50 }, { "damping", 0, 100, 50 } }
 -- What turns each effect on for a track, the distortion's, the delay's and the reverb's, above 0.
 R.FX_ON = { "dist", "delay", "send" }
--- A line that held them, as a section's did until each song had a kit (2026-11-06), holds the
+-- A line that held them, as a section's did until each song had its sampler's sound (2026-11-06), holds the
 -- first R.FX_BLOCK of them after the pattern's 581 numbers, as it did before the distortion had a
 -- character; the rest, the character, after the mutes and solos, so a line saved before it loads
 -- as it was, every track soft.
@@ -126,7 +126,7 @@ R.FX_BLOCK = 8
 -- The distortion's characters (Brendan, 2026-11-05): e_drive's curve at char 1 to 4. The phone
 -- shows their names.
 R.CHARS = { "soft", "hard", "fold", "crush" }
--- The reverb's type (Brendan, 2026-11-05): which of its three engines plays, 0 to 2, the kit's, as
+-- The reverb's type (Brendan, 2026-11-05): which of its three engines plays, 0 to 2, the sampler's, as
 -- its size and damping are. Plate, 0, at first, so a pattern saved before the type loads as one.
 R.VERB_TYPES = { "plate", "gigaverb", "freeverb" }
 -- The delay's times, counted in note values with triplets and dotted ones (Brendan, 2026-11-05):
@@ -143,8 +143,8 @@ R.FEEL_NAMES = { "straight", "triplet", "dotted" }
 -- staccato, for its track's share of its step, then cut: R.STACCATO_MIN to R.STACCATO_MAX percent, 90 at first
 -- (Brendan, 2026-12-04), a slider under the three while it is chosen. A pad played by hand does the same:
 -- staccato for that share of a step at the tempo, drag for as long as it is held. The sequencer's alone: c_sampler
--- hears a hit's length, pad <pad> <velocity> <ms>, and a drag's end, cut <pad>. Kept with the kit's sound
--- (R.sampler_line), the phone's three choices over the volume. Trigger at first, so a kit saved before them plays as
+-- hears a hit's length, pad <pad> <velocity> <ms>, and a drag's end, cut <pad>. Kept with the sampler's sound
+-- (R.sampler_line), the phone's three choices over the volume. Trigger at first, so a sampler saved before them plays as
 -- it did.
 R.MODES = { "trigger", "drag", "staccato" }
 R.TRIGGER, R.DRAG, R.STACCATO = 1, 2, 3
@@ -305,7 +305,7 @@ end
 -- drunkenness, 0 to 100, the swing, 50 to 75, and the global last step: 581 numbers. Once any track is
 -- muted or soloed (2026-11-05), 130 more, each an effect's starting point, where a line once held the
 -- effects, then the sixteen mutes and the sixteen solos, 1 or 0: 743.
--- This is the one shape written. The kit's sound is its song's (R.sampler_line, 2026-11-06), so a line
+-- This is the one shape written. The sampler's sound is its song's (R.sampler_line, 2026-11-06), so a line
 -- holds none; the lines that did, of 711, 759, 760 and 776 numbers, are still read (R.restore).
 function R.save(st)
   local all, cells = {}, R.TRACKS * R.STEPS
@@ -669,7 +669,7 @@ function R.set_rolled(st, track, v)
   return { R.save(st) }
 end
 
--- A track's mode, 1 to 3, trigger, drag or staccato (R.MODES), from the drums tab: saved with the kit's
+-- A track's mode, 1 to 3, trigger, drag or staccato (R.MODES), from the sampler's tab: saved with the sampler's
 -- sound. A drag sounding when it changes plays on to its sample's end, no longer waiting for its cut. The
 -- same mode again, or a message without a track and a number, does nothing.
 function R.set_mode(st, track, v)
@@ -682,7 +682,7 @@ function R.set_mode(st, track, v)
 end
 
 -- A track's staccato length, the share of its step it sounds for, R.STACCATO_MIN to R.STACCATO_MAX percent:
--- saved with the kit's sound, for its next hits. The same value again, or no track and number, does nothing.
+-- saved with the sampler's sound, for its next hits. The same value again, or no track and number, does nothing.
 function R.set_staccato(st, track, v)
   local t = track_value(track, v)
   if not t then return {} end
@@ -864,7 +864,7 @@ for _, f in ipairs({
   R.PHONE_FIELDS[#R.PHONE_FIELDS + 1] = f
 end
 -- the tracks each effect is on for, its distortion's mix, its delay's level or its reverb's send
--- above 0, for the drums tab's pads (Brendan, 2026-11-29): a number each, track t its bit t - 1,
+-- above 0, for the sampler's tab's pads (Brendan, 2026-11-29): a number each, track t its bit t - 1,
 -- so sixteen tracks' take three atoms where sixteen of each effect's values wouldn't fit
 for _, f in ipairs(R.FX_ON) do
   R.PHONE_FIELDS[#R.PHONE_FIELDS + 1] = { f .. "-on", 1, one(function(st)
@@ -873,7 +873,7 @@ for _, f in ipairs(R.FX_ON) do
     return m
   end) }
 end
--- the selected track's mode, 1 to 3 (R.MODES), for the drums tab's three choices over its volume
+-- the selected track's mode, 1 to 3 (R.MODES), for the sampler's tab's three choices over its volume
 R.PHONE_FIELDS[#R.PHONE_FIELDS + 1] = { "mode", 1, one(function(st) return st.mode[st.track] end) }
 -- and its staccato length, for the slider under them while staccato is chosen
 R.PHONE_FIELDS[#R.PHONE_FIELDS + 1] = { "staccato", 1, one(function(st) return st.staccato[st.track] end) }
@@ -1111,7 +1111,7 @@ function R.one_waits(st)
   return st.rush ~= "waiting" and (st.bar_passed or st.on_one ~= nil) or false
 end
 
--- seq-row <1 or 0>, from u_patches: whether any row of the section is a sequencer patch. With none the kit
+-- seq-row <1 or 0>, from u_patches: whether any row of the section is a sequencer patch. With none the sampler
 -- plays nothing of the pattern (Brendan, 2026-11-26), as harmony and melody go quiet with no patch
 -- of theirs; the pattern stays, so a section saved with one and no sequencer patch is quiet too. Until
 -- u_patches says, it plays.
@@ -1125,10 +1125,10 @@ local function mine(st, e)
   return math.floor(num(e)) == st.engine
 end
 
--- The presses that are the section's time, not a kit's: the time signature, the last step, swing,
+-- The presses that are the section's time, not a sampler's: the time signature, the last step, swing,
 -- drunkenness, rush, the 500 BPM repeat and the saved tempo. The first engine takes them, whichever
 -- drum page is on show, and the others keep its time (R.follow_timing). The rest go to the engine on
--- show (R.internal.active), but rescan, which every kit takes.
+-- show (R.internal.active), but rescan, which every engine takes.
 R.CLOCK_PRESSES = { num = true, den = true, drunk = true, ["set-swing"] = true, ["set-last"] = true,
                     last = true, swing = true, ["swing-value"] = true, ["drunk-value"] = true,
                     rush = true, ["rush-back"] = true, ["rush-off"] = true,
@@ -1139,7 +1139,7 @@ function R.takes(st, sel)
 end
 
 -- A press this engine acts on, by the selector it acts on, or nil. A control in play names its patch's
--- engine first, e<n>-, so it reaches that kit whichever is on show (u_perform's route); any other goes by
+-- engine first, e<n>-, so it reaches that engine whichever is on show (u_perform's route); any other goes by
 -- R.takes, and so does the clock's, named or not.
 function R.taken(st, sel)
   local e, name = tostring(sel):match("^e(%d+)%-(.+)$")
@@ -1164,7 +1164,7 @@ local function keep_time(st)
 end
 
 -- timing <num> <den> <swing> <drunk> <last>, the first engine's, as it changes: kept, over whatever
--- this one's own section saved, so every kit's bar is as long and falls with the first's.
+-- this one's own section saved, so every engine's bar is as long and falls with the first's.
 function R.follow_timing(st, a)
   st.followed = { a[1], a[2], a[3], a[4], a[5] }
   return keep_time(st)
@@ -1172,7 +1172,7 @@ end
 
 -- step <place>, the first engine's step, its place in the global loop: this one steps with it, the
 -- global loop and every track that follows it put on that place, so a rush or a held repeat on the
--- first leaves no kit behind. A track with a last step of its own keeps its own place.
+-- first leaves no engine behind. A track with a last step of its own keeps its own place.
 function R.follow_step(st, place)
   local p = math.floor(num(place))
   if p < 1 then return end
@@ -1185,8 +1185,8 @@ end
 -- clear, from u_patches: the section's sequencer patch went, removed or given another behavior, and its
 -- pattern goes with it (Brendan, 2026-11-26), so one added back starts from nothing. Every hit, and
 -- each track's own last step, randomness, mute and solo, back to a blank section's; the time
--- signature, swing, drunkenness and global last step stay, the section's clock and not the kit's,
--- and the kit's sound is the song's (R.sampler_line). Put, a change to the section like any other, so
+-- signature, swing, drunkenness and global last step stay, the section's clock and not the engine's,
+-- and the sampler's sound is the song's (R.sampler_line). Put, a change to the section like any other, so
 -- revert brings it back.
 function R.clear(st)
   for i = 1, R.TRACKS * R.STEPS do st.pattern[i] = 0 end
@@ -1303,7 +1303,7 @@ local function rush_take(st)
   return out
 end
 
--- The kit and the steps come back, from where they were.
+-- The sampler and the steps come back, from where they were.
 function rush_end(st, out)
   out[#out + 1] = { "note", "rush-off", {} }
   out[#out + 1] = { "clock", "ticks", { 1 } }
@@ -1465,7 +1465,7 @@ function R.set_fx(st, field, track, v)
   return out
 end
 
--- The reverb's size and damping, the kit's, as they stand. Saved, and told to c_sampler.
+-- The reverb's size and damping, the sampler's, as they stand. Saved, and told to c_sampler.
 function R.set_verb(st, field, v)
   if type(v) ~= "number" then return {} end
   local f = VERB_BY[field]
@@ -1477,7 +1477,7 @@ function R.set_verb(st, field, v)
   return out
 end
 
--- The reverb's type, 0 plate, 1 gigaverb, 2 freeverb, the kit's (Brendan, 2026-11-05): saved,
+-- The reverb's type, 0 plate, 1 gigaverb, 2 freeverb, the sampler's (Brendan, 2026-11-05): saved,
 -- and told to c_sampler as verb-type. The same type again, or no number, does nothing.
 function R.set_verb_type(st, v)
   if type(v) ~= "number" then return {} end
@@ -1489,7 +1489,7 @@ function R.set_verb_type(st, v)
   return out
 end
 
--- The kit the drums play, from the sequencer patch's kit menu on the phone: a folder of the state
+-- The kit the sampler plays, from its patch's instrument tab on the phone: a folder of the state
 -- directory's kits/, the song's, as its sound is (R.sampler_line). Saved, and told to c_sampler, which reads
 -- its sixteen pads and plays each from its next hit. The same kit again does nothing.
 function R.set_names(st, a)
@@ -1619,9 +1619,9 @@ end
 -- and unsoloed. Nothing is put back: a line of any older shape stays as it is in the store until
 -- its section is next changed, when R.save writes it.
 -- The sound a line holds, each track's volume and pitch, its effects, the reverb's type and each
--- track's random pitch, is read only for a song with no kit of its own yet (R.restore_sampler), which
--- takes its first section's as its kit, and before any song has loaded (R.restore_old); a song
--- with a kit keeps its own. Read, it goes to c_sampler, every track's volume and pitch and whichever
+-- track's random pitch, is read only for a song with no sampler's sound of its own yet (R.restore_sampler), which
+-- takes its first section's as its own, and before any song has loaded (R.restore_old); a song
+-- with one keeps its own. Read, it goes to c_sampler, every track's volume and pitch and whichever
 -- effects changed (R.tell_fx), a line of fewer than 711 bringing the effects back off, one of
 -- fewer than 759 every track back soft, one of fewer than 760 the reverb back to the plate and one
 -- of fewer than 776 every track's random pitch off. A line of
@@ -1638,7 +1638,7 @@ end
 -- starts the pattern (ref/component/songs.md). A repeat held through it goes on playing the steps it
 -- holds, as they were heard, while the new section's loops go on underneath, as a pattern edit
 -- under a held repeat changes nothing heard until it is let go.
--- The kit's sound, what a song's sections share (Brendan, 2026-11-06): each track's volume and pitch, its
+-- The sampler's sound, what a song's sections share (Brendan, 2026-11-06): each track's volume and pitch, its
 -- effects in R.FX's order, the reverb's size and damping and its type, and each track's random pitch,
 -- R.SAMPLER_SOUND numbers; then the kit it plays, a folder of the state directory's kits/ (2026-11-29), at R.SAMPLER_NAMED;
 -- then each track's mode (2026-12-04), to R.SAMPLER_MODED, then its staccato length, R.SAMPLER_LINE atoms in all. A
@@ -1670,7 +1670,7 @@ function R.sampler_line(st)
   return a
 end
 
--- A kit line in today's shape, R.SAMPLER_LINE atoms, from one of R.SAMPLER_LINE, R.SAMPLER_MODED, R.SAMPLER_NAMED or R.SAMPLER_SOUND:
+-- A sampler line in today's shape, R.SAMPLER_LINE atoms, from one of R.SAMPLER_LINE, R.SAMPLER_MODED, R.SAMPLER_NAMED or R.SAMPLER_SOUND:
 -- the name as R.kit_name reads it, each mode in range, trigger where the line holds none, and each staccato
 -- length, R.STACCATO_START where it holds none. nil for any other length.
 local SAMPLER_LENGTHS = { [R.SAMPLER_LINE] = true, [R.SAMPLER_MODED] = true, [R.SAMPLER_NAMED] = true, [R.SAMPLER_SOUND] = true }
@@ -1686,7 +1686,7 @@ local function sampler_shaped(line)
   return a
 end
 
--- The kit's sound as a list says, and everything that hears of it told what changed.
+-- The sampler's sound as a list says, and everything that hears of it told what changed.
 local function take_sampler(st, v)
   local k = 0
   local function next_atom() k = k + 1; return v[k] end
@@ -1715,10 +1715,10 @@ local function take_sampler(st, v)
   return out
 end
 
--- A kit patch recalled, R.sampler_line's atoms (u_sound): the kit's sound becomes it, said to c_sampler, and what it
+-- A saved patch recalled on the sampler, R.sampler_line's atoms (u_sound): the sampler's sound becomes it, said to c_sampler, and what it
 -- snaps back to, and is put with the song as an edit is. One saved before the modes, R.SAMPLER_NAMED atoms, sets every
 -- track to trigger, and one before the staccato lengths, R.SAMPLER_MODED, each length to R.STACCATO_START. A line of
--- another length is no kit patch.
+-- another length is no sampler's.
 function R.take_patch(st, line)
   if not SAMPLER_LENGTHS[#line] or #line == R.SAMPLER_SOUND then return { R.fail("bad-sampler-patch") } end
   local base = sampler_shaped(line)
@@ -1728,7 +1728,7 @@ function R.take_patch(st, line)
   return out
 end
 
--- A kit's instrument preset chosen (u_sound): R.take_patch, but each track's random pitch left as it is,
+-- The sampler's instrument preset chosen (u_sound): R.take_patch, but each track's random pitch left as it is,
 -- since that is the sequencer's (R.seq_line).
 function R.take_sound(st, line)
   if not SAMPLER_LENGTHS[#line] or #line == R.SAMPLER_SOUND then return { R.fail("bad-sampler-patch") } end
@@ -1738,7 +1738,7 @@ function R.take_sound(st, line)
   return R.take_patch(st, l)
 end
 
--- u_sound: kit <engine> <R.sampler_line's atoms>, the kit on show as it stands, what a preset saved takes.
+-- u_sound: sampler <engine> <R.sampler_line's atoms>, the sampler on show as it stands, what a preset saved takes.
 function R.sampler_told(st)
   local a = { st.engine }
   for _, x in ipairs(R.sampler_line(st)) do a[#a + 1] = x end
@@ -1781,7 +1781,7 @@ function R.take_seq(st, line)
   return out
 end
 
--- restore kit <the line>, as a song loads: this song's kit, its name read as R.kit_name reads it. None:
+-- restore-sampler <the line>, as a song loads: this song's sampler, its name read as R.kit_name reads it. None:
 -- it has none yet, and the first section it starts gives it one, playing R.DEFAULT_KIT.
 function R.restore_sampler(st, values)
   local base = sampler_shaped(values)
@@ -1797,7 +1797,7 @@ function R.restore_sampler(st, values)
   return take_sampler(st, base)
 end
 
--- A section starting, this kit's patch's keep of u_song's tweaks line: 0 resets its knobs, to what it was last saved as,
+-- A section starting, this engine's patch's keep of u_song's tweaks line: 0 resets its knobs, to what it was last saved as,
 -- the kit it plays among them, and 1 keeps them.
 function R.restore_tweaks(st, keep)
   if num(keep) == 1 or not st.sampler_on or not st.sampler_base then return {} end
@@ -1860,7 +1860,7 @@ function R.restore(st, values)
   restore_flags(st, values)
   -- A follower keeps the first engine's time, not what its own part saved.
   keep_time(st)
-  -- A song that has no kit of its own yet takes this section's sound as it.
+  -- A song that has no sampler's sound of its own yet takes this section's sound as it.
   if not st.sampler_on then
     restore_fx(st, values)
     restore_type(st, values)
@@ -1901,7 +1901,7 @@ end
 -- u_state's restore of section-1-<part>, the auto key the pattern had before sections, at the
 -- first load after that update (ref/component/songs.md, *The auto keys before sections are read
 -- once*): taken as a section's line is, and put as the section's, as it came, its sound still in
--- it, so the song it becomes takes that sound as its kit when it first loads.
+-- it, so the song it becomes takes that sound as its sampler's when it first loads.
 function R.restore_old(st, values)
   local out = R.restore(st, values)
   table.insert(out, 1, { "save", "list", values })
@@ -1981,7 +1981,7 @@ R.presses = {
 -- keeps for a held repeat's tails (R.tape); PLAY, STOP, u_state's restore, and the load; and
 -- u_patches', seq-row and clear.
 -- The drum page's controls as a control in play moves them, 0 to 1 (Brendan, 2026-11-06), each to what the
--- phone's own command takes: <name>-<track>, or the kit's and the song's with no track.
+-- phone's own command takes: <name>-<track>, or the sampler's and the song's with no track.
 local function scale(v, lo, hi)
   return lo + (hi - lo) * math.max(0, math.min(1, num(v)))
 end
@@ -2011,12 +2011,12 @@ R.internal = {
   -- names the kit: a pad with none, or past the lines there, is R.NO_NAME. The phone shows them on its pads.
   names = function(st, a) return R.set_names(st, a) end,
   -- u_song's tweaks line, each row's: this engine's patch's row's, which u_patches said (seq-row) as the
-  -- section's patches came, just before, so each kit resets or keeps its knobs as its own patch does. An
+  -- section's patches came, just before, so each sampler resets or keeps its knobs as its own patch does. An
   -- engine with no patch plays nothing, and resets.
   ["restore-tweaks"] = function(st, a)
     return R.restore_tweaks(st, st.row and st.row >= 1 and a[st.row] or 0)
   end,
-  -- From u_sound, for the sequencer patch on show's kit, and not the other kits' (every c_steps hears steps-save):
+  -- From u_sound, for the sequencer patch on show's sampler, and not the other samplers' (every c_steps hears steps-save):
   -- steps-save save, its sound saved on its setup page, what it snaps back to as a section starts; steps-save
   -- take <atoms>, a patch preset recalled (R.take_patch); take-sound <atoms>, an instrument preset (R.take_sound);
   -- take-seq <atoms>, a behavior preset (R.take_seq).
@@ -2028,7 +2028,7 @@ R.internal = {
     st.sampler_base = R.sampler_line(st)
     return {}
   end,
-  -- saved, off the state bus: the song saved, its kit as it stands. That is what it snaps back to now, every
+  -- saved, off the state bus: the song saved, its sampler as it stands. That is what it snaps back to now, every
   -- engine's, on show or not (Brendan, 2026-12-04: the Songs save keeps everything as it is right now).
   saved = function(st)
     if st.sampler_on then st.sampler_base = R.sampler_line(st) end

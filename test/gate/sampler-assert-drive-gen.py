@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the driver, the harness and the five samples for the kit gate.
+"""Generates the driver, the harness and the five samples for the sampler gate.
 
     sampler-assert-drive-gen.py OUT-DRIVE.pd OUT-HARNESS.pd STATEDIR WAVPATH
 

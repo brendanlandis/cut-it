@@ -1,6 +1,6 @@
 #N canvas 20 20 1900 1400 12;
-#X text 20 20 e_rush -- knob 4's far end \, in c_sampler (Brendan \, 2026-11-05): "that recording keeps getting higher and higher pitched as the knob continues turning." The kit's whole output \, dry and wet \, is recorded all the time. Past the handoff the recording freezes \, the last steps of it loop at the rate asked \, and the live kit is muted \, ringing on underneath. Up at the top it thins to a sine and then to nothing \, where the loop would only buzz. c_steps says when. ref/component/sequencer.md, f 70;
-#X text 20 190 creation args: none. signal inlet: the kit. inlet: on <span> <hz> \, span ms of recording played hz times a second \; rate <hz> <ms> \, the rate moved over ms \; mix <loop> <sine> \, the two gains \; off \, it is let go \; and back \, it is let go slowly and its place told. outlet~: the kit \, its loop or the sine. outlet 2: at a back \, the loop's place \, 0 to 1., f 70;
+#X text 20 20 e_rush -- knob 4's far end \, in c_sampler (Brendan \, 2026-11-05): "that recording keeps getting higher and higher pitched as the knob continues turning." The sampler's whole output \, dry and wet \, is recorded all the time. Past the handoff the recording freezes \, the last steps of it loop at the rate asked \, and the live sampler is muted \, ringing on underneath. Up at the top it thins to a sine and then to nothing \, where the loop would only buzz. c_steps says when. ref/component/sequencer.md, f 70;
+#X text 20 190 creation args: none. signal inlet: the sampler. inlet: on <span> <hz> \, span ms of recording played hz times a second \; rate <hz> <ms> \, the rate moved over ms \; mix <loop> <sine> \, the two gains \; off \, it is let go \; and back \, it is let go slowly and its place told. outlet~: the sampler \, its loop or the sine. outlet 2: at a back \, the loop's place \, 0 to 1., f 70;
 #X obj 20 340 inlet~;
 #X obj 900 340 inlet;
 #X obj 900 380 route on rate off back mix;
@@ -120,8 +120,8 @@
 #X obj 300 1040 loadbang;
 #X msg 300 1080 63 62 61 60 59 58 57 56 55 54 53 52 51 50 49 48 47 46 45 44 43 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1 0;
 #X obj 300 1120 array set \$0-saw;
-#X text 20 780 At the capture: the recorder fades out over three blocks and is stopped. Its head is then 192 samples past the step's boundary \, and the player starts as if it had started on the boundary. The loop ends 192 samples back from the head \, and 64 more are asked for: a delread4~ with no signal in sorts before its delwrite~ and reads a block nearer than asked \, and a block's worth of a 15 ms loop would be in the recorder's fade. Then the kit and the loop cross in 5 ms. The line holds 3.2 s \, c_steps keeping a span to 3 s \, 0.56 MB., f 50;
-#X text 1000 1000 Let go: the kit and the loop cross back in 5 ms. Only once the player is silent does it stop and the recorder run on from where it stopped \, fading in. off during on's 5 ms \, or on during off's 6.7 ms \, cancels the other's delay \, and each path sets all it needs \, as in e_tape., f 50;
+#X text 20 780 At the capture: the recorder fades out over three blocks and is stopped. Its head is then 192 samples past the step's boundary \, and the player starts as if it had started on the boundary. The loop ends 192 samples back from the head \, and 64 more are asked for: a delread4~ with no signal in sorts before its delwrite~ and reads a block nearer than asked \, and a block's worth of a 15 ms loop would be in the recorder's fade. Then the sampler and the loop cross in 5 ms. The line holds 3.2 s \, c_steps keeping a span to 3 s \, 0.56 MB., f 50;
+#X text 1000 1000 Let go: the sampler and the loop cross back in 5 ms. Only once the player is silent does it stop and the recorder run on from where it stopped \, fading in. off during on's 5 ms \, or on during off's 6.7 ms \, cancels the other's delay \, and each path sets all it needs \, as in e_tape., f 50;
 #X connect 2 0 5 0;
 #X connect 6 0 5 1;
 #X connect 5 0 7 0;
@@ -231,7 +231,7 @@
 #X obj 1500 500 t b b;
 #X obj 1340 440 t b b;
 #X obj 1800 760 outlet;
-#X text 1000 1140 The way down: told back \, the loop says where it is \, c_steps lands the steps there \, and the kit and the loop cross over 40 ms \, the loop playing on over the first hits \, where anything else that ends it crosses in 5 ms., f 50;
+#X text 1000 1140 The way down: told back \, the loop says where it is \, c_steps lands the steps there \, and the sampler and the loop cross over 40 ms \, the loop playing on over the first hits \, where anything else that ends it crosses in 5 ms., f 50;
 #X connect 26 0 52 0;
 #X connect 50 0 52 0;
 #X connect 52 0 9 0;

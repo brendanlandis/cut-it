@@ -102,7 +102,7 @@ Page 2's drum page on the Launchpad, the sequencer playing the drum samples from
   - **Send:** `start bang`
   - **Do:** Select pad 13. Light all sixteen of its steps. Listen for a bar or two then turn knob 1 up and listen again.
   - **Pass if:** Every step is heard as a fresh hit, with no click where one cuts the last short. A step that falls silent is the failure.
-  - **Note:** Each pad restarts its sample on every hit (the sequencer's page, *The kit*); `sampler-assert` proves it on the Mac, and this is the same on the device.
+  - **Note:** Each pad restarts its sample on every hit (the sequencer's page, *The sampler*); `sampler-assert` proves it on the Mac, and this is the same on the device.
 
 - [ ] **23. The pattern survives a reload**
   - **Need:** Steps lit on the drum page from the steps before.

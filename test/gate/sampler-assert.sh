@@ -1,5 +1,5 @@
 #!/bin/sh
-# The sampler's headless gate -- ref/component/sequencer.md, The kit. No eyes, no hardware.
+# The sampler's headless gate -- ref/component/sequencer.md, The sampler. No eyes, no hardware.
 #
 #   ./test/gate/sampler-assert.sh          run it, exit non-zero on any failure
 #   ./test/gate/sampler-assert.sh -v       and show the detail behind every check

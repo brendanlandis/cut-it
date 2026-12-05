@@ -8,20 +8,24 @@ it plays on, its **instrument**, in two columns: draw a cord from one to the oth
 where it can be named: until then it's named for its instrument, and keeps up with it when the instrument changes.
 Patches are the section's: each section has its own, and a new section starts with a copy of the one it was made from.
 
-| Behavior | Plays on | There can be |
+| Behavior | Plays on | Instances |
 |---|---|---|
-| sequencer (samples) | A kit | Four, each its own pattern and kit |
+| sequencer (samples) | The sampler | Four, each its own pattern |
 | sequencer (notes) | FM, strings, sine, saw or square | As many as there are rows |
 | harmony | FM, strings, sine, saw or square | As many as there are rows |
 | melody | FM, strings, sine, saw or square | As many as there are rows |
 | keys | FM, strings, sine, saw or square | As many as there are rows |
 
-The drums play a **kit**, sixteen samples, one a pad, chosen on the sequencer (samples) patch's instrument tab and kept with the song; a
-new song plays the first kit there is. Each sequencer (samples) patch has its own pattern, page and kit, the same kit or another, and they all keep the
+A behavior and an instrument are each a **module**, and a patch uses an instance of each. An instance plays for one
+patch at a time, so a module has room for as many patches as it has instances: the sampler four, each its own kit and
+sound; FM and strings one, the synth itself; sine, saw and square as many as there are rows.
+
+The **sampler** plays a **kit**, sixteen samples, one a pad, chosen on its patch's instrument tab and kept with the song; a
+new song plays the first kit there is. Each sequencer (samples) patch has its own pattern, page and sampler, playing the same kit or another, and they all keep the
 first one's time: its time signature, swing, drunkenness and last step, set on any of their pages. Choosing another changes each pad at its next hit, with no gap. Kits are folders of samples on the
 Mac, in cut-it-data, sent to the Organelle over WiFi by the Mac within a minute of a change; the phone's list follows at once. A folder on the Mac's Desktop named `kit - <name>`, of up to sixteen samples, becomes a kit, laid out by type.
 
-A section with no sequencer (samples) patch plays no drums. Removing a sequencer (samples) patch, or giving it another behavior, clears its
+A section with no sequencer (samples) patch plays no samples. Removing a sequencer (samples) patch, or giving it another behavior, clears its
 pattern in the section, so a sequencer (samples) patch added back starts from an empty one; discard changes brings the pattern back until you save.
 
 Each harmony and melody patch has a place of its own, and a melody follows the chords of the harmony in the same place. A
@@ -38,7 +42,7 @@ their list. Its sound, its color, its place, what it has in play and whether its
 
 Each tab of a patch's screen starts from a **preset** of its own kind, in its name's dropdown:
 
-- An **instrument preset** is an instrument's sound; a kit's is which kit and its sound.
+- An **instrument preset** is an instrument's sound; the sampler's is which kit it plays and its sound.
 - A **behavior preset** is how the behavior plays: a harmony's chord lock, smooth, tension, home, style and bass; a
   melody's lock, fit, leap, notes, length, echo, range, arrive and octave; a sequencer (samples) patch's last steps, randomness, rnd
   pitch, mutes and solos. Keys and sequencer (notes) have none.
@@ -88,7 +92,7 @@ Either of a patch's buttons on the phone opens its screen, and both stay lit whi
 
 - **Behavior**, on the left: the behavior's page, as the left button opens it.
 - **Patch**, in the middle: its header alone.
-- **Instrument**, on the right: every parameter as a knob, and **learn**; on a sequencer (samples) patch, its drums
+- **Instrument**, on the right: every parameter as a knob, and **learn**; on the sampler, its pads
   (*Writing parts*); on an FM patch, its voice (*DX7 voices on the FM-1*).
 
 Each tab's header is its preset's name, with its presets in a dropdown at its end, and on the right **save** (the disk),
@@ -98,16 +102,16 @@ Each tab's **i**, beside its name, shows what the Launchpad does on that tab's p
 again. The patch tab and the instrument tab share the sound page.
 
 The behavior's tab and the instrument's, while you're on them, are dropdowns that change it: the behaviors that play on
-the instrument and have room for another patch, and the instruments the behavior plays on (on a sequencer (samples) patch, the
-kits). A patch keeps what it had on each one it leaves, so changing fm to sine and back again finds fm as you left it, and
+the instrument and have room for another patch, and the instruments the behavior plays on (on the sampler, the kits it
+can play). A patch keeps what it had on each one it leaves, so changing fm to sine and back again finds fm as you left it, and
 a harmony or melody patch back on its old behavior finds its knobs as they were. That lasts as long as the patch, until
 the Organelle starts again.
 
 On the Launchpad, a patch's right button opens its sound: the first eight parameters as columns to tap; below, the
 instrument's song patches; on the bottom row, eight notes to hear it with.
 
-The kit's sound (each pad's volume, pitch and effects) is on the phone's drum page. Save to patch on a sequencer (samples) patch makes that
-what it resets to, and what its saved patch brings back. Saving the song makes every kit's sound as it is what it resets to.
+The sampler's sound (each pad's volume, pitch and effects) is on the phone's drum page. Save to patch on a sequencer (samples) patch makes that
+what it resets to, and what its saved patch brings back. Saving the song makes every sampler's sound as it is what it resets to.
 
 {{instruments}}
 

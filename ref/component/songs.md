@@ -14,7 +14,7 @@ saves and reverts the song; **the Organelle's keys load songs** from the setlist
 chosen, and the next arrow goes on to the next, and the phone's songs page makes, loads, names and arranges songs
 into setlists (`cut-it/songs-and-sections`), and plays them: PLAY and STOP, arrows over its songs and its sections,
 and a tap on either cues it (Brendan, 2026-12-04). **A song also holds what all its sections share, under each part's key**:
-its kit ([patches.md](patches.md)); its presets are in the library every song shares ([patches.md](patches.md), *The library*).
+each sampler's sound ([patches.md](patches.md)); its presets are in the library every song shares ([patches.md](patches.md), *The library*).
 
 **The one decision this page turns on: the store knows nothing about what a part's key means**,
 as `u_state` knows nothing ([state.md](state.md)). A part stores itself per section by putting
@@ -45,7 +45,7 @@ there, unsaved.
 | a part → `u_song` | `put section <key> <atoms…>` | A part put back during its restore, as `u_tempo` puts the tempo: it lands in the section now starting | unknown |
 | a part → `u_song` | `put song <key> <atoms…>` | The part as it is now, into the song itself: every section shares it. It shows as unsaved, and save and revert keep it, as they do a section's. Restored as `restore <key> <atoms…>` when the song loads or reverts | unknown |
 | a part → `u_song` | `put seed <key> <atoms…>` | What a song that holds none starts as: into the song and what's saved of it together, so it shows as nothing unsaved | unknown |
-| `u_song` → all | `saved` | The song saved, after the `sync` that asked each part for what it held back: a part that snaps back to what was last saved takes itself as it stands as that, each `c_steps` its kit (Brendan, 2026-12-04: the Songs save keeps everything as it is right now) (`test/gate/song-assert.sh`) | verified |
+| `u_song` → all | `saved` | The song saved, after the `sync` that asked each part for what it held back: a part that snaps back to what was last saved takes itself as it stands as that, each `c_steps` its sampler's sound (Brendan, 2026-12-04: the Songs save keeps everything as it is right now) (`test/gate/song-assert.sh`) | verified |
 | a part → `u_song` | `put seed-section <key> <atoms…>` | What a section that holds none starts as, its patches: into the section playing and what's saved of that section together, so it shows as nothing unsaved (`test/gate/lua/u_song_test.lua`) | verified |
 
 ### The parts a section holds
@@ -55,7 +55,7 @@ Each part puts at load and on every change, and takes its restore.
 | Key | Part | Atoms | Evidence |
 |-----|------|-------|----------|
 | `perform` | `u_perform` | The controls in play: each one's physical control, destination, arg, row and value, five atoms ([patches.md](patches.md)). A section with none is told so, `restore perform` with nothing after it, first of all, or the last section's would stay | unknown |
-| `drums` | `c_steps` | The pattern, 581 numbers, 743 with a track muted or soloed: 512 velocities, each track's own last step and randomness, the time signature, the drunkenness, the swing and the global last step ([sequencer.md](sequencer.md), *The pattern in a section*). The kit's sound is the song's, `put song kit`. Unheard while the section has no sequencer patch, and cleared when its sequencer patch goes ([patches.md](patches.md)) | unknown |
+| `drums` | `c_steps` | The pattern, 581 numbers, 743 with a track muted or soloed: 512 velocities, each track's own last step and randomness, the time signature, the drunkenness, the swing and the global last step ([sequencer.md](sequencer.md), *The pattern in a section*). The sampler's sound is the song's, `put song sampler`. Unheard while the section has no sequencer patch, and cleared when its sequencer patch goes ([patches.md](patches.md)) | unknown |
 | `melody`, `melody-2` … `melody-8` | `c_melody`, each engine's | The generator, `R.save`'s numbers: its controls, the 32 steps, the 8 chords and the fields added later ([synths.md](synths.md), *The generator*). Put at load as it starts, so a blank section holds it. Its restore waits for step 1, as the tempo's does | unknown |
 | `synth` | `c_synth` | `fm` or `strings` | unknown |
 | `tempo` | `u_tempo` | The BPM, as the tempo bus carries it ([tempo.md](tempo.md)) | unknown |
@@ -72,7 +72,7 @@ Lines between `song` and the first `section` in its file. Sent on load and on re
 | Key | Part | Atoms | Evidence |
 |-----|------|-------|----------|
 | `song-patches` | `u_sound` | A song's saved patches from before the library (2026-11-29), which seeded it once and are read no more once it has loaded ([patches.md](patches.md), *The library*): each one's name, its instrument, its behavior or `-`, how many values, then each parameter and its value, how many knobs, then each knob and its value, and how many kit atoms, then the kit line. A song saved before 2026-11-29 holds it as `patches`, read as `song-patches`, and a line from before then has no behavior, knobs or kit, and still loads (`test/gate/lua/u_sound_test.lua`) | verified |
-| `kit` | `c_steps` | The kit's sound, 195 numbers, the name of the kit it plays and each track's mode and staccato length ([sequencer.md](sequencer.md)). A song with none is told so, and takes its first section's (`put seed kit`) | unknown |
+| `sampler` to `sampler-4` | `c_steps` | The sampler's sound, 195 numbers, the name of the kit it plays and each track's mode and staccato length ([sequencer.md](sequencer.md)). A song with none is told so, and takes its first section's (`put seed sampler`). `kit` to `kit-4` until 2026-12-05, read as these | unknown |
 | A song from before a section held its patches | Its own `voices`, read as `patches`, and `sounds` are given, at the read, to every section that holds none, and both its files are written without them (`test/gate/lua/u_song_test.lua`) | verified |
 
 ### The interface
@@ -235,7 +235,7 @@ page (`R.lists` in `u_song.lua`).
 
 | | | Evidence |
 |---|---|---|
-| `kit-move` | `songs kit-move <kit> <a> <b>`, a pad held and dragged onto another on the phone's drums tab: pads *a* and *b* change places in every song that plays the kit, its draft, its saved copy and the history undo keeps. Each kit line that plays it, the drum lines of each engine playing it, and each control in play on either pad of a row on such an engine. Each song changed is written whole, and the section playing's controls in play restored; the face then swaps the pads' `NN.wav` and their lines of `names.txt` in `<state>/kits/<kit>/`, and says `kit-move <kit> <a> <b> <fallback>` on the bus, to every `c_steps` and `u_sound` ([sequencer.md](sequencer.md), [patches.md](patches.md)). Not an edit undo takes back (`R.kit_move`, `test/gate/lua/u_song_test.lua`) | unknown |
+| `kit-move` | `songs kit-move <kit> <a> <b>`, a pad held and dragged onto another on the phone's sampler's tab: pads *a* and *b* change places in every song that plays the kit, its draft, its saved copy and the history undo keeps. Each kit line that plays it, the drum lines of each engine playing it, and each control in play on either pad of a row on such an engine. Each song changed is written whole, and the section playing's controls in play restored; the face then swaps the pads' `NN.wav` and their lines of `names.txt` in `<state>/kits/<kit>/`, and says `kit-move <kit> <a> <b> <fallback>` on the bus, to every `c_steps` and `u_sound` ([sequencer.md](sequencer.md), [patches.md](patches.md)). Not an edit undo takes back (`R.kit_move`, `test/gate/lua/u_song_test.lua`) | unknown |
 | The fallback | The kit an engine plays whose song names none: `drums` while there is a kit of that name, else the first of `<state>/kits/`, in the order `c_sampler` lists them, which the face asks of `ls` (`H.fallback_kit`) | unknown |
 | A pad off 1 to 16 | `fail u_song bad-kit-move`; the same pad twice, nothing | verified |
 

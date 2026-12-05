@@ -64,8 +64,8 @@ local function key_of(dest, arg)
   return dest .. " " .. tostring(arg)
 end
 
--- The drum controls that are the section's time, not a kit's: the first c_steps takes them, whichever
--- kit is on show, and every kit keeps its time (c_steps' R.CLOCK_PRESSES, which holds each of these).
+-- The drum controls that are the section's time, not a sampler's: the first c_steps takes them, whichever
+-- sequencer patch is on show, and every engine keeps its time (c_steps' R.CLOCK_PRESSES, which holds each of these).
 R.CLOCK = { last = true, ["swing-value"] = true, ["drunk-value"] = true }
 
 -- Whether a control is a patch's own, so its row tells it apart from another patch's.
@@ -73,7 +73,7 @@ local function owned(dest, arg)
   return not (dest == "tempo" or dest == "rush" or (dest == "drums" and R.CLOCK[arg]))
 end
 
--- What goes to the map's route for an address: a generator's control names its engine, and a kit's its
+-- What goes to the map's route for an address: a generator's control names its engine, and a drum control its
 -- c_steps, since another may be the one on show.
 local function route(st, c, value)
   local arg = c.arg

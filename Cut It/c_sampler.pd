@@ -167,7 +167,7 @@
 #X connect 70 0 67 1;
 #X connect 40 16 71 0;
 #X connect 71 0 63 1;
-#X text 20 1240 e_rush takes the kit's whole output \, the pads and e_tape's \, and keeps the last while of it: past the handoff of knob 4 \, rush \, it loops the last steps of that in place of the kit \, faster and faster (Brendan \, 2026-11-05). c_steps says when. ref/component/sequencer.md, f 60;
+#X text 20 1240 e_rush takes the sampler's whole output \, the pads and e_tape's \, and keeps the last while of it: past the handoff of knob 4 \, rush \, it loops the last steps of that in place of the sampler \, faster and faster (Brendan \, 2026-11-05). c_steps says when. ref/component/sequencer.md, f 60;
 #X msg 1560 860 mix \$1 \$2;
 #X msg 1680 860 back;
 #X msg 1800 860 rush-at \$1;

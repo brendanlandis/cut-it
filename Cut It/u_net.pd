@@ -440,7 +440,7 @@
 #X obj 10200 4540 oscformat cutit kits;
 #X obj 10200 4600 s \$0-osc;
 #X obj 10400 4450 r \$0-hb-velocity;
-#X text 10200 4680 kits: the kit playing and every kit there is \, from c_sampler \, again on the heartbeat \, for the sequencer patch's kit menu., f 30;
+#X text 10200 4680 kits: the kit playing and every kit there is \, from c_sampler \, again on the heartbeat \, for the sampler's instrument tab., f 30;
 #X connect 154 8 232 0;
 #X connect 232 1 233 1;
 #X connect 232 0 233 0;

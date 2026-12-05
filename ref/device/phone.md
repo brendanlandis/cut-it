@@ -164,25 +164,25 @@ send `den`: the bottom number changes nothing, so the app has no control for it 
 |-------------|------|----------|------|
 | `sync` | "sync first steps": every track back to its step 1 together when the global loop next comes round to its own, each keeping its own last step ([sequencer.md](../component/sequencer.md)) | verified | — |
 | `snap` | "snap to global": the same, and at that step every track takes the global last step | verified | — |
-| `select` | A pad on the sequencer tab, `select <n>`: selects track *n* without playing it | verified | — |
-| `pad` | A pad on the drums tab, `pad <n> 127`, as the finger lands: plays track *n* and selects it, as the Launchpad's pad does | verified | — |
+| `select` | A pad on the sequencer's tab, `select <n>`: selects track *n* without playing it | verified | — |
+| `pad` | A pad on the sampler's tab, `pad <n> 127`, as the finger lands: plays track *n* and selects it, as the Launchpad's pad does | verified | — |
 | `num` | The time signature's top number, `num <-1 or 1>`: one down or up, 1 to 32 | verified | — |
 | `den` | Its bottom number, `den <-1 or 1>`: one down or up through 1 2 4 8 16, kept for the record and changing nothing else ([sequencer.md](../component/sequencer.md)) | verified | — |
 | `drunk` | Drunkenness, `drunk <0-100>`: how often a step strays and how far, at the top every step, by up to two steps ([sequencer.md](../component/sequencer.md)) | verified | — |
-| `vol` | The drums tab's volume bar, `vol <track> <dB>`: the selected track's volume as it stands, −30 to +6 | verified | — |
+| `vol` | The sampler's tab's volume bar, `vol <track> <dB>`: the selected track's volume as it stands, −30 to +6 | verified | — |
 | `pitch` | The same for pitch, `pitch <track> <semitones>`, −12 to +12 | verified | — |
-| `set-track-last` | The sequencer tab's last bar, `set-track-last <track> <1-32>`: the selected track's own last step, as knob 3 sets it | verified | — |
+| `set-track-last` | The sequencer's tab's last bar, `set-track-last <track> <1-32>`: the selected track's own last step, as knob 3 sets it | verified | — |
 | `randomness` | Its random bar, `randomness <track> <0-100>`, in fives from the phone | verified | — |
-| `drive` | The selected track's distortion, `drive <track> <0-100>`, from its bar on the drums tab; and `tone` and `dist`, its mix, the same way (Brendan, 2026-11-05) | verified | — |
+| `drive` | The selected track's distortion, `drive <track> <0-100>`, from its bar on the sampler's tab; and `tone` and `dist`, its mix, the same way (Brendan, 2026-11-05) | verified | — |
 | `char` | Its distortion's character, `char <track> <1-4>`, soft, hard, fold or crush, from the buttons over its bars (Brendan, 2026-11-05) | verified | — |
 | `delay-note` | The selected track's delay time, `delay-note <track> <1-10>`, 1/2 to 1/32 from the delay's first row of buttons and 5/2 to 5/32 from its second; and `delay-feel <track> <1-3>`, straight, triplet or dotted, from its third | verified | — |
 | `feedback` | Its delay's feedback, `feedback <track> <0-100>`, and `delay`, its level, the same way | verified | — |
 | `send` | Its send to the reverb, `send <track> <0-100>` | verified | — |
-| `size` | The reverb's size, `size <0-100>`, the kit's, no track; and `damping`, the same way | verified | — |
-| `verb-type` | The reverb's type, `verb-type <0-2>`, the kit's, no track: 0 the plate, 1 gigaverb, 2 freeverb, from its buttons (Brendan, 2026-11-05) ([sequencer.md](../component/sequencer.md)) | verified | — |
-| `mute` | A track's mute, `mute <track> <0 or 1>`, from the M under its pad on the sequencer tab: muted, its hits stop and its tails ring out ([sequencer.md](../component/sequencer.md)) (Brendan, 2026-11-05) | verified | — |
+| `size` | The reverb's size, `size <0-100>`, the sampler's, no track; and `damping`, the same way | verified | — |
+| `verb-type` | The reverb's type, `verb-type <0-2>`, the sampler's, no track: 0 the plate, 1 gigaverb, 2 freeverb, from its buttons (Brendan, 2026-11-05) ([sequencer.md](../component/sequencer.md)) | verified | — |
+| `mute` | A track's mute, `mute <track> <0 or 1>`, from the M under its pad on the sequencer's tab: muted, its hits stop and its tails ring out ([sequencer.md](../component/sequencer.md)) (Brendan, 2026-11-05) | verified | — |
 | `solo` | Its solo, `solo <track> <0 or 1>`, from the S: with any track soloed only the soloed play, the mutes ignored | verified | — |
-| `rnd-pitch` | The selected track's random pitch, `rnd-pitch <track> <0 or 1>`, from **rnd pitch** under the sequencer tab's bar, lit while it's on and asking for the opposite of what it shows: a hit its randomness rolls takes a pitch of its own (Brendan, 2026-11-05) ([sequencer.md](../component/sequencer.md)) | verified | — |
+| `rnd-pitch` | The selected track's random pitch, `rnd-pitch <track> <0 or 1>`, from **rnd pitch** under the sequencer's tab's bar, lit while it's on and asking for the opposite of what it shows: a hit its randomness rolls takes a pitch of its own (Brendan, 2026-11-05) ([sequencer.md](../component/sequencer.md)) | verified | — |
 | `set-swing` | The swing, `set-swing <50-75>`, as it stands. The swing is the phone's alone since knob 4 became rush (Brendan, 2026-11-05); `swing <0-1>`, a knob position that passes a latch, stays for a map row that wants it | unknown | — |
 | `set-last` | The global last step, `set-last <1-32>`, the same way beside knob 2's `last`, clipped to the time signature's reach ([sequencer.md](../component/sequencer.md)) | unknown | — |
 | `kit` | The kit the drums play, `kit <name>`, from a sequencer patch's instrument tab: the song's, saved, and every pad changes over at its next hit (Brendan, 2026-11-29) ([sequencer.md](../component/sequencer.md), *Kits*) | verified | — |
@@ -283,13 +283,13 @@ moved is `perform ctl <row> instrument <setting> <value>` ([patches.md](../compo
 header's field names the voice, its bank's short name beside it, `*` once the patch has settings of its own, and its
 end opens the voices tab. The app asks for a bank's names once, `sound names <bank>`, again every 2 s until they come.
 
-### A sequencer patch's two tabs are the kit's pads
+### A sequencer patch's two tabs are the sampler's pads
 
-**The drums tab plays and shapes each pad; the sequencer tab mutes, solos and loops it** (Brendan, 2026-11-29): its
-instrument tab and its behavior tab, `KitView` and `SequencerView` in `phone/CutIt/DrumsView.swift`. Both show the
+**The sampler's tab plays and shapes each pad; the sequencer's tab mutes, solos and loops it** (Brendan, 2026-11-29): its
+instrument tab and its behavior tab, `SamplerView` and `SequencerView` in `phone/CutIt/DrumsView.swift`. Both show the
 kit's sixteen pads as the Launchpad lays them out, from the bottom left, each named after its sample, a pad with none blank (Brendan, 2026-12-04), and the selected
-pad's settings on the right as bars, each dragged from anywhere on it, and on the drums tab, over its volume, how its sample plays, trigger, drag or staccato (`mode`, Brendan, 2026-12-04, sequencer.md's *Modes*), staccato's length a slider under them while it is chosen, the column then scrolling, and its effects a tab each:
-distortion, delay and reverb, apart from the volume and pitch over them, with no heading; at the top of each pad which of its three are on, `dst dly rev`, each shown only while on, and at its bottom its volume at the left and its pitch at the right, each only when it isn't 0. A bar held is outlined. The drums tab's pad plays as the finger lands (`pad`), and says when it lifts (`pad <n> 0`), which ends a drag; the sequencer tab's selects (`select`),
+pad's settings on the right as bars, each dragged from anywhere on it, and on the sampler's tab, over its volume, how its sample plays, trigger, drag or staccato (`mode`, Brendan, 2026-12-04, sequencer.md's *Modes*), staccato's length a slider under them while it is chosen, the column then scrolling, and its effects a tab each:
+distortion, delay and reverb, apart from the volume and pitch over them, with no heading; at the top of each pad which of its three are on, `dst dly rev`, each shown only while on, and at its bottom its volume at the left and its pitch at the right, each only when it isn't 0. A bar held is outlined. The sampler's tab's pad plays as the finger lands (`pad`), and says when it lifts (`pad <n> 0`), which ends a drag; the sequencer's tab's selects (`select`),
 with each pad's M and S under it, and shows the last step's bar or randomness's, one at a time, and while one is held every pad shows its own value of it under its name.
 On either tab, a pad held a moment and dragged onto another swaps with it, the other sliding into its place as it
 passes: `songs kit-move <kit> <a> <b>`, and everything of the two follows its sound, its files and every song and
@@ -326,7 +326,7 @@ A SwiftUI drag on a bar, even a simultaneous one with a minimum distance, keeps 
 scrolling; a UIKit pan that begins only on a sideways velocity lets it scroll, but then a thumb's arc goes to the scroll
 view, and a bar at 100, its value under the scroll bar, was hard to move (Brendan, 2026-11-29).
 
-**Fix:** no bars in a scroll view. The drums tab gives each effect a tab, so its column fits the screen.
+**Fix:** no bars in a scroll view. The sampler's tab gives each effect a tab, so its column fits the screen.
 
 ### The app in the Simulator answers a stand-in
 
@@ -351,7 +351,7 @@ give a second copy ports of its own, which the script passes the app as `-port` 
 **The stand-in is the patch's own Lua, without Pd** (`phone/standin.lua`): a song of five patches, one of each
 behavior, and the states `u_patches`, `u_perform`, `u_sound`, `u_song`, `c_steps` and `c_melody` write. So the
 page and the patches move as the instrument moves them, and the songs, sounds and controls in play take their
-presses, and so does the drums' one kit, by `c_steps`' own `R.presses`, from the phone and from a control in play,
+presses, and so does the drums' one sampler, by `c_steps`' own `R.presses`, from the phone and from a control in play,
 and the one generator, by `c_melody`'s own `R.inputs`, from the phone. The synth choice, velocity, tempo and kits
 are `standin.py`'s own. `app-assert` fails when the stand-in leaves out an address the app reads, or writes a
 state shorter than the app reads it.

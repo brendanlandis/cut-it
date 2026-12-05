@@ -1,6 +1,6 @@
 -- u_sound.lua -- a patch's sound: each instrument's parameters, and the library of presets (Brendan,
 -- 2026-11-06; the library 2026-11-29). A patch is one behavior on one instrument, and three kinds of
--- preset start one: an instrument preset is an instrument's sound (a kit's, its kit line from c_steps); a
+-- preset start one: an instrument preset is an instrument's sound (the sampler's, its sampler line from c_steps); a
 -- behavior preset a behavior's playing knobs, a harmony or melody line's in its c_melody (R.KNOBS) or the
 -- sequencer's values in its c_steps, and keys has none; a patch preset (a saved patch) both, its own copy
 -- (Brendan, 2026-11-29: "Own copy"). Each preset is a main or a sub under one (one level), and depends on
@@ -18,8 +18,8 @@
 --   {"engine", "knobs", {engine, line, name, value, ...}}   c_melody: a preset's knobs, recalled
 --   {"save", "section", {"sounds" | "presets", atoms}}   the state bus: put section sounds, or presets
 --   {"heard", "list", {"instrument", param, value}}   u_perform: a parameter moved on the Launchpad
---   {"steps", "steps-save", {"save"}}                 c_steps: the kit's sound as it stands is what it snaps back to
---   {"steps", "steps-save", {"take", atoms}}          c_steps: a kit recalled whole, R.sampler_line's atoms
+--   {"steps", "steps-save", {"save"}}                 c_steps: the sampler's sound as it stands is what it snaps back to
+--   {"steps", "steps-save", {"take", atoms}}          c_steps: the sampler's sound recalled whole, R.sampler_line's atoms
 --   {"steps", "steps-save", {"take-sound", atoms}}    c_steps: the same, its random pitch left as it is
 --   {"steps", "steps-save", {"take-seq", atoms}}      c_steps: the sequencer's values, R.seq_line's atoms
 --   {"keys", "tone" | "list", {...}}              c_keys: a keys patch on a Pd instrument
@@ -475,7 +475,7 @@ local function sounds_line(st)
   local a = {}
   for r = 1, R.ROWS do
     local row = st.rows[r]
-    -- A kit has no parameters here, only the patch it's on.
+    -- The sampler has no parameters here, only the patch it's on.
     if row and (st.instruments[row.instrument] or (row.instrument == H.SAMPLER and row.patch)) then
       a[#a + 1] = r
       a[#a + 1] = row.patch or "-"
@@ -870,7 +870,7 @@ local function delete(st, kind, key, name, out)
 end
 
 -- What a row's patch does, from what u_patches tells: its line, harmony's h, melody's m or the notes line's n;
--- the kit, which only the sequencer plays; else keys.
+-- the sampler, which only the sequencer plays; else keys.
 function R.behavior_of(row)
   if row.line == "h" then return "harmony" end
   if row.line == "m" then return "melody" end
@@ -913,7 +913,7 @@ local function say_knobs(row, knobs, out)
   return out
 end
 
--- The row's sound becomes that patch preset, recalled, and its behavior's knobs, or its kit and the
+-- The row's sound becomes that patch preset, recalled, and its behavior's knobs, or its sampler's sound and the
 -- sequencer's values, with it, each set as the phone sets it; and the presets it came from are the row's.
 function R.recall(st, name)
   local row = row_on_show(st)
@@ -947,7 +947,7 @@ function R.choose(st, name)
   return R.recall(st, name)
 end
 
--- An instrument preset chosen: the row's sound becomes its copy, said as a recall says it; a kit's kit line to
+-- An instrument preset chosen: the row's sound becomes its copy, said as a recall says it; the sampler's line to
 -- c_steps, its random pitch left as it is, which is the sequencer's.
 local function choose_inst(st, name)
   local row = row_on_show(st)
@@ -984,9 +984,9 @@ local function new_in(g, cur, own, under)
   return name, under and cur and (g.by[cur].parent or cur) or nil
 end
 
--- save to patch: what its saved patch holds becomes the row's sound, its behavior's knobs or its kit and the
+-- save to patch: what its saved patch holds becomes the row's sound, its behavior's knobs or its sampler's sound and the
 -- sequencer's values as they stand, and the presets they came from; with no saved patch yet, a new one. One
--- its c_melody or c_steps hasn't told keeps what it held. A kit's sound as it stands is also what it snaps back
+-- its c_melody or c_steps hasn't told keeps what it held. A sampler's sound as it stands is also what it snaps back
 -- to as a section starts (c_steps' steps-save). The saved patch is the row's name (Brendan, 2026-11-29: "The
 -- patch was already named "606", shouldn't it save as that?"): one saved under another name takes the row's,
 -- and a new one is the row's name unless a saved patch has it, then the row takes the new one's.
@@ -1020,7 +1020,7 @@ function R.save(st, as_new, under)
   return saved_lib(st, out)
 end
 
--- The same for an instrument preset, the row's sound (a kit's, its kit line as c_steps told it, which it snaps
+-- The same for an instrument preset, the row's sound (the sampler's, its line as c_steps told it, which it snaps
 -- back to), or a behavior preset, its knobs or the sequencer's values. A new one is named own, or else after the
 -- preset's main, or else the row, the next free name.
 local function save_preset(st, kind, as_new, under, own)
@@ -1129,7 +1129,7 @@ function R.tweaks(st, keeps)
 end
 
 -- A song's saved patches as its song-patches line held them, before the library (2026-11-29): each one's
--- name, instrument and behavior, its sound's parameters and its knobs, each behind its count, and its kit's
+-- name, instrument and behavior, its sound's parameters and its knobs, each behind its count, and its sampler's
 -- atoms behind theirs. One saved before they had a behavior is its name, instrument and sound alone, a count
 -- where the behavior is now. -> order, by.
 local function parse_patches(a)
@@ -1198,10 +1198,10 @@ local function patch_words(p)
 end
 
 -- The library as its file holds it, a preset a line, each field by its place, so a name like 606 stays a name:
---   instrument <instrument> <name> <main or -> <n> <param value>... <k> <kit atoms>...
+--   instrument <instrument> <name> <main or -> <n> <param value>... <k> <sampler atoms>...
 --   behavior <behavior> <name> <main or -> <n> <knob value>... <k> <sequencer atoms>...
 --   patch <name> <main or -> <instrument> <behavior> <instrument preset> <behavior preset> <n> <param value>...
---     <n> <knob value>... <k> <kit atoms>... <k> <sequencer atoms>...
+--     <n> <knob value>... <k> <sampler atoms>... <k> <sequencer atoms>...
 -- Instruments, then behaviors, by name, then the patch presets, each group in its order.
 function R.library_text(st)
   local lines = {}
@@ -1622,7 +1622,7 @@ function R.move(st, a)
 end
 
 -- kit-move <kit> <a> <b> <fallback>, from u_song (Brendan, 2026-11-30: pads rearranged on the phone, everything
--- follows the sound): in every kit preset that plays that kit, and every sequencer patch preset, pads a and b
+-- follows the sound): in every sampler preset that plays that kit, and every sequencer patch preset, pads a and b
 -- change places, their sound and their sequencer's values. fallback is the kit a line that names none plays
 -- (H.kit_played). A behavior preset names no kit, so it stays as it is.
 function R.kit_move(st, a)
@@ -1631,9 +1631,9 @@ function R.kit_move(st, a)
   if i == j or i < 1 or j < 1 or i > H.PADS or j > H.PADS then return {} end
   local function plays(line) return line and H.kit_played(line, fallback) == kit end
   local moved = false
-  local kits = st.presets.instrument[H.SAMPLER]
-  for _, n in ipairs(kits and kits.order or {}) do
-    local p = kits.by[n]
+  local presets = st.presets.instrument[H.SAMPLER]
+  for _, n in ipairs(presets and presets.order or {}) do
+    local p = presets.by[n]
     if plays(p.sampler) then
       p.sampler, moved = H.sampler_line_moved(p.sampler, i, j), true
     end
@@ -1653,7 +1653,7 @@ R.internal = {
   init = function() return {} end,
   ["kit-move"] = function(st, a) return R.kit_move(st, a) end,
   -- knobs <engine> <h or m> <name> <value> ...: the knobs of a line of the c_melody on show, as they stand,
-  -- told when they change; kit <engine> <atoms>, the c_steps on show's kit, and seq <engine> <atoms>, its
+  -- told when they change; sampler <engine> <atoms>, the c_steps on show's sampler, and seq <engine> <atoms>, its
   -- sequencer's values. What a preset saved takes.
   knobs = function(st, a)
     local v = {}

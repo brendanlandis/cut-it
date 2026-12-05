@@ -176,8 +176,8 @@ exhaustive — adding to it is a deliberate change to this file, not a local dec
 | `patches-rows` | `rows <row> <8 engines>`, the row on show and each row's engine; `move <from> <to>`, a patch moved | `u_patches` → `u_perform` |
 | `patches-sound` | `names <8 names>`, each row's, just before `rows <row> <8 of instrument, engine, line>`, the same and each row's instrument; `move <from> <to>`; `rename <row> <name>`, a patch renamed, and the saved patch it plays with it | `u_patches` → `u_sound` |
 | `sound-patches` | `name <row> <name>`, the patch named after the saved patch it plays, recalled or saved, as the phone's `name` | `u_sound` → `u_patches` |
-| `sound-behavior` | `knobs <engine> <h or m> <knob value>...`, a harmony or melody line's playing knobs; `kit <engine> <its kit line>`, the kit on show's sound: what a song patch saved takes besides the sound | `c_melody`, `c_steps` → `u_sound` |
-| `steps-save` | `save`, the kit on show resets to how it sounds now; `take <its kit line>`, a song patch recalled on it | `u_sound` → `c_steps` |
+| `sound-behavior` | `knobs <engine> <h or m> <knob value>...`, a harmony or melody line's playing knobs; `sampler <engine> <its sampler line>`, the sampler on show's sound: what a song patch saved takes besides the sound | `c_melody`, `c_steps` → `u_sound` |
+| `steps-save` | `save`, the sampler on show resets to how it sounds now; `take <its sampler line>`, a saved patch recalled on it; `take-sound`, an instrument preset; `take-seq`, a behavior preset, the sequencer's values | `u_sound` → `c_steps` |
 | `kit-move` | `<kit> <a> <b> <fallback>`, two pads of a kit swapped once their files are, in every song already; fallback, the kit a line that names none plays | `u_song` → `c_steps`, `u_sound` |
 
 **Four of these are request buses, not publications.** `tempo`, `start`/`stop`, `mode` and

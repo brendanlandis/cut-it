@@ -217,4 +217,4 @@
 #X connect 67 0 64 0;
 #X connect 66 0 68 0;
 #X connect 68 0 9 0;
-#X text 1900 640 run <1 or 0>: rush's loop has the sound \, and has the wet in it \, so the player stops with the recorder still frozen once e_rush has muted the kit \, 16 ms on \, and goes on where it was when the kit comes back. ref/component/sequencer.md, f 40;
+#X text 1900 640 run <1 or 0>: rush's loop has the sound \, and has the wet in it \, so the player stops with the recorder still frozen once e_rush has muted the sampler \, 16 ms on \, and goes on where it was when the sampler comes back. ref/component/sequencer.md, f 40;

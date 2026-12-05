@@ -9,7 +9,7 @@
 -- outlet 3: tone, to the c_melody engines. outlet 4: sound <atoms>, to u_net, and dx7 <bank> <name family...>, a
 -- bank's voices the phone asked for, sent once. outlet 5: section sounds <atoms> or section presets <atoms>, to put
 -- on the state bus. outlet 6: err. outlet 7: a bang on init, the proof the Lua loaded. outlet 8: heard, to u_perform.
--- outlet 9: a bang when the kit's sound is saved, to c_steps. outlet 10: sound <11 atoms>, to g_grid. outlet 11: to c_keys.
+-- outlet 9: a bang when the sampler's sound is saved, to c_steps. outlet 10: sound <11 atoms>, to g_grid. outlet 11: to c_keys.
 -- outlet 12: name <row> <name>, to u_patches, a row named after the saved patch it plays.
 
 local SoundLua = pd.Class:new():register("u_sound-lua")

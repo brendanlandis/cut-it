@@ -15,13 +15,13 @@
 -- size, damping and verb-type, and each track's mute, solo and rnd-pitch, from u_net.
 -- inlet 2: c_steps.pd's own -- tick <bpm>, start, stop, restore <the saved line>, restore-old <the
 -- line the auto key held before sections>, init, and sync off the state bus: put the pattern now if
--- it is being held, and saved, the song saved: its kit as it stands is what it snaps back to; and u_patches', off patches-drums: seq-row <engine> <row>, the row of an engine's
+-- it is being held, and saved, the song saved: its sampler as it stands is what it snaps back to; and u_patches', off patches-drums: seq-row <engine> <row>, the row of an engine's
 -- sequencer patch, 0 for none, clear <engine>, its patch gone or new, and active <engine>, the
 -- engine whose patch's page is on show; and u_song's, off kit-move: kit-move <kit> <a> <b>, two pads
 -- of a kit swapped (R.kit_move).
 -- inlet 3: the first engine's thirteenth outlet, to the others: step <place> <bpm>, timing <num>
 -- <den> <swing> <drunk> <last>, and rush's rush, rush-rate, rush-mix, rush-back and rush-off, which
--- go to its kit as they are.
+-- go to its sampler as they are.
 -- outlet 1: pad <pad> <velocity>, and a track's vol <pad> <dB> and pitch <pad> <semitones> and
 -- its effects, drive, tone, dist, char, delay-time, feedback, delay and send <pad> <value>, and the
 -- reverb's size and damping <value> and verb-type <0-2>, and a held repeat's tape <span> <units>
@@ -34,11 +34,11 @@
 -- queued section starts as the loop comes round to its step 1; and recall <key>, a part's saved
 -- value asked for. outlet 10: fast <1 or 0>, the 500 BPM repeat's tempo, and rush-home, to u_tempo.
 -- outlet 11: step <count> <ms> <place in the pattern>, each step of the clock, and last <step>, the
--- global last step when it changes, to c_melody. outlet 12: song <the line>, the kit's sound, when it
--- changes, or seed <the line>, what a song with no kit starts as, for put song kit and put seed kit.
+-- global last step when it changes, to c_melody. outlet 12: song <the line>, the sampler's sound, when it
+-- changes, or seed <the line>, what a song with no sampler's sound starts as, for put song sampler and put seed sampler.
 -- outlet 13, the first engine's, to the others' third inlets: step <place> <bpm>, each step it takes,
--- timing <num> <den> <swing> <drunk> <last> when it changes, and rush's messages to its kit, as it
--- sends them. outlet 14: kit <engine> <its kit line>, to u_sound, from the engine on show, when what's
+-- timing <num> <den> <swing> <drunk> <last> when it changes, and rush's messages to its sampler, as it
+-- sends them. outlet 14: sampler <engine> <its sampler line>, to u_sound, from the engine on show, when what's
 -- saved or restored has changed it.
 --
 -- A Lua error leaves outlet 4 as fail c_steps lua-<selector>, and its text goes to Pd's console
@@ -65,7 +65,7 @@ function StepsLua:initialize(_, atoms)
   return true
 end
 
--- Rush's loop, as the first engine tells its kit: every other kit is told the same, so all of them
+-- Rush's loop, as the first engine tells its sampler: every other sampler is told the same, so all of them
 -- loop the same span with it while its steps stop, and theirs with them.
 local RUSH = { rush = true, ["rush-rate"] = true, ["rush-mix"] = true, ["rush-back"] = true, ["rush-off"] = true }
 
@@ -91,7 +91,7 @@ function StepsLua:hold(e)
     if not mine then return true end
   end
   if st.engine == 1 and e[1] == "note" and RUSH[e[2]] then self:outlet(13, e[2], e[3]) end
-  -- Anything saved may be the kit's sound; a tick saves nothing (answered tells u_sound).
+  -- Anything saved may be the sampler's sound; a tick saves nothing (answered tells u_sound).
   if e[1] == "save" then self.sampler_moved = true end
   if e[1] == "save" and self.holding then
     F.soon(self, "save", SAVE_EVERY)
@@ -110,13 +110,13 @@ function StepsLua:hold(e)
   return false
 end
 
--- The kit's sound, put with the song when it has changed.
+-- The sampler's sound, put with the song when it has changed.
 function StepsLua:sampler_check()
   if not self.state.sampler_on then return end
   local ok, line = pcall(R.sampler_line, self.state)
   if not ok then return end
   if F.differs(self, "sampler", line) then
-    -- What a song with no kit starts as is no change to it, so it lights no save.
+    -- What a song with no sampler's sound starts as is no change to it, so it lights no save.
     local first = self.state.sampler_first
     self.state.sampler_first = false
     self:outlet(12, first and "seed" or "song", line)
@@ -134,8 +134,8 @@ function StepsLua:save_due()
   self:sampler_check()
 end
 
--- A kit snapped back as a section starts (restore-tweaks), put with the song SAVE_EVERY ms later, off the beat,
--- so the song holds the kit as it sounds, and a save saves that (Brendan, 2026-12-04).
+-- A sampler snapped back as a section starts (restore-tweaks), put with the song SAVE_EVERY ms later, off the beat,
+-- so the song holds the sampler as it sounds, and a save saves that (Brendan, 2026-12-04).
 function StepsLua:sampler_due()
   self:sampler_check()
 end
@@ -162,7 +162,7 @@ function StepsLua:answered()
     end
   end
   if st.active then F.changed(self, "phone", 7, "list", R.phone, st) end
-  -- The kit's sound and the sequencer's values, only when something saved or restored may have changed them:
+  -- The sampler's sound and the sequencer's values, only when something saved or restored may have changed them:
   -- R.sampler_line is 200 atoms.
   if st.active and self.sampler_moved then
     self.sampler_moved = false
@@ -217,7 +217,7 @@ function StepsLua:in_2(sel, atoms)
   if sel == "tick" and self.state.engine > 1 then return end
   -- What waits for step 1 goes, and is answered, before the step is decided (R.one_waits).
   if sel == "tick" and R.one_waits(self.state) then self:answer(sel, R.take_one, self.state) end
-  -- What the Pd patch says may change the kit's sound: a song's kit, a section's tweaks, a song patch recalled.
+  -- What the Pd patch says may change the sampler's sound: a song's sampler, a section's tweaks, a song patch recalled.
   if sel ~= "tick" and sel ~= "start" and sel ~= "stop" then self.sampler_moved = true end
   if sel == "restore" or sel == "restore-old" then
     -- the pattern is replaced: what was held is the old one's, and u_song's sync put it already

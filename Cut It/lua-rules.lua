@@ -86,9 +86,9 @@ function H.engine_part(e)
 end
 
 -- How many drum sequencers there are, c_steps and c_sampler built this many times in u_root.pd, one a
--- sequencer patch (Brendan, 2026-11-29: "4, sounds up to 6 s", each kit's buffers taking some 90 MB).
--- Each has its own pattern, a section's part, and its own kit's sound, a song's: drums and kit for the
--- first, then drums-2 and kit-2 to drums-4 and kit-4.
+-- sequencer patch (Brendan, 2026-11-29: "4, sounds up to 6 s", each sampler's buffers taking some 90 MB).
+-- Each has its own pattern, a section's part, and its own sampler's sound, a song's: drums and sampler for the
+-- first, then drums-2 and sampler-2 to drums-4 and sampler-4.
 H.SAMPLERS = 4
 function H.drums_part(e)
   return e == 1 and "drums" or ("drums-" .. e)
@@ -144,12 +144,12 @@ end
 
 -- Two pads of a kit swapped (Brendan, 2026-11-30: rearranged on the phone, everything follows the sound):
 -- c_steps', u_song's and u_sound's lines that hold a value a pad, each a copy with pad i's and pad j's
--- values changed places. The lines are c_steps': its kit line (R.sampler_line, R.SAMPLER_LINE atoms, R.SAMPLER_MODED from
+-- values changed places. The lines are c_steps': its sampler line (R.sampler_line, R.SAMPLER_LINE atoms, R.SAMPLER_MODED from
 -- before the staccato lengths, R.SAMPLER_NAMED from before the modes, or R.SAMPLER_SOUND with no name), its sequencer's
 -- (R.seq_line) and a section's (R.save, and the older lengths R.restore reads), and test/gate/lua/c_steps_test.lua checks these against them.
 H.PADS, H.PAD_STEPS = 16, 32
 local SAMPLER_FX, SAMPLER_VERB = 9, 2
--- Where the kit line names its kit, which ended a line before each pad had a mode (2026-12-04), and its
+-- Where the sampler line names its kit, which ended a line before each pad had a mode (2026-12-04), and its
 -- length since, each pad's mode and then its staccato length after the name; a line of the modes alone is
 -- H.SAMPLER_MODED_ATOMS.
 H.SAMPLER_NAMED_ATOMS = 2 * H.PADS + SAMPLER_FX * H.PADS + SAMPLER_VERB + 1 + H.PADS + 1
@@ -170,7 +170,7 @@ local function pads_swapped(line, i, j, blocks, width)
   return a
 end
 
--- The kit line: each pad's volume and pitch, its nine effects, then the reverb's size, damping and type,
+-- The sampler line: each pad's volume and pitch, its nine effects, then the reverb's size, damping and type,
 -- then each pad's random pitch, then the kit's name, then each pad's mode and staccato length, as far as the
 -- line goes.
 function H.sampler_line_moved(line, i, j)

@@ -133,7 +133,7 @@ final class Cut {
     var bass = 0
     var melodyValues: [String: Int] = [:]
 
-    // The drums.
+    // The drum page: the sequencer (samples) patch on show, and its sampler.
     var drumTrack = 1
     var playing = false
     var drumRaw = [Double](repeating: 0, count: DrumsAt.count)
@@ -351,7 +351,7 @@ final class Cut {
     }
     var railDrag: RailDrag?
 
-    /// A drum pad being dragged on the kit's grid: its pad, how far the finger has gone, and the pads' pitch, left to
+    /// A drum pad being dragged on the sampler's grid: its pad, how far the finger has gone, and the pads' pitch, left to
     /// left and top to top. Pads count from the bottom left, four a row.
     struct PadDrag: Equatable {
         var from: Int, offset: CGSize, pitch: CGSize
@@ -418,7 +418,7 @@ final class Cut {
         send("perform", "ctl", pageRow, dest, arg, value)
     }
 
-    /// A number of the drums' state, at a place StateAt.swift names; and a track's, 1 the first, of a field
+    /// A number of the drum page's state, at a place StateAt.swift names; and a track's, 1 the first, of a field
     /// that holds one a track.
     func drum(_ at: Int) -> Double { at < drumRaw.count ? drumRaw[at] : 0 }
     /// A pad's name, 1 the first, or nothing where the kit has no sample on it (Brendan, 2026-12-04).
@@ -556,7 +556,7 @@ final class Cut {
         case "/cutit/dx7":
             names(a)
         case "/cutit/kits":
-            // The kit the first kit plays, then every kit there is; which one a patch plays comes with its drums.
+            // The kit the first sampler plays, then every kit there is; which one a patch plays comes with the drum page.
             guard !a.isEmpty else { return }
             set(\.kits, a.dropFirst().map(\.text))
         default: break

@@ -51,7 +51,7 @@ CONSTANTS = [
     ("noteNames", "choices", "c_steps", "R.NOTE_NAMES", "A drum track's delay time as a note value.",
      'fx("note")'),
     ("feelNames", "choices", "c_steps", "R.FEEL_NAMES", "A drum track's delay feel.", 'fx("feel")'),
-    ("verbTypes", "choices", "c_steps", "R.VERB_TYPES", "The kit's reverb engine.",
+    ("verbTypes", "choices", "c_steps", "R.VERB_TYPES", "The sampler's reverb types.",
      "{ 0, #R.VERB_TYPES - 1 }"),
     ("padModes", "choices", "c_steps", "R.MODES", "How a drum track's sample plays: trigger, drag or staccato.",
      "{ 1, #R.MODES }"),

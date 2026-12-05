@@ -78,13 +78,13 @@ The rate limit and what `u_net` takes are `phone-assert`'s: what is left is the 
   - **Pass if:** The line check gives way at once to the drums' patch screen, and the log's newest u_net line is info u_net test-mode-off.
   - **Note:** That a page turns test mode off is `phone-assert`'s too (Brendan, 2026-11-04: staying on the checklists after a mode press was the weird part).
 
-- [ ] **15. The drums tab under a finger**
+- [ ] **15. The sampler's tab under a finger**
   - **Need:** A sequencer patch's screen open on its instrument tab, drums, with a kit on the Organelle (`./tools/sync.py`).
   - **Do:** Tap a pad, then another. Drag volume sideways slowly, then quickly, and let go; then pitch. Tap delay, then reverb, then distortion. Turn drive up to 100, then drag it down starting at its right end. Turn mix up from 0, then back to 0. Tap another pad.
   - **Pass if:** Each pad shows its sample's name, and a tap plays it at once and lights it, as the Launchpad's pad does. While a bar is held it's outlined, and each pad's volume and pitch show at its bottom, left and right, in dB and semitones with a sign, only where they aren't 0. A slow drag moves a step at a time, with no jumps, from where the bar was, wherever the finger lands on it. Each tab shows its effect's controls, and nothing scrolls. The pad's `dst` shows while its mix is above 0 and is gone at 0, and the other pads keep theirs. Drive follows the pad selected.
   - **Note:** A step is about 6 points of drag for volume, 8 for pitch and 2 for an effect (`phone/CutIt/DrumsView.swift`).
 
-- [ ] **16. The sequencer tab under a finger**
+- [ ] **16. The sequencer's tab under a finger**
   - **Need:** The same patch's behavior tab, sequencer, and the transport running.
   - **Do:** Tap M under one pad, S under another, then each again. Tap a pad. Drag the last bar; tap random and drag its bar. Tap rnd pitch twice. Tap sync, then snap.
   - **Pass if:** M and S light amber while on, and the Launchpad dims what won't play. A pad tap selects it without playing it. While a bar is held every pad shows its own value under its name, last steps or randomness in fives, and only one bar shows at a time. Rnd pitch lights for the selected pad alone. Sync and snap each light until the loop's next step 1.

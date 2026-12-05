@@ -33,7 +33,7 @@ traffic into nothing, and a policy that is neither of its two, `section`, which 
 `u_song` also sends `stage` and `commit`, a section's line read ahead and started on its step 1, which only
 `c_melody` takes ([songs.md](songs.md)), and `sync`, which a contributor holding a put back answers with it at once
 (`c_steps`, `c_melody`, `u_sound`, `u_perform`), and `saved` after a save, which `c_steps` takes as what its
-kit snaps back to ([songs.md](songs.md)); `u_state` and the rest route past them.
+sampler snaps back to ([songs.md](songs.md)); `u_state` and the rest route past them.
 
 | Direction | Message | Meaning | Evidence | Item |
 |-----------|---------|---------|----------|------|

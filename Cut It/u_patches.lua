@@ -15,13 +15,13 @@
 --   {"engine", "assign", {e, line, instrument}}   c_melody <e>: this line plays on this instrument, or off
 --   {"engine", "active", {e}}                the c_melody the page's patch is in, 0 for neither
 --   {"synth", "instrument", {instrument}}    c_synth: the instrument the nanoKEY plays
---   {"perform", "rows", {row, 8 engines}}    u_perform: the row on show and each row's engine, its line's or its kit's
+--   {"perform", "rows", {row, 8 engines}}    u_perform: the row on show and each row's engine, its line's or its sampler's
 --   {"sound", "names", {8 names}}            u_sound: each row's name, - for none, just before rows
 --   {"sound", "rows", {row, 8 of instrument, engine, line}}   u_sound: the same, and each row's instrument
 --   {"sound", "rename", {row, name}}         u_sound: a row renamed, and the saved patch it plays with it
 --   {"perform" | "sound", "move", {from, to}}   u_perform, u_sound: a patch moved, and what they keep of it
 --   {"phone", "patches", {atoms}}            u_net: /cutit/patches
---   {"drums", "seq-row", {e, row}}           c_steps <e>: the row of its sequencer patch, 0 for none, so its kit plays
+--   {"drums", "seq-row", {e, row}}           c_steps <e>: the row of its sequencer patch, 0 for none, so its sampler plays
 --   {"drums", "clear", {e}}                  c_steps <e>: its sequencer patch went or came, and its pattern
 --   {"drums", "active", {e}}                 c_steps <e>: the sequencer patch's page on show is its
 --   {"err", "fail" | "warn", {"u_patches", text}}   err (C-12)
@@ -35,7 +35,7 @@ R.ROWS = 8
 -- a melody line in each (u_root.pd), as many as there are rows.
 R.ENGINES = H.ENGINES
 -- What a patch does, and what it can do that on. Harmony, melody and the drum page are ways of doing
--- that, not patches. There are four drum sequencers, c_steps' engines, each its own kit (Brendan,
+-- that, not patches. There are four drum sequencers, c_steps' engines, each its own sampler (Brendan,
 -- 2026-11-29: "4, sounds up to 6 s"), and so four patches of it.
 -- notes is the notes line, a piano roll (Brendan, 2026-12-04), in a c_melody of its own.
 R.BEHAVIORS = { "sequencer", "notes", "harmony", "melody", "keys" }
@@ -220,7 +220,7 @@ local function assign(st)
 end
 
 -- u_perform and u_sound: the row on show, and each row's engine and instrument. u_perform's names a
--- sequencer patch's c_steps too, so a kit's control in play reaches its own kit (u_perform's route).
+-- sequencer patch's c_steps too, so a sampler's control in play reaches its own sampler (u_perform's route).
 local function tell_rows(st, out)
   local at = (st.kind == "behavior" or st.kind == "setup") and st.row or 0
   local rows = { at }
@@ -250,7 +250,7 @@ local function show(st, out)
   local v = st.patches[st.row]
   if v and (st.kind == "behavior" or st.kind == "setup") then
     out[#out + 1] = { "engine", "active", { R.engine_of(st, st.row) or 0 } }
-    -- A sequencer patch's: its kit draws the drum page and tells the phone. Any other's leaves the last.
+    -- A sequencer patch's: its c_steps draws the drum page and tells the phone. Any other's leaves the last.
     if R.drums_of(st, st.row) then out[#out + 1] = { "drums", "active", { R.drums_of(st, st.row) } } end
     if R.HARDWARE[v.instrument] or v.behavior == "keys" then
       out[#out + 1] = { "synth", "instrument", { v.instrument } }
@@ -265,7 +265,7 @@ local function go(st, kind, row, out)
   return show(st, out)
 end
 
--- Each c_steps' sequencer patch's row, 0 for none. With none its kit plays nothing (Brendan, 2026-11-26),
+-- Each c_steps' sequencer patch's row, 0 for none. With none its sampler plays nothing (Brendan, 2026-11-26),
 -- as the generator's lines play nothing with no patch of theirs (assign); the row is whose knobs it
 -- keeps as a section starts (u_song's tweaks). Each is told when it changes.
 function R.drum_rows(st)
@@ -436,7 +436,7 @@ function R.set_behavior(st, a)
   if full(st, m, r) then return { report("warn", "too-many-" .. m) } end
   local lost = R.drums_of(st, r)
   v.was = v.was or {}
-  -- A sequencer's kit is cleared as its patch leaves it, so there's nothing to go back to.
+  -- A sequencer's pattern is cleared as its patch leaves it, so there's nothing to go back to.
   if v.engine and LINED[v.behavior] then v.was[v.behavior] = v.engine end
   v.behavior = m
   v.engine = free_engine(st, m, r, v.was[m])

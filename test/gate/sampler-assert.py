@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The kit's analyzer -- ref/component/sequencer.md, The kit. Reads the capture on
+"""The sampler's analyzer -- ref/component/sequencer.md, The sampler. Reads the capture on
 stdin and the recording.
 
     sampler-assert.py OUT.wav [-v] < capture

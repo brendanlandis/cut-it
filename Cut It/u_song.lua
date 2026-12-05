@@ -6,7 +6,7 @@
 -- the transport and the draft's timer. ref/component/songs.md.
 --
 -- A song holds what all its sections share, under each part's key, its saved patches (song-patches) and
--- each kit's sound (put song <key>). A section is its name, its length in bars (0 loops until another is
+-- each sampler's sound (put song <key>). A section is its name, its length in bars (0 loops until another is
 -- queued) and its parts: what each part of the instrument put while it played, under the part's own key
 -- (patches, sounds, drums to drums-4, tempo, synth, velocity), as the atoms it put. The store knows nothing about what a key means, as
 -- u_state knows nothing (ref/component/state.md): a part puts `put section <key> <atoms...>` on the
@@ -269,7 +269,7 @@ end
 
 -- What the song holds for all its sections, as begin sends a section's, and before it, so a section
 -- starts on its song's saved patches, song-patches: each of these always, so a song that has none says so.
--- Each of the four kits' sound is its own (H.sampler_part: kit, kit-2, kit-3, kit-4).
+-- Each of the four samplers' sound is its own (H.sampler_part: sampler, sampler-2, sampler-3, sampler-4).
 R.SONG_PARTS = { "song-patches" }
 for e = 1, H.SAMPLERS do R.SONG_PARTS[#R.SONG_PARTS + 1] = H.sampler_part(e) end
 local function song_parts(st, after)
@@ -442,7 +442,7 @@ function R.put(st, atoms)
 end
 
 -- Save, the phone's sections menu's: the draft becomes the saved song, written at once, both files, and
--- saved on the state bus, so a part that snaps back to what was last saved, as each kit does as a section
+-- saved on the state bus, so a part that snaps back to what was last saved, as each sampler does as a section
 -- starts, snaps back to this (Brendan, 2026-12-04: the Songs save keeps everything as it is right now). The
 -- face's sync has put what each part held back first. Nothing to save, nothing happens.
 function R.save(st)
@@ -1827,7 +1827,7 @@ end
 
 -- kit-move <kit> <a> <b>, from the phone (Brendan, 2026-11-30: pads rearranged on its drum screen, everything
 -- follows the sound): pads a and b of the kit change places in every song that plays it, draft and saved, and
--- in the history undo keeps: each kit line that plays it, each drum line of an engine that plays it, and each
+-- in the history undo keeps: each sampler line that plays it, each drum line of an engine that plays it, and each
 -- control in play on a pad of one of those engines. kits: the kits there are, as the face lists them, for what
 -- an engine plays whose song names no kit (H.fallback_kit). A song changed is written whole, its draft and its
 -- saved copy as they were but for the pads; the section playing's controls in play are restored, and the face

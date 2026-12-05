@@ -69,11 +69,15 @@ HARMONY = {'chord-lock', 'smooth', 'tension', 'home', 'span', 'chords', 'on-h', 
            'roll-chords', 'roll-rhythm'}
 
 
+SEQUENCER = {'last', 'track-last', 'drunk-value', 'swing-value', 'randomness-*'}
+
+
 def part_of(dest, arg):
     if dest == 'melody':
         return 'harmony' if arg in HARMONY else 'melody'
     if dest == 'drums':
-        return 'drums'
+        # The drum page's controls are its sequencer's, how it plays, or its sampler's, how it sounds.
+        return 'sequencer (samples)' if arg in SEQUENCER else 'sampler'
     return 'master'
 
 

@@ -19,7 +19,7 @@
 set -eu
 
 HOST="${HOST:-music@192.168.1.15}"
-PDSEND="${PDSEND:-$HOME/Applications/Pd-0.57-0.app/Contents/Resources/bin/pdsend}"
+PDSEND="${PDSEND:-/Applications/Pd-0.57-0.app/Contents/Resources/bin/pdsend}"
 
 if [ $# -ne 1 ] || [ -z "$1" ]; then
     echo "usage: ./tools/send.sh '<bus> <message>; <bus> <message>'" >&2

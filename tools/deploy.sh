@@ -15,7 +15,7 @@
 set -eu
 
 HOST="${HOST:-music@192.168.1.15}"
-PD="${PD:-$HOME/Applications/Pd-0.57-0.app/Contents/Resources/bin/pd}"
+PD="${PD:-/Applications/Pd-0.57-0.app/Contents/Resources/bin/pd}"
 # pdlua and ELSE, built for the Mac, as /sdcard/PdExtraLibs holds them on the device
 # (device/README.md, Lua and ELSE). CUTIT_PD_LIBS points at another folder.
 LIBS="${CUTIT_PD_LIBS:-$HOME/Library/Pd}"

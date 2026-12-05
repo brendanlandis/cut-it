@@ -34,13 +34,13 @@ No walking to the device, no Storage → Reload, no selecting from the menu.
 | `CUTIT_PD_LIBS=` | the folder holding pdlua and ELSE, `~/Library/Pd` by default ([device/README.md](../device/README.md), *Lua and ELSE*) |
 
 **The syntax check is built in and blocking.** Pd 0.57-0 on the Mac
-(`~/Applications/Pd-0.57-0.app`) is the same version the Organelle runs, from 2026-11-03; `PD=`
+(`/Applications/Pd-0.57-0.app`) is the same version the Organelle runs, from 2026-11-03; `PD=`
 points it at another. Every Pd the check and the gates
 start runs at the device's 44100 Hz, since 0.56 made 48000 the default, and gets `~/Library/Pd` on
 its path, as the device's gets `/sdcard/PdExtraLibs`, so `c_steps` finds pdlua:
 
 ```sh
-~/Applications/Pd-0.57-0.app/Contents/Resources/bin/pd \
+/Applications/Pd-0.57-0.app/Contents/Resources/bin/pd \
     -nogui -noaudio -r 44100 -send "pd quit" path/to/main.pd
 ```
 
@@ -143,7 +143,7 @@ The shape every piece of multi-session work here takes:
 
    ```sh
    python3 test/gate/pd-layout-check.py "Cut It"/*.pd
-   ~/Applications/Pd-0.57-0.app/Contents/Resources/bin/pd -nogui -noaudio -r 44100 \
+   /Applications/Pd-0.57-0.app/Contents/Resources/bin/pd -nogui -noaudio -r 44100 \
        -path mac-stubs -send "pd quit" "Cut It/main-dev.pd"     # silence == pass
    ```
 4. **A checklist** — a **Pass if** read *before* each step, **including the ones whose correct

@@ -76,7 +76,7 @@ not being in its empty working directory. `LIBS= sh loadcheck.sh …` loads with
 
 **On the Mac** the same two live in `~/Library/Pd`, on Pd's standard path, so Pd's own window finds
 them with no preference set: `~/Library/Pd/pdlua` from `build-pdlua.sh` (Pd source:
-`~/Applications/Pd-0.57-0.app/Contents/Resources/src`), and `~/Library/Pd/else` from Deken's rc14 build
+`/Applications/Pd-0.57-0.app/Contents/Resources/src`), and `~/Library/Pd/else` from Deken's rc14 build
 for the Mac, `else[v1.0-0_rc14-with_live_electronics_tutorial](Darwin-amd64-32)(…).dek` from
 `puredata.info/Members/porres/software/else`, a zip. The same `build-pdlua.sh` leaves lua.org's `lua`
 in its `build/lua-5.4.7/src`, copied to `~/.local/bin/lua` for the Lua tests. The suite empties

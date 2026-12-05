@@ -7,7 +7,7 @@
 #
 # Organelle: build-pdlua.sh /sdcard/libs-build /sdcard/pd-build/pd-0.57-0/src /sdcard/PdExtraLibs
 #            (start it with nohup nice -n 19, ~5 min; it caps its own memory)
-# Mac:       build-pdlua.sh <dir> ~/Applications/Pd-0.57-0.app/Contents/Resources/src ~/Library/Pd
+# Mac:       build-pdlua.sh <dir> /Applications/Pd-0.57-0.app/Contents/Resources/src ~/Library/Pd
 #
 # One change from upstream: the three lines pdlua prints when it loads go to Pd's -verbose level,
 # so Cut It's entry points still load in silence (tools/deploy.sh and the suite read Pd's output).

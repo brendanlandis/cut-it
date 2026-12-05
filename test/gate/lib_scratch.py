@@ -29,8 +29,8 @@ import lib_pd
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 # The Mac's Pd is 0.57, the version the Organelle runs (ref/workflow.md); PD=
 # points a run at another.
-PD = os.environ.get("PD", os.path.expanduser(
-    "~/Applications/Pd-0.57-0.app/Contents/Resources/bin/pd"))
+PD = os.environ.get("PD",
+    "/Applications/Pd-0.57-0.app/Contents/Resources/bin/pd")
 
 # Every Pd a gate starts runs at the device's rate, the 44100 its .pdsettings
 # sets. Pd 0.56 made 48000 the default, and a gate's Pd reads no preferences.

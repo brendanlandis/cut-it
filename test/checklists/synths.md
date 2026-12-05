@@ -97,5 +97,5 @@ each thing behaves as it does: [synths](../../ref/module/synths.md),
 - [ ] **16. The voice's settings come back with the patch**
   - **Need:** Row 3 as step 15 left it, its envelope slow.
   - **Do:** Tap the disk on the right, then voices, and any other voice; play it. Then tap saved, the second family, and the preset named after the patch, and play again.
-  - **Pass if:** The other voice plays as the library has it, no *. At the preset the slow PIANO 1 is back, its * with it.
+  - **Pass if:** At the disk the header's field takes the preset's name. The other voice plays as the library has it, the field reading its name with no *. At the preset the field reads the preset's name again, and the slow PIANO 1 is back.
   - **Note:** The disk saves the instrument preset the patch plays, a new one named after the patch when it plays none ([patches](../../ref/module/patches.md), *Instruments and presets*).

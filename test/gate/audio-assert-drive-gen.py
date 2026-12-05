@@ -14,7 +14,7 @@ and only the frequencies tell which input reached it. The tip is the mic's
 
 Then the drums, with the input silent: the drum page's bottom-left pad, pad 1, plays a
 sample the generator writes into the state directory's kits/drums/, the kit a new
-song plays, where c_kit reads it. What it proves is the output's, not the input's: c_kit's outlet~ goes
+song plays, where c_sampler reads it. What it proves is the output's, not the input's: c_sampler's outlet~ goes
 to the left output, alone, with nothing on the input at all. The disp tap is
 there to show nothing reports a level: the info bar is the meter.
 

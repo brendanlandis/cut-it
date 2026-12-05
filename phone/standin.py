@@ -127,7 +127,7 @@ def main():
     print("standin: on 127.0.0.1:%d, sending to 127.0.0.1:%d, page %s" % (opts.port, opts.app_port, opts.page),
           flush=True)
 
-    # What isn't Lua in the patch: c_synth's choice and velocity switch, u_tempo, c_kit's kits.
+    # What isn't Lua in the patch: c_synth's choice and velocity switch, u_tempo, c_sampler's kits.
     synth, velocity = "fm", "on"
     beat, heard, test_mode = 0, set(), 0
 

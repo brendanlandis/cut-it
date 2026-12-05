@@ -40,7 +40,7 @@ enum Lists {
     /// A behavior's name on screen, where it isn't its own. u_patches.lua's R.SHOWN.
     static let shown: [String: String] = ["notes": "sequencer (notes)", "sequencer": "sequencer (samples)"]
     /// What a patch plays on. u_patches.lua's R.INSTRUMENTS.
-    static let instruments = ["kit", "fm", "strings", "sine", "saw", "square"]
+    static let instruments = ["sampler", "fm", "strings", "sine", "saw", "square"]
     /// The behaviors with no presets of their own. u_sound.lua's R.NO_PRESETS.
     static let noPresets = ["keys", "notes"]
     /// How many patches a behavior takes; one not here takes any number. u_patches.lua's R.ROOM.
@@ -51,7 +51,7 @@ enum Lists {
         "keys": ["fm", "strings", "sine", "saw", "square"],
         "melody": ["fm", "strings", "saw", "square", "sine"],
         "notes": ["fm", "strings", "saw", "square", "sine"],
-        "sequencer": ["kit"],
+        "sequencer": ["sampler"],
     ]
     /// The instruments that are one patch's: the app asks before a second patch takes one. u_patches.lua's R.HARDWARE.
     static let hardware = ["fm", "strings"]

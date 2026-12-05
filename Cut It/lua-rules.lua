@@ -63,11 +63,16 @@ end
 
 -- The instruments a patch plays on. The two synths, in the order c_synth's outlets sit: fm the
 -- M-VAVE FM-1, strings the Waldorf Streichfett, each one patch's at a time (Brendan, 2026-11-06).
--- Then the Pd instruments, c_mono's waveforms, as many patches' as like. And the drum kit, the
--- sequencer patches' alone.
+-- Then the Pd instruments, c_mono's waveforms, as many patches' as like. And the sampler, which plays a
+-- kit, sixteen samples, one a pad: the sequencer patches' alone today.
 H.SYNTHS = { "fm", "strings" }
 H.PD_INSTRUMENTS = { "sine", "saw", "square" }
-H.KIT = "kit"
+H.SAMPLER = "sampler"
+-- The sampler was called the kit until Brendan's words (2026-12-05): a section, a saved patch or a preset
+-- saved before, or a phone not yet reinstalled, still says kit, read as the sampler.
+function H.instrument(w)
+  return w == "kit" and H.SAMPLER or w
+end
 H.HARDWARE = { fm = true, strings = true }
 
 -- How many generator engines there are, c_melody built this many times in u_root.pd, each a harmony line and
@@ -80,16 +85,16 @@ function H.engine_part(e)
   return e == 1 and "melody" or ("melody-" .. e)
 end
 
--- How many drum sequencers there are, c_steps and c_kit built this many times in u_root.pd, one a
+-- How many drum sequencers there are, c_steps and c_sampler built this many times in u_root.pd, one a
 -- sequencer patch (Brendan, 2026-11-29: "4, sounds up to 6 s", each kit's buffers taking some 90 MB).
 -- Each has its own pattern, a section's part, and its own kit's sound, a song's: drums and kit for the
 -- first, then drums-2 and kit-2 to drums-4 and kit-4.
-H.KITS = 4
-function H.kit_part(e)
+H.SAMPLERS = 4
+function H.drums_part(e)
   return e == 1 and "drums" or ("drums-" .. e)
 end
-function H.kit_key(e)
-  return e == 1 and "kit" or ("kit-" .. e)
+function H.sampler_part(e)
+  return e == 1 and "sampler" or ("sampler-" .. e)
 end
 
 -- A row's place after a patch is moved from one row to another, the rows between closing up behind it as

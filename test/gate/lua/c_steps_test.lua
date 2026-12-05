@@ -125,7 +125,7 @@ local function old_line(pat, own, x)
   return l
 end
 
--- What a restore tells c_kit, after the line and the page: every track's volume, then every
+-- What a restore tells c_sampler, after the line and the page: every track's volume, then every
 -- track's pitch, 0 unless given.
 local function kit(vol, pitch)
   local out = {}
@@ -134,7 +134,7 @@ local function kit(vol, pitch)
   return out
 end
 
--- Every effect c_kit is told when it has been told none, at load or by a sequencer that never
+-- Every effect c_sampler is told when it has been told none, at load or by a sequencer that never
 -- loaded: the kit, "drums" unless given (verb.kit), then each track's drive, tone, dist, delay-time, feedback, delay, send and char, track 1 first,
 -- then the reverb's size and damping, at their starting points unless given (fx, verb), then
 -- its type, verb-type, 0 unless given (verb.type).
@@ -266,7 +266,7 @@ local BOOT = { { "page", "vel", { 6 } }, { "page", "track", { 1 } }, { "page", "
 equal("init draws the selection -- vel 6, track 1, last 16, track 1's 32 steps, a blue cell "
       .. "every 4 in rows of 8, no "
       .. "repeat -- sets the step clock straight, puts the pattern, so the section playing "
-      .. "holds the drums from the start, and tells c_kit every effect, which sets none of its own",
+      .. "holds the drums from the start, and tells c_sampler every effect, which sets none of its own",
       R.internal.init(st, {}), cat(BOOT, fx_all()))
 equal("the bank is clipped to 1..10, as [clip 1 10]",
       { R.new(0).bank, R.new(11).bank, R.new(nil).bank, R.new(3).bank }, { 1, 10, 1, 3 })
@@ -451,7 +451,7 @@ local pat = zeros(CELLS)
 pat[3], pat[9], pat[39], pat[CELLS] = 20, 77, 50, 127
 local own = zeros(16)
 own[2], own[16] = 6, 24
-equal("a restore takes the 512 and the 16 last steps, redraws, and tells c_kit every track's volume "
+equal("a restore takes the 512 and the 16 last steps, redraws, and tells c_sampler every track's volume "
       .. "and pitch, and isn't put back, since the store holds it",
       R.internal.restore(st, line(pat, own)),
       cat({ { "page", "last", { 16 } },
@@ -788,7 +788,7 @@ equal("drunkenness, 0 to 100, rounded and saved",
       { R.presses.drunk(st, { 33.4 }), R.presses.drunk(st, { 140 })[1][3][CELLS + 67] },
       { { { "save", "list", line(zeros(CELLS), nil, x("drunk", 33)) } }, 100 })
 st = R.new(1)
-equal("⛔ a pad's volume is ITS track's, not the selected one's: to c_kit for its pad, and a save, "
+equal("⛔ a pad's volume is ITS track's, not the selected one's: to c_sampler for its pad, and a save, "
       .. "the section's line holding no volume, since it is the kit's",
       R.presses.vol(st, { 3, -6 }), { { "save", "list", line(zeros(CELLS)) },
                                       { "note", "vol", { 3, -6 } } })
@@ -797,7 +797,7 @@ equal("... -30 to +6 dB, in whole dB",
       { R.presses.vol(st, { 3, -50 })[2], R.presses.vol(st, { 3, 9 })[2],
         R.presses.vol(st, { 3, 2.4 })[2] },
       { { "note", "vol", { 3, -30 } }, { "note", "vol", { 3, 6 } }, { "note", "vol", { 3, 2 } } })
-equal("⛔ a pad's pitch: to c_kit, and a save, the section's line holding no pitch",
+equal("⛔ a pad's pitch: to c_sampler, and a save, the section's line holding no pitch",
       R.presses.pitch(st, { 5, 7 }),
       { { "save", "list", line(zeros(CELLS)) }, { "note", "pitch", { 5, 7 } } })
 equal("⛔ ... the kit's line holds it, after the sixteen volumes", R.kit_line(st)[16 + 5], 7)
@@ -806,7 +806,7 @@ equal("... -12 to +12 semitones, whole",
         R.presses.pitch(st, { 5, -3.6 })[2] },
       { { "note", "pitch", { 5, -12 } }, { "note", "pitch", { 5, 12 } },
         { "note", "pitch", { 5, -4 } } })
-equal("⛔ a pad's randomness, 0 to 100: saved, and nothing for c_kit",
+equal("⛔ a pad's randomness, 0 to 100: saved, and nothing for c_sampler",
       R.presses.randomness(st, { 2, 40.4 }),
       { { "save", "list", line(zeros(CELLS), nil, { randomness = { [2] = 40 } }) } })
 equal("... clipped to 0 and 100", { (R.presses.randomness(st, { 2, -5 }) and st.randomness[2]),
@@ -819,7 +819,7 @@ equal("without a track and a number, nothing",
       { R.presses.vol(st, {}), R.presses.vol(st, { 3 }), R.presses.pitch(st, { "x", 4 }),
         R.presses.randomness(st, { 2, "x" }), R.presses["set-track-last"](st, { 2 }) },
       { {}, {}, {}, {}, {} })
-equal("a track past 16 is 16, and bank C's track 2 is pad 34 for c_kit",
+equal("a track past 16 is 16, and bank C's track 2 is pad 34 for c_sampler",
       { R.presses.vol(st, { 40, -3 })[2], R.presses.vol(R.new(3), { 2, -3 })[2] },
       { { "note", "vol", { 16, -3 } }, { "note", "vol", { 34, -3 } } })
 equal("⛔ the drum screen hears every track's volume, pitch and randomness",
@@ -1115,7 +1115,7 @@ equal("... and let go, the new section plays from where its loops would have bee
       .. "4, empty", run(st, 2), "3: 4:")
 
 print("\n--- a held repeat's tails ---")
--- What a tick tells c_kit of the tails: its tape and tape-off, and nothing else of its answers.
+-- What a tick tells c_sampler of the tails: its tape and tape-off, and nothing else of its answers.
 local function tails(out)
   local got = {}
   for _, e in ipairs(out) do
@@ -1141,7 +1141,7 @@ run(st, 5)
 equal("pressed, nothing yet: the recording runs until the replay begins, at the next step",
       R.presses.rep(st, { 4, 127 }), { { "page", "rep", { 4 } } })
 local began = R.internal.tick(st, {})
-equal("⛔ the step the replay begins on tells c_kit: 4 steps at 120 BPM ran 500 ms, and take 4 steps",
+equal("⛔ the step the replay begins on tells c_sampler: 4 steps at 120 BPM ran 500 ms, and take 4 steps",
       tails(began), { { "tape", 500, 4 } })
 check("⛔ ... before the step's hits, so they send nothing", before_hit(began), T.show(began))
 equal("the replay's other steps tell it nothing, nor the next pass's first",
@@ -1150,7 +1150,7 @@ equal("the replay's other steps tell it nothing, nor the next pass's first",
         for _ = 1, 7 do for _, e in ipairs(tails(R.internal.tick(st, {}))) do n[#n + 1] = e end end
         return n
       end)(), {})
-equal("⛔ let go: the page clears, and c_kit hears the tails stop", R.presses.rep(st, { 4, 0 }),
+equal("⛔ let go: the page clears, and c_sampler hears the tails stop", R.presses.rep(st, { 4, 0 }),
       { { "page", "rep", { 0 } }, { "note", "tape-off", {} } })
 equal("... once", R.presses.rep(st, { 4, 0 }), {})
 equal("⛔ a repeat let go before its first step never began: nothing to stop",
@@ -1325,7 +1325,7 @@ equal("... and let go, only its lamp", R.presses.recall(st, { 1, 0 }),
       { { "page", "recall", { 0 } } })
 
 print("\n--- a track's random pitch ---")
--- The pitches told to c_kit on a tick, and whether each comes before its track's hit.
+-- The pitches told to c_sampler on a tick, and whether each comes before its track's hit.
 local function pitched(out)
   local got = {}
   for _, e in ipairs(out) do
@@ -1346,7 +1346,7 @@ st.rand = dice(0, 0.1, 0.99)
 equal("off: a rolled hit plays at its set pitch, and rolls three dice", pitched(R.internal.tick(st, {})),
       "pad 1 127")
 equal("⛔ off, the next die is untouched: no fourth was rolled", st.rand(), 0.5)
-equal("rnd-pitch on is a save, the section's line as it was, 581 numbers, and tells c_kit nothing",
+equal("rnd-pitch on is a save, the section's line as it was, 581 numbers, and tells c_sampler nothing",
       R.presses["rnd-pitch"](st, { 1, 1 }),
       { { "save", "list", line((function()
         local z = zeros(CELLS)
@@ -1384,7 +1384,7 @@ st.rand = dice(0, 0.1, 0.99, 0)
 equal("⛔ ... -6 - 12 kept to -12", pitched(R.internal.tick(st, {})), "pitch 1 -12, pad 1 127")
 R.presses.pitch(st, { 1, 0 })
 st.rand = dice(0, 0.1, 0.99, 0.75)
-equal("a set pitch dragged in between is what c_kit holds: told the pitch it rolled, die 0.75, +6",
+equal("a set pitch dragged in between is what c_sampler holds: told the pitch it rolled, die 0.75, +6",
       pitched(R.internal.tick(st, {})), "pitch 1 6, pad 1 127")
 equal("⛔ a press on its pad plays at the set pitch: told first, then the hit",
       pitched(R.presses.pad(st, { 1, 100 })), "pitch 1 0, pad 1 127")
@@ -1429,7 +1429,7 @@ equal("a line of 581 the same", (function()
   R.internal.restore(st, first(saved, 581))
   return { R.phone(st)[132 + 3], #R.save(st)[3] }
 end)(), { 0, 581 })
-equal("⛔ a restore tells c_kit the set pitch: c_kit holds it, so the next hit tells none",
+equal("⛔ a restore tells c_sampler the set pitch: c_sampler holds it, so the next hit tells none",
       (function()
         local q = R.new(1)
         R.presses.step(q, { 1, 100 })
@@ -1462,8 +1462,8 @@ equal("⛔ ... the step clock takes the swing, and the page the last step", { ba
 equal("⛔ ... and knobs 2 and 4 are held at them, as at the phone's: a knob elsewhere waits, "
       .. "knob 2's step 20 of 7/8's 28", { R.presses.last(st, { 19 / 27 }), R.presses.swing(st, { 0.9 }) },
       { { { "disp", "last-step", { 12, "(20)" } } }, { { "disp", "swing", { 60, "(73)" } } } })
-equal("⛔ ... and tells c_kit every track's volume and pitch, track 5's -12 and track 7's 5 among "
-      .. "them, and no effect, since a line of 581 brings them back off, as c_kit was told at load",
+equal("⛔ ... and tells c_sampler every track's volume and pitch, track 5's -12 and track 7's 5 among "
+      .. "them, and no effect, since a line of 581 brings them back off, as c_sampler was told at load",
       { #back, back[4 + 5], back[4 + 16 + 7] },
       { 4 + 32, { "note", "vol", { 5, -12 } }, { "note", "pitch", { 7, 5 } } })
 st = R.new(1)
@@ -1505,7 +1505,7 @@ equal("a volume or a pitch out of its range is clipped: -30 to +6 dB, -12 to +12
 
 print("\n--- the effects ---")
 -- Each track's distortion, delay and send, and the one reverb's size and damping (Brendan,
--- 2026-11-05): the kit's (2026-11-06), told to c_kit, and on the phone for the selected track.
+-- 2026-11-05): the kit's (2026-11-06), told to c_sampler, and on the phone for the selected track.
 st = R.new(1)
 equal("a new sequencer has every effect at its starting point, and every mix, level and send at 0, "
       .. "off", { st.fx.drive[1], st.fx.tone[16], st.fx.dist[5], st.fx.note[2], st.fx.feel[2],
@@ -1515,7 +1515,7 @@ equal("⛔ a line that held the effects is 711 numbers, after the 581 before the
       .. "mutes and solos after them, and 759 with the characters after those",
       { R.SAVED_FX, R.SAVED_FLAGS, R.SAVED }, { 711, 743, 759 })
 R.internal.init(st, {})
-equal("⛔ a track's distortion mix from the drum screen, its own track's: to c_kit, and a save, "
+equal("⛔ a track's distortion mix from the drum screen, its own track's: to c_sampler, and a save, "
       .. "the section's line holding no effect",
       R.presses.dist(st, { 3, 40 }),
       { { "save", "list", line(zeros(CELLS)) }, { "note", "dist", { 3, 40 } } })
@@ -1523,7 +1523,7 @@ equal("... the same value again does nothing", R.presses.dist(st, { 3, 40 }), {}
 equal("... nor does one with no track or no number",
       { R.presses.dist(st, { 3 }), R.presses.dist(st, {}), R.presses.drive(st, { "x", 20 }) },
       { {}, {}, {} })
-equal("drive, tone, feedback, level and send, each its own track's, each to c_kit as it is",
+equal("drive, tone, feedback, level and send, each its own track's, each to c_sampler as it is",
       { R.presses.drive(st, { 1, 80 })[2], R.presses.tone(st, { 2, 10 })[2],
         R.presses.feedback(st, { 4, 70 })[2], R.presses.delay(st, { 5, 30 })[2],
         R.presses.send(st, { 6, 55 })[2] },
@@ -1534,7 +1534,7 @@ equal("⛔ each is clipped to 0 to 100 and rounded", { R.presses.drive(st, { 1, 
                                                     R.presses.send(st, { 6, -5 })[2],
                                                     R.presses.tone(st, { 2, 10.4 }) },
       { { "note", "drive", { 1, 100 } }, { "note", "send", { 6, 0 } }, {} })
-equal("⛔ a delay's note value goes to c_kit as its time in steps: 1/16 is one step",
+equal("⛔ a delay's note value goes to c_sampler as its time in steps: 1/16 is one step",
       R.presses["delay-note"](st, { 7, 4 })[2], { "note", "delay-time", { 7, 1 } })
 equal("⛔ ... dotted, half again: 1.5 steps", R.presses["delay-feel"](st, { 7, 3 })[2],
       { "note", "delay-time", { 7, 1.5 } })
@@ -1569,7 +1569,7 @@ equal("... and the notes run 1 to 10 and the feels 1 to 3, clipped", (function()
   R.presses["delay-feel"](st, { 8, 0 })
   return { st.fx.note[8], st.fx.feel[8], st.told["delay-time 8"] }
 end)(), { 10, 1, 2.5 })
-equal("⛔ the reverb's size and damping are the kit's, one each: to c_kit with no pad, and a save",
+equal("⛔ the reverb's size and damping are the kit's, one each: to c_sampler with no pad, and a save",
       { R.presses.size(st, { 80 }), R.presses.damping(st, { 20 })[2], R.presses.size(st, {}) },
       { { { "save", "list", line(zeros(CELLS)) }, { "note", "size", { 80 } } },
         { "note", "damping", { 20 } }, {} })
@@ -1612,15 +1612,15 @@ back = R.internal.restore(st, fxl)
 equal("⛔ a line of 711 brings every effect back, and isn't put back, since the store holds it",
       { st.fx.dist[2], st.fx.delay[2], st.fx.note[2], st.fx.feel[2], st.fx.send[9],
         st.verb.damping, back[1][1] }, { 60, 45, 2, 3, 70, 90, "page" })
-equal("⛔ ... and tells c_kit only the effects that changed, after the volumes and pitches",
+equal("⛔ ... and tells c_sampler only the effects that changed, after the volumes and pitches",
       { #back, back[4 + 32 + 1], back[4 + 32 + 2], back[4 + 32 + 3], back[4 + 32 + 4],
         back[4 + 32 + 5] },
       { 4 + 32 + 5, { "note", "dist", { 2, 60 } }, { "note", "delay-time", { 2, 6 } },
         { "note", "delay", { 2, 45 } }, { "note", "send", { 9, 70 } },
         { "note", "damping", { 90 } } })
-equal("⛔ the same line again tells c_kit no effect at all", #R.internal.restore(st, fxl), 4)
+equal("⛔ the same line again tells c_sampler no effect at all", #R.internal.restore(st, fxl), 4)
 back = R.internal.restore(st, first(fxl, 581))
-equal("⛔ a line of 581, saved before the effects, brings every one back off, and c_kit is told so",
+equal("⛔ a line of 581, saved before the effects, brings every one back off, and c_sampler is told so",
       { st.fx.dist[2], st.fx.delay[2], st.fx.send[9], st.verb.damping, #back, back[4 + 1],
         back[4 + 4] },
       { 0, 0, 0, 50, 4 + 5, { "note", "dist", { 2, 0 } }, { "note", "send", { 9, 0 } } })
@@ -1648,13 +1648,13 @@ R.internal.restore(st, odd)
 equal("a value out of its range is clipped, and a symbol is its range's bottom",
       { st.fx.drive[1], st.fx.note[1], st.fx.feel[2] }, { 100, 1, 3 })
 st = R.new(1)
-equal("⛔ a sequencer that never loaded tells c_kit every effect at its first restore",
+equal("⛔ a sequencer that never loaded tells c_sampler every effect at its first restore",
       #R.internal.restore(st, fxl), 4 + 32 + 1 + 131)
 
 print("\n--- mute and solo ---")
 -- Each track's mute and solo from the drum screen (Brendan, 2026-11-05): with any track soloed
 -- only the soloed play and the mutes are ignored; otherwise a muted track doesn't. A mute stops
--- the track's hits in the rules, so what c_kit is already sounding rings out.
+-- the track's hits in the rules, so what c_sampler is already sounding rings out.
 -- The page's quiet pads: 1 for each track given, which won't play.
 local function quiet(...)
   local q = zeros(16)
@@ -1740,7 +1740,7 @@ back = R.internal.restore(st, msl)
 equal("⛔ a line of 743 brings the mutes and solos back, and isn't put back",
       { st.mute[2], st.mute[7], st.solo[9], st.mute[9], back[1][1] },
       { 1, 1, 1, 0, "page" })
-equal("⛔ ... and tells the page its quiet pads last, after c_kit", { #back, back[#back] },
+equal("⛔ ... and tells the page its quiet pads last, after c_sampler", { #back, back[#back] },
       { 4 + 32 + 1, quiet(1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16) })
 equal("⛔ the same line again tells the page nothing", #R.internal.restore(st, msl), 4)
 back = R.internal.restore(st, first(msl, 711))
@@ -1887,13 +1887,13 @@ end
 
 print("\n--- the distortion's character ---")
 -- Each track's distortion is soft, hard, fold or crush, 1 to 4 (Brendan, 2026-11-05): the kit's
--- (2026-11-06), told to c_kit, and on the phone after the track's send.
+-- (2026-11-06), told to c_sampler, and on the phone after the track's send.
 st = R.new(1)
 R.internal.init(st, {})
 equal("a new sequencer has every track soft, and the phone's names are the four, in order",
       { st.fx.char, R.CHARS }, { { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 },
                                  { "soft", "hard", "fold", "crush" } })
-equal("⛔ char 3 2 from the drum screen: to c_kit, and a save, the section's line holding none",
+equal("⛔ char 3 2 from the drum screen: to c_sampler, and a save, the section's line holding none",
       R.presses.char(st, { 3, 2 }),
       { { "save", "list", line(zeros(CELLS)) }, { "note", "char", { 3, 2 } } })
 equal("... the same value again does nothing, nor one with no track or no number",
@@ -1924,12 +1924,12 @@ back = R.internal.restore(st, chl)
 equal("⛔ a line of 759 brings the characters back, and isn't put back",
       { st.fx.char[2], st.fx.char[16], st.fx.char[1], st.fx.drive[2], #chl, back[1][1] },
       { 3, 4, 1, 80, 759, "page" })
-equal("⛔ ... and tells c_kit the ones that changed, in the order the rest are told",
+equal("⛔ ... and tells c_sampler the ones that changed, in the order the rest are told",
       { #back, back[4 + 32 + 1], back[4 + 32 + 2], back[4 + 32 + 3] },
       { 4 + 32 + 3, { "note", "drive", { 2, 80 } }, { "note", "char", { 2, 3 } },
         { "note", "char", { 16, 4 } } })
 back = R.internal.restore(st, first(chl, 743))
-equal("⛔ a line of 743, saved before the characters, brings every track back soft, tells c_kit "
+equal("⛔ a line of 743, saved before the characters, brings every track back soft, tells c_sampler "
       .. "so, and isn't put back",
       { st.fx.char, st.fx.drive[2], #back, back[4 + 1], back[4 + 2], back[1][1] },
       { { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 }, 80, 4 + 2,
@@ -1959,7 +1959,7 @@ equal("a new sequencer is on the plate, the first of three", { st.verb_type, R.V
       { 0, { "plate", "gigaverb", "freeverb" } })
 equal("⛔ a line that held the type is 760, after the 759", R.SAVED_TYPED, 760)
 R.internal.init(st, {})
-equal("⛔ verb-type 2 from the drum screen: to c_kit with no pad, and a save, the section's line "
+equal("⛔ verb-type 2 from the drum screen: to c_sampler with no pad, and a save, the section's line "
       .. "holding none",
       R.presses["verb-type"](st, { 2 }),
       { { "save", "list", line(zeros(CELLS)) }, { "note", "verb-type", { 2 } } })
@@ -1987,11 +1987,11 @@ local tyl = line(zeros(CELLS), nil, { type = 2 })
 back = R.internal.restore(st, tyl)
 equal("⛔ a line of 760 brings the type back, and isn't put back",
       { st.verb_type, back[1][1] }, { 2, "page" })
-equal("⛔ ... and tells c_kit the type, the one effect that changed", { #back, back[#back] },
+equal("⛔ ... and tells c_sampler the type, the one effect that changed", { #back, back[#back] },
       { 4 + 32 + 1, { "note", "verb-type", { 2 } } })
-equal("⛔ the same line again tells c_kit nothing", #R.internal.restore(st, tyl), 4)
+equal("⛔ the same line again tells c_sampler nothing", #R.internal.restore(st, tyl), 4)
 back = R.internal.restore(st, first(tyl, 759))
-equal("⛔ a line of 759, saved before the type, brings the plate back, tells c_kit so, and isn't "
+equal("⛔ a line of 759, saved before the type, brings the plate back, tells c_sampler so, and isn't "
       .. "put back",
       { st.verb_type, back[#back], back[1][1] },
       { 0, { "note", "verb-type", { 0 } }, "page" })
@@ -2067,7 +2067,7 @@ do
   local took = R.internal["kit-save"](st, { "take", table.unpack(patch) })
   st.vol[3] = 5
   R.restore_tweaks(st, 0)
-  equal("⛔ ... and there its sound and kit become the patch's, told to c_kit, put as an edit is, and what "
+  equal("⛔ ... and there its sound and kit become the patch's, told to c_sampler, put as an edit is, and what "
         .. "it snaps back to", { st.vol[3], st.kit, (function()
           local t = {}
           for _, e in ipairs(took) do if e[1] == "save" or (e[2] == "vol" and e[3][1] == R.pad(st, 3)) or e[2] == "kit" then t[#t + 1] = e[1] .. " " .. e[2] end end
@@ -2078,12 +2078,12 @@ do
   equal("⛔ a song's kit restored", st.vol[3], -6)
   equal("⛔ the kit it plays is the line's last, drums", R.kit_line(st)[R.KIT], "drums")
   local set = R.presses.kit(st, { "808x" })
-  equal("⛔ choosing a kit saves the section and tells c_kit its name",
+  equal("⛔ choosing a kit saves the section and tells c_sampler its name",
         { #set, set[1][1], set[2] }, { 2, "save", { "note", "kit", { "808x" } } })
   equal("... which the kit's line holds", R.kit_line(st)[R.KIT], "808x")
   equal("the same kit again does nothing", R.presses.kit(st, { "808x" }), {})
   equal("a message with no name does nothing", R.presses.kit(st, {}), {})
-  equal("⛔ snap back takes the kit back too, and tells c_kit",
+  equal("⛔ snap back takes the kit back too, and tells c_sampler",
         { (function()
           for _, e in ipairs(R.restore_tweaks(st, 0)) do
             if e[2] == "kit" then return e[3][1] end
@@ -2093,7 +2093,7 @@ do
   equal("⛔ a kit named with digits alone comes as a number, and is the name 808", st.kit, "808")
   equal("an empty name, or none, is drums", { R.kit_name(""), R.kit_name(nil) },
         { "drums", "drums" })
-  equal("rescan is passed on to c_kit, which looks again", R.presses.rescan(st, {}),
+  equal("rescan is passed on to c_sampler, which looks again", R.presses.rescan(st, {}),
         { { "note", "rescan", {} } })
   do
     local mine = R.new(1)
@@ -2101,7 +2101,7 @@ do
     for _, e in ipairs(R.kits(mine, { "drums", "606", "808" })) do
       if e[2] == "kit" then told = e[3][1] end
     end
-    equal("⛔ with no kit named drums, an engine naming none plays the first there is, and tells c_kit",
+    equal("⛔ with no kit named drums, an engine naming none plays the first there is, and tells c_sampler",
           { mine.kit, told }, { "606", "606" })
     equal("... and says nothing more once it plays one", R.kits(mine, { "606", "606", "808" }), {})
     mine = R.new(1)
@@ -2120,7 +2120,7 @@ do
         end)(), { true, "drums", -6 })
   kept[R.KIT] = "808x"
   local told = R.restore_kit(st, kept)
-  equal("⛔ a song with a kit plays it, and tells c_kit only what changed: the kit",
+  equal("⛔ a song with a kit plays it, and tells c_sampler only what changed: the kit",
         { st.kit, told }, { "808x", { { "note", "kit", { "808x" } } } })
   st = R.new(1)
   st.active = true
@@ -2152,7 +2152,7 @@ check("c_steps-lua.pd_lua registers the class c_steps-lua", class and class._nam
 local o = T.new(class, { 1 })
 check("an object has three inlets and fourteen outlets", o and o.inlets == 3 and o.outlets == 14,
       o and (o.inlets .. " " .. o.outlets))
-equal("init: the page's selection on outlet 2, every effect on outlet 1, for c_kit, the global last "
+equal("init: the page's selection on outlet 2, every effect on outlet 1, for c_sampler, the global last "
       .. "step on outlet 11, for c_melody, the time on outlet 13, for the other engines, the drum "
       .. "screen's state on outlet 7, its kit and its sequencer's values on outlet 14, for u_sound, then the bang on outlet 5 that says it loaded",
       T.send(o, 2, "init", {}), cat({ { 2, "vel", { 6 } }, { 2, "track", { 1 } }, { 2, "last", { 16 } },
@@ -2206,7 +2206,7 @@ local function left(sent, outlet)
   for _, e in ipairs(sent) do if e[1] == outlet then n = n + 1 end end
   return n
 end
-equal("⛔ a restore: the page on outlet 2, every track's volume and pitch on outlet 1, for c_kit, "
+equal("⛔ a restore: the page on outlet 2, every track's volume and pitch on outlet 1, for c_sampler, "
       .. "and nothing on outlet 3, since no line is put back", (function()
   local got = T.send(T.new(class, { 1 }), 2, "restore", line(zeros(CELLS), nil, { vol = { [4] = -9 } }))
   return { got[4], got[5], got[4 + 4], got[4 + 32], left(got, 3) }
@@ -2236,7 +2236,7 @@ equal("⛔ a mute from the drum screen: the page's quiet pads on outlet 2 and th
         local saved = T.fire(q, q.save_clock)
         return { got[1], got[2][1], got[2][3][99 + 4], armed, #saved[1][3], saved[1][3][711 + 4] }
       end)(), { { 2, "quiet", quiet(4)[3] }, 7, 1, 100, 743, 1 })
-equal("⛔ a character from the drum screen, its track selected: char to c_kit on outlet 1 and the "
+equal("⛔ a character from the drum screen, its track selected: char to c_sampler on outlet 1 and the "
       .. "phone's state on outlet 7, its put held as any press's, and the line its clock puts is the "
       .. "section's 581",
       (function()
@@ -2292,7 +2292,7 @@ do
   fh:close()
   local names = { "kick 1", "-", "snare 1" }
   for t = 4, 16 do names[t] = "-" end
-  equal("⛔ kit-dir <folder> from c_kit, on inlet 1: the pads' names from its names.txt, line by line, a pad "
+  equal("⛔ kit-dir <folder> from c_sampler, on inlet 1: the pads' names from its names.txt, line by line, a pad "
         .. "with none, or past the lines, -",
         T.send(o, 1, "kit-dir", { dir }), { { 7, "list", phone(1, 16, 3, 1, {}, {}, nil, { names = names }) } })
   equal("... a folder with no names.txt: every pad -",
@@ -2344,7 +2344,7 @@ equal("a report is one symbol of 21 characters or fewer",
 
 print("\n--- a section change stays small ---")
 -- The beat dropped around a section's 1 (Brendan, 2026-11-05): a burst of messages there stalls
--- the audio. No line is put back, and c_kit hears only what differs.
+-- the audio. No line is put back, and c_sampler hears only what differs.
 st = R.new(1)
 R.internal.init(st, {})
 local now = R.save(st)[3]
@@ -2352,7 +2352,7 @@ R.internal.restore(st, now)
 local again = R.internal.restore(st, now)
 local kinds = {}
 for _, e in ipairs(again) do kinds[e[1]] = (kinds[e[1]] or 0) + 1 end
-equal("⛔ a section of the same settings: no put back and nothing for c_kit, only the page and clock",
+equal("⛔ a section of the same settings: no put back and nothing for c_sampler, only the page and clock",
       { kinds.save or 0, kinds.note or 0, #again }, { 0, 0, 4 })
 local louder = {}
 for i, v in ipairs(now) do louder[i] = v end
@@ -2360,7 +2360,7 @@ louder[R.TRACKS * R.STEPS + 2 * R.TRACKS + 3] = -6
 local diff = R.internal.restore(st, louder)
 local notes = {}
 for _, e in ipairs(diff) do if e[1] == "note" then notes[#notes + 1] = e end end
-equal("⛔ one track's volume differing: c_kit hears that alone", notes, { { "note", "vol", { 3, -6 } } })
+equal("⛔ one track's volume differing: c_sampler hears that alone", notes, { { "note", "vol", { 3, -6 } } })
 R.presses.vol(st, { 3, 0 })
 equal("⛔ a volume changed by hand since is told again when a section brings it back",
       R.internal.restore(st, louder)[5], { "note", "vol", { 3, -6 } })
@@ -2391,7 +2391,7 @@ end
 equal("⛔ the restore, playing: nothing heard or seen yet", any_heard, false)
 local on_the_one, where = R.internal.tick(st, {}), {}
 for i, e in ipairs(on_the_one) do where[e[1] .. " " .. e[2]] = where[e[1] .. " " .. e[2]] or i end
-check("⛔ step 1 opens by telling u_song, then c_kit the new volume, then plays its hit",
+check("⛔ step 1 opens by telling u_song, then c_sampler the new volume, then plays its hit",
       where["one one"] == 1 and where["note vol"] and where["note pad"]
         and where["note vol"] < where["note pad"], T.show(on_the_one[1]))
 equal("⛔ STOP lets go of what waits, since no step 1 is coming", (function()
@@ -2832,7 +2832,7 @@ do
           H.fallback_kit({ "606", "808" }), H.fallback_kit({ "606", "drums" }), H.fallback_kit({}) },
         { "606", "606", "606", "606", "drums", "drums" })
 
-  -- R.kit_move: the engine playing the kit swaps its tracks, and c_kit hears every value again.
+  -- R.kit_move: the engine playing the kit swaps its tracks, and c_sampler hears every value again.
   local st = marked(true)
   st.track, st.kit_base = 3, R.kit_line(st)
   local out = R.kit_move(st, { 606, 3.0, 14.0 })
@@ -2843,7 +2843,7 @@ do
         { st.track, st.kit_base }, { 14, R.kit_line(b) })
   local said = {}
   for _, e in ipairs(out) do said[e[2] .. (e[3][1] and e[2] ~= "list" and " " .. tostring(e[3][1]) or "")] = e end
-  check("⛔ ... c_kit is told pad 3's volume again, and reads the kit afresh, and the pattern is put",
+  check("⛔ ... c_sampler is told pad 3's volume again, and reads the kit afresh, and the pattern is put",
         said["vol 3"] and said["vol 3"][3][2] == b.vol[3] and said["rescan"] and said["list"] and said["list"][1] == "save")
   equal("⛔ a kit-move of a kit this engine doesn't play, or a pad onto itself, does nothing",
         { R.kit_move(marked(), { "808", 3, 11 }), R.kit_move(marked(), { "606", 4, 4 }),
@@ -2855,7 +2855,7 @@ do
   T.send(o, 2, "kit-move", { "drums", 1, 2, "drums" })
   local got = {}
   for _, e in ipairs(T.send(o, 2, "kit-move", { "drums", 1, 2, "drums" })) do got[e[1] .. " " .. e[2]] = true end
-  check("⛔ the face takes kit-move off the bus on an engine not on show: c_kit rescans, the pattern is put",
+  check("⛔ the face takes kit-move off the bus on an engine not on show: c_sampler rescans, the pattern is put",
         got["1 rescan"] and got["3 list"])
 end
 

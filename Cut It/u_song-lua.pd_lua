@@ -160,7 +160,7 @@ function SongLua:in_1(sel, atoms)
   self:answer(sel, R.presses[sel], self.state, atoms)
 end
 
--- The kits there are, the folders of the state directory's kits/, sorted as c_kit's [file glob] lists them:
+-- The kits there are, the folders of the state directory's kits/, sorted as c_sampler's [file glob] lists them:
 -- what an engine plays whose song names no kit (H.fallback_kit). None where the shell can't be asked.
 function SongLua:kits()
   local out = {}
@@ -171,7 +171,7 @@ function SongLua:kits()
   return out
 end
 
--- Two pads' files in a kit's folder swapped (R.kit_move), NN.wav and their lines of names.txt, so c_kit reads
+-- Two pads' files in a kit's folder swapped (R.kit_move), NN.wav and their lines of names.txt, so c_sampler reads
 -- each sound on the pad it moved to and the phone shows its name there; tools/sync.py renames the Mac's samples
 -- to follow. A pad with no file leaves none where the other's was.
 function SongLua:hold(e)

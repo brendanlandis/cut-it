@@ -22,7 +22,7 @@ WINDOWS = ["LOADED", "LEFT-2", "LEFT-2-AGAIN", "LEFT-EMPTY", "RIGHT-5", "RIGHT-5
            "BIND-2", "ON-ROW-5", "ACTIVE-2", "ON-PERFORM", "PLAYED-2", "LAMP-2", "NEW", "SECTION-2",
            "HELD", "CAUGHT", "TAP", "SECTION-NONE", "KEEP-5", "PATCH-MOVED", "FLUSHED"]
 # Five atoms a row, its engine then its color: 0 for none (u_patches' R.line).
-SEED = ["drums", "sequencer", "kit", "1", "1", "chords", "harmony", "strings", "1", "2", "melody", "melody", "fm", "1", "3"]
+SEED = ["drums", "sequencer", "sampler", "1", "1", "chords", "harmony", "strings", "1", "2", "melody", "melody", "fm", "1", "3"]
 NONE = ["-", "-", "-", "0", "0"]
 BLANK = NONE * 5
 
@@ -86,8 +86,8 @@ def run_asserts(cap, state):
     A.check("⛔ rows 6 to 8 given sequencer patches: the second, third and fourth engines",
             fill[-1:] == [["put", "section", "patches"] + SEED + NONE
                           + ["second_chords", "harmony", "sine", "2", "5"]
-                          + ["kit", "sequencer", "kit", "2", "6", "kit_2", "sequencer", "kit", "3", "7",
-                             "kit_3", "sequencer", "kit", "4", "8"]], fill)
+                          + ["sampler", "sequencer", "sampler", "2", "6", "sampler_2", "sequencer", "sampler", "3", "7",
+                             "sampler_3", "sequencer", "sampler", "4", "8"]], fill)
     A.check("⛔ a fifth sequencer patch warns, and changes nothing",
             [e for e in errs("TOO-MANY") if e[:2] == ["warn", "u_patches"]]
             == [["warn", "u_patches", "too-many-sequencer"]]

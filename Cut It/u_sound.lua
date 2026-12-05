@@ -476,7 +476,7 @@ local function sounds_line(st)
   for r = 1, R.ROWS do
     local row = st.rows[r]
     -- A kit has no parameters here, only the patch it's on.
-    if row and (st.instruments[row.instrument] or (row.instrument == H.KIT and row.patch)) then
+    if row and (st.instruments[row.instrument] or (row.instrument == H.SAMPLER and row.patch)) then
       a[#a + 1] = r
       a[#a + 1] = row.patch or "-"
       a[#a + 1] = row.instrument
@@ -875,7 +875,7 @@ function R.behavior_of(row)
   if row.line == "h" then return "harmony" end
   if row.line == "m" then return "melody" end
   if row.line == "n" then return "notes" end
-  if row.instrument == H.KIT then return "sequencer" end
+  if row.instrument == H.SAMPLER then return "sequencer" end
   return "keys"
 end
 
@@ -925,7 +925,7 @@ function R.recall(st, name)
   local out = {}
   say_all(st, st.at_row, out)
   say_knobs(row, p.knobs, out)
-  if row.instrument == H.KIT then
+  if row.instrument == H.SAMPLER then
     if p.kit then out[#out + 1] = { "kit", "kit-save", { "take", table.unpack(p.kit) } } end
     if p.seq then out[#out + 1] = { "kit", "kit-save", { "take-seq", table.unpack(p.seq) } } end
   end
@@ -956,7 +956,7 @@ local function choose_inst(st, name)
   row.inst, row.base_inst, row.fresh = name, name, nil
   row.values, row.base = copy(p.values), copy(p.values)
   local out = say_all(st, st.at_row, {})
-  if p.kit and row.instrument == H.KIT then
+  if p.kit and row.instrument == H.SAMPLER then
     out[#out + 1] = { "kit", "kit-save", { "take-sound", table.unpack(p.kit) } }
   end
   return saved(st, out)
@@ -970,7 +970,7 @@ local function choose_bhvr(st, name)
   if not p then return {} end
   row.bhvr, row.base_bhvr = name, name
   local out = say_knobs(row, p.knobs, {})
-  if p.seq and row.instrument == H.KIT then
+  if p.seq and row.instrument == H.SAMPLER then
     out[#out + 1] = { "kit", "kit-save", { "take-seq", table.unpack(p.seq) } }
   end
   return saved(st, out)
@@ -1009,7 +1009,7 @@ function R.save(st, as_new, under)
   local p = { parent = parent, instrument = row.instrument, behavior = R.behavior_of(row), values = copy(row.values),
               inst = row.inst, bhvr = row.bhvr }
   if row.line == "h" or row.line == "m" then p.knobs = knobs_of(st, row) or was.knobs end
-  if row.instrument == H.KIT then
+  if row.instrument == H.SAMPLER then
     p.kit = st.kit and copy(st.kit) or was.kit
     p.seq = st.seq and copy(st.seq) or was.seq
     out[#out + 1] = { "kit", "kit-save", { "save" } }
@@ -1038,13 +1038,13 @@ local function save_preset(st, kind, as_new, under, own)
   if kind == "instrument" then
     p.values = copy(row.values)
     row.base, row.fresh = copy(row.values), nil
-    if row.instrument == H.KIT then
+    if row.instrument == H.SAMPLER then
       p.kit = st.kit and copy(st.kit) or was.kit
       out[#out + 1] = { "kit", "kit-save", { "save" } }
     end
   else
     p.knobs = knobs_of(st, row) or was.knobs
-    if row.instrument == H.KIT then p.seq = st.seq and copy(st.seq) or was.seq end
+    if row.instrument == H.SAMPLER then p.seq = st.seq and copy(st.seq) or was.seq end
   end
   g.by[name] = p
   row[f], row["base_" .. f] = name, name
@@ -1146,7 +1146,7 @@ local function parse_patches(a)
     return v
   end
   while i <= #a do
-    local name, instrument, behavior = nameof(a[i]), a[i + 1], a[i + 2]
+    local name, instrument, behavior = nameof(a[i]), H.instrument(a[i + 1]), a[i + 2]
     local p = { instrument = instrument }
     if type(behavior) == "string" then
       i = i + 3
@@ -1280,12 +1280,12 @@ function R.load_library(st, text)
         p.knobs = take_pairs()
         p.seq = take_list()
       end
-      local g = group(st, kind, w[2])
+      local g = group(st, kind, kind == "instrument" and H.instrument(w[2]) or w[2])
       if not g.by[w[3]] then g.order[#g.order + 1] = w[3] end
       g.by[w[3]] = p
     elseif kind == "patch" and #w >= 11 then
       i = 8
-      local p = { parent = main(w[3]), instrument = w[4], behavior = main(w[5]), inst = main(w[6]), bhvr = main(w[7]) }
+      local p = { parent = main(w[3]), instrument = H.instrument(w[4]), behavior = main(w[5]), inst = main(w[6]), bhvr = main(w[7]) }
       p.values = take_pairs() or {}
       p.knobs = take_pairs()
       p.kit = take_list()
@@ -1631,7 +1631,7 @@ function R.kit_move(st, a)
   if i == j or i < 1 or j < 1 or i > H.PADS or j > H.PADS then return {} end
   local function plays(line) return line and H.kit_played(line, fallback) == kit end
   local moved = false
-  local kits = st.presets.instrument[H.KIT]
+  local kits = st.presets.instrument[H.SAMPLER]
   for _, n in ipairs(kits and kits.order or {}) do
     local p = kits.by[n]
     if plays(p.kit) then
@@ -1640,7 +1640,7 @@ function R.kit_move(st, a)
   end
   for _, n in ipairs(st.order) do
     local p = st.patches[n]
-    if p.instrument == H.KIT and plays(p.kit) then
+    if p.instrument == H.SAMPLER and plays(p.kit) then
       p.kit, moved = H.kit_line_moved(p.kit, i, j), true
       if p.seq then p.seq = H.seq_line_moved(p.seq, i, j) end
     end

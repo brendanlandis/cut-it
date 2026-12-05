@@ -229,7 +229,7 @@ def audio(g):
     # A harness holding u_root alone, not main-dev.pd: catch~ must be unique and
     # u_mother-stub already holds catch~ outL and outR, so a second pair would
     # fail to create and record silence. The state directory is u_root's arg.
-    S.require("Cut It/u_root.pd", "Cut It/c_kit.pd",
+    S.require("Cut It/u_root.pd", "Cut It/c_sampler.pd",
               "Cut It/cut-it-drum-page.txt")
     # Its u_root holds u_net, so its OSC goes to a sink here, not to the phone. The
     # generator writes pad 1's sample into the state's kits/drums, as kit's does.
@@ -243,16 +243,16 @@ def audio(g):
     return g.analyze("test/gate/audio-assert.py", s.path("out.wav"), cap, *g.args)
 
 
-def kit(g):
-    # A harness holding c_kit alone, with five samples the generator writes into
+def sampler(g):
+    # A harness holding c_sampler alone, with five samples the generator writes into
     # the scratch state's kits/drums: a state directory holds no kit of the Mac's,
     # so the run hears these and nothing else.
-    S.require("Cut It/c_kit.pd", "Cut It/c_pad.pd", "Cut It/u_root.pd")
+    S.require("Cut It/c_sampler.pd", "Cut It/c_pad.pd", "Cut It/u_root.pd")
     s, cap = _harness_gate(
         g, 72, lambda s: s.state, lambda s: s.path("out.wav"),
-        why=["      Without it nothing instantiates c_kit, nothing records, and",
+        why=["      Without it nothing instantiates c_sampler, nothing records, and",
              "      the gate would report a silent kit rather than a broken test."])
-    return g.analyze("test/gate/kit-assert.py", s.path("out.wav"), *g.args, stdin=cap)
+    return g.analyze("test/gate/sampler-assert.py", s.path("out.wav"), *g.args, stdin=cap)
 
 
 def clock(g):
@@ -432,7 +432,7 @@ SEQ_SIG = (7, 8)
 # The second engine's track 3 (sequencer-assert's KIT2OUT).
 SEQ_SECOND = (1, 9)
 # Effects off their starting points, so the seed is the 711-number line and the restore tells
-# c_kit them (c_steps.lua's R.FX, its first R.FX_BLOCK, those the 711 holds, in its order, each
+# c_sampler them (c_steps.lua's R.FX, its first R.FX_BLOCK, those the 711 holds, in its order, each
 # with its starting point; every track soft, as a line saved before the characters): track 2's
 # distortion mixed in at 40, track 5's delay a dotted quarter at 30, track 9's send at 60, and
 # the reverb's size 70.
@@ -483,8 +483,8 @@ def sequencer(g):
     for _name, start, _moved in SEQ_FX:
         pat2 += [start] * 16
     pat2 += [start for _name, start, _v in SEQ_VERB]
-    patches = ("patches drums sequencer kit 1 1 chords harmony strings 1 2 melody melody fm 1 3 "
-               "beat sequencer kit 2 4" + " - - - 0 0" * 4 + "\n")
+    patches = ("patches drums sequencer sampler 1 1 chords harmony strings 1 2 melody melody fm 1 3 "
+               "beat sequencer sampler 2 4" + " - - - 0 0" * 4 + "\n")
     # The drum page, row 1's left page, restored at about 3.5 s by u_state, and the song by u_song
     # after it, before the first press.
     with open(os.path.join(s.state, "cut-it-auto.txt"), "w") as fh:
@@ -497,24 +497,24 @@ def sequencer(g):
     with open(s.path("seed.txt"), "w") as fh:
         fh.write(drums)
     g.rewrite(s)
-    # The drums go to c_kit, a signal no message tap sees: t_kit in its place
+    # The drums go to c_sampler, a signal no message tap sees: t_sampler in its place
     # prints each pad and velocity c_steps sends, and each track's volume and
-    # pitch (test/stubs/t_kit.pd).
+    # pitch (test/stubs/t_sampler.pd).
     root = os.path.join(s.patch, "u_root.pd")
     with open(root) as fh:
         text = fh.read()
-    # The first engine's kit, the first in the file, as the other three step with it.
-    box = " c_kit \\$3;"
+    # The first engine's sampler, the first in the file, as the other three step with it.
+    box = " c_sampler \\$3;"
     if text.count(box) != 4:
-        S.fail("FAIL: u_root.pd holds %d c_kit boxes, wanted 4, the first to swap for t_kit."
+        S.fail("FAIL: u_root.pd holds %d c_sampler boxes, wanted 4, the first to swap for t_sampler."
                % text.count(box))
-    # The second engine's kit is t_kit2, the same stand-in printing KIT2OUT and the rest.
-    text = text.replace(box, " t_kit;", 1).replace(box, " t_kit2;", 1)
+    # The second engine's sampler is t_sampler2, the same stand-in printing KIT2OUT and the rest.
+    text = text.replace(box, " t_sampler;", 1).replace(box, " t_sampler2;", 1)
     with open(root, "w") as fh:
         fh.write(text)
-    with open(os.path.join(S.ROOT, "test", "stubs", "t_kit.pd")) as fh:
+    with open(os.path.join(S.ROOT, "test", "stubs", "t_sampler.pd")) as fh:
         stub = fh.read()
-    with open(os.path.join(s.patch, "t_kit2.pd"), "w") as fh:
+    with open(os.path.join(s.patch, "t_sampler2.pd"), "w") as fh:
         fh.write(re.sub(r"\bprint KIT", "print KIT2", stub))
     S.drive(GEN % "sequencer-assert", s.path("drive.pd"))
     print("   running (DSP is on, the steps are cut from a phasor~) ...")
@@ -736,7 +736,7 @@ RECIPES = {
     "display": display, "oled": oled, "led": led, "tempo": tempo,
     "clock": clock, "map": map_, "recover": recover, "launchpad": launchpad,
     "nano": nano, "organelle": organelle, "fm1": fm1,
-    "debug": debug, "sequencer": sequencer, "kit": kit, "synths": synths, "song": song,
+    "debug": debug, "sequencer": sequencer, "sampler": sampler, "synths": synths, "song": song,
     "patches": patches, "nolua": nolua,
 }
 

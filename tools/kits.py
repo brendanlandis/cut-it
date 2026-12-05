@@ -185,7 +185,7 @@ def convert(name, folder):
 
 
 def rescan(host, port):
-    """/cutit/drums rescan, as the phone would send it: c_steps tells c_kit to look again."""
+    """/cutit/drums rescan, as the phone would send it: c_steps tells c_sampler to look again."""
     def pad(b):
         return b + b"\0" * (4 - len(b) % 4)
     packet = pad(b"/cutit/drums") + pad(b",s") + pad(b"rescan")

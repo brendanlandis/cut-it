@@ -72,7 +72,7 @@ GATES = [
     ("the checklists' Send lines", "./test/gate/inject-assert.sh"),
     ("the FM-1", "./test/gate/fm1-assert.sh"),
     ("the sequencer and its drum page", "./test/gate/sequencer-assert.sh"),
-    ("the drum kit, as a SIGNAL", "./test/gate/kit-assert.sh"),
+    ("the sampler, as a SIGNAL", "./test/gate/sampler-assert.sh"),
     ("the data sync's rules, offline", "python3 test/gate/sync-assert.py"),
     ("the synths: the nanoKEY, the choice and the Streichfett", "./test/gate/synths-assert.sh"),
     ("the debug patch", "./test/gate/debug-assert.sh"),

@@ -127,7 +127,7 @@ def run_asserts(cap):
     # What the song holds for its sections first, each said though it holds none; then the section's
     # patches, the presets their sounds came from and their sounds, said though it holds none; then a
     # section with no controls in play says so, and that its knobs reset.
-    want = (["song-patches", "kit"] + ["kit-%d" % e for e in range(2, 5)]
+    want = (["song-patches", "sampler"] + ["sampler-%d" % e for e in range(2, 5)]
             + ["patches", "presets", "sounds", "perform", "tweaks"] + SECTION_PARTS)
     A.check("⛔ ...and then the song store's first section starts: every part, in order",
             song == want and restores[:len(SEEDED)] == SEEDED,

@@ -13,7 +13,7 @@ names — the opposite of how every control path in this patch works, and a deli
 patch reads `[r~ inL]` / `[r~ inR]` and writes `[throw~ outL]` / `[throw~ outR]` (C-4).
 
 **The drums are alone on one output, and the mic is with the synths and everything else on the
-other** (Brendan, 2026-11-14): `c_kit`'s drums on the left, the mixer's channel 1; on the right,
+other** (Brendan, 2026-11-14): `c_sampler`'s drums on the left, the mixer's channel 1; on the right,
 its channel 2, the two inputs, a `[+~]` that sums them, and a second that adds the Pd voices.
 **The gap between the inputs and the sum is where v0.4 goes** — `e_chop`, `e_pitch`, `e_trem`,
 `e_verb`.
@@ -35,7 +35,7 @@ DAC at full scale, the headphone amp down to match, the line input 12 dB quieter
 |------------|---------|----------|------|
 | `[r~ inL]` | Input, the **tip** of the input jack: the **mic**, an SM58 on an XLR-to-TS cable, since 2026-11-04 (the Organelle's Reference page) | verified | 11 |
 | `[r~ inR]` | Input, the ring: nothing, with a TS plug in the jack | verified | 11 |
-| `[throw~ outL]`, `[throw~ outR]` | Everything the patch wants heard, **once each, in `u_root`**: `c_kit`'s drums alone on the left ([sequencer.md](sequencer.md), *The kit*); on the right the input passed through, both contacts summed, with `c_melody`'s Pd voices ([synths.md](synths.md), *The generator*). Proven by `audio-assert.sh`, not yet heard on the rig | unknown | — |
+| `[throw~ outL]`, `[throw~ outR]` | Everything the patch wants heard, **once each, in `u_root`**: `c_sampler`'s drums alone on the left ([sequencer.md](sequencer.md), *The kit*); on the right the input passed through, both contacts summed, with `c_melody`'s Pd voices ([synths.md](synths.md), *The generator*). Proven by `audio-assert.sh`, not yet heard on the rig | unknown | — |
 
 What `mother.pd` does on the other side of those names (its own `adc~` and `dac~`, the volume knob's
 square law, the limiter, turning DSP on, the VU meter) is on the Organelle's Reference page
@@ -63,7 +63,7 @@ What Cut It sends out with nothing playing, from the code and the Organelle's Re
 
 | Out | At rest | Evidence |
 |---|---|---|
-| Left | Nothing: `c_kit` adds nothing at rest, since each pad's `switch~` keeps its DSP off except while it sounds, and nothing else reaches the left | unknown |
+| Left | Nothing: `c_sampler` adds nothing at rest, since each pad's `switch~` keeps its DSP off except while it sounds, and nothing else reaches the left | unknown |
 | Right | Both of the input's contacts passed through at unity: the mic's tip, the input's own hiss (not measured on the S2), and whatever sound reaches the open mic; and the ring, the noise floor of a contact a TS plug grounds | unknown |
 
 Nothing else in the patch makes a sound: there is no oscillator, no stage and no synth inside it,
@@ -108,7 +108,7 @@ stays as the factory shipped it, on the read-only root and outside anything Cut 
 
 ### The output is summed in `u_root`, on cords
 
-**Everything Cut It sends out passes `u_root`'s two `throw~`**: `c_kit` hands its drums up an
+**Everything Cut It sends out passes `u_root`'s two `throw~`**: `c_sampler` hands its drums up an
 `outlet~` straight to `throw~ outL`, alone; on the right a `[+~]` sums the input's tip and ring, a
 second adds the Pd voices, and that feeds `throw~ outR`. It keeps the audio path something read off
 one canvas, and `audio-assert.sh` counts the `throw~` boxes in every file. A private `catch~` of Cut
@@ -141,7 +141,7 @@ knob**: turned down, they read less than Cut It sends, as the PA hears it.
 The mic is the input's tip, with no preamp in front of it: the Organelle 1's own input gain, turned
 all the way up, was enough for a voice (its Reference page); on the S2 that is unmeasured (*The
 codec's gains*). The drums no longer come
-in at all: `c_kit` plays them and `u_root` sends them out the left output, where the 404's
+in at all: `c_sampler` plays them and `u_root` sends them out the left output, where the 404's
 hard-panned drums used to arrive ([sequencer.md](sequencer.md)), and the mic out the right. **No routing depends on a knob position**: cables carry the
 paths, and the mixer's knobs only set levels.
 

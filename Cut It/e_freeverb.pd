@@ -1,6 +1,6 @@
 #N canvas 20 20 2400 1500 12;
 #X text 20 20 e_freeverb -- the reverb's freeverb \, one of e_verb's three engines (Brendan \, 2026-11-05): Jezar's public-domain Freeverb in vanilla boxes \, its left side \, mono: eight combs \, each damped by a one-pole low-pass in its feedback \, summed into four allpasses in series \, at the standard tunings. ref/component/sequencer.md, f 70;
-#X text 20 150 creation arg 1: c_kit's \$0 \, for the throw. arg 2: e_verb's \$0 \, for its input. In: the sends \, on e_verb's \$2-in. inlet: want <1 or 0> \, size <0-100> and damping <0-100> \, from e_verb. Out: the reverb alone \, thrown to c_kit's \$1-out. outlet: 1 or 0 as its switch~ turns., f 70;
+#X text 20 150 creation arg 1: c_sampler's \$0 \, for the throw. arg 2: e_verb's \$0 \, for its input. In: the sends \, on e_verb's \$2-in. inlet: want <1 or 0> \, size <0-100> and damping <0-100> \, from e_verb. Out: the reverb alone \, thrown to c_sampler's \$1-out. outlet: 1 or 0 as its switch~ turns., f 70;
 #X obj 1450 300 inlet;
 #X obj 1450 340 route want size damping;
 #X obj 1450 380 t f f;
@@ -75,7 +75,7 @@
 #X obj 1850 820 t f f f f f f f f;
 #X msg 1800 300 clear;
 #X obj 1800 340 t a a a a a a a a a a a a;
-#X text 1450 900 size is the combs' feedback \, one for all eight as in Freeverb \, worked out so the tail measures the time e_verb's size reads: 0.5 s at 0 to 10 s at 100 \, even in ratio. damping is Freeverb's: the low-passes' pole from 0 at 0 to 0.4 at 100 \, its damp 0 to 1. Each starts at 50 in its boxes: c_steps tells c_kit every value at load. The gain is Freeverb's \, 0.015 in for each of two inputs and 3 out \, with what matches its level to the plate's \, falling a little as size grows \, since a longer tail makes freeverb louder than it makes the plate., f 50;
+#X text 1450 900 size is the combs' feedback \, one for all eight as in Freeverb \, worked out so the tail measures the time e_verb's size reads: 0.5 s at 0 to 10 s at 100 \, even in ratio. damping is Freeverb's: the low-passes' pole from 0 at 0 to 0.4 at 100 \, its damp 0 to 1. Each starts at 50 in its boxes: c_steps tells c_sampler every value at load. The gain is Freeverb's \, 0.015 in for each of two inputs and 3 out \, with what matches its level to the plate's \, falling a little as size grows \, since a longer tail makes freeverb louder than it makes the plate., f 50;
 #X text 1450 1180 The engine's own: the input at its gain while it is wanted and 0 once it is not \, so a type changed away from rings out on what it already holds \; e_tail turns its switch~ on while it is wanted and off once its tail has died \, clearing its delay lines \, and the outlet tells e_verb \, whose own switch~ is on while any engine is., f 50;
 #X connect 2 0 3 0;
 #X connect 3 0 4 0;

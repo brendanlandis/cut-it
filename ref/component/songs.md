@@ -236,7 +236,7 @@ page (`R.lists` in `u_song.lua`).
 | | | Evidence |
 |---|---|---|
 | `kit-move` | `songs kit-move <kit> <a> <b>`, a pad held and dragged onto another on the phone's drums tab: pads *a* and *b* change places in every song that plays the kit, its draft, its saved copy and the history undo keeps. Each kit line that plays it, the drum lines of each engine playing it, and each control in play on either pad of a row on such an engine. Each song changed is written whole, and the section playing's controls in play restored; the face then swaps the pads' `NN.wav` and their lines of `names.txt` in `<state>/kits/<kit>/`, and says `kit-move <kit> <a> <b> <fallback>` on the bus, to every `c_steps` and `u_sound` ([sequencer.md](sequencer.md), [patches.md](patches.md)). Not an edit undo takes back (`R.kit_move`, `test/gate/lua/u_song_test.lua`) | unknown |
-| The fallback | The kit an engine plays whose song names none: `drums` while there is a kit of that name, else the first of `<state>/kits/`, in the order `c_kit` lists them, which the face asks of `ls` (`H.fallback_kit`) | unknown |
+| The fallback | The kit an engine plays whose song names none: `drums` while there is a kit of that name, else the first of `<state>/kits/`, in the order `c_sampler` lists them, which the face asks of `ls` (`H.fallback_kit`) | unknown |
 | A pad off 1 to 16 | `fail u_song bad-kit-move`; the same pad twice, nothing | verified |
 
 ### Undo and redo

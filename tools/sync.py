@@ -417,14 +417,14 @@ VERB_DEFAULTS = [50, 50]
 
 
 def kit_preset(name):
-    """The library's line for a kit's preset (u_sound.lua, R.library_text): every track at 0 dB, no
+    """The library's line for a sampler preset that plays a kit (u_sound.lua, R.library_text): every track at 0 dB, no
     pitch, no effects, the plate, no random pitch, then the kit's name, then every track on trigger, its
     staccato length 90: R.kit_line's atoms."""
     a = [0] * 16 + [0] * 16
     for default in FX_DEFAULTS:
         a += [default] * 16
     a += VERB_DEFAULTS + [0] + [0] * 16 + [name] + [1] * 16 + [90] * 16
-    return "instrument kit %s - 0 %d %s" % (name, len(a), " ".join(str(x) for x in a))
+    return "instrument sampler %s - 0 %d %s" % (name, len(a), " ".join(str(x) for x in a))
 
 
 def add_presets(base):
@@ -438,29 +438,30 @@ def add_presets(base):
     with open(path) as f:
         lines = f.read().rstrip("\n").split("\n")
 
+    # The sampler's presets, which a library saved before Brendan's words (2026-12-05) files as the kit's.
     def kits():
-        return [i for i, l in enumerate(lines) if l.startswith("instrument kit ")]
+        return [i for i, l in enumerate(lines) if l.startswith(("instrument sampler ", "instrument kit "))]
 
     have = {lines[i].split(" ")[2] for i in kits()}
     added = []
     for name in pending:
         if name in have:
             continue
-        # After the kit presets there are, as u_sound keeps a group in its order; with none, where
-        # the kit's group falls among the instruments, by name.
+        # After the sampler presets there are, as u_sound keeps a group in its order; with none, where
+        # the sampler's group falls among the instruments, by name.
         at = kits()
         if at:
             at = at[-1] + 1
         else:
             insts = [i for i, l in enumerate(lines) if l.startswith("instrument ")]
-            later = [i for i in insts if lines[i].split(" ")[1] > "kit"]
+            later = [i for i in insts if lines[i].split(" ")[1] > "sampler"]
             at = later[0] if later else (insts[-1] + 1 if insts else 0)
         lines.insert(at, kit_preset(name))
         added.append(name)
     if added:
         with open(path, "w") as f:
             f.write("\n".join(lines) + "\n")
-        commit("Add a kit preset for %s" % ", ".join(added), ["state/" + LIBRARY])
+        commit("Add a sampler preset for %s" % ", ".join(added), ["state/" + LIBRARY])
     with open(path, "rb") as f:
         in_step = base.get("state", {}).get(LIBRARY) == sha(f.read())
     if in_step:

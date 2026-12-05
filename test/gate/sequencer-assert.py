@@ -3,7 +3,7 @@
 
     sequencer-assert.py --seed SEED --state DIR [-v]  < capture
 
-It asserts on what leaves the patch: the drums sent to c_kit, the grid's frames, the
+It asserts on what leaves the patch: the drums sent to c_sampler, the grid's frames, the
 state bus and the song's draft, which u_song writes. Nothing inside c_steps is read.
 
   the restore    the seeded pattern comes back, isn't put back, and shows
@@ -18,24 +18,24 @@ state bus and the song's draft, which u_song writes. Nothing inside c_steps is r
   the last steps knob 2's, held at 16 until turned through it; knob 3's for the
                  selected track; two tracks looping on their own; the drum
                  screen's snap, over OSC through u_net, landing at PLAY
-  the pads       a track's volume and pitch to c_kit, at the restore and from
+  the pads       a track's volume and pitch to c_sampler, at the restore and from
                  the drum screen over OSC; a track at full randomness
   a repeat       held over four tracks at full randomness, it replays the coins
                  exactly as they fell
   mute and solo  a track muted and then soloed over OSC: its notes stop and
                  start, the others' do the opposite, the Launchpad dims the
                  pads that won't play, and both are put with the pattern
-  a character    a track's distortion made fold over OSC: put with the song's kit,
-                 and told to c_kit
-  the reverb     its type made gigaverb over OSC: put with the song's kit, and
-                 told to c_kit
-  its tails      a repeat pad's replay, and its release, told to c_kit
+  a character    a track's distortion made fold over OSC: put with the song's sampler,
+                 and told to c_sampler
+  the reverb     its type made gigaverb over OSC: put with the song's sampler, and
+                 told to c_sampler
+  its tails      a repeat pad's replay, and its release, told to c_sampler
   the 500 BPM    pad-35: the tempo bus at 500 and back, nothing put in the section,
                  knob 1 held at each, the last step repeating, its lamp, and the
                  pattern going on from the step it was pressed on
   the saved      pad-38: the saved tempo restored over a draft's, put, and knob 1
   tempo          held there; its lamp, and the unsaved flag the phone is sent
-  random pitch   a track's, over OSC: put with the song's kit, rolled hits told
+  random pitch   a track's, over OSC: put with the song's sampler, rolled hits told
                  their pitch, and
                  back at the set pitch when nothing is rolled
   the disk       the pattern reaches the song's draft as one line, section 1's drums
@@ -78,9 +78,9 @@ EDITS = ["ROW-PRESS", "ROW-DARK", "VEL-2", "STEPS-T1", "PAD-2", "STEP-T2", "VEL-
          "RULE-ON-AGAIN", "VEL-2-AGAIN", "RULE-OTHER"]
 
 MARK = re.compile(r"^SEQ:\s+MARK\s+(\S+)$")
-# t_kit, c_kit's stand-in, prints each hit c_steps sends: track n plays pad n.
+# t_sampler, c_sampler's stand-in, prints each hit c_steps sends: track n plays pad n.
 NOTE = re.compile(r"^KITOUT:\s+(-?[\d.]+)\s+(-?[\d.]+)$")
-# The second engine's kit, t_kit2 (scratch-gates.py): a second sequencer patch, row 4.
+# The second engine's kit, t_sampler2 (scratch-gates.py): a second sequencer patch, row 4.
 NOTE2 = re.compile(r"^KIT2OUT:\s+(-?[\d.]+)\s+(-?[\d.]+)$")
 
 
@@ -241,13 +241,13 @@ def main():
                      if e[0] == "KITOUT" and e[1][1] > 0]
     puts = lambda k: [[int(float(v)) for v in e[1][3:]] for e in W(k)
                       if e[0] == "STATE" and e[1][:3] == ["put", "section", KEY]]
-    # A section's line is its pattern, and a mute or solo: the kit's sound is the song's, put song kit.
+    # A section's line is its pattern, and a mute or solo: the sampler's sound is the song's, put song sampler.
     core = lambda l: l[:VOL] + [0] * 32 + l[PITCH + 16:FXLESS]
     cores = lambda k: [core(l) for l in puts(k)]
-    # The song's kit line: its sound, numbers, then the name of the kit it plays, at KITNAME, then each
+    # The song's sampler line: its sound, numbers, then the name of the kit it plays, at KITNAME, then each
     # track's mode (c_steps' R.kit_line); kitputs, its numbers, the name left out.
     kitlines = lambda k: [e[1][3:] for e in W(k)
-                          if e[0] == "STATE" and e[1][:3] == ["put", "song", "kit"]]
+                          if e[0] == "STATE" and e[1][:3] == ["put", "song", "sampler"]]
     KITCHAR, KITSIZE, KITTYPE, KITROLLED = 32 + 16 * 8, 32 + 16 * 9, 32 + 16 * 9 + 2, 32 + 16 * 9 + 3
     KITNAME = KITROLLED + 16
     numbers = lambda l: [int(float(v)) for i, v in enumerate(l) if i != KITNAME]
@@ -302,14 +302,14 @@ def main():
             "its eighth cell dark, track 1's seeded steps, level 6 and pad 1 lit",
             prob is None, prob)
     want = [[t, seed[VOL + t - 1]] for t in range(1, 17)]
-    A.check("⛔ ... and c_kit hears every track's volume, track 16's seeded %d dB among them"
+    A.check("⛔ ... and c_sampler hears every track's volume, track 16's seeded %d dB among them"
             % seed[VOL + 15], kits("RESTORE", "KITVOL") == want and seed[VOL + 15] != 0,
             "KITVOL %s, want %s" % (kits("RESTORE", "KITVOL"), want))
     want = [[t, seed[PITCH + t - 1]] for t in range(1, 17)]
     A.check("⛔ ... and every track's pitch, track 3's seeded %+d semitones among them"
             % seed[PITCH + 2], kits("RESTORE", "KITPITCH") == want and seed[PITCH + 2] != 0,
             "KITPITCH %s, want %s" % (kits("RESTORE", "KITPITCH"), want))
-    # c_kit was told every effect at its starting point at load, so the restore tells it the
+    # c_sampler was told every effect at its starting point at load, so the restore tells it the
     # seeded ones alone: track 2's mix, track 5's dotted quarter, six steps, and its level, track
     # 9's send and the reverb's size (scratch-gates.py's SEQ_FX).
     want = [["dist", "2", "40"], ["delay-time", "5", "6"], ["delay", "5", "30"],
@@ -561,13 +561,13 @@ def main():
     A.check("... and let go, all four dim", gone == [{k: G.REP_DIM for k in range(1, 5)}], gone)
 
     print("\n--- the drum screen's pads ---")
-    A.check("⛔ track 2's volume and pitch, sent over OSC as the phone sends them, go to c_kit "
+    A.check("⛔ track 2's volume and pitch, sent over OSC as the phone sends them, go to c_sampler "
             "for pad 2", kits("SOUND", "KITVOL") == [[2, -6]] and kits("SOUND", "KITPITCH") == [[2, 7]]
             and not ons("SOUND"),
             "KITVOL %s, KITPITCH %s, note-ons %s" % (kits("SOUND", "KITVOL"),
                                                      kits("SOUND", "KITPITCH"), ons("SOUND")))
     got = [(l[1], l[17]) for l in kitputs("SOUND")]
-    A.check("... and are saved with the song's kit, each as it came", got == [(-6, 0), (-6, 7)],
+    A.check("... and are saved with the song's sampler, each as it came", got == [(-6, 0), (-6, 7)],
             "track 2's volume and pitch in the puts: %s" % got)
     got = [l[KITNAME] for l in kitlines("SOUND")]
     A.check("... and the kit line names the kit it plays, drums", got == ["drums", "drums"],
@@ -649,11 +649,11 @@ def main():
 
     print("\n--- a character ---")
     got = [l[KITCHAR:KITCHAR + 16] for l in kitputs("CHAR")]
-    A.check("⛔ char 4 3, sent to u_net over OSC as the phone sends it, is put with the song's kit: "
+    A.check("⛔ char 4 3, sent to u_net over OSC as the phone sends it, is put with the song's sampler: "
             "track 4 fold; and the section's line keeps track 1 muted and soloed",
             got == [[1, 1, 1, 3] + [1] * 12] and flags(puts("CHAR")[-1]) == (one, one),
             "characters %s" % got)
-    A.check("⛔ ... and c_kit is told track 4's character, and nothing else",
+    A.check("⛔ ... and c_sampler is told track 4's character, and nothing else",
             kitfx("CHAR") == [["char", "4", "3"]], "KITFX %s" % kitfx("CHAR"))
 
     print("\n--- the reverb's type ---")
@@ -663,7 +663,7 @@ def main():
     A.check("⛔ verb-type 1, sent to u_net over OSC as the phone sends it, is put with the song's "
             "kit: gigaverb, the characters as they were",
             got == [([1, 1, 1, 3] + [1] * 12, 1)], "characters and type: %s" % got)
-    A.check("⛔ ... and goes to c_kit as verb-type 1, and nothing else does",
+    A.check("⛔ ... and goes to c_sampler as verb-type 1, and nothing else does",
             kitfx("VTYPE") == [["verb-type", "1"]], "KITFX %s" % kitfx("VTYPE"))
 
     print("\n--- drunkenness ---")
@@ -692,7 +692,7 @@ def main():
     print("\n--- a repeat's tails ---")
     A.check("⛔ repeat pad 1 pressed: nothing yet, the replay begins at the next step",
             kitfx("TF-PRESS") == [], "KITFX %s" % kitfx("TF-PRESS"))
-    A.check("⛔ ... where c_kit is told tape 150 1, one step at the tempo bus's 100 BPM, once",
+    A.check("⛔ ... where c_sampler is told tape 150 1, one step at the tempo bus's 100 BPM, once",
             kitfx("TF-HELD") == [["tape", "150", "1"]], "KITFX %s" % kitfx("TF-HELD"))
     A.check("⛔ let go, tape-off, and nothing else", kitfx("TF-OFF") == [["tape-off"]],
             "KITFX %s" % kitfx("TF-OFF"))
@@ -708,7 +708,7 @@ def main():
             moved("FAST-HELD", "FAST-KNOB") == [] and ons("FAST-HELD")[:1] == [(1, 20)]
             and 3 <= len(ons("FAST-HELD")) <= 7, "steps %s, note-ons %s"
             % (moved("FAST-HELD", "FAST-KNOB"), ons("FAST-HELD")))
-    A.check("⛔ ... and its tails with it: one step at 120 BPM, told to c_kit once",
+    A.check("⛔ ... and its tails with it: one step at 120 BPM, told to c_sampler once",
             [f for k in ("FAST-PRESS", "FAST-HELD", "FAST-KNOB") for f in kitfx(k)]
             == [["tape", "125", "1"]], "KITFX %s" % [f for k in ("FAST-PRESS", "FAST-HELD",
                                                                  "FAST-KNOB") for f in kitfx(k)])
@@ -768,10 +768,10 @@ def main():
 
     print("\n--- a track's random pitch ---")
     got = [l[KITROLLED] for l in kitputs("ROLL")]
-    A.check("⛔ rnd-pitch 1 1, sent to u_net over OSC as the phone sends it, is put with the song's kit",
+    A.check("⛔ rnd-pitch 1 1, sent to u_net over OSC as the phone sends it, is put with the song's sampler",
             got[:1] == [1], "flags: %s" % got)
     rolled = [p for pad, p in kits("RO-PLAY", "KITPITCH")]
-    A.check("⛔ sixteen coins: c_kit is told a pitch for the hits they play, within a track's range, "
+    A.check("⛔ sixteen coins: c_sampler is told a pitch for the hits they play, within a track's range, "
             "not always the same", rolled and all(-12 <= p <= 12 for p in rolled) and len(set(rolled)) > 1
             and all(pad == 1 for pad, p in kits("RO-PLAY", "KITPITCH")),
             "pitches told: %s" % rolled)
@@ -787,7 +787,7 @@ def main():
     with open(draft, encoding="utf-8") as fh:
         whole = fh.read().splitlines()
     lines = [l for l in whole if l.split()[:1] == [KEY]]
-    kitline = next((l.split()[1:] for l in whole if l.split()[:1] == ["kit"]), None)
+    kitline = next((l.split()[1:] for l in whole if l.split()[:1] == ["sampler"]), None)
     kit = kitline and numbers(kitline)
     vol = list(seed[VOL:VOL + 16])
     pitch = list(seed[PITCH:PITCH + 16])
@@ -797,7 +797,7 @@ def main():
     # since VTYPE, and track 1's random pitch on since ROLL
     A.check("⛔ the pattern reaches the song's draft as section 1's ONE drums line, its pattern, the "
             "tracks' last steps and the time signature as they ended, track 1 muted and soloed, and the "
-            "song's kit beside it, with its effects as seeded, track 4 fold, the reverb gigaverb, "
+            "song's sampler beside it, with its effects as seeded, track 4 fold, the reverb gigaverb, "
             "track 1's random pitch on, and the kit it plays, drums",
             disk is not None and len(lines) == 1 and disk[:CELLS] == final[:CELLS]
             and disk[LINE:FLAGGED] == one + one and kit is not None
@@ -824,7 +824,7 @@ def main():
     f0 = 1000.0 / span3
     at = math.log(100) / math.log(33000)
     want_hz = f0 * (22000 / f0) ** ((0.8 - at) / (1 - at))
-    A.check("⛔ ... c_kit told rush at the next step: the whole pattern, last step 3, as it ran at 227 BPM, at the "
+    A.check("⛔ ... c_sampler told rush at the next step: the whole pattern, last step 3, as it ran at 227 BPM, at the "
             "knob's place between speed 1 and 22 kHz, and the row the same frequency, and the playhead still",
             ru[:1] and ru[0][0] == "rush" and ru[1:] == [["rush-mix", "1", "0"]] and abs(float(ru[0][1]) - span3) < 0.2
             and abs(float(ru[0][2]) - want_hz) < 0.01 * want_hz

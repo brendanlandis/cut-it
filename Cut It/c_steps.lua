@@ -4,18 +4,18 @@
 -- effects and the reverb's, each track's mute and solo, and which notes fire on a step. Plain
 -- Lua with no Pd in it, so test/gate/lua/c_steps_test.lua runs it on the Mac with
 -- lua.org's interpreter. c_steps-lua.pd_lua is its Pd face, and c_steps.pd keeps the clock, the
--- transport and the cords to c_kit, g_grid and u_state. ref/component/sequencer.md.
+-- transport and the cords to c_sampler, g_grid and u_state. ref/component/sequencer.md.
 --
 -- The state is a plain table and every rule a function of it, so a live reload of the rules keeps
 -- the pattern. Every rule returns what leaves, in order, as {outlet, selector, atoms}:
---   {"note", "pad", {pad, velocity[, ms]}}                    to c_kit, ms how long a staccato hit sounds
---   {"note", "cut", {pad}}                                    to c_kit, a drag's end (R.MODES)
---   {"note", "vol" | "pitch", {pad, dB or semitones}}         to c_kit, a track's
---   {"note", <effect>, {pad, value} or {value}}               to c_kit, an effect's (R.FX)
+--   {"note", "pad", {pad, velocity[, ms]}}                    to c_sampler, ms how long a staccato hit sounds
+--   {"note", "cut", {pad}}                                    to c_sampler, a drag's end (R.MODES)
+--   {"note", "vol" | "pitch", {pad, dB or semitones}}         to c_sampler, a track's
+--   {"note", <effect>, {pad, value} or {value}}               to c_sampler, an effect's (R.FX)
 --   {"note", "tape", {span, units}} and {"note", "tape-off", {}}
---                                                             to c_kit: a held repeat's tails (R.tape)
+--                                                             to c_sampler: a held repeat's tails (R.tape)
 --   {"note", "rush", {span, hz}}, "rush-rate" {hz}, "rush-mix" {loop, sine}, "rush-back" {},
---   "rush-off" {} and "tape-run" {1 or 0}                     to c_kit: rush's loop (R.rush)
+--   "rush-off" {} and "tape-run" {1 or 0}                     to c_sampler: rush's loop (R.rush)
 --   {"page", "steps" | "play" | "vel" | "track" | "last" | "bar" | "rep" | "quiet" | "fast"
 --    | "recall", {...}}                                       to g_grid's third inlet
 --   {"save", "list", {581 or 743 numbers, R.save}}
@@ -31,7 +31,7 @@
 --   {"disp", <row name>, {value[, unit]}}                     a knob's row, to disp
 -- and R.phone(st), the phone's state, which the Pd face sends to u_net when it changes.
 --
--- There are four of it, one a sequencer patch (H.KITS, Brendan, 2026-11-29), each its own engine, the
+-- There are four of it, one a sequencer patch (H.SAMPLERS, Brendan, 2026-11-29), each its own engine, the
 -- first the clock: it takes the presses that are the section's time (R.takes), and the others step with
 -- it and keep its time (R.follow_step, R.follow_timing), so every kit's bar falls together. The rest of
 -- the presses go to the engine whose patch's page is on show (R.internal.active), which alone draws the
@@ -83,7 +83,7 @@ R.MIN_DUR = 0.125
 -- The repeat pads, 1 to 4: each replays the last 1, 2, 3 or 4 steps (Brendan, 2026-11-03),
 -- exactly as they were played, randomness and drunkenness included (2026-11-05).
 R.REPEATS = 4
--- A held repeat's tails (Brendan, 2026-11-05): c_kit's e_tape keeps the last while of the wet sound
+-- A held repeat's tails (Brendan, 2026-11-05): c_sampler's e_tape keeps the last while of the wet sound
 -- and loops the last N steps of it while a repeat is held. It holds this much, in ms, a little
 -- less than e_tape's line: four steps at the legal tempo's slowest, 5 BPM. A longer repeat, only
 -- ever a very drunk one down there, plays the last R.TAPE_MAX in the time its steps take.
@@ -104,12 +104,12 @@ R.RUSH_LAND = 5
 -- randomness, 0 to 100 (Brendan, 2026-11-05).
 R.VOL_MIN, R.VOL_MAX = -30, 6
 R.PITCH_MIN, R.PITCH_MAX = -12, 12
--- Each track's effects (Brendan, 2026-11-05), c_kit's to play: a distortion, its drive, its tone
+-- Each track's effects (Brendan, 2026-11-05), c_sampler's to play: a distortion, its drive, its tone
 -- and its mix; a delay, its time a note value and a feel, its feedback and its level; its send
 -- to the one reverb, whose size and damping are the kit's; and the distortion's character. Each
 -- is 0 to 100 but the note, the feel and the character, places in R.NOTES, R.FEELS and R.CHARS.
 -- In the order the phone gets them, each with its range and what a track starts at: a mix, a
--- level or a send of 0 is off, and c_kit switches that effect's DSP off, so a pattern saved
+-- level or a send of 0 is off, and c_sampler switches that effect's DSP off, so a pattern saved
 -- before the effects loads with them off and costs nothing. The tone starts open (Brendan,
 -- 2026-11-05: 60, a 3.5 kHz low-pass, dulled every drum), and the character soft.
 R.FX = { { "drive", 0, 100, 50 }, { "tone", 0, 100, 100 }, { "dist", 0, 100, 0 },
@@ -142,7 +142,7 @@ R.FEEL_NAMES = { "straight", "triplet", "dotted" }
 -- as its hits come on step after step, at the first one's velocity, the next ones not played again; and
 -- staccato, for its track's share of its step, then cut: R.STACCATO_MIN to R.STACCATO_MAX percent, 90 at first
 -- (Brendan, 2026-12-04), a slider under the three while it is chosen. A pad played by hand does the same:
--- staccato for that share of a step at the tempo, drag for as long as it is held. The sequencer's alone: c_kit
+-- staccato for that share of a step at the tempo, drag for as long as it is held. The sequencer's alone: c_sampler
 -- hears a hit's length, pad <pad> <velocity> <ms>, and a drag's end, cut <pad>. Kept with the kit's sound
 -- (R.kit_line), the phone's three choices over the volume. Trigger at first, so a kit saved before them plays as
 -- it did.
@@ -191,7 +191,7 @@ function R.index(track, step)
 end
 
 -- A track's pad: track n plays pad n of the bank, 1 for A (pads 1..160 across ten banks, the
--- SP-404's addressing; c_kit plays 1..16, so only bank 1 sounds).
+-- SP-404's addressing; c_sampler plays 1..16, so only bank 1 sounds).
 function R.pad(st, track)
   return (st.bank - 1) * R.TRACKS + track
 end
@@ -228,7 +228,7 @@ function R.last_of(st, track)
 end
 
 function R.new(bank, engine)
-  local e = math.floor(clip(num(engine or 1), 1, H.KITS))
+  local e = math.floor(clip(num(engine or 1), 1, H.SAMPLERS))
   local st = { bank = math.floor(clip(num(bank), 1, 10)), engine = e, active = e == 1, pattern = {}, own = {}, pos = {},
                track = R.BOOT_TRACK, level = R.BOOT_LEVEL, last = R.BOOT_LAST,
                master = 0, sync = false, snap = false, playing = false,
@@ -245,7 +245,7 @@ function R.new(bank, engine)
     st.randomness[t], st.vol[t], st.pitch[t] = 0, 0, 0
     st.heard[t], st.rolled[t] = 0, 0
   end
-  -- the effects at their starting points, and what c_kit has been told of them: nothing yet
+  -- the effects at their starting points, and what c_sampler has been told of them: nothing yet
   st.fx, st.verb, st.told = {}, {}, {}
   for _, f in ipairs(R.FX) do
     st.fx[f[1]] = {}
@@ -260,7 +260,7 @@ function R.new(bank, engine)
   for t = 1, R.TRACKS do
     st.mode[t], st.run[t], st.hand[t], st.staccato[t] = R.TRIGGER, false, false, R.STACCATO_START
   end
-  -- each pad's name, its file's, for the phone: none until c_kit says where the kit is (R.internal.names)
+  -- each pad's name, its file's, for the phone: none until c_sampler says where the kit is (R.internal.names)
   st.names = {}
   for t = 1, R.TRACKS do st.names[t] = R.NO_NAME end
   -- nothing muted or soloed, and the page told so: g_grid starts with every pad sounding
@@ -370,7 +370,7 @@ end
 
 -- At load: the page's selection, before anything is pressed, and the step clock straight; the
 -- pattern, put, so the section playing holds the drums from the start (ref/component/songs.md); and
--- every effect's value to c_kit, which sets none of its own at load (R.tell_fx).
+-- every effect's value to c_sampler, which sets none of its own at load (R.tell_fx).
 function R.boot(st)
   local out = { { "page", "vel", { st.level } }, { "page", "track", { st.track } },
                 R.page_last(st), R.steps(st), R.page_bar(st), { "page", "rep", { st.rep } },
@@ -579,7 +579,7 @@ end
 
 -- The drum screen's pads, each dragged for its own track, selected or not (Brendan, 2026-11-05):
 -- a track's volume in dB, its pitch in semitones, its randomness, or its own last step, each as it
--- stands. Saved; a volume or a pitch goes to c_kit too, for the track's next hits. The same value
+-- stands. Saved; a volume or a pitch goes to c_sampler too, for the track's next hits. The same value
 -- again, or a message without a track and a number, does nothing.
 local function track_value(track, v)
   if type(track) ~= "number" or type(v) ~= "number" then return nil end
@@ -635,7 +635,7 @@ end
 -- A track's mute or solo from the drum screen, mute or solo <track> <0 or 1>, each as it stands
 -- (Brendan, 2026-11-05): saved, and the page told which pads are quiet when that changes. A mute
 -- silences the track's hits from the next step, in R.tick, and nothing else: echoes and reverb
--- already sounding ring out in c_kit, and a press on its pad still plays it, so it can be heard
+-- already sounding ring out in c_sampler, and a press on its pad still plays it, so it can be heard
 -- while muted. The same value again, or a message without a track and a number, does nothing.
 local function set_flag(st, which, track, v)
   local t = track_value(track, v)
@@ -701,7 +701,7 @@ local function pair_share(swing, pair)
   return 2 * (pair == 0 and x or 1 - x)
 end
 
--- A held repeat's tails: what c_kit's e_tape is told as the replay begins, tape <span> <units>.
+-- A held repeat's tails: what c_sampler's e_tape is told as the replay begins, tape <span> <units>.
 -- span: how long, in ms, the window's steps ran, each at the tempo it was decided under, the last
 -- R.TAPE_MAX of it if longer. units: the same steps, in steps, as they run now. e_tape reads the span
 -- in the units' time at the tempo in force, so the tails follow the tempo, as the steps do. An even
@@ -719,7 +719,7 @@ function R.tape(st)
   return math.min(span, R.TAPE_MAX), units
 end
 
--- The tails loop no longer, if they were: what c_kit plays live comes back.
+-- The tails loop no longer, if they were: what c_sampler plays live comes back.
 function tape_off(st, out)
   if st.taping then
     st.taping = false
@@ -887,7 +887,7 @@ function R.phone(st) return H.written(R.PHONE_FIELDS, st) end
 -- back in, as its mode plays it, a step's length at the tempo for staccato's, a drag until it is let go
 -- (R.release_pad); and selects its track; knob 3 is then held at that track's last step.
 R.TAP = 127
--- The pitch a hit plays at, told to c_kit before the hit when it isn't what c_kit holds: a hit its
+-- The pitch a hit plays at, told to c_sampler before the hit when it isn't what c_sampler holds: a hit its
 -- randomness rolled plays at a pitch of its own, and the next at the set pitch again.
 local function heard_pitch(st, t, p, out)
   if st.heard[t] == p then return end
@@ -998,7 +998,7 @@ end
 
 -- The step a held repeat plays next: the next of its window's decided steps, or nil while none is
 -- held, or while one pressed short of its length since PLAY is still being filled (R.press_rep). As
--- it begins, the first of a window, c_kit hears of it first, on out.
+-- it begins, the first of a window, c_sampler hears of it first, on out.
 local function replay(st, out)
   if st.rep == 0 or #st.win < st.rep then return nil end
   if st.rk == 0 then
@@ -1014,10 +1014,10 @@ end
 -- and the step is decided (decide), or while a repeat pad is held, one already decided is played
 -- again (replay): the same hits at the same velocities and pitches and the same length, nothing
 -- rolled (Brendan, 2026-11-05). Either way it is kept, the last four, for a repeat pad to take. As
--- the replay begins, c_kit is told, before the step's hits, so they send nothing to the delays or
+-- the replay begins, c_sampler is told, before the step's hits, so they send nothing to the delays or
 -- the reverb and the wet sound's last steps loop in time with them (R.tape). Every track plays its
 -- hit, track 1 first, all in one logical instant, its rolled pitch or its set pitch told first
--- when c_kit holds another, but a track muted, or left out of a solo, plays nothing (R.sounds):
+-- when c_sampler holds another, but a track muted, or left out of a solo, plays nothing (R.sounds):
 -- not what is written, not a coin its randomness adds, not a repeat's; and none plays while the
 -- section has no sequencer patch (R.has_row). Mute and solo are asked
 -- now, not when the step was decided, so a track muted or soloed under a held repeat is silenced or
@@ -1394,15 +1394,15 @@ end
 
 -- ---------------------------------------------------------------- the effects
 -- Each track's distortion, delay and send, and the reverb's size and damping (Brendan,
--- 2026-11-05), played by c_kit: R.FX and R.VERB name them. c_kit sets none of its own at load,
+-- 2026-11-05), played by c_sampler: R.FX and R.VERB name them. c_sampler sets none of its own at load,
 -- so it is told every value at load (R.boot), and after that each one as it changes.
 
 local FX_BY, VERB_BY = {}, {}
 for _, f in ipairs(R.FX) do FX_BY[f[1]] = f end
 for _, f in ipairs(R.VERB) do VERB_BY[f[1]] = f end
 
--- What c_kit is told of a track's effect: its value, or for the note and the feel, the delay's
--- time in steps, the one c_kit plays, delay-time <pad> <steps>.
+-- What c_sampler is told of a track's effect: its value, or for the note and the feel, the delay's
+-- time in steps, the one c_sampler plays, delay-time <pad> <steps>.
 local function fx_said(st, t, field)
   if field == "note" or field == "feel" then
     return "delay-time", R.NOTES[st.fx.note[t]] * R.FEELS[st.fx.feel[t]]
@@ -1410,7 +1410,7 @@ local function fx_said(st, t, field)
   return field, st.fx[field][t]
 end
 
--- c_kit told a value, unless it is the one it was told last: so a section's restore, which lands
+-- c_sampler told a value, unless it is the one it was told last: so a section's restore, which lands
 -- on a step, sends only what changed, since every message out of the Lua costs about 0.025 ms on
 -- the Organelle and there are 130 values to tell (the Organelle's Reference page, pdlua).
 -- Its keys, "<sel> <pad>", made once each: a restore looks up some 130 of them.
@@ -1430,7 +1430,7 @@ local function tell(st, out, sel, pad, v)
   out[#out + 1] = { "note", sel, pad and { pad, v } or { v } }
 end
 
--- The kit c_kit plays, and every effect's value it has not been told: each track's in R.FX's
+-- The kit c_sampler plays, and every effect's value it has not been told: each track's in R.FX's
 -- order, track 1 first, the note and the feel as one delay-time, then the reverb's, its type last,
 -- as verb-type.
 function R.tell_fx(st)
@@ -1450,7 +1450,7 @@ end
 -- The drum screen's effect controls for the selected track, sent with the track (Brendan,
 -- 2026-11-05): drive, tone, dist (the distortion's mix), char (its character, 1 to 4, soft, hard,
 -- fold, crush), delay-note (1 to 10, 1/2 to 1/32 and 5/2 to 5/32), delay-feel (1 to 3, straight, triplet,
--- dotted), feedback, delay (its level) and send, each <track> <value>. Saved, and told to c_kit.
+-- dotted), feedback, delay (its level) and send, each <track> <value>. Saved, and told to c_sampler.
 -- The same value again, or a message without a track and a number, does nothing.
 function R.set_fx(st, field, track, v)
   local t = track_value(track, v)
@@ -1465,7 +1465,7 @@ function R.set_fx(st, field, track, v)
   return out
 end
 
--- The reverb's size and damping, the kit's, as they stand. Saved, and told to c_kit.
+-- The reverb's size and damping, the kit's, as they stand. Saved, and told to c_sampler.
 function R.set_verb(st, field, v)
   if type(v) ~= "number" then return {} end
   local f = VERB_BY[field]
@@ -1478,7 +1478,7 @@ function R.set_verb(st, field, v)
 end
 
 -- The reverb's type, 0 plate, 1 gigaverb, 2 freeverb, the kit's (Brendan, 2026-11-05): saved,
--- and told to c_kit as verb-type. The same type again, or no number, does nothing.
+-- and told to c_sampler as verb-type. The same type again, or no number, does nothing.
 function R.set_verb_type(st, v)
   if type(v) ~= "number" then return {} end
   local n = whole(v, 0, #R.VERB_TYPES - 1)
@@ -1490,7 +1490,7 @@ function R.set_verb_type(st, v)
 end
 
 -- The kit the drums play, from the sequencer patch's kit menu on the phone: a folder of the state
--- directory's kits/, the song's, as its sound is (R.kit_line). Saved, and told to c_kit, which reads
+-- directory's kits/, the song's, as its sound is (R.kit_line). Saved, and told to c_sampler, which reads
 -- its sixteen pads and plays each from its next hit. The same kit again does nothing.
 function R.set_names(st, a)
   for t = 1, R.TRACKS do
@@ -1509,7 +1509,7 @@ function R.set_kit(st, v)
   return out
 end
 
--- kits <playing> <name>..., from this engine's c_kit after each kit and rescan: every kit there is.
+-- kits <playing> <name>..., from this engine's c_sampler after each kit and rescan: every kit there is.
 -- While there is no kit named R.DEFAULT_KIT, a song or engine playing it, having named none, plays
 -- the first there is (Brendan, 2026-11-30, when drums became 606).
 function R.kits(st, a)
@@ -1523,7 +1523,7 @@ end
 -- kit-move <kit> <a> <b>, from u_song once it has swapped the kit's files (Brendan, 2026-11-30: pads
 -- rearranged on the phone, everything follows the sound): when this engine plays that kit, its tracks a
 -- and b change places, each one's steps, own last step, randomness, volume, pitch, effects, random pitch,
--- mute, solo and name, and the steps a held repeat replays; the selected track goes with its sound. c_kit
+-- mute, solo and name, and the steps a held repeat replays; the selected track goes with its sound. c_sampler
 -- is told every value again and reads the kit afresh, and the pattern is put, as u_song has it already.
 local function track_of(v)
   if type(v) ~= "number" or v ~= math.floor(v) or v < 1 or v > R.TRACKS then return nil end
@@ -1621,7 +1621,7 @@ end
 -- The sound a line holds, each track's volume and pitch, its effects, the reverb's type and each
 -- track's random pitch, is read only for a song with no kit of its own yet (R.restore_kit), which
 -- takes its first section's as its kit, and before any song has loaded (R.restore_old); a song
--- with a kit keeps its own. Read, it goes to c_kit, every track's volume and pitch and whichever
+-- with a kit keeps its own. Read, it goes to c_sampler, every track's volume and pitch and whichever
 -- effects changed (R.tell_fx), a line of fewer than 711 bringing the effects back off, one of
 -- fewer than 759 every track back soft, one of fewer than 760 the reverb back to the plate and one
 -- of fewer than 776 every track's random pitch off. A line of
@@ -1715,7 +1715,7 @@ local function take_kit(st, v)
   return out
 end
 
--- A kit patch recalled, R.kit_line's atoms (u_sound): the kit's sound becomes it, said to c_kit, and what it
+-- A kit patch recalled, R.kit_line's atoms (u_sound): the kit's sound becomes it, said to c_sampler, and what it
 -- snaps back to, and is put with the song as an edit is. One saved before the modes, R.KIT atoms, sets every
 -- track to trigger, and one before the staccato lengths, R.KIT_MODED, each length to R.STACCATO_START. A line of
 -- another length is no kit patch.
@@ -1873,7 +1873,7 @@ function R.restore(st, values)
   -- A section change happens on the beat, and a burst of messages there stalls the audio: Pd runs
   -- with a 6 ms buffer, and the beat dropped around a section's 1 (Brendan, 2026-11-05). So nothing
   -- is put back: the store already holds the line, and one from before today's shape is left as it
-  -- is until the section is next changed. And c_kit hears only the volumes and pitches that differ
+  -- is until the section is next changed. And c_sampler hears only the volumes and pitches that differ
   -- from what it was last told.
   local out = {}
   for _, e in ipairs({ R.page_last(st), R.steps(st), R.page_bar(st),
@@ -1916,7 +1916,7 @@ end
 -- What arrives on the first inlet: u_map's drum-page presses and releases, <selector> <n>
 -- <velocity>, step, vel, pad and rep and the 500 BPM repeat's fast and the saved tempo's recall;
 -- its knobs, last and track-last with the knob's 0-1, and swing, which no row of the table names
--- since knob 4 became rush (Brendan, 2026-11-05) but a row could; rush <0-1>, rush-back <bpm> and rush-off, u_tempo's, and rush-at <0-1>, c_kit's; the drum
+-- since knob 4 became rush (Brendan, 2026-11-05) but a row could; rush <0-1>, rush-back <bpm> and rush-off, u_tempo's, and rush-at <0-1>, c_sampler's; the drum
 -- screen's sync,
 -- snap and select, and its pads' vol, pitch, randomness and set-track-last <track> <value>,
 -- through u_net; and the arrangement screen's num and den (-1 or 1), drunk (0 to 100), set-swing
@@ -2007,7 +2007,7 @@ R.presses["kit-swing"] = function(st, a) return R.set_swing(st, round_to(scale(a
 R.internal = {
   ["restore-kit"] = function(st, a) return R.restore_kit(st, a) end,
   ["kit-move"] = function(st, a) return R.kit_move(st, a) end,
-  -- names <16 names>, the kit's pads', as c_steps-lua reads them from its folder's names.txt each time c_kit
+  -- names <16 names>, the kit's pads', as c_steps-lua reads them from its folder's names.txt each time c_sampler
   -- names the kit: a pad with none, or past the lines there, is R.NO_NAME. The phone shows them on its pads.
   names = function(st, a) return R.set_names(st, a) end,
   -- u_song's tweaks line, each row's: this engine's patch's row's, which u_patches said (seq-row) as the

@@ -55,8 +55,8 @@ SEQ = [
                         phone("patches name 5 second chords")], GAP),
     # Rows 6 to 8 given sequencer patches, the second to fourth engines; then a fifth: there are four
     # (2026-11-29). A third harmony patch would be fine (2026-11-28). Then the three are taken away.
-    (6150, "FILL", [phone("patches add 6 sequencer kit"), phone("patches add 7 sequencer kit"),
-                    phone("patches add 8 sequencer kit")], GAP),
+    (6150, "FILL", [phone("patches add 6 sequencer sampler"), phone("patches add 7 sequencer sampler"),
+                    phone("patches add 8 sequencer sampler")], GAP),
     (6250, "TOO-MANY", [phone("patches behavior 3 sequencer")], GAP),
     (6300, "UNFILL", [phone("patches remove 8"), phone("patches remove 7"), phone("patches remove 6")], GAP),
     # A patch's page, and PLAY.

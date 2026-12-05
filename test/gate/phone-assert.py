@@ -44,7 +44,7 @@ ADDRS = {"/cutit/hb", "/cutit/ack", "/mark",
          # what the phone shows: c_steps' state, c_synth's choice and velocity switch, the
          # tempo, u_song's lists, c_melody's state and its loop's place, the one state with
          # no repeat, u_patches' page and patches, u_perform's controls in play, u_sound's
-         # sounds and c_kit's kits
+         # sounds and c_sampler's kits
          "/cutit/drums", "/cutit/synth", "/cutit/velocity", "/cutit/tempo",
          "/cutit/melody", "/cutit/here", "/cutit/notes",
          "/cutit/patches", "/cutit/perform", "/cutit/lists", "/cutit/sound", "/cutit/kits",
@@ -376,11 +376,11 @@ def main():
     A.check("⛔ drumstate: its velocity switch leaves as /cutit/velocity off, at once and on the "
             "heartbeat", len(sent) >= 2 and all(g == ["off"] for g in sent), sent[:3])
     sent = args("patchstate", "/cutit/kits")
-    A.check("⛔ patchstate: c_kit's kits leave as /cutit/kits, the one playing first, at once and "
+    A.check("⛔ patchstate: c_sampler's kits leave as /cutit/kits, the one playing first, at once and "
             "on the heartbeat", len(sent) >= 2
             and all(g == ["drums", "808x", "drums"] for g in sent), sent[:3])
     early = [g for w in ("idle", "cmdwire", "liststate") for g in args(w, "/cutit/kits")]
-    A.check("before c_kit says anything, the repeats carry no kits",
+    A.check("before c_sampler says anything, the repeats carry no kits",
             early and all(g == [] for g in early), early[:3])
     A.check("done: every state still repeats, so a phone that comes back late catches up",
             min(len(args("done", a)) for a in STATE) >= 2,

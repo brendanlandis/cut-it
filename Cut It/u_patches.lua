@@ -42,9 +42,9 @@ R.BEHAVIORS = { "sequencer", "notes", "harmony", "melody", "keys" }
 -- Each behavior's name on the phone, where it isn't the behavior's own (Brendan, 2026-12-04: the sequencer
 -- shown as sequencer (samples), beside sequencer (notes)).
 R.SHOWN = { sequencer = "sequencer (samples)", notes = "sequencer (notes)" }
-R.INSTRUMENTS = { H.KIT, table.unpack(H.melodic()) }
+R.INSTRUMENTS = { H.SAMPLER, table.unpack(H.melodic()) }
 -- What each behavior plays on, in the order a patch starts on them: the first one no other patch has.
-R.PLAYS = { sequencer = { H.KIT }, harmony = { "strings", "fm", "sine", "saw", "square" },
+R.PLAYS = { sequencer = { H.SAMPLER }, harmony = { "strings", "fm", "sine", "saw", "square" },
             melody = { "fm", "strings", "saw", "square", "sine" },
             notes = { "fm", "strings", "saw", "square", "sine" },
             keys = { "fm", "strings", "sine", "saw", "square" } }
@@ -54,10 +54,10 @@ for behavior, list in pairs(R.PLAYS) do
   for _, m in ipairs(list) do FOR[behavior][m] = true end
 end
 -- The engines each behavior's patches are in: c_steps' four, and c_melody's, a line of each a row's worth.
-local COUNT = { sequencer = H.KITS, harmony = R.ENGINES, melody = R.ENGINES, notes = R.ENGINES }
+local COUNT = { sequencer = H.SAMPLERS, harmony = R.ENGINES, melody = R.ENGINES, notes = R.ENGINES }
 -- How many patches a behavior takes: one an engine, and any number of keys, which have none here
 -- (Brendan, 2026-11-28: as many as like of any patch but hardware).
-R.ROOM = { sequencer = H.KITS, harmony = R.ENGINES, melody = R.ENGINES, notes = R.ENGINES }
+R.ROOM = { sequencer = H.SAMPLERS, harmony = R.ENGINES, melody = R.ENGINES, notes = R.ENGINES }
 -- The sequencer's behavior was drums until 2026-11-29: a section saved then, or a phone not yet
 -- reinstalled, still says it.
 local function renamed(m)
@@ -270,7 +270,7 @@ end
 -- keeps as a section starts (u_song's tweaks). Each is told when it changes.
 function R.drum_rows(st)
   local rows = {}
-  for e = 1, H.KITS do rows[e] = 0 end
+  for e = 1, H.SAMPLERS do rows[e] = 0 end
   for r = 1, R.ROWS do
     local e = R.drums_of(st, r)
     if e then rows[e] = r end
@@ -454,7 +454,7 @@ end
 function R.set_instrument(st, a)
   local r = row_of(a)
   local v = r and st.patches[r]
-  local m = a[2]
+  local m = H.instrument(a[2])
   if not v then return {} end
   if not FOR[v.behavior][m] then return { R.fail("bad-instrument") } end
   if v.instrument == m then return {} end
@@ -470,7 +470,7 @@ end
 -- it plays on (both of its columns show the name, Brendan, 2026-11-29), and its setup page. The phone has already asked, if another patch has the instrument.
 function R.add(st, a)
   local r = row_of(a)
-  local m, i = renamed(a[2]), a[3]
+  local m, i = renamed(a[2]), H.instrument(a[3])
   if not r or st.patches[r] then return {} end
   if not FOR[m] then return { R.fail("bad-behavior") } end
   if not FOR[m][i] then return { R.fail("bad-instrument") } end
@@ -516,7 +516,7 @@ end
 -- start with.
 local function seed(st)
   st.patches = {
-    [1] = { name = "drums", behavior = "sequencer", instrument = "kit", engine = 1, color = 1 },
+    [1] = { name = "drums", behavior = "sequencer", instrument = H.SAMPLER, engine = 1, color = 1 },
     [2] = { name = "chords", behavior = "harmony", instrument = "strings", engine = 1, color = 2 },
     [3] = { name = "melody", behavior = "melody", instrument = "fm", engine = 1, color = 3 },
   }
@@ -547,7 +547,7 @@ function R.restore(st, a)
   for r = 1, R.ROWS do
     local i = (r - 1) * stride
     local name, behavior, instrument = a[i + 1], a[i + 2], a[i + 3]
-    behavior = renamed(behavior)
+    behavior, instrument = renamed(behavior), H.instrument(instrument)
     if type(name) == "number" then name = string.format("%g", name) end
     if type(name) == "string" and name ~= "-" and FOR[behavior] and FOR[behavior][instrument] then
       local e = stride >= 4 and math.floor(num(a[i + 4])) or 0

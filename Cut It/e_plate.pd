@@ -1,6 +1,6 @@
 #N canvas 20 20 2500 1900 12;
 #X text 20 20 e_plate -- the reverb's plate \, one of e_verb's three engines and the one it starts on (Brendan \, 2026-11-05): Dattorro's plate in vanilla boxes \, from his Effect Design Part 1 (JAES 1997) \, figure 1: a bandwidth low-pass and four diffusers into a tank of two halves \, each a modulated allpass \, a delay \, a damping low-pass \, the decay and an allpass \, feeding the other. Both sides' seven output taps are summed: mono. ref/component/sequencer.md, f 70;
-#X text 20 150 creation arg 1: c_kit's \$0 \, for the throw. arg 2: e_verb's \$0 \, for its input. In: the sends \, on e_verb's \$2-in. inlet: want <1 or 0> \, size <0-100> and damping <0-100> \, from e_verb. Out: the reverb alone \, thrown to c_kit's \$1-out. outlet: 1 or 0 as its switch~ turns., f 70;
+#X text 20 150 creation arg 1: c_sampler's \$0 \, for the throw. arg 2: e_verb's \$0 \, for its input. In: the sends \, on e_verb's \$2-in. inlet: want <1 or 0> \, size <0-100> and damping <0-100> \, from e_verb. Out: the reverb alone \, thrown to c_sampler's \$1-out. outlet: 1 or 0 as its switch~ turns., f 70;
 #X obj 1640 300 inlet;
 #X obj 1640 340 route want size damping;
 #X obj 1640 380 t f f;
@@ -118,7 +118,7 @@
 #X obj 2140 760 t f f;
 #X msg 1900 300 clear;
 #X obj 1900 340 t a a a a a a a a a a a a;
-#X text 1640 900 size is the tank's decay \, worked out so the plate's tail measures the time e_verb's size reads: 0.5 s at 0 to 10 s at 100 \, even in ratio. Each half of the tank takes two decays \, worked out for a half of 0.3016 s \, which measures true where its delays add to 0.36 \; the second allpasses' diffusion follows the decay and 0.15 \, from 0.25 to 0.5 \, as the paper has it. damping is the tank's low-passes \, the pole 0.959 d / (d + 23): 0 at 0 \, 0.66 at 50 and 0.78 at 100 \, so the tail darkens as freeverb's does at the same damping. Each starts at 50 in its boxes: c_steps tells c_kit every value at load. Delays are the paper's samples at 29761 Hz \, in ms. The gain is the paper's 0.6 on the taps \, with what matches its level to the other engines., f 50;
+#X text 1640 900 size is the tank's decay \, worked out so the plate's tail measures the time e_verb's size reads: 0.5 s at 0 to 10 s at 100 \, even in ratio. Each half of the tank takes two decays \, worked out for a half of 0.3016 s \, which measures true where its delays add to 0.36 \; the second allpasses' diffusion follows the decay and 0.15 \, from 0.25 to 0.5 \, as the paper has it. damping is the tank's low-passes \, the pole 0.959 d / (d + 23): 0 at 0 \, 0.66 at 50 and 0.78 at 100 \, so the tail darkens as freeverb's does at the same damping. Each starts at 50 in its boxes: c_steps tells c_sampler every value at load. Delays are the paper's samples at 29761 Hz \, in ms. The gain is the paper's 0.6 on the taps \, with what matches its level to the other engines., f 50;
 #X text 1640 1200 The engine's own: the input at its gain while it is wanted and 0 once it is not \, so a type changed away from rings out on what it already holds \; e_tail turns its switch~ on while it is wanted and off once its tail has died \, clearing its delay lines \, and the outlet tells e_verb \, whose own switch~ is on while any engine is., f 50;
 #X connect 2 0 3 0;
 #X connect 3 0 4 0;

@@ -4,12 +4,12 @@
 --
 -- creation arg: its engine, 1 to 4, one a sequencer patch (Brendan, 2026-11-29). The first is the
 -- clock, and the others follow it through their third inlet (c_steps.lua's R.takes). Its bank, vestigial
--- since the SP-404 left the rig, is always 1, as c_kit plays pads 1 to 16.
+-- since the SP-404 left the rig, is always 1, as c_sampler plays pads 1 to 16.
 -- inlet 1: the presses and releases, from u_map -- step <n> <vel>, vel <level> <vel>, pad <n>
 -- <vel>, rep <n> <vel>, fast and recall <n> <vel>, the 500 BPM repeat and the saved tempo, and
 -- knobs 2 and 3, last and track-last <0-1>, and swing, if a row of the table names it -- rush <0-1>,
 -- rush-back <bpm> and rush-off, knob 4 past the handoff and back, from u_tempo, rush-at <0-1>, the
--- loop's place, and kit-dir <folder>, where its kit is, from c_kit, and the phone's
+-- loop's place, and kit-dir <folder>, where its kit is, from c_sampler, and the phone's
 -- sync, snap, select, vol, pitch, randomness, set-track-last, num, den, drunk, set-swing and
 -- set-last, its effects, drive, tone, dist, char, delay-note, delay-feel, feedback, delay, send,
 -- size, damping and verb-type, and each track's mute, solo and rnd-pitch, from u_net.
@@ -25,7 +25,7 @@
 -- outlet 1: pad <pad> <velocity>, and a track's vol <pad> <dB> and pitch <pad> <semitones> and
 -- its effects, drive, tone, dist, char, delay-time, feedback, delay and send <pad> <value>, and the
 -- reverb's size and damping <value> and verb-type <0-2>, and a held repeat's tape <span> <units>
--- and tape-off, and rush's rush <span> <hz>, rush-rate <hz>, rush-mix <loop> <sine>, rush-back, rush-off and tape-run <1 or 0>, to c_kit. outlet 2: the page, to g_grid. outlet 3: the pattern to save, at most once every
+-- and tape-off, and rush's rush <span> <hz>, rush-rate <hz>, rush-mix <loop> <sine>, rush-back, rush-off and tape-run <1 or 0>, to c_sampler. outlet 2: the page, to g_grid. outlet 3: the pattern to save, at most once every
 -- SAVE_EVERY ms (below). outlet 4: err. outlet 5: a
 -- bang on init, the proof the Lua loaded. outlet 6: a knob's row, to disp. outlet 7: the phone's
 -- state, R.phone's 165 atoms, whenever it changes, from the engine on show.
@@ -171,7 +171,7 @@ function StepsLua:answered()
   end
 end
 
--- kit-dir <folder>, from this engine's c_kit each time it names a kit: its pads' names, a line each, from the
+-- kit-dir <folder>, from this engine's c_sampler each time it names a kit: its pads' names, a line each, from the
 -- names.txt tools/kits.py writes there, and u_song swaps two lines of, none where there is no file (R.internal.names).
 function StepsLua:kit_dir(atoms)
   local names = {}
@@ -183,7 +183,7 @@ function StepsLua:kit_dir(atoms)
   self:internal("names", names)
 end
 
--- A press, if it is this engine's (R.taken), and its kit's folder and every kit there is, from its c_kit.
+-- A press, if it is this engine's (R.taken), and its kit's folder and every kit there is, from its c_sampler.
 function StepsLua:in_1(sel, atoms)
   if sel == "kit-dir" then return self:kit_dir(atoms) end
   if sel == "kits" then return self:answer(sel, R.kits, self.state, atoms) end

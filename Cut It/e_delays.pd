@@ -1,6 +1,6 @@
 #N canvas 20 20 1300 1000 12;
 #X text 20 20 e_delays -- the kit's sixteen delays \, one e_delay a track \, in one canvas with one switch~ over them all: on while any of them is on \, and off once all sixteen are. Each e_delay keeps its own switch~ inside this one. Switched off one by one \, the sixteen still cost 0.2 to 0.3 percent of the Organelle's core at rest \, every block skipping each \; off together they are skipped once (2026-11-05). ref/component/sequencer.md, f 70;
-#X text 20 190 creation arg 1: c_kit's \$0 \, for its e_delays' throws \, catches and step length. inlet: <pad> delay-time \, feedback \, delay or send <value> \, each passed to that pad's e_delay. Each e_delay says on \$1-delay-on when its switch~ turns \, as <pad> <1 or 0>., f 70;
+#X text 20 190 creation arg 1: c_sampler's \$0 \, for its e_delays' throws \, catches and step length. inlet: <pad> delay-time \, feedback \, delay or send <value> \, each passed to that pad's e_delay. Each e_delay says on \$1-delay-on when its switch~ turns \, as <pad> <1 or 0>., f 70;
 #X obj 20 290 inlet;
 #X obj 20 320 route 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16;
 #X obj 20 360 e_delay \$1 1;

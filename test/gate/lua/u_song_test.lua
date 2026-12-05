@@ -607,19 +607,19 @@ do
   local b = R.new()
   R.put(b, { "tempo", 120 })
   R.put(b, { "drums", 0, 0, 16 })
-  R.put_song(b, { "kit", 5, 5 })
+  R.put_song(b, { "sampler", 5, 5 })
   R.load(b, songtext("song 1", { "a" }, 100), songtext("song 1", { "a" }, 100), nil, {})
   R.put(b, { "tempo", 200 })
   R.put_song(b, { "song-patches", "dry", "fm", 0 })
   local made = R.song_new(b)
   local n = b.sel_song.song
   equal("... each part as it put itself before any song loaded, the song's parts too: none of the song left",
-        { n.sections[1].parts.tempo, n.sections[1].parts.drums, n.parts.kit, n.parts["song-patches"],
+        { n.sections[1].parts.tempo, n.sections[1].parts.drums, n.parts.sampler, n.parts["song-patches"],
           table.concat(n.sections[1].parts.patches, " ") },
         { { 120 }, { 0, 0, 16 }, { 5, 5 }, nil, string.rep("-", 24, " ") })
   equal("... and it loads at once: the song's parts, the section's patches, none, and each part as it starts",
         { b.cur.song.name, restore_keys(made), restores(made) },
-        { "song 2", { "song-patches", "kit", "kit-2", "kit-3", "kit-4", "patches", "presets", "sounds", "perform", "tweaks", "drums",
+        { "song 2", { "song-patches", "sampler", "sampler-2", "sampler-3", "sampler-4", "patches", "presets", "sounds", "perform", "tweaks", "drums",
                      "tempo" },
           { "drums 0 0 16", "tempo 120" } })
 end
@@ -665,7 +665,7 @@ R.song_select(st, 1)
 out = R.song_delete(st)
 equal("⛔ deleting the song loaded loads the one now in its place, at once, and says so",
       { restore_keys(out), out[1], st.cur.song.name },
-      { { "song-patches", "kit", "kit-2", "kit-3", "kit-4", "patches", "presets", "sounds", "perform", "tweaks" }, { "err", "info",
+      { { "song-patches", "sampler", "sampler-2", "sampler-3", "sampler-4", "patches", "presets", "sounds", "perform", "tweaks" }, { "err", "info",
       { "u_song", "loaded-hollow-bell" } }, "hollow bell" })
 for _ = 1, 2 do R.song_delete(st) end
 equal("⛔ there is always a song: deleting the last is warn u_song last-song",
@@ -937,7 +937,7 @@ out = R.load(st, nil, nil)
 equal("⛔ a song with no saved patches or kit and a section with no patches, sounds or controls in play still say "
       .. "so: the song's first, then the section's patches and their sounds before the rest; without them the "
       .. "last song's and section's would stay",
-      { table.unpack(keys(out), 1, 9) }, { "song-patches", "kit", "kit-2", "kit-3", "kit-4", "patches", "presets", "sounds", "perform" })
+      { table.unpack(keys(out), 1, 9) }, { "song-patches", "sampler", "sampler-2", "sampler-3", "sampler-4", "patches", "presets", "sounds", "perform" })
 st = R.new()
 st.cur.song.sections[1].parts = { drums = { 1 }, perform = { "slider-1", "tempo", 0, 0, 0.5 } }
 st.queued = st.cur.song.sections[1]
@@ -1022,7 +1022,7 @@ R.load(st, old, old)
 equal("⛔ a song saved while its patches were the song's, as voices: each section with none takes them, and their sounds, "
       .. "and the song lets go of them, keeping what is still its own",
       { st.cur.song.sections[1].parts.patches, st.cur.song.sections[2].parts.patches, st.cur.song.sections[2].parts.sounds,
-        st.cur.song.parts.patches, st.cur.song.parts.sounds, st.cur.song.parts.kit, R.unsaved(st) },
+        st.cur.song.parts.patches, st.cur.song.parts.sounds, st.cur.song.parts.sampler, R.unsaved(st) },
       { { "a", "keys", "fm" }, { "b", "keys", "saw" }, { 1, "-", "fm", 0 }, nil, nil, { 1, 2 }, false })
 equal("... and both its files are written again, as it is now", { st.cur.dirty, st.cur.write_saved }, { true, true })
 old = "song old\npatches pad saw 0\nkit 1 2\nsection 1 0 one\nvoices a keys fm\n"
@@ -1041,7 +1041,7 @@ equal("... restored under the new names", (function()
   end
   return r
 end)(), { { "song-patches", "pad", "saw", 0 }, { "patches", "a", "keys", "fm" } })
-equal("... and saved under them", R.text(st.cur.song), "song old\nkit 1 2\nsong-patches pad saw 0\n"
+equal("... and saved under them, a kit's sound as the sampler's (2026-12-05)", R.text(st.cur.song), "song old\nsampler 1 2\nsong-patches pad saw 0\n"
       .. "section 1 0 one\npatches a keys fm\nsection 2 0 two\npatches b keys saw\n")
 local both = R.parse("song both\npatches old fm 0\nsong-patches new fm 0\nsection 1 0 one\npatches n keys fm\n"
                      .. "voices o keys saw\n")
@@ -1586,12 +1586,12 @@ do
   local out = R.kit_move(s, { 606, 3.0, 10.0 }, { "606", "other" })
   local a, b, c = s.songs[1], s.songs[2], s.songs[3]
   equal("⛔ the kit's line swaps pads 3 and 10, in the draft and the saved song",
-        { a.song.parts.kit, a.saved.parts.kit }, { H.kit_line_moved(A.parts.kit, 3, 10), H.kit_line_moved(A.parts.kit, 3, 10) })
+        { a.song.parts.sampler, a.saved.parts.sampler }, { H.kit_line_moved(A.parts.sampler, 3, 10), H.kit_line_moved(A.parts.sampler, 3, 10) })
   equal("⛔ ... and its engine's drum line in each section, the draft's and the saved song's still one table; "
         .. "another kit's, and its engine's, as they were",
         { a.song.sections[1].parts.drums, a.saved.sections[1].parts.drums == a.song.sections[1].parts.drums,
-          a.song.parts["kit-2"], a.song.sections[1].parts["drums-2"] },
-        { H.drums_line_moved(A.sections[1].parts.drums, 3, 10), true, A.parts["kit-2"], A.sections[1].parts["drums-2"] })
+          a.song.parts["sampler-2"], a.song.sections[1].parts["drums-2"] },
+        { H.drums_line_moved(A.sections[1].parts.drums, 3, 10), true, A.parts["sampler-2"], A.sections[1].parts["drums-2"] })
   equal("⛔ a control in play on pad 3 of a row on that engine follows to 10; one on the other engine's stays",
         a.song.sections[1].parts.perform,
         { "knob-1", "drums", "pitch-10", 1, 0.5, "knob-2", "drums", "pitch-3", 2, 0.25,
@@ -1599,12 +1599,12 @@ do
   equal("⛔ a song that names no kit plays the first there is, with no kit drums: its drum line swaps too",
         b.song.sections[1].parts.drums, H.drums_line_moved(B.sections[1].parts.drums, 3, 10))
   equal("... a song of another kit alone, untouched and not written; the two changed written whole",
-        { c.song.parts.kit, c.song.sections[1].parts.drums, c.write_saved, a.write_saved, b.write_saved },
-        { C.parts.kit, C.sections[1].parts.drums, false, true, true })
+        { c.song.parts.sampler, c.song.sections[1].parts.drums, c.write_saved, a.write_saved, b.write_saved },
+        { C.parts.sampler, C.sections[1].parts.drums, false, true, true })
   local e = s.undo[#s.undo]
   equal("⛔ the history moves too, so an undo puts back the pads as they are now",
-        { #s.undo > 0 and #s.undo, e.before.parts.kit, e.after.secs[1].parts.drums },
-        { undo_before, H.kit_line_moved(A.parts.kit, 3, 10), H.drums_line_moved(A.sections[1].parts.drums, 3, 10) })
+        { #s.undo > 0 and #s.undo, e.before.parts.sampler, e.after.secs[1].parts.drums },
+        { undo_before, H.kit_line_moved(A.parts.sampler, 3, 10), H.drums_line_moved(A.sections[1].parts.drums, 3, 10) })
   equal("⛔ out: the section playing's controls in play restored, then the files swapped, then the bus, with the "
         .. "kit a line naming none plays",
         out, { { "state", "restore", { "perform", table.unpack(a.song.sections[1].parts.perform) } },

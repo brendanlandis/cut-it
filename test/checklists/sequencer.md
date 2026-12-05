@@ -83,7 +83,7 @@ Page 2's drum page on the Launchpad, the sequencer playing the drum samples from
 - [ ] **18. A track's volume, pitch and randomness**
   - **Do:** On the phone tap volume over the pads, then drag pad 13 down slowly to -12 and up to +6, listening. Tap pitch and drag pad 13 up to +12, down to -12 and back to 0. Tap random and drag pad 13 to 50%, then 100%, listening for a few bars at each, and back to 0%. Drag pad 1 to 50% too, and back. Put pad 13's volume back to 0.
   - **Pass if:** Pad 13 gets quieter and louder from its next hit, and at +6 is clearly louder than before. At +12 it plays an octave higher and shorter, at -12 an octave lower and longer. At 50% randomness some of its hits drop out and others land on steps that are not lit, at other loudnesses, different ones each bar; at 100% no trace of its pattern is left; at 0% it plays as lit again. Pad 1, with fewer steps lit, gains hits at 50%. The other pads play as they did throughout, and the Launchpad's steps never change.
-  - **Note:** How a drag feels under a finger is the phone checklist's step 15; that the levels, the octaves and the coin are right is `kit-assert`'s and `sequencer-assert`'s. This is how they sound.
+  - **Note:** How a drag feels under a finger is the phone checklist's step 15; that the levels, the octaves and the coin are right is `sampler-assert`'s and `sequencer-assert`'s. This is how they sound.
 
 - [ ] **19. Drunkenness**
   - **Do:** Tap songs, the songs page, tap the plus beside drunk four times, to 20, and listen for a few bars; then on up to 100 and listen again; then the minus back to 0. Tap songs again.
@@ -102,7 +102,7 @@ Page 2's drum page on the Launchpad, the sequencer playing the drum samples from
   - **Send:** `start bang`
   - **Do:** Select pad 13. Light all sixteen of its steps. Listen for a bar or two then turn knob 1 up and listen again.
   - **Pass if:** Every step is heard as a fresh hit, with no click where one cuts the last short. A step that falls silent is the failure.
-  - **Note:** Each pad restarts its sample on every hit (the sequencer's page, *The kit*); `kit-assert` proves it on the Mac, and this is the same on the device.
+  - **Note:** Each pad restarts its sample on every hit (the sequencer's page, *The kit*); `sampler-assert` proves it on the Mac, and this is the same on the device.
 
 - [ ] **23. The pattern survives a reload**
   - **Need:** Steps lit on the drum page from the steps before.
@@ -175,7 +175,7 @@ Page 2's drum page on the Launchpad, the sequencer playing the drum samples from
   - **Need:** The pattern and effects from the steps before: pad 1 with its quarter-note delay, pad 2 with its reverb send. The Launchpad's top row with two sections.
   - **Do:** Press the top row's second pad, the second section, and let it start; on the phone tap pad 1, then delay, and turn its level to 0, then tap pad 2, reverb, and turn its send to 0. Press the top row's first pad and let it start, then the second again. Then press save, the rightmost small button in the upper row under the pads, the red one, load Cut It again from the Organelle menu, and press PLAY.
   - **Pass if:** In the second section the two drums are dry; going back to the first, pad 1 echoes and pad 2 has its reverb again, and the phone's controls for each show the first section's settings; back in the second, dry again. After the reload each section has the effects it had when saved.
-  - **Note:** The effects are a section's, with its pattern, as volume and pitch are (Brendan, 2026-11-05). That every effect reaches `c_kit` at a restore, and the delay's time and levels, are `sequencer-assert`'s and `kit-assert`'s; this is how they sound.
+  - **Note:** The effects are a section's, with its pattern, as volume and pitch are (Brendan, 2026-11-05). That every effect reaches `c_sampler` at a restore, and the delay's time and levels, are `sequencer-assert`'s and `sampler-assert`'s; this is how they sound.
 
 - [ ] **36. Mute a drum from the phone**
   - **Need:** Brendan's samples deployed, the phone linked, 4/4 at 120 BPM, nothing muted or soloed and every effect off. On the drum page, light pad 1's steps 1, 5, 9 and 13, pad 2's steps 3 and 11, and pad 3's steps 7 and 15, pads 1 to 3 being the bottom row's first three; then select pad 2.
@@ -205,13 +205,13 @@ Page 2's drum page on the Launchpad, the sequencer playing the drum samples from
   - **Send:** `start bang; mode drums`
   - **Do:** On the phone tap pad 1, then distortion. Leave character on soft and tone where it starts. Turn mix all the way up, then drive slowly from all the way left to all the way right, listening, then back to about three quarters.
   - **Pass if:** Tone starts all the way right, and the drum is bright, not dulled. As drive goes up the drum gets fuzzier, fatter and a little louder, its tail coming up against its attack, and at no point does it get quieter or thinner than at drive 0. Its peaks never jump out louder than the dry drum's did.
-  - **Note:** The makeup stops at −8 dB, so drive keeps adding level instead of taking it away (Brendan, 2026-11-05). That drive 100 is no quieter than 50, and never past the dry's peak, is `kit-assert`'s; this is how it sounds.
+  - **Note:** The makeup stops at −8 dB, so drive keeps adding level instead of taking it away (Brendan, 2026-11-05). That drive 100 is no quieter than 50, and never past the dry's peak, is `sampler-assert`'s; this is how it sounds.
 
 - [ ] **41. The four characters on one drum**
   - **Need:** Playing, from the step before: pad 1 with its distortion's mix all the way up and drive at about three quarters, soft.
   - **Do:** On the phone, above drive, tone and mix, tap each character in turn, hard, fold, crush, listening to a bar of each, then soft again. Then on crush, turn drive from all the way left to all the way right.
   - **Pass if:** The characters are one row of four, soft, hard, fold and crush, the chosen one white with its word black. Each is a different sound at the same drive: soft a round, thick fuzz; hard harsher and buzzier, with a gritty, lopsided edge; fold a metallic, ringing, almost pitched sound; crush grainy and lo-fi, with an aliased, digital fizz. Switching never clicks, drops out or stops the beat, and soft again sounds as it did at the start. On crush, more drive makes it coarser and lower-pitched in its grain.
-  - **Note:** A character is a handful of numbers to `e_drive`, so switching costs nothing; crush's rounding and hold run only while it is chosen ([sequencer](../../ref/component/sequencer.md), *The effects*). That each character is a shape of its own is `kit-assert`'s; whether each sounds right is this step's.
+  - **Note:** A character is a handful of numbers to `e_drive`, so switching costs nothing; crush's rounding and hold run only while it is chosen ([sequencer](../../ref/component/sequencer.md), *The effects*). That each character is a shape of its own is `sampler-assert`'s; whether each sounds right is this step's.
 
 - [ ] **42. A drive means the same on a quiet drum**
   - **Need:** Playing, from the step before, pad 1 back on soft. Light steps 3, 7, 11 and 15 of the track whose sample is the quietest of the kit, a hat if there is one.
@@ -230,7 +230,7 @@ Page 2's drum page on the Launchpad, the sequencer playing the drum samples from
   - **Send:** `start bang; mode drums`
   - **Do:** On the phone tap pad 5, then reverb: plate, giga and free over send, size and damping, plate lit. Turn its send to about 70, then tap pad 4 and turn its send to about 40, and set size to about 30 and damping to about 50. Listen for two bars, then tap giga, two bars, then free, two bars, then plate again. Then tap a type just after a snare, while its tail is sounding.
   - **Pass if:** The snare and the hats each have a room around them in every type, and each type changes the room's character but not its loudness or its length: nothing jumps louder or quieter at a tap. A tail sounding at the tap dies away on its own rather than cutting off, and the next hits sound in the new type. No click, crackle or dropout at any tap.
-  - **Note:** Which of the three he wants is his call (Brendan, 2026-11-05: "a choice on the phone between all three"); tell the session, which can make it the starting point. That each type plays its own engine, rings out when changed away from, and matches the others' level is `kit-assert`'s ([sequencer](../../ref/component/sequencer.md), *Three reverbs behind the same controls*); this is how they sound on his drums.
+  - **Note:** Which of the three he wants is his call (Brendan, 2026-11-05: "a choice on the phone between all three"); tell the session, which can make it the starting point. That each type plays its own engine, rings out when changed away from, and matches the others' level is `sampler-assert`'s ([sequencer](../../ref/component/sequencer.md), *Three reverbs behind the same controls*); this is how they sound on his drums.
 
 - [ ] **45. Size and damping mean the same in each type**
   - **Need:** Playing, from the step before, plate lit.
@@ -248,7 +248,7 @@ Page 2's drum page on the Launchpad, the sequencer playing the drum samples from
   - **Send:** `start bang; mode drums`
   - **Do:** Listen for a few bars. Then hold the second repeat pad, the top row of the right 4×4, for about ten seconds, and let it go. Then the same with the fourth repeat pad.
   - **Pass if:** Held, the echoes and the reverb you heard go round with the hits, in time and the same every pass, and don't build up, however long it is held. The sound doesn't get wetter, and no echo of a repeated hit is ever heard: not while it is held, and not after. Let go, the pattern plays on from where it would have been, its echoes and reverb coming back with it.
-  - **Note:** Two steps of a tail is what the second pad loops, so a short one is a stutter of it (Brendan, 2026-11-05). What the loop holds and when is `kit-assert`'s, read off the signal; how it sounds is this step's.
+  - **Note:** Two steps of a tail is what the second pad loops, so a short one is a stutter of it (Brendan, 2026-11-05). What the loop holds and when is `sampler-assert`'s, read off the signal; how it sounds is this step's.
 
 - [ ] **48. No click going in, round or coming out**
   - **Need:** Playing, from the step before.
@@ -296,4 +296,4 @@ Page 2's drum page on the Launchpad, the sequencer playing the drum samples from
   - **Need:** Two kits on the Organelle (`./tools/sync.py`), `606` and one more, the second missing a pad the pattern plays. Playing a pattern on several pads, at about 120 BPM, with a long sample ringing on one of them.
   - **Do:** On the phone, tap the right-hand button on the drums row, then the kit dropdown, and choose the other kit. Listen through a few bars. Choose `drums` again. Then choose the other kit and, quickly, `drums` and the other once more.
   - **Pass if:** The dropdown lists both kits and the rail's button names the one playing. Each pad changes to the new kit's sound at its next hit, with no gap, click or stumble in the pattern, the long sample ringing out first; the pad that kit lacks goes silent and comes back with `drums`. After the quick run the kit playing is the last chosen, every pad of it. The OLED draws no warning.
-  - **Note:** The song keeps the kit, and a section's reset takes it back like the kit's other sounds ([sequencer](../../ref/component/sequencer.md), *Kits*). That the right files load and the last chosen wins is `kit-assert`'s and the scratch tests'; that nothing is heard to stop is only the rig's.
+  - **Note:** The song keeps the kit, and a section's reset takes it back like the kit's other sounds ([sequencer](../../ref/component/sequencer.md), *Kits*). That the right files load and the last chosen wins is `sampler-assert`'s and the scratch tests'; that nothing is heard to stop is only the rig's.

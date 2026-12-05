@@ -191,8 +191,8 @@ A.check("the running values are never synced", sorted(S.repo_state()) == [song],
 import lib_scratch                                              # noqa: E402
 
 line = S.kit_preset("try").split(" ")
-A.check("a kit's preset is an instrument kit line of R.KIT_LINE, 228, atoms, its name at R.KIT, 196",
-        line[:6] == ["instrument", "kit", "try", "-", "0", "228"] and len(line) == 6 + 228
+A.check("a kit's preset is an instrument sampler line of R.KIT_LINE, 228, atoms, its name at R.KIT, 196",
+        line[:6] == ["instrument", "sampler", "try", "-", "0", "228"] and len(line) == 6 + 228
         and line[6 + 195] == "try", line[:6])
 lua = subprocess.run([lib_scratch.LUA, "-e",
                       'local R = dofile("Cut It/c_steps.lua") local st = R.new(1, 1) st.kit = "try" '
@@ -203,6 +203,7 @@ A.check("its sound is what c_steps starts a track at: 0 dB, no pitch, no effects
         lua.returncode == 0 and lua.stdout.split() == line[6:], lua.stderr or lua.stdout[:120])
 
 LIB = os.path.join(STATE, "cut-it-library.txt")
+# A library from before 2026-12-05, kit for the sampler, as his still is until it is saved again.
 open(LIB, "w").write("instrument fm dry - 0 0\ninstrument kit 606 - 0 1 606\n"
                      "instrument saw pad - 0 0\npatch 606 - kit sequencer - - 0 0 0 0\n")
 base["presets"] = ["junk_drawer"]
@@ -219,18 +220,18 @@ def synced():
 synced()
 S.add_presets(base)
 lines = open(LIB).read().splitlines()
-A.check("written into the repo's library after the kit presets there are, and committed",
-        lines[2].startswith("instrument kit junk_drawer - 0 228 ") and lines[3].startswith("instrument saw")
-        and subjects()[0] == "Add a kit preset for junk_drawer", (lines[:4], subjects()[:1]))
+A.check("written into the repo's library after the sampler presets there are, a library's old kit ones among them, and committed",
+        lines[2].startswith("instrument sampler junk_drawer - 0 228 ") and lines[3].startswith("instrument saw")
+        and subjects()[0] == "Add a sampler preset for junk_drawer", (lines[:4], subjects()[:1]))
 S.add_presets(base)
 A.check("kept waiting until the Organelle's library has it, and never written twice",
-        base["presets"] == ["junk_drawer"] and open(LIB).read().count("instrument kit junk_drawer") == 1,
+        base["presets"] == ["junk_drawer"] and open(LIB).read().count("instrument sampler junk_drawer") == 1,
         base["presets"])
 synced()
 sent = [f for files in SENT for f in files]
 S.add_presets(base)
 A.check("sent with the pass, then let go", sent == ["cut-it-library.txt"] and base["presets"] == []
-        and b"instrument kit junk_drawer" in DEVICE["cut-it-library.txt"], (sent, base["presets"]))
+        and b"instrument sampler junk_drawer" in DEVICE["cut-it-library.txt"], (sent, base["presets"]))
 
 # --- a kit the Organelle rearranged ------------------------------------------------------------
 

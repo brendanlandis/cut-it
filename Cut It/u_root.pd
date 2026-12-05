@@ -6,7 +6,7 @@
 #X obj 330 340 r~ inR;
 #X obj 330 620 throw~ outR;
 #X text 70 490 v0.4: e_chop \, e_pitch \, e_trem \, e_verb go in this gap., f 30;
-#X text 20 700 inL and inR are the input jack's tip and ring: the mic goes in on the tip \, and passes straight through to the right output \, the Fx channel \, mixer channel 2 \, with the synths and everything else but the drums (Brendan \, 2026-11-14). The first +~ sums the two inputs \, and the second sums them with c_melody's and c_keys' Pd voices \, so everything Cut It sends out on the right leaves through one box and one throw~ outR. The drums are alone on the left: c_kit's outlet~ goes straight to throw~ outL \, mixer channel 1. catch~ outL and outR are mother.pd's \, one per name \, and its info bar meters them after the volume knob (ref/component/audio.md)., f 58;
+#X text 20 700 inL and inR are the input jack's tip and ring: the mic goes in on the tip \, and passes straight through to the right output \, the Fx channel \, mixer channel 2 \, with the synths and everything else but the drums (Brendan \, 2026-11-14). The first +~ sums the two inputs \, and the second sums them with c_melody's and c_keys' Pd voices \, so everything Cut It sends out on the right leaves through one box and one throw~ outR. The drums are alone on the left: c_sampler's outlet~ goes straight to throw~ outL \, mixer channel 1. catch~ outL and outR are mother.pd's \, one per name \, and its info bar meters them after the volume knob (ref/component/audio.md)., f 58;
 #X text 20 880 C-4, f 58;
 #X text 470 1050 A signal fan-out needs no trigger: every signal cord runs every block. C-3 is for messages., f 46;
 #X obj 900 340 u_init \$3;
@@ -18,7 +18,7 @@
 #X obj 1700 860 u_map \$3;
 #X obj 2300 340 g_oled;
 #X obj 2300 600 g_led;
-#X text 900 1300 The columns are ref/architecture.md's diagram: the m_ layers \, then the buses and the map \, then the display owners. A file with cords sits by its cords instead: u_init's to m_launchpad \, u_state and \, after it through the trigger \, u_song (u_init owns when \, they own what) \, u_map's to the output devices \, m_fm1 and \, through c_synth \, m_streich (C-2: no bus carries a sounding note) \, u_map's test-mode to u_net \, g_grid's from m_launchpad (surface ownership) and c_clock (the beat) \, c_steps between u_map \, c_kit \, g_grid \, u_net and u_song \, with the three that step with the first below it \, each beside its own c_kit \, of which only the first's bar \, tempo and step outlets are corded (ref/component/sequencer.md) \, c_synth between m_nanokey \, u_patches and u_net and the two synths and u_net (ref/component/synths.md) \, u_tempo between u_map's tap and u_net's tempo \, and u_net and u_map \, which holds knob 1 at a tempo a tap or the phone set (ref/component/tempo.md) \, and u_song between u_map's top row and keys \, u_net's sections page and c_steps' bar \, and g_grid and u_net (ref/component/songs.md) \, and u_patches and u_perform between u_map and u_net \, and g_grid \, u_net and the engines (ref/component/patches.md). c_kit's outlet~ joins the audio chain at the left., f 90;
+#X text 900 1300 The columns are ref/architecture.md's diagram: the m_ layers \, then the buses and the map \, then the display owners. A file with cords sits by its cords instead: u_init's to m_launchpad \, u_state and \, after it through the trigger \, u_song (u_init owns when \, they own what) \, u_map's to the output devices \, m_fm1 and \, through c_synth \, m_streich (C-2: no bus carries a sounding note) \, u_map's test-mode to u_net \, g_grid's from m_launchpad (surface ownership) and c_clock (the beat) \, c_steps between u_map \, c_sampler \, g_grid \, u_net and u_song \, with the three that step with the first below it \, each beside its own c_sampler \, of which only the first's bar \, tempo and step outlets are corded (ref/component/sequencer.md) \, c_synth between m_nanokey \, u_patches and u_net and the two synths and u_net (ref/component/synths.md) \, u_tempo between u_map's tap and u_net's tempo \, and u_net and u_map \, which holds knob 1 at a tempo a tap or the phone set (ref/component/tempo.md) \, and u_song between u_map's top row and keys \, u_net's sections page and c_steps' bar \, and g_grid and u_net (ref/component/songs.md) \, and u_patches and u_perform between u_map and u_net \, and g_grid \, u_net and the engines (ref/component/patches.md). c_sampler's outlet~ joins the audio chain at the left., f 90;
 #X obj 20 1200 c_clock 1 8;
 #X obj 20 1320 g_grid \$2;
 #X text 300 1200 The grid's own clock \, since nothing may assume the global clock is its own (poly-tempo \, ref/component/tempo.md). Ratio 1 and eight beats \, so its beat number indexes the grid's bottom row., f 58;
@@ -32,7 +32,7 @@
 #X connect 10 0 11 0;
 #X connect 11 0 21 0;
 #X connect 20 2 21 1;
-#X obj 1850 1600 c_steps 1 drums kit;
+#X obj 1850 1600 c_steps 1 drums sampler;
 #X connect 16 1 29 0;
 #X connect 29 1 21 2;
 #X obj 620 340 loadbang;
@@ -48,7 +48,7 @@
 #X connect 16 2 23 0;
 #X connect 23 0 29 0;
 #X connect 29 2 23 1;
-#X obj 1850 1680 c_kit \$3;
+#X obj 1850 1680 c_sampler \$3;
 #X connect 29 0 37 0;
 #X obj 1460 1240 m_nanokey \$5;
 #X obj 1620 1360 c_synth;
@@ -210,12 +210,12 @@
 #X connect 56 4 21 2;
 #X connect 56 2 21 2;
 #X connect 37 2 23 2;
-#X obj 1850 1760 c_steps 2 drums-2 kit-2;
-#X obj 1850 1840 c_kit \$3;
-#X obj 1850 1920 c_steps 3 drums-3 kit-3;
-#X obj 1850 2000 c_kit \$3;
-#X obj 1850 2080 c_steps 4 drums-4 kit-4;
-#X obj 1850 2160 c_kit \$3;
+#X obj 1850 1760 c_steps 2 drums-2 sampler-2;
+#X obj 1850 1840 c_sampler \$3;
+#X obj 1850 1920 c_steps 3 drums-3 sampler-3;
+#X obj 1850 2000 c_sampler \$3;
+#X obj 1850 2080 c_steps 4 drums-4 sampler-4;
+#X obj 1850 2160 c_sampler \$3;
 #X connect 16 1 57 0;
 #X connect 23 0 57 0;
 #X connect 57 0 58 0;

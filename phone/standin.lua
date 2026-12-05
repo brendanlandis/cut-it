@@ -75,7 +75,7 @@ local function route(outs)
 end
 
 -- The song to start from: five patches, one of each behavior, as the phone would add them.
-for _, v in ipairs({ { 1, "sequencer", "kit" }, { 2, "harmony", "strings" }, { 3, "melody", "fm" },
+for _, v in ipairs({ { 1, "sequencer", "sampler" }, { 2, "harmony", "strings" }, { 3, "melody", "fm" },
                      { 4, "keys", "sine" }, { 5, "notes", "saw" } }) do
   route(V.add(patches, v))
 end

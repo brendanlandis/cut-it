@@ -66,7 +66,7 @@ final class Cut {
     var testMode = false
     /// The synth the nanoKEY plays, c_synth's choice.
     var synth = "fm"
-    /// The kit the sequencer patch on show plays, each of the four its own, and every kit on the Organelle, c_kit's
+    /// The kit the sequencer patch on show plays, each of the four its own, and every kit on the Organelle, c_sampler's
     /// (ref/component/sequencer.md, Kits).
     var kit = ""
     var kits: [String] = []

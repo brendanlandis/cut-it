@@ -13,7 +13,7 @@ as the phone sends it, landing at PLAY. Then swing, a repeat pad, the drum
 screen's pads (a track's volume, pitch and randomness, over OSC too), a repeat
 pad held over four tracks at full randomness, track 1 muted and then soloed as
 well, over OSC, track 4's distortion made fold, over OSC too, drunkenness, and
-the reverb made gigaverb, over OSC. Last a repeat pad as c_kit hears of it, the
+the reverb made gigaverb, over OSC. Last a repeat pad as c_sampler hears of it, the
 500 BPM repeat and the saved tempo, each with knob 1 turned after it, and a
 track's random pitch, over OSC.
 
@@ -142,7 +142,7 @@ SEQ = [
     (17800, "REP-OFF", [P("pad-45", 0)], GAP),
     (18100, "REP-STOP", ["\\; stop bang"], GAP),
     # The drum screen's pads, over OSC as the phone sends them: track 2's
-    # volume and pitch, which go to c_kit and are saved; then track 1 at full
+    # volume and pitch, which go to c_sampler and are saved; then track 1 at full
     # randomness for nine steps, every step a coin, and back to 0.
     (18200, "SOUND", ["\\; seqgate-osc drums vol 2 -6", "\\; seqgate-osc drums pitch 2 7"],
      GAP),
@@ -175,7 +175,7 @@ SEQ = [
     (22100, "SO-PLAY", [PLAY], GAP),
     (22800, "SO-STOP", ["\\; stop bang"], GAP),
     # Track 4's distortion made fold, over OSC as the phone sends it (Brendan, 2026-11-05): put
-    # with the pattern, its character after the mutes and solos, and told to c_kit.
+    # with the pattern, its character after the mutes and solos, and told to c_sampler.
     (22850, "CHAR", ["\\; seqgate-osc drums char 4 3"], GAP),
     # Drunkenness at its top, from the drum screen over OSC, then 96 windows a
     # sixteenth wide, each holding one step when sober. At the top every step
@@ -190,7 +190,7 @@ SEQ = [
     # about 100 ms after the first, ending where it was, at 100.
     (35150, "DRAG", ["\\; seqgate-osc drums drunk 50", "\\; seqgate-osc drums drunk 70",
                      "\\; seqgate-osc drums drunk 100"], GAP),
-    # A held repeat's tails, as c_kit is told them, sober: repeat pad 1 after step 3 at 100 BPM, a
+    # A held repeat's tails, as c_sampler is told them, sober: repeat pad 1 after step 3 at 100 BPM, a
     # tempo of its own, so one step's 150 ms is the tempo bus's and no default.
     # PLAY at 35620 and a step every 150 ms: the press, at 35940, comes after step 3 at 35920, and
     # the replay begins at 36070.
@@ -247,7 +247,7 @@ SEQ = [
     (43400, "RU-AGAIN", ["\\; param og-knob-4 0.1"], GAP),
     (43500, "RU-K1-ON", ["\\; param og-knob-1 0", "\\; param og-knob-1 0.3"], GAP),
     (43700, "RU-K4", ["\\; param og-knob-4 0.81"], GAP),
-    # The way down: past the handoff with the steps going, and back below it. t_kit answers that the
+    # The way down: past the handoff with the steps going, and back below it. t_sampler answers that the
     # loop is a tenth of the way round, its first step of the three.
     (43900, "RB-PLAY", ["\\; param og-knob-4 0.1", "\\; param og-knob-4 0.3", PLAY], GAP),
     (44300, "RB-PAST", ["\\; param og-knob-4 0.8"], GAP),

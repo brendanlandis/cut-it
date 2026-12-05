@@ -44,7 +44,7 @@ FM, STRINGS = 49, 33            # the FM-1's and the Streichfett's Pd channels, 
 PARTS = ["drums", "synth", "tempo", "velocity"]
 # What a section started with no patches is given: the starting three, the other five rows empty. Five atoms
 # a row, the last two the patch's engine and its color, 0 for none (u_patches' R.line).
-SEEDED_PATCHES = ("drums sequencer kit 1 1 chords harmony strings 1 2 melody melody fm 1 3".split()
+SEEDED_PATCHES = ("drums sequencer sampler 1 1 chords harmony strings 1 2 melody melody fm 1 3".split()
                   + ["-", "-", "-", "0", "0"] * 5)
 # While the transport runs the tempo waits for step 1, so it comes after the rest.
 PARTS_RUNNING = ["drums", "synth", "velocity", "tempo"]
@@ -193,9 +193,9 @@ def main():
     A.check("⛔ its length played, two loops, chorus starts by itself",
             section_keys(W("HANDOVER")) == PARTS_RUNNING and tempos(W("HANDOVER")) == [180.0],
             "restores %s, tempo %s" % (section_keys(W("HANDOVER")), tempos(W("HANDOVER"))))
-    kits = [e[1][3:6] for e in W("HANDOVER") if e[0] == "STATE" and e[1][:3] == ["put", "song", "kit"]]
-    A.check("⛔ ... and the kit, tweaked and saved with the song, stays as saved: it snaps back to the song "
-            "saved, not to a kit from before it, and puts nothing", not kits, kits)
+    kits = [e[1][3:6] for e in W("HANDOVER") if e[0] == "STATE" and e[1][:3] == ["put", "song", "sampler"]]
+    A.check("⛔ ... and the sampler, tweaked and saved with the song, stays as saved: it snaps back to the song "
+            "saved, not to a sound from before it, and puts nothing", not kits, kits)
     A.check("... and no program: chorus's FM-1 7, in its file, is retired too",
             programs(W("HANDOVER")) == [], programs(W("HANDOVER")))
     # The playhead, track 1's step on the drum page, in each frame of the window once chorus's

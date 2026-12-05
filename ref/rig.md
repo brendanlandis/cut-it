@@ -6,7 +6,7 @@ decide the shape. What each *device* can do is in Reference; how Cut It uses it 
 Organelle is as a *computer* — SSH, paths, deploying, wifi — is in
 [device-os.md](device-os.md).
 
-The Organelle is the brains: it runs the patch, **plays the drums** (`c_kit`,
+The Organelle is the brains: it runs the patch, **plays the drums** (`c_sampler`,
 [component/sequencer.md](component/sequencer.md)), hosts every controller over USB, sends the nanoKEY's
 keys to whichever synth is chosen, the FM-1 or the Streichfett
 ([component/synths.md](component/synths.md)), and is **clock master** for the whole rig. **The mic goes straight into its one input jack**, on the tip, with no
@@ -23,7 +23,7 @@ preamp (2026-11-04). **The SP-404MK2 has left the rig** (Brendan, 2026-11-04) �
                     │    tip  = mic   → [r~ inL]    │
                     │    ring = none  → [r~ inR]    │
                     │  ─────── Cut It ───────       │
-                    │  c_kit: the drums → outL      │
+                    │  c_sampler: the drums → outL      │
                     │  input, Pd voices → outR      │
                     └───────┬───────────────┬───────┘
                 PHONES L (tip)│               │PHONES R (ring)
@@ -173,7 +173,7 @@ FM-1 and the Streichfett are on USB), so the rig has no MIDI interface either.
 ### The SP-404 has left the rig
 
 Brendan took it out on 2026-11-04. It had been the rig's drum machine and its audio front end; that
-day the drums moved into Pd, `c_kit` playing the sequencer's samples
+day the drums moved into Pd, `c_sampler` playing the sequencer's samples
 ([component/sequencer.md](component/sequencer.md)), and the mic went straight into the Organelle, so nothing
 in Cut It needs it. Its layer, `m_404`, went with it, along with its map destination, the phone's
 test 404 button and its presence on the diag roster. What it is: `~/Sites/!reference/roland-sp-404mkii.md`.

@@ -97,7 +97,7 @@ Organelle -> phone
 /cutit/patches   <page> <kind> <row> <32 atoms>     u_patches' page, patches and their colors, the same
 /cutit/perform   <113 atoms>                        u_perform's controls in play, the same
 /cutit/sound     <R.phone's atoms>                  u_sound's sounds, the same
-/cutit/kits      <playing> <name> ...               c_kit's kits, the same
+/cutit/kits      <playing> <name> ...               c_sampler's kits, the same
 /cutit/dx7       <bank> <tag> <name> <family> ...   a DX7 bank's voices, once, when the app asks (sound names <bank>)
 /cutit/here      <step> <melody step> <notes step>  the chord loop's place, the melody's and the piano roll's, -1 stopped, each step of 40 ms or more
 /cutit/once      <seq>                              the answer to a press (A press, once)
@@ -117,7 +117,7 @@ leaves.
 | Address | Carries | Evidence |
 |---|---|---|
 | `/cutit/drums` | `c_steps`' `R.phone`: playing, the global last step, the selected track, pending (0, 1 sync, 2 snap), the sixteen last steps, then 1 for each track with its own, then the time signature's two numbers, the drunkenness and the swing, then the sixteen volumes, pitches and randomnesses, then the selected track's effects, drive, tone, mix, note, feel, feedback, level, send and character, and the reverb's size and damping, then each track's mute and each track's solo, then the reverb's type, 0 to 2, then each track's random pitch, 1 or 0: 148 numbers, then the name of the kit it plays, then each pad's name, `-` for one with none, then the tracks with their distortion, delay and reverb on, a number each with a bit a track, then the selected track's mode, 1 to 3, and its staccato length: 170 atoms in all ([sequencer.md](../component/sequencer.md), *Kits* and *Modes*). Sent by the `c_steps` whose patch's page is on show, of the four, when it changes and whole when it comes on show, through `u_root`'s cords into `u_net`'s second inlet ([sequencer.md](../component/sequencer.md), *Four engines, the first the clock*). | unknown |
-| `/cutit/kits` | The first `c_kit`'s kits: the one it plays, then every kit on the Organelle, in order, each one string, which a sequencer patch's instrument tab lists; the kit a patch plays is the last of `/cutit/drums`. Sent by that `c_kit` after each kit it is told and each `rescan`, through `u_root`'s cord into `u_net`'s third inlet ([sequencer.md](../component/sequencer.md), *Kits*) | verified |
+| `/cutit/kits` | The first `c_sampler`'s kits: the one it plays, then every kit on the Organelle, in order, each one string, which a sequencer patch's instrument tab lists; the kit a patch plays is the last of `/cutit/drums`. Sent by that `c_sampler` after each kit it is told and each `rescan`, through `u_root`'s cord into `u_net`'s third inlet ([sequencer.md](../component/sequencer.md), *Kits*) | verified |
 | `/cutit/melody` | `c_melody.lua`'s `R.phone`: the chords' controls, the slot sounding, whether each part is on, the key and mode, the grid's length and the pattern's last step, each of the eight slots' name, spelling, numeral and start, the two voices, then the melody's controls, modal or functional and bass only. | unknown |
 
 ⚠️ **The command travels as ARGUMENTS of `/cutit`, not as address components.** `[oscparse]`

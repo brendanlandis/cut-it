@@ -143,18 +143,18 @@ def lint():
             "throw~ outR in the whole patch, both there",
             throws == {"outL": ["u_root.pd"], "outR": ["u_root.pd"]},
             "throw~ by global name: %s. A stage hands its sound up an outlet~ to u_root's "
-            "sum, as c_kit does, so the audio path stays wires on one canvas; a throw~ "
+            "sum, as c_sampler does, so the audio path stays wires on one canvas; a throw~ "
             "of its own sums into mother's catch~ out of sight of it" % throws)
-    # The drums' effects reach each other by throw~ and catch~ inside c_kit, under its $0
+    # The drums' effects reach each other by throw~ and catch~ inside c_sampler, under its $0
     # (ref/component/sequencer.md, The effects): pads to their delays and the reverb, the delays
-    # and the reverb's three engines to c_kit's own catch~, which is c_kit's outlet~. Exactly
+    # and the reverb's three engines to c_sampler's own catch~, which is c_sampler's outlet~. Exactly
     # these, so a new throw~ is a decision and not a leak.
     kit = {"\\$2-verb": ["c_pad.pd"], "\\$2-d\\$1": ["c_pad.pd"],
            "\\$1-out": ["e_delay.pd", "e_freeverb.pd", "e_gigaverb.pd", "e_plate.pd"],
            "\\$1-verb": ["e_delay.pd"], "\\$0-verb": ["e_line.pd"]}
     kit_catch = {"\\$1-d\\$2": ["e_delay.pd"], "\\$1-verb": ["e_verb.pd"],
-                 "\\$0-out": ["c_kit.pd", "e_line.pd"]}
-    A.check("⛔ every other throw~ is private to a c_kit's or an e_line's \\$0, each caught inside it",
+                 "\\$0-out": ["c_sampler.pd", "e_line.pd"]}
+    A.check("⛔ every other throw~ is private to a c_sampler's or an e_line's \\$0, each caught inside it",
             private == kit and catches == kit_catch,
             "private throw~ %s, catch~ %s" % (private, catches))
     # The reverb's sends reach its engines by one send~ in e_verb, under its \$0, which each of its
@@ -262,7 +262,7 @@ def main():
     f = crossings(l) / 2.0 / span
     A.check("pad 1, pressed on the drum page, comes out of the LEFT at %.0f Hz" % DRUM_HZ,
             abs(f - DRUM_HZ) / DRUM_HZ < FREQ_TOL,
-            "measured %.1f Hz over %.2f s, L rms %.4f. Silence here means c_kit's "
+            "measured %.1f Hz over %.2f s, L rms %.4f. Silence here means c_sampler's "
             "outlet~ reaches nothing that is thrown" % (f, span, rms(l)))
     A.check("...at its own level, once -- rms %.4f" % WANT_RMS,
             abs(rms(l) - WANT_RMS) < RMS_TOL,

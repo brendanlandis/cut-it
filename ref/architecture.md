@@ -20,7 +20,7 @@ written on a behavior.
 | Instrument | What a patch plays on: it takes notes or pad hits and makes the sound. FM and strings (hardware), sine, saw and square (Pd), and the sampler |
 | Patch | A row of the Launchpad: one behavior playing one instrument, with a name. A section has up to eight. Not a Pd file, which is a **Pd file** |
 | Preset | One module's settings kept by name: a behavior preset (how it plays) or an instrument preset (how it sounds). A **saved patch** is the two together, kept to start a row from |
-| Sampler | The instrument that plays a kit: sixteen pads, a sample each, through their own distortion, delay and reverb (`c_kit`). Called "kit" until 2026-12-05 |
+| Sampler | The instrument that plays a kit: sixteen pads, a sample each, through their own distortion, delay and reverb (`c_sampler`). Called "kit" until 2026-12-05 |
 | Kit | Sixteen samples, one a pad: a folder in cut-it-data, made from a Desktop folder named `kit - <name>`. The sampler plays one, chosen on the patch's instrument tab |
 | Instance | An instance of a module plays for only one patch at a time; more than one patch can use a module through different instances of it, as two patches of sequencer (notes) on sine do. How many instances a module has is its own limit, in [patches.md](component/patches.md) |
 | Voice | An FM voice, the DX7's, and a synth's polyphony: sine, saw and square each have five. Never a patch, which was called a voice until 2026-11-29, nor a sampler pad's player |
@@ -91,8 +91,8 @@ sequencer (samples). The phone and the manual don't say it.
   `c_steps` holds its own `c_clock 1 4`, and **nothing downstream may assume the global `clock`
   is its clock** — Cut It runs poly-tempo. See [tempo.md](component/tempo.md).
 - **`c_steps`, the drums page's machine, hangs off `u_map` by a cord** — its second outlet, carrying
-  what a drum-page press means — and its own two outlets reach `c_kit`, which plays the drums,
-  and `g_grid` with the page. There are four, one a sequencer patch, each beside its own `c_kit`: the
+  what a drum-page press means — and its own two outlets reach `c_sampler`, which plays the drums,
+  and `g_grid` with the page. There are four, one a sequencer patch, each beside its own `c_sampler`: the
   first is the section's clock, and the others step on its place by a cord from it. Its rules are Lua, in
   `c_steps.lua`, behind one pdlua object; its clock and cords are Pd. See [sequencer.md](component/sequencer.md).
 - **`c_synth` holds the synth choice on every page**, and the nanoKEY's keys reach it by a cord
@@ -136,7 +136,7 @@ where it goes** — which is why `m_fm1` sits under `u_map` rather than in the `
 `m_launchpad`, `u_state` and, after it through a trigger, `u_song`, because the boot *order* is
 `u_init`'s while the *action* belongs to the file at the other end. `u_map` reaches the output device, `m_fm1`, because no bare global name
 carries a sounding note (C-2). `m_launchpad` hands surface ownership to `g_grid`.
-`c_clock` feeds `g_grid`'s beat. `c_steps` sits between `u_map` and both `c_kit` and
+`c_clock` feeds `g_grid`'s beat. `c_steps` sits between `u_map` and both `c_sampler` and
 `g_grid`: told what a press means, it plays the drums and says what the drum page shows. And
 `c_synth` sits between `m_nanokey`, `u_patches` and `u_net` on one side and the two synths and `u_net`
 on the other: it plays the nanoKEY's keys on the chosen synth and says which that is. And
@@ -309,7 +309,7 @@ filter logic exists, which is why `mode` and a page-dependent `u_map` exist befo
 | `u_` | One instrument-wide utility | Buses, and owns one of them |
 | `g_` | One display surface, and its sole owner | Consumes `disp` |
 | `c_` | **Instantiable** — there is more than one | Its creation arguments |
-| `e_` | An effect stage: the drums' distortion, delay and reverb, inside `c_kit` (2026-11-05), and v0.4's filter stages | Signal in, signal out: the drums' by cords and by `c_kit`'s private `throw~` and `catch~` ([sequencer.md](component/sequencer.md), *The effects*) |
+| `e_` | An effect stage: the drums' distortion, delay and reverb, inside `c_sampler` (2026-11-05), and v0.4's filter stages | Signal in, signal out: the drums' by cords and by `c_sampler`'s private `throw~` and `catch~` ([sequencer.md](component/sequencer.md), *The effects*) |
 
 ⛔ **A `c_` prefix means instances, and a `$0-` on everything inside it (C-1).** Six exist:
 `c_clock`, `c_presence` and `c_devid` inside the `m_` layers, `c_mapped` inside `u_map`, one per
@@ -319,7 +319,7 @@ one today, since a second keyboard would want its own. The v0.4 filter stages ar
 
 ## Open
 
-- ⬜ **The filter stages have no `e_` yet**: the only ones are the drums' effects, inside `c_kit`.
+- ⬜ **The filter stages have no `e_` yet**: the only ones are the drums' effects, inside `c_sampler`.
   The four filter stages, the drum mode and the sampler are v0.4, and they are the first thing to
   sit *between* `u_map` and the audio chain rather than beside it. See
   [plan-v04.md](../plan-v04.md) §3.

@@ -436,7 +436,7 @@ equal("⛔ a bank or voice past the ends does nothing",
 
 print("\n--- a patch is a behavior's on an instrument (Brendan, 2026-11-29) ---")
 local bp = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
-R.rows(bp, rows(2, { [1] = { "kit", 0, "-" }, [2] = { "strings", 1, "h" }, [3] = { "strings", 1, "m" },
+R.rows(bp, rows(2, { [1] = { "sampler", 0, "-" }, [2] = { "strings", 1, "h" }, [3] = { "strings", 1, "m" },
                      [4] = { "sine", 0, "-" } }))
 R.restore_patches(bp, { "old", "strings", 1, "reverb", 0.5 })
 R.internal.knobs(bp, { 1, "h", "smooth", 20, "style", 2 })
@@ -483,20 +483,20 @@ R.internal.kit(bp, { 1, -3, 0, "808" })
 R.internal.seq(bp, { 1, 16, 0, 1 })
 out = R.save(bp, false)
 equal("⛔ saved, a patch preset from a sequencer patch holds its kit and its values as its c_steps told them, "
-      .. "and the kit snaps back to it", { bp.patches["kit-patch"].behavior, bp.patches["kit-patch"].kit,
-      bp.patches["kit-patch"].seq, out[1] },
+      .. "and the kit snaps back to it", { bp.patches["sampler-patch"].behavior, bp.patches["sampler-patch"].kit,
+      bp.patches["sampler-patch"].seq, out[1] },
       { "sequencer", { -3, 0, "808" }, { 16, 0, 1 }, { "kit", "kit-save", { "save" } } })
 R.internal.kit(bp, { 1, 9, 9, "drums" })
-out = R.recall(bp, "kit-patch")
+out = R.recall(bp, "sampler-patch")
 equal("⛔ recalled, the kit goes to c_steps whole, and the values after it",
       { out[1], out[2] }, { { "kit", "kit-save", { "take", -3, 0, "808" } }, { "kit", "kit-save", { "take-seq", 16, 0, 1 } } })
 R.internal.kit(bp, { 1, -3, 0, "808" })
 R.phone_cmds["inst-save"](bp)
 R.internal.kit(bp, { 1, 9, 9, "drums" })
 equal("⛔ a kit's instrument preset chosen: its kit to c_steps, the random pitch left to the sequencer's",
-      R.phone_cmds.inst(bp, { "kit" })[1], { "kit", "kit-save", { "take-sound", -3, 0, "808" } })
+      R.phone_cmds.inst(bp, { "sampler" })[1], { "kit", "kit-save", { "take-sound", -3, 0, "808" } })
 equal("... and the section keeps which saved patch the kit's row is on", { table.unpack(R.save_line(bp), 1, 5) },
-      { "sounds", 1, "kit-patch", "kit", 0 })
+      { "sounds", 1, "sampler-patch", "sampler", 0 })
 
 print("\n--- the library's file ---")
 bp.at_row = 2
@@ -506,12 +506,18 @@ local text = R.library_text(bp)
 local back = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
 R.load_library(back, text)
 equal("⛔ every preset comes back as it was saved: an old patch, a harmony one, a kit one, a sub, behavior presets",
-      { back.order, back.patches.old.behavior, back.patches["old-2"].knobs, back.patches["kit-patch"].kit,
-        back.patches["kit-patch"].seq, back.patches["old-3"].parent, back.patches["old-3"].bhvr,
+      { back.order, back.patches.old.behavior, back.patches["old-2"].knobs, back.patches["sampler-patch"].kit,
+        back.patches["sampler-patch"].seq, back.patches["old-3"].parent, back.patches["old-3"].bhvr,
         back.presets.behavior.harmony.order, back.presets.behavior.harmony.by["harmony-2"].parent },
       { bp.order, nil, { smooth = 20, style = 2 }, { -3, 0, 808 }, { 16, 0, 1 }, "old", "harmony-2",
         { "harmony", "harmony-2" }, "harmony" })
 equal("⛔ ... and writes the same file again", R.library_text(back), text)
+local old_lib = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
+R.load_library(old_lib, "instrument kit 606 - 0 1 606\npatch beat - kit sequencer - - 0 0 1 606 0\n")
+equal("⛔ a library saved before 2026-12-05 says kit for the sampler: read as the sampler's, and written so",
+      { old_lib.presets.instrument.sampler and old_lib.presets.instrument.sampler.order, old_lib.patches.beat.instrument,
+        old_lib.presets.instrument.kit, R.library_text(old_lib):match("instrument sampler 606") ~= nil },
+      { { "606" }, "sampler", nil, true })
 equal("⛔ loaded, a song's own saved patches are no longer read", (function()
   R.internal.restore(back, { "song-patches", "x", "saw", 0 })
   return back.patches.x
@@ -572,18 +578,18 @@ local function named(o)
   return t
 end
 st = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
-R.rows(st, rows(1, { [1] = { "kit", 1, "-" } }))
+R.rows(st, rows(1, { [1] = { "sampler", 1, "-" } }))
 R.save(st, false)
 R.internal.names(st, names({ [1] = "606" }))
 out = R.save(st, false)
-equal("⛔ a row named 606 that saved as kit-patch: saved again, the saved patch takes the row's name",
-      { st.rows[1].patch, st.patches["kit-patch"], st.order, named(out) }, { "606", nil, { "606" }, {} })
+equal("⛔ a row named 606 that saved as sampler-patch: saved again, the saved patch takes the row's name",
+      { st.rows[1].patch, st.patches["sampler-patch"], st.order, named(out) }, { "606", nil, { "606" }, {} })
 out = R.internal.rename(st, { 1, "808" })
 equal("⛔ the row renamed: the saved patch it plays with it, and the library's to write",
       { st.rows[1].patch, st.order, st.patches["606"], out[1][2], out[1][3][1], st.lib_dirty },
       { "808", { "808" }, nil, "section", "sounds", true })
 R.internal.names(st, names({ [1] = "808", [2] = "two" }))
-R.rows(st, rows(2, { [1] = { "kit", 1, "-" }, [2] = { "kit", 2, "-" } }))
+R.rows(st, rows(2, { [1] = { "sampler", 1, "-" }, [2] = { "sampler", 2, "-" } }))
 equal("a saved patch recalled names the row after it", named(R.recall(st, "808")), { { 2, "808" } })
 R.internal.names(st, names({ [1] = "808", [2] = "808" }))
 out = R.internal.rename(st, { 1, "909" })
@@ -688,15 +694,15 @@ do
     return a
   end
   local km = R.new(read("cut-it-instruments.txt"), read("cut-it-factory.txt"))
-  km.presets.instrument[H.KIT] = { order = { "a", "b", "c" }, by = {
+  km.presets.instrument[H.SAMPLER] = { order = { "a", "b", "c" }, by = {
     a = { kit = kitline("606", 0) }, b = { kit = kitline("808", 1000) }, c = { kit = kitline("drums", 2000) } } }
   km.order = { "p", "q", "r" }
-  km.patches = { p = { instrument = "kit", kit = kitline("606", 3000), seq = seqline(0) },
-                 q = { instrument = "kit", kit = kitline("808", 4000), seq = seqline(100) },
+  km.patches = { p = { instrument = "sampler", kit = kitline("606", 3000), seq = seqline(0) },
+                 q = { instrument = "sampler", kit = kitline("808", 4000), seq = seqline(100) },
                  r = { instrument = "saw", kit = kitline("606", 5000), seq = seqline(200) } }
   km.lib_dirty = false
   local out = R.internal["kit-move"](km, { 606, 2, 9, "606" })
-  local ik, pp = km.presets.instrument[H.KIT].by, km.patches
+  local ik, pp = km.presets.instrument[H.SAMPLER].by, km.patches
   equal("⛔ kit presets of the kit, and of none while it is the fallback, swap pads 2 and 9; another kit's stay",
         { ik.a.kit, ik.c.kit, ik.b.kit },
         { H.kit_line_moved(kitline("606", 0), 2, 9), H.kit_line_moved(kitline("drums", 2000), 2, 9), kitline("808", 1000) })

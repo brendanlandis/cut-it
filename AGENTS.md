@@ -105,8 +105,8 @@ stops the instrument**, because loading any patch restarts Pd. See
 | `m_` | One physical device, publishing named controls, or told what to play | `m_nano` `m_launchpad` `m_organelle` `m_fm1` `m_streich` `m_nanokey` |
 | `u_` | One instrument-wide utility | `u_init` `u_map` `u_tempo` `u_state` `u_store` `u_song` `u_patches` `u_perform` `u_sound` `u_once` `u_err` `u_net` `u_present` `u_nolua` `u_mother-stub` |
 | `g_` | One display surface, and its sole owner | `g_oled` `g_grid` `g_led` |
-| `c_` | **Instantiable** — there is more than one | `c_clock` `c_presence` `c_devid` `c_mapped` `c_steps` `c_kit` `c_pad` `c_synth` |
-| `e_` | An effect stage: the drums' three, inside `c_kit` (2026-11-05), the reverb's three engines and the switch they share inside `e_verb`, what a held repeat loops of them, and what knob 4 loops of the whole kit; v0.4's filter stages to come | `e_drive` `e_delay` `e_verb` `e_plate` `e_gigaverb` `e_freeverb` `e_tail` `e_tape` `e_rec` `e_rush` |
+| `c_` | **Instantiable** — there is more than one | `c_clock` `c_presence` `c_devid` `c_mapped` `c_steps` `c_sampler` `c_pad` `c_synth` |
+| `e_` | An effect stage: the drums' three, inside `c_sampler` (2026-11-05), the reverb's three engines and the switch they share inside `e_verb`, what a held repeat loops of them, and what knob 4 loops of the whole kit; v0.4's filter stages to come | `e_drive` `e_delay` `e_verb` `e_plate` `e_gigaverb` `e_freeverb` `e_tail` `e_tape` `e_rec` `e_rush` |
 | `.sh` | Run through `[shell]` — the first five once at load, `recover.sh` only when panic's second tier fires | `wire.sh` `state-dir.sh` `logroll.sh` `phone-ip.sh` `codec-gain.sh` `recover.sh` |
 | `.txt` | Read by Pd or its Lua, so space-separated | `cut-it-map.txt` `cut-it-drum-page.txt` `cut-it-arrangement-page.txt` `cut-it-controls.txt` `cut-it-instruments.txt` `cut-it-factory.txt` `cut-it-dx7.txt` |
 | `.lua` `.pd_lua` | An abstraction's rules in plain Lua, and the pdlua class that carries them into Pd, under its name ([ref/conventions.md](ref/conventions.md), *File naming*) | `c_steps.lua` `c_steps-lua.pd_lua` `c_synth.lua` `c_synth-lua.pd_lua` `g_grid.lua` `g_grid-lua.pd_lua` `u_map.lua` `u_map-lua.pd_lua` `u_tempo.lua` `u_tempo-lua.pd_lua` `u_song.lua` `u_song-lua.pd_lua` `u_patches.lua` `u_patches-lua.pd_lua` `u_perform.lua` `u_perform-lua.pd_lua` `u_sound.lua` `u_sound-lua.pd_lua` `u_once.lua` `u_once-lua.pd_lua` `m_nano.lua` `m_nano-lua.pd_lua` `m_organelle.lua` `m_organelle-lua.pd_lua`, and `lua-face.lua`, what every one of those classes shares, and `lua-rules.lua`, what every one of those rule files shares |
@@ -161,7 +161,7 @@ this):
 
 **Twenty-six gates**, and what each one protects is in
 [test/README.md](test/README.md). ✅ **No page declares `Gate: none` any more.** ⛔ **Two of them read
-a SIGNAL** — `audio-assert.sh` records `u_root`'s output to a soundfile and `kit-assert.sh` the drums; every other gate in the
+a SIGNAL** — `audio-assert.sh` records `u_root`'s output to a soundfile and `sampler-assert.sh` the drums; every other gate in the
 project asserts on messages, which is what kept the audio path invisible for so long.
 
 

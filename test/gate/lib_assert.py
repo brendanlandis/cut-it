@@ -46,14 +46,14 @@ def report():
 
 
 # ---------------------------------------------------------------------------
-# KITOUT, KITVOL and KITPITCH are t_kit's: the drums c_steps sends c_kit, pad and velocity, and
+# KITOUT, KITVOL and KITPITCH are t_sampler's: the drums c_steps sends c_sampler, pad and velocity, and
 # a track's volume and pitch.
 _MIDI = re.compile(r"^(NOTEOUT|CTLOUT|PGMOUT|MIDIOUT|KITOUT|KITVOL|KITPITCH):"
                    r"\s+(-?[\d.]+(?:\s+-?[\d.]+)*)$")
 # Built from lib_drive's labels, never typed: a label with no pattern here is a
 # bus whose lines are silently dropped.
 _BUS = re.compile(r"^(%s):\s+(.*)$" % lib_drive.TAP_LABEL_RE)
-# t_kit's effects, each a selector and its numbers, kept as atoms as a bus's are.
+# t_sampler's effects, each a selector and its numbers, kept as atoms as a bus's are.
 _KITFX = re.compile(r"^(KITFX):\s+(.*)$")
 # u_song's lists as u_net sends them (lib_scratch's lists_tap): Pd prints a space inside a symbol
 # as "\ ", so a name of two words stays one atom.

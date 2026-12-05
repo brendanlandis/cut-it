@@ -2,14 +2,14 @@
 """The kit's analyzer -- ref/component/sequencer.md, The kit. Reads the capture on
 stdin and the recording.
 
-    kit-assert.py OUT.wav [-v] < capture
+    sampler-assert.py OUT.wav [-v] < capture
 
 Ten claims:
 
-    1. u_root sends the sequencer's pads to c_kit, and to nothing else, and
-       c_kit's outlet~ to the left output, alone there; and kits.py cuts a pad
+    1. u_root sends the sequencer's pads to c_sampler, and to nothing else, and
+       c_sampler's outlet~ to the left output, alone there; and kits.py cuts a pad
        to the length c_pad's buffers hold
-    2. c_kit reports how many samples it found, exactly
+    2. c_sampler reports how many samples it found, exactly
     3. a hit plays its pad's own sample, at its velocity's level
     4. no sample, a pad past 16 and velocity 0 are silent
     5. a hit cuts the one before: a retrigger restarts the sample, never doubles it;
@@ -50,8 +50,8 @@ import lib_pd                                                  # noqa: E402
 
 import importlib.util                                          # noqa: E402
 
-_gen = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kit-assert-drive-gen.py")
-_spec = importlib.util.spec_from_file_location("kit_drive_gen", _gen)
+_gen = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sampler-assert-drive-gen.py")
+_spec = importlib.util.spec_from_file_location("sampler_drive_gen", _gen)
 G = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(G)
 
@@ -74,7 +74,7 @@ ENGINES = ("e_plate", "e_gigaverb", "e_freeverb")
 # the right half's first tap, 266 of the paper's samples at 29761 Hz, 394 here, and freeverb after
 # its shortest comb, 1116 (25.3 ms). The pad's throw reaches e_verb a block late, 64 samples, as
 # measured (ref/component/sequencer.md, The effects), and up to two blocks are allowed, so a change in
-# the order Pd runs c_kit in moves none of them into another's range.
+# the order Pd runs c_sampler in moves none of them into another's range.
 LEVEL_DB = 1.5
 RING_DB = 1.5
 REFLECTION = 0.002
@@ -150,29 +150,29 @@ def crossings(xs):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("-")]
     if not args:
-        sys.exit("usage: kit-assert.py OUT.wav < capture")
+        sys.exit("usage: sampler-assert.py OUT.wav < capture")
     cap = A.require_capture(sys.stdin.read())
 
     # ---- 1. the wiring, read rather than run --------------------------------
-    print("--- 1. the sequencer's pads go to c_kit, and the kit to the output ---")
+    print("--- 1. the sequencer's pads go to c_sampler, and the kit to the output ---")
     boxes, cons = top_boxes(os.path.join(ROOT, "Cut It", "u_root.pd"))
-    steps, kits = find(boxes, "c_steps"), find(boxes, "c_kit")
-    # Four engines, each beside its own kit (Brendan, 2026-11-29: "4, sounds up to 6 s").
-    A.check("u_root holds four c_steps and four c_kit",
+    steps, kits = find(boxes, "c_steps"), find(boxes, "c_sampler")
+    # Four engines, each beside its own sampler (Brendan, 2026-11-29: "4, sounds up to 6 s").
+    A.check("u_root holds four c_steps and four c_sampler",
             len(steps) == 4 and len(kits) == 4,
-            "c_steps %s, c_kit %s" % (steps, kits))
+            "c_steps %s, c_sampler %s" % (steps, kits))
     throws = find(boxes, "throw~")
     to_l = [i for i in throws if boxes[i][:-1].split()[5:6] == ["outL"]]
     into_l = sorted(c for c in cons if len(to_l) == 1 and c[2] == to_l[0])
     if len(steps) == 4 and len(kits) == 4:
         args_of = [boxes[i][:-1].split()[5:8] for i in steps]
-        A.check("the engines are 1 to 4, each with its own part and its own kit's sound",
-                args_of == [["1", "drums", "kit"]] + [[str(e), "drums-%d" % e, "kit-%d" % e]
+        A.check("the engines are 1 to 4, each with its own part and its own sampler's sound",
+                args_of == [["1", "drums", "sampler"]] + [[str(e), "drums-%d" % e, "sampler-%d" % e]
                                                       for e in (2, 3, 4)],
                 "their arguments: %s" % args_of)
         pads = {st: [(a, b, c, d) for a, b, c, d in cons if a == st and b == 0] for st in steps}
         mine = {st: [c for _a, _b, c, _d in pads[st] if c in kits] for st in steps}
-        A.check("each c_steps' pad outlet is corded to a c_kit of its own",
+        A.check("each c_steps' pad outlet is corded to a c_sampler of its own",
                 all(len(mine[st]) == 1 for st in steps)
                 and len({mine[st][0] for st in steps if mine[st]}) == 4,
                 "their cords: %s" % pads)
@@ -181,18 +181,18 @@ def main():
         A.check("⛔ and to nothing else, so no drum leaves the instrument",
                 all(len(pads[st]) == 1 for st in steps), "their cords: %s" % pads)
         pairs = [(st, mine[st][0]) for st in steps if len(mine[st]) == 1]
-        # The drums are a signal out of c_kit's outlet~ (2026-11-04), not a throw~
+        # The drums are a signal out of c_sampler's outlet~ (2026-11-04), not a throw~
         # of its own, and alone on the left output (Brendan, 2026-11-14): the mic and
         # the Pd voices are on the right, so the drums get mixer channel 1 to themselves.
-        A.check("⛔ each c_kit's second outlet, the loop's place, goes to its own c_steps",
+        A.check("⛔ each c_sampler's second outlet, the loop's place, goes to its own c_steps",
                 len(pairs) == 4 and all((k, 1, st, 0) in cons for st, k in pairs),
                 [c for c in cons if c[0] in kits and c[1] == 1])
         sig = sorted((a, b, c, d) for a, b, c, d in cons if a in kits and b == 0)
-        A.check("⛔ each c_kit's outlet~ goes by ONE cord straight to throw~ outL, and nothing "
+        A.check("⛔ each c_sampler's outlet~ goes by ONE cord straight to throw~ outL, and nothing "
                 "else reaches it: the drums are alone on the left",
                 len(to_l) == 1 and sig == sorted((k, 0, to_l[0], 0) for k in kits)
                 and into_l == sig,
-                "c_kit's cords %s, throw~ outL %s, the cords into it %s. A second cord "
+                "c_sampler's cords %s, throw~ outL %s, the cords into it %s. A second cord "
                 "would play a kit twice; none plays it nowhere; another cord into "
                 "throw~ outL puts something beside the drums on mixer channel 1"
                 % (sig, to_l, into_l))
@@ -209,13 +209,13 @@ def main():
             % (bufs, cut and cut.group(1), G.RATE))
 
     # ---- 2. the count -------------------------------------------------------
-    print("\n--- 2. c_kit reports the samples it found ---")
+    print("\n--- 2. c_sampler reports the samples it found ---")
     order, by = A.windows(cap, "KIT", len(G._seq("x")))
-    errs = [v for w in by.values() for k, v in w if k == "ERR" and v[1:2] == ["c_kit"]]
-    A.check("exactly one report, info c_kit samples-5 (pads 1, 5, 7, 9 and 10 of 16): a kit "
+    errs = [v for w in by.values() for k, v in w if k == "ERR" and v[1:2] == ["c_sampler"]]
+    A.check("exactly one report, info c_sampler samples-5 (pads 1, 5, 7, 9 and 10 of 16): a kit "
             "may fill only some pads",
-            errs == [["info", "c_kit", "samples-%d" % len(G.SAMPLES)]] and len(G.SAMPLES) == 5,
-            "c_kit's err lines: %s. Five samples is a count no other run gives, so "
+            errs == [["info", "c_sampler", "samples-%d" % len(G.SAMPLES)]] and len(G.SAMPLES) == 5,
+            "c_sampler's err lines: %s. Five samples is a count no other run gives, so "
             "a stale or a hard-coded count shows" % errs)
 
     # ---- the recording ------------------------------------------------------
@@ -707,7 +707,7 @@ def main():
     A.check("⛔ DOWN: the loop plays on over the first 40 ms, where a let go is gone in 5, and then it is the "
             "kit, pad 7 at its own pitch", still > TONE_RMS * 0.5 and abs(freq(kit) - G.SAMPLES[7]) < 60,
             "rms %.5f at 2-12 ms, %.1f Hz after 60" % (still, freq(kit)))
-    # c_kit's second outlet also names its kit's folder (kit-dir), which isn't a place.
+    # c_sampler's second outlet also names its kit's folder (kit-dir), which isn't a place.
     at = [float(l.split()[-1]) for l in cap.splitlines() if l.startswith("RUSHAT: rush-at")]
     want = (G.WHERE_HZ * G.WHERE_MS / 1000.0) % 1
     A.check("⛔ DOWN: told back, it says where it is: %g Hz for %d ms is %.2f of the way round"

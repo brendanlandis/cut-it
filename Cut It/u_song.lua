@@ -269,9 +269,9 @@ end
 
 -- What the song holds for all its sections, as begin sends a section's, and before it, so a section
 -- starts on its song's saved patches, song-patches: each of these always, so a song that has none says so.
--- Each of the four kits' sound is its own (H.kit_key: kit, kit-2, kit-3, kit-4).
+-- Each of the four kits' sound is its own (H.sampler_part: kit, kit-2, kit-3, kit-4).
 R.SONG_PARTS = { "song-patches" }
-for e = 1, H.KITS do R.SONG_PARTS[#R.SONG_PARTS + 1] = H.kit_key(e) end
+for e = 1, H.SAMPLERS do R.SONG_PARTS[#R.SONG_PARTS + 1] = H.sampler_part(e) end
 local function song_parts(st, after)
   local parts = st.cur.song.parts or {}
   local out, known = {}, {}
@@ -533,9 +533,12 @@ R.RETIRED = { programs = true }
 
 -- Parts saved under an old name, read under the new one, the song's and a section's: a row's patches were
 -- voices until 2026-11-29, when the song's saved patches, patches until then, became song-patches to make
--- room (a song-level voices line is from before a section held its own, and to_sections moves it). A part
--- under its new name beats one under its old.
-R.RENAMED = { song = { patches = "song-patches", voices = "patches" }, section = { voices = "patches" } }
+-- room (a song-level voices line is from before a section held its own, and to_sections moves it); and each
+-- sampler's sound was kit to kit-4 until Brendan's words (2026-12-05). A part under its new name beats one
+-- under its old.
+R.RENAMED = { song = { patches = "song-patches", voices = "patches", kit = "sampler", ["kit-2"] = "sampler-2",
+                       ["kit-3"] = "sampler-3", ["kit-4"] = "sampler-4" },
+              section = { voices = "patches" } }
 local function keep(parts, renamed, k, a)
   local new = renamed[k]
   if not new then
@@ -1874,16 +1877,16 @@ function R.kit_move(st, a, kits)
   -- One song's parts and its sections, as a record or the history holds them. -> whether any changed.
   local function move_song(parts, sections)
     local plays, changed = {}, false
-    for e = 1, H.KITS do
-      local key = H.kit_key(e)
+    for e = 1, H.SAMPLERS do
+      local key = H.sampler_part(e)
       plays[e] = H.kit_played(parts[key], fallback) == kit
       if plays[e] and parts[key] then
         parts[key], changed = moved(parts[key], H.kit_line_moved), true
       end
     end
     for _, s in ipairs(sections) do
-      for e = 1, H.KITS do
-        local key = H.kit_part(e)
+      for e = 1, H.SAMPLERS do
+        local key = H.drums_part(e)
         if plays[e] and s.parts[key] then
           s.parts[key], changed = moved(s.parts[key], H.drums_line_moved), true
         end

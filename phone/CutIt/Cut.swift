@@ -158,6 +158,9 @@ final class Cut {
     /// Each section's rows, 1 where its patch keeps its knobs as the section starts, 0 where they reset (u_song's
     /// R.keeps).
     var sectionKeeps: [[Int]] = []
+    /// The section selected's settings as it holds them, u_song's R.settings: time's two numbers, the last step, the
+    /// tempo, the swing and the drunkenness, -1 for one it holds none of (Brendan, 2026-12-04).
+    var sectionSettings: [Int] = []
     /// Whether the songs page's undo and redo have an edit to take back or do again (u_song's R.undo, R.redo).
     var canUndo = false
     var canRedo = false
@@ -569,6 +572,8 @@ final class Cut {
         set(\.sectionKeeps, keeps)
         set(\.canUndo, next().number > 0)
         set(\.canRedo, next().number > 0)
+        // None from a patch older than them: -1, each played as it is.
+        set(\.sectionSettings, (0..<6).map { _ in at < a.count ? next().number : -1 })
     }
 
     /// A song's row: its name and words, unsaved when its words say so.

@@ -462,10 +462,11 @@ end)(), { { "state", "restore", { "new-part", 5 } } })
 equal("a part nobody holds: nothing", R.internal.recall(st, { "nothing" }), {})
 
 print("\n--- the lists: the song loaded ---")
--- The last n atoms of a list.
--- The lists' last n atoms before the two that end them, how many edits undo and redo have.
+-- The lists' last n atoms before the two that count the edits undo and redo have, and the selected section's
+-- settings, which end them.
+local SET = #R.SETTINGS
 local function tail(a, n)
-  return { table.unpack(a, #a - n - 1, #a - 2) }
+  return { table.unpack(a, #a - SET - n - 1, #a - SET - 2) }
 end
 -- The song loaded's atoms, then each section's name, length and unsaved, each with its rows' keeps: none set, 0.
 local function loaded(head, t)
@@ -492,7 +493,8 @@ equal("... a section queued, and a change unsaved, the section changed's alone",
 R.phone_cmds.copy(st)
 equal("⛔ a section never saved is unsaved; one moved isn't, though the song is",
       (function() R.phone_cmds.move(st, { 1, 2 }); local l = R.lists(st)
-        return { l[#l - 87], l[#l - 76], l[#l - 65], l[#l - 54] } end)(),
+        local e = #l - SET
+        return { l[e - 87], l[e - 76], l[e - 65], l[e - 54] } end)(),
       { 0, 0, 1, 1 })
 
 print("\n--- several songs: a fresh load, and the index ---")
@@ -843,6 +845,69 @@ last_section(st)
 equal("the setlist's last entry, on, has no next: it waits", { R.moves_at_bar(st), R.bar(st), st.cur.id },
       { false, {}, 3 })
 
+print("\n--- the section selected's settings: the third column ---")
+-- c_steps' own save and restore, so the places u_song reads and sets are the ones the drums hold.
+local C = dofile(DIR .. "c_steps.lua")
+local function drums(num_, den, last, swing, drunk)
+  local cs = C.new(1, 1)
+  cs.num, cs.den, cs.last, cs.swing, cs.drunk = num_, den, last, swing, drunk
+  return C.save(cs)[3]
+end
+local function heard(a)
+  local cs = C.new(1, 1)
+  C.restore(cs, a)
+  return { cs.num, cs.den, cs.last, cs.swing, cs.drunk }
+end
+equal("⛔ a section's settings, read where c_steps' save puts the time, and the tempo, in the order the column has them",
+      R.settings({ parts = { drums = drums(7, 8, 12, 61, 33), tempo = { 97 } } }), { 7, 8, 12, 97, 61, 33 })
+equal("... -1 for each it holds none of", R.settings({ parts = {} }), { -1, -1, -1, -1, -1, -1 })
+st = song({ "a", "b", "c" })
+for i, x in ipairs(st.cur.song.sections) do
+  x.parts.drums, x.parts.tempo = drums(4, 4, 16, 50 + i, 0), { 100 + i }
+end
+local sb, sc = st.cur.song.sections[2], st.cur.song.sections[3]
+local was_b = sb.parts.drums
+R.select(st, 2)
+local l = R.lists(st)
+equal("⛔ the lists end with the section selected's settings, not the playing one's",
+      { table.unpack(l, #l - 5, #l) }, { 4, 4, 16, 102, 52, 0 })
+local out = R.phone_cmds.set(st, { "tempo", 140 })
+equal("⛔ set, the section selected not playing: its tempo is set as it holds it, and nothing is heard",
+      { sb.parts.tempo[1], st.playing.parts.tempo[1], out, #st.undo, st.cur.dirty }, { 140, 101, {}, 1, true })
+R.phone_cmds.mark(st)
+R.phone_cmds.set(st, { "swing", 70 })
+R.phone_cmds.set(st, { "swing", 72 })
+R.phone_cmds.set(st, { "last", 9 })
+R.phone_cmds.set(st, { "num", 5 })
+R.phone_cmds.set(st, { "drunk", 40 })
+R.phone_cmds["mark-end"](st)
+equal("⛔ ... each of the time's, and c_steps restores the section as set, its pattern as it was",
+      { heard(sb.parts.drums), #st.undo, sb.parts.drums[1] == was_b[1] }, { { 5, 4, 9, 72, 40 }, 2, true })
+equal("... the part a new table: the snapshot keeps the old", was_b[580], 52)
+l = R.lists(st)
+equal("... and the lists say so", { table.unpack(l, #l - 5, #l) }, { 5, 4, 9, 140, 72, 40 })
+out = R.phone_cmds.undo(st)
+equal("⛔ undo: the bar's sets back as one, and nothing heard, the section not playing",
+      { heard(sb.parts.drums), sb.parts.tempo[1], out }, { { 4, 4, 16, 52, 0 }, 140, {} })
+R.phone_cmds.undo(st)
+equal("... and the set before it", sb.parts.tempo[1], 102)
+R.select(st, 1)
+local pd = st.playing.parts.drums
+R.phone_cmds.set(st, { "tempo", 150 })
+R.phone_cmds.set(st, { "swing", 75 })
+equal("⛔ the section playing, selected: a set is nothing, its owners set it as it plays",
+      { st.playing.parts.tempo[1], st.playing.parts.drums == pd, #st.undo }, { 101, true, 0 })
+R.select(st, 3)
+sc.parts.drums, sc.parts.tempo = nil, nil
+R.phone_cmds.set(st, { "swing", 60 })
+equal("a section holding no drums: a set of the time is nothing, the part the owner's whole state",
+      { sc.parts.drums, #st.undo }, { nil, 0 })
+R.phone_cmds.set(st, { "tempo", 90 })
+equal("... but its tempo, the whole of its part, is given", { sc.parts.tempo, #st.undo }, { { 90 }, 1 })
+R.phone_cmds.set(st, { "nothing", 3 })
+R.phone_cmds.set(st, { "tempo", "fast" })
+equal("a setting it doesn't know, or no number: nothing", { sc.parts.tempo, #st.undo }, { { 90 }, 1 })
+
 print("\n--- a section starts on the 1 ---")
 -- The old section's last step plays out at its own tempo (Brendan, 2026-11-05): "the next section
 -- begins just a fraction of a second too early".
@@ -999,7 +1064,7 @@ equal("⛔ tweaks <section> <row> 1: that section's patch on that row keeps its 
       { keeps(), st.cur.dirty }, { { "00000000", "00100000" }, true })
 local li2 = R.lists(st)
 equal("... said by the lists, after the section's name, length and unsaved",
-      { table.unpack(li2, #li2 - 9, #li2 - 2) }, { 0, 0, 1, 0, 0, 0, 0, 0 })
+      { table.unpack(li2, #li2 - SET - 9, #li2 - SET - 2) }, { 0, 0, 1, 0, 0, 0, 0, 0 })
 R.phone_cmds.tweaks(st, { 1, 0, 1 })
 equal("row 0: every patch in the section", keeps(), { "11111111", "00100000" })
 R.phone_cmds.tweaks(st, { 0, 0, 0 })
@@ -1091,7 +1156,7 @@ ph = R.lists(st)
 equal("eight songs, every one in the lists, each new one after the one selected and the setlist's last entry, "
       .. "playing, none loaded: the song selected is still the one loaded, at its entry",
       { ph[24], ph[23], ph[6], ph[5], st.cur.song.name, #ph },
-      { 8, 1, 8, 3, "night drive", 22 + 2 + 16 + 6 + 11 * #st.cur.song.sections + 2 })
+      { 8, 1, 8, 3, "night drive", 22 + 2 + 16 + 6 + 11 * #st.cur.song.sections + 2 + SET })
 
 print("\n--- the record, the one place a song lives ---")
 -- A song's draft, saved copy, next section id and files to write are its record's, loaded or not
@@ -1307,12 +1372,12 @@ st = song({ "a", "b", "c" })
 local function ph(c, ...) return R.phone_cmds[c](st, { ... }) end
 local function sg(c, ...) return R.songs_cmds[c](st, { ... }) end
 local function counts() return { #st.undo, #st.redo } end
-local function said() local l = R.lists(st) return { l[#l - 1], l[#l] } end
-equal("a fresh song has nothing to undo or redo, and the lists end saying so", { counts(), said() },
+local function said() local l = R.lists(st) return { l[#l - SET - 1], l[#l - SET] } end
+equal("a fresh song has nothing to undo or redo, and the lists say so before the settings", { counts(), said() },
       { { 0, 0 }, { 0, 0 } })
 ph("select", 2)
 ph("name", "bee")
-equal("a rename is one edit, and the lists' last two atoms count undo's and redo's",
+equal("a rename is one edit, and the lists' two before the settings count undo's and redo's",
       { names(st), counts(), said() }, { { "a", "bee", "c" }, { 1, 0 }, { 1, 0 } })
 ph("undo")
 equal("... undone: the name back, and redo has it", { names(st), counts() },

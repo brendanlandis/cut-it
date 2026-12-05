@@ -86,7 +86,8 @@ of its top row. Three columns:
 - **Sections:** the loaded song's. Green is playing, cyan is queued.
 - **The section:** its time signature, last step, cycles, tempo, swing and drunkenness, and **reset knob positions**. Cycles is how
   many times it plays from its first step to its last before the next section starts; none loops. Drag a bar sideways,
-  anywhere along it, to change its setting.
+  anywhere along it, to change its setting. The bars are the selected section's, so you can set one while another
+  plays; it starts with what you set.
 
 A song or section in italics has changes that aren't saved.
 

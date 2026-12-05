@@ -1171,15 +1171,19 @@ struct SongsView: View {
     /// swing, drunk, then reset knob positions, which opens a grid of every section's. Cycles is how many times it
     /// plays from its first step to its last before the next section starts, 0 a loop (Brendan, 2026-11-28:
     /// "cycles", not "length"). Time drags its top number, which the patch takes a step at a time; its bottom one
-    /// changes nothing, so it has no control (phone.md).
+    /// changes nothing, so it has no control (phone.md). Every bar is the section selected's (Brendan, 2026-12-04: "It
+    /// should all always follow which section is selected"): the one playing's live, set as it plays; another's as
+    /// it holds them, set for when it starts (u_song's set).
     private var detail: some View {
         VStack(spacing: 5) {
-            Bar(label: "time", value: Int(cut.drum(DrumsAt.num)), range: Lists.timeTop, per: 8,
-                text: { "\($0)/\(Int(cut.drum(DrumsAt.den)))" }, began: mark, ended: markEnd) { now, was in
+            Bar(label: "time", value: setting(0, cut.drum(DrumsAt.num)), range: Lists.timeTop, per: 8,
+                text: { "\($0)/\(setting(1, cut.drum(DrumsAt.den)))" }, began: mark, ended: markEnd) { now, was in
+                if held { return set("num", Lists.timeTop.clamp(now)) }
                 for _ in 0..<abs(now - was) { cut.press("drums", "num", now > was ? 1 : -1) }
             }
-            Bar(label: "last step", value: Int(cut.drum(DrumsAt.last)), range: Lists.trackLast, per: 7,
+            Bar(label: "last step", value: setting(2, cut.drum(DrumsAt.last)), range: Lists.trackLast, per: 7,
                 began: mark, ended: markEnd) { now, _ in
+                if held { return set("last", Lists.trackLast.clamp(now)) }
                 cut.press("drums", "set-last", Lists.trackLast.clamp(now))
             }
             Bar(label: "cycles", value: length, range: Lists.sectionLength, per: 5,
@@ -1187,16 +1191,19 @@ struct SongsView: View {
                 cut.press("sections", "length", Lists.sectionLength.clamp(now))
             }
             // The bar shows 40 to 240, where tempos are; it sends any u_tempo takes.
-            Bar(label: "tempo", value: Int(cut.tempo.rounded()), range: Lists.tempo, fill: 40...240, per: 2,
+            Bar(label: "tempo", value: setting(3, cut.tempo), range: Lists.tempo, fill: 40...240, per: 2,
                 began: mark, ended: markEnd) { now, _ in
+                if held { return set("tempo", Lists.tempo.clamp(now)) }
                 cut.press("tempo", Lists.tempo.clamp(now))
             }
-            Bar(label: "swing", value: Int(cut.drum(DrumsAt.swing)), range: Lists.swing, per: 8,
+            Bar(label: "swing", value: setting(4, cut.drum(DrumsAt.swing)), range: Lists.swing, per: 8,
                 began: mark, ended: markEnd) { now, _ in
+                if held { return set("swing", Lists.swing.clamp(now)) }
                 cut.press("drums", "set-swing", Lists.swing.clamp(now))
             }
-            Bar(label: "drunk", value: Int(cut.drum(DrumsAt.drunk)), range: 0...100, per: 3,
+            Bar(label: "drunk", value: setting(5, cut.drum(DrumsAt.drunk)), range: 0...100, per: 3,
                 began: mark, ended: markEnd) { now, _ in
+                if held { return set("drunk", now) }
                 cut.press("drums", "drunk", now)
             }
             // Whether each patch's knobs reset as each section starts, set in a grid of them all (ResetsGrid).
@@ -1220,6 +1227,18 @@ struct SongsView: View {
     /// R.mark). Cycles needs neither, as the store's own edit.
     private func mark() { cut.press("sections", "mark") }
     private func markEnd() { cut.press("sections", "mark-end") }
+
+    /// Whether the section selected isn't the one playing, so the bars are its as it holds them.
+    private var held: Bool { cut.sectionSelected != cut.sectionPlaying }
+
+    /// A bar's value: the section selected's as it holds it (u_song's R.settings, in its order), or live for the
+    /// section playing, and for a setting the section holds none of, which it plays at as it is.
+    private func setting(_ i: Int, _ live: Double) -> Int {
+        let v = cut.sectionSettings.indices.contains(i) ? cut.sectionSettings[i] : -1
+        return held && v >= 0 ? v : Int(live.rounded())
+    }
+
+    private func set(_ name: String, _ v: Int) { cut.press("sections", "set", name, v) }
 
     private var length: Int {
         let i = cut.sectionSelected - 1

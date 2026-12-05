@@ -1068,6 +1068,52 @@ function R.move_section(st, from, to)
   return {}
 end
 
+-- A section's settings, as the songs page's third column shows and sets them, in the order R.lists sends
+-- them (Brendan, 2026-12-04: "It should all always follow which section is selected"): the time signature,
+-- the global last step, the swing and the drunkenness, the section's time, which the first engine's part
+-- holds at these places (c_steps' R.save: after the 512 velocities and the sixteen tracks' four numbers
+-- each), and the tempo, u_tempo's one number. u_song_test.lua checks the places against c_steps' own save.
+R.SETTINGS = {
+  { "num", "drums", 577 }, { "den", "drums", 578 }, { "last", "drums", 581 },
+  { "tempo", "tempo", 1 }, { "swing", "drums", 580 }, { "drunk", "drums", 579 },
+}
+
+-- A section's settings as it holds them, in R.SETTINGS' order, -1 for one it holds none of: it plays on
+-- at what's in force there.
+function R.settings(s)
+  local out = {}
+  for i, f in ipairs(R.SETTINGS) do
+    local a = s.parts[f[2]]
+    local v = a and a[f[3]]
+    out[i] = v ~= nil and num(v) or -1
+  end
+  return out
+end
+
+-- set <name> <value>, from the phone: a setting of the section selected, set as the section holds it, for
+-- when it next starts, while another plays. The section playing's are its owners' to set as they play,
+-- which the phone does, and which they put here, so a set of one is nothing. So is a set of one the
+-- section holds none of, but its tempo, the whole of its part: a part is its owner's whole state, which
+-- the store can't make up. The part is a new table, so an edit's snapshot keeps the old.
+function R.setting(st, name, v)
+  local s = st.selected
+  if type(v) ~= "number" or s == st.playing then return {} end
+  for _, f in ipairs(R.SETTINGS) do
+    if f[1] == name then
+      local a, at, n = s.parts[f[2]], f[3], math.floor(v + 0.5)
+      if (not a or a[at] == nil) and at ~= 1 then return {} end
+      if a and a[at] ~= nil and num(a[at]) == n then return {} end
+      local b = {}
+      for i, x in ipairs(a or {}) do b[i] = x end
+      b[at] = n
+      s.parts[f[2]] = b
+      st.cur.dirty = true
+      return {}
+    end
+  end
+  return {}
+end
+
 -- The selected section's length, as it stands: 0 loops, else bars, up to R.MAX_LENGTH.
 function R.length(st, v)
   if type(v) ~= "number" then return {} end
@@ -1404,6 +1450,7 @@ function R.lists(st, unsaved_now)
   end
   a[#a + 1] = #(st.undo or {})
   a[#a + 1] = #(st.redo or {})
+  for _, v in ipairs(R.settings(st.selected)) do a[#a + 1] = v end
   return a
 end
 
@@ -1716,9 +1763,9 @@ function R.mark_end(st)
 end
 
 -- A settings bar starts to move, from the phone: what its owner puts while it moves is one edit, until
--- mark-end, the next edit, or an undo. The bars' values are the section playing's, held by c_steps and
--- u_tempo, so the store keeps the parts they put as they were, and an undo puts back only the atoms the
--- bar changed.
+-- mark-end, the next edit, or an undo; or, for a section selected that isn't playing, the sets it sends
+-- (R.setting). The section playing's values are held by c_steps and u_tempo, so the store keeps the parts
+-- they put as they were, and an undo puts back only the atoms the bar changed.
 function R.mark(st)
   R.mark_end(st)
   st.mark = { key = "settings", rec = st.cur, before = snap(st, st.cur) }
@@ -1865,6 +1912,9 @@ R.presses = {
   key = function(st, a) return R.key(st, a[1]) end,
 }
 
+-- A set with no bar's mark around it: an edit of its own.
+local setting_edit = edit("setting", function(st, a) return R.setting(st, a[1], a[2]) end)
+
 -- What arrives on the second: the phone's sections, through u_net.
 R.phone_cmds = {
   select = function(st, a) return R.select(st, a[1]) end,
@@ -1880,6 +1930,10 @@ R.phone_cmds = {
   delete = edit("delete", function(st) return R.delete(st) end),
   name = edit("name", function(st, a) return R.rename(st, a) end),
   tweaks = edit("tweaks", function(st, a) return R.set_keeps(st, a[1], a[2], a[3]) end),
+  set = function(st, a)
+    if st.mark then return R.setting(st, a[1], a[2]) end
+    return setting_edit(st, a)
+  end,
   mark = function(st) return R.mark(st) end,
   ["mark-end"] = function(st) return R.mark_end(st) end,
   undo = function(st) return R.undo(st) end,

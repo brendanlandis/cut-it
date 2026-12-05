@@ -48,7 +48,7 @@ SPEC = re.compile(r'^(pd-text|pd-route|lua-list|sh-aconnect)\s+"([^"]+)"\s+(\S+)
 # was refused by the lookbehind, which sees the dot inside the version.
 # That plan is deleted and this check reads this file too, so its name is not
 # spelled out here.
-# The directory group repeats, so a two-level path (ref/module/*.md) is matched.
+# The directory group repeats, so a two-level path (ref/component/*.md) is matched.
 DOCNAME = re.compile(r'(?<![\w/.!-])((?:[a-z0-9_-]+/)*[a-zA-Z0-9_.-]+\.md)\b')
 # A markdown link target, including the angle-bracket form for paths with spaces.
 MDLINK = re.compile(r'\]\(<?([^)>#]+\.md)(?:#[^)>]*)?>?\)')
@@ -361,14 +361,14 @@ def check_dangling_docs(verbose):
 
 
 # What each section holds is the `docs` skill's.
-MODULE_SKELETON = ['What it is', 'Facts', 'Traps', 'Design', 'Open']
+COMPONENT_SKELETON = ['What it is', 'Facts', 'Traps', 'Design', 'Open']
 # A device page is only how Cut It uses the device (Brendan, 2026-11-02); the
 # rest is on its Reference page.
 DEVICE_SKELETON = ['Design', 'Open']
-SKELETONS = {'module': MODULE_SKELETON, 'device': DEVICE_SKELETON}
+SKELETONS = {'component': COMPONENT_SKELETON, 'device': DEVICE_SKELETON}
 # The directory is the kind, so it names the schema a page in it must declare.
-DIR_SCHEMA = {'module': 'module', 'device': 'device'}
-SCHEMAS = ('module', 'device', 'rules', 'freeform')
+DIR_SCHEMA = {'component': 'component', 'device': 'device'}
+SCHEMAS = ('component', 'device', 'rules', 'freeform')
 SCHEMA_LINE = re.compile(r'^<!--\s*schema:\s*(\w+)\s*-->\s*$')
 PATHS = re.compile(r'`([^`]+)`')
 
@@ -436,7 +436,7 @@ def check_shape(verbose):
                 out.append(f'{rel}:{i + 1}  ✅ in a heading. It reads as "built", which rots. '
                            f'Evidence belongs in an Evidence column or in prose')
 
-        # Every schema, not just module. A freeform page has no skeleton, so the
+        # Every schema, not just component. A freeform page has no skeleton, so the
         # rule is by section: a page with any ⬜ has a ## Open holding all of them.
         out += _check_open_items(rel, marked)
 
@@ -469,7 +469,7 @@ def check_shape(verbose):
                                f'-- say `none` if there is not one')
 
         # A device page has no Facts section.
-        if schema != 'module':
+        if schema != 'component':
             continue
 
         bounds = {h: heads[n][0] for n, (_, h) in enumerate(heads)}
@@ -567,7 +567,7 @@ OWNER = re.compile(r'\bplan-v[0-9.]+\.md|\bcut-it/[a-z0-9-]+|\bNO PLAN OWNS THIS
 def _check_open_items(rel, marked):
     """Every ⬜ must sit under a `## Open` and NAME AN OWNER, whatever the schema.
 
-    ⚠️ Stated in terms of the SECTION, not the module skeleton, because a
+    ⚠️ Stated in terms of the SECTION, not the component skeleton, because a
     freeform page has no enforced skeleton to hang it off. A page with no ⬜
     needs no Open section at all.
 
@@ -630,7 +630,7 @@ def check_index(verbose):
     # [A-Za-z]: the index lists `README`.
     listed = set(re.findall(r'`([A-Za-z0-9_-]+)`', body[body.index('<!-- check: index -->'):]
                             .split('## The page schema')[0]))
-    for sub in ('device', 'module'):
+    for sub in ('device', 'component'):
         actual = {f.stem for f in (refdir / sub).glob('*.md')} if (refdir / sub).is_dir() else set()
         for name in sorted(actual - listed):
             out.append(f'ref/{sub}/{name}.md exists but ref/README.md\'s index does not list it')

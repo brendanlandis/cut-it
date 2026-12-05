@@ -12,7 +12,7 @@ are kept in CACHE, so a kit converts again only when one of its files changed.
 They go to <state>/kits/<name>/ beside the songs: /sdcard/cut-it-state on the device, and /tmp on
 the Mac, main-dev.pd's state, and the running patch is told, /cutit/drums rescan to u_net's port, so
 the phone's list and the kit playing follow at once, with no reload and no gap in the sound.
-ref/module/sequencer.md, *Kits*; ref/module/data.md.
+ref/component/sequencer.md, *Kits*; ref/component/data.md.
 """
 import hashlib
 import json

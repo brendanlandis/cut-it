@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The display arbiter's analyser -- ref/module/display.md. Reads a capture on stdin.
+"""The display arbiter's analyser -- ref/component/display.md. Reads a capture on stdin.
 
 Pd cannot ask the Launchpad what is lit, but the bytes the patch sends are
 knowable. It asserts on the arbiter: which layer wins the surface, whether a

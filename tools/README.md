@@ -13,7 +13,7 @@ matters because the Organelle launches Pd with `-nogui` and there is no console 
 | | |
 |---|---|
 | **Getting data back off the device** | `fetch-state.sh` `fetch-errors.sh` |
-| **Keeping the songs, presets and kits in step** with cut-it-data, the Organelle and the Mac, every minute ([ref/module/data.md](../ref/module/data.md)) | `sync.py`, and `kits.py`, its kits' half |
+| **Keeping the songs, presets and kits in step** with cut-it-data, the Organelle and the Mac, every minute ([ref/component/data.md](../ref/component/data.md)) | `sync.py`, and `kits.py`, its kits' half |
 | **Driving and rescuing hardware** | `lp-live.sh` `dsp.sh` + `dsp-toggle.pd` |
 | **A checklist's Send lines**, onto the instrument's buses | `send.sh` ([the checklists' README](../test/checklists/README.md), *Send lines*) |
 | **Measuring the device** | `display-cpu.sh` `display-diag.pd` |
@@ -41,7 +41,7 @@ fine.
 ./tools/fetch-state.sh              print /sdcard/cut-it-state/'s files
 ```
 
-The songs and presets are kept in cut-it-data by `sync.py` ([ref/module/data.md](../ref/module/data.md));
+The songs and presets are kept in cut-it-data by `sync.py` ([ref/component/data.md](../ref/component/data.md));
 this prints what it leaves on the card, `cut-it-auto.txt`'s running values and `cut-it-recover.txt`'s
 breadcrumb among them, for a checklist's step.
 
@@ -126,7 +126,7 @@ no surface; all it can do is set Pd's global DSP state.
 96 ALSA MIDI writes a second, unconfirmed by isolation. This is that isolation, and
 it overturned the conclusion — **the DSP is the budget, not the MIDI, and the original guess was
 wrong by a factor of sixteen.** The three-way readings are on
-[../ref/module/tempo.md](../ref/module/tempo.md), item 75.
+[../ref/component/tempo.md](../ref/component/tempo.md), item 75.
 
 ⚠️ **With DSP off the patch is silent and the clock stops** — `c_clock` is cut from a phasor,
 so the grid stops walking and the transport stops counting. Expected, not a fault.
@@ -153,7 +153,7 @@ Neither touches the deployed patch.
 | Patch | What it does |
 |---|---|
 | `display-diag.pd` | Counts rather than dumps. `FRAMES` and `MESSAGES` are cumulative totals printed once a second, so the rate is the gap between lines — expect +10 and +100. Printing every OSC message instead would slow down the thing being measured. |
-| `alert-buffer-probe.pd` | ✅ **Answered:** draws into the ALERT buffer (screen 4), `setscreen 4`, waits six seconds, `setscreen 3`. All of it works — but `g_oled` still doesn't use buffer 4, for the reasons in [ref-display.md](../ref/module/display.md). Keep it as the re-check if that ever gets revisited. |
+| `alert-buffer-probe.pd` | ✅ **Answered:** draws into the ALERT buffer (screen 4), `setscreen 4`, waits six seconds, `setscreen 3`. All of it works — but `g_oled` still doesn't use buffer 4, for the reasons in [ref-display.md](../ref/component/display.md). Keep it as the re-check if that ever gets revisited. |
 
 ### `lp-step0.pd` — the Launchpad index map, items 82–87
 
@@ -176,13 +176,13 @@ the phone side and is not an Organelle patch at all.
 | `status-display/` | The performance status protocol: four knobs sending **named parameters** (`chop-size`, `grain`, `speed`, `drunk`) plus a heartbeat. |
 | `audio-probe/` | `env~` levels for `adc~ 1` and `adc~ 2` drawn large on the OLED. Used to verify the TRS input split; still the quickest way to check what is arriving at the inputs. |
 
-Findings from all of them are written up in [../ref/module/display.md](../ref/module/display.md).
+Findings from all of them are written up in [../ref/component/display.md](../ref/component/display.md).
 
 **They stay, and the question is settled rather than open.** The argument for deleting them was
 that the claim on the `ref/` page is now the artifact and the patch is not — reasonable, and wrong
 here, because **each one is a working reference for something the project is about to build again**.
 ✅ `oled-probe/` and `osc-bridge/` were both read while
-[the debug patch](../ref/module/debug.md) was written, within the week, and `audio-probe/` is still
+[the debug patch](../ref/component/debug.md) was written, within the week, and `audio-probe/` is still
 the quickest way to see what is arriving at the inputs.
 
 ⛔ **The test is "would you run it again", not "is it used".** A patch mentioned in no document is
@@ -200,13 +200,13 @@ coming back.
 
 ✅ **`! debug/` is where they went, and it is a real directory on the device** — `Anim Probe` and
 `Inquiry Probe` are in it today. It is the same folder
-[the debug patch](../ref/module/debug.md) deploys into: **anything you might reach for *instead of*
+[the debug patch](../ref/component/debug.md) deploys into: **anything you might reach for *instead of*
 playing belongs there rather than beside the instrument.** ⚠️ This page claimed none of them was
 deployed at all until 2026-08-12, which was read straight off the device and was never quite true.
 
 | | |
 |---|---|
-| `Inquiry Probe/` | **Does a device answer a universal device inquiry?** It wires itself through `[shell]`, then asks one device every four seconds — Launchpad, nanoKONTROL, SP-404 — packing the phase number alongside every byte `[sysexin]` receives, and writes `/sdcard/inquiry-probe.log`. ⛔ **It asks the Launchpad FIRST and that is the whole method**: the Launchpad is known to answer, so phase 1 proves the channel. A silence from the other two means nothing until phase 1 has answered **in the same run**. ⛔ Its `inquiry-wire.sh` creates a **`Pure Data:5 → nanoKONTROL` link that has never existed anywhere in this project** — Cut It's `wire.sh` wires an input from the nano and no output to it, so the nano has never been sent a byte. ✅ **The answer came back and it is item 249**: all three devices reply, and byte 5 discriminates all three — so every one of them gets active polling. ⛔ **The missing outbound link was real** — `wire.sh` gained a seventh `aconnect` and six links became seven, item 274. See [ref/module/presence.md](../ref/module/presence.md). |
+| `Inquiry Probe/` | **Does a device answer a universal device inquiry?** It wires itself through `[shell]`, then asks one device every four seconds — Launchpad, nanoKONTROL, SP-404 — packing the phase number alongside every byte `[sysexin]` receives, and writes `/sdcard/inquiry-probe.log`. ⛔ **It asks the Launchpad FIRST and that is the whole method**: the Launchpad is known to answer, so phase 1 proves the channel. A silence from the other two means nothing until phase 1 has answered **in the same run**. ⛔ Its `inquiry-wire.sh` creates a **`Pure Data:5 → nanoKONTROL` link that has never existed anywhere in this project** — Cut It's `wire.sh` wires an input from the nano and no output to it, so the nano has never been sent a byte. ✅ **The answer came back and it is item 249**: all three devices reply, and byte 5 discriminates all three — so every one of them gets active polling. ⛔ **The missing outbound link was real** — `wire.sh` gained a seventh `aconnect` and six links became seven, item 274. See [ref/component/presence.md](../ref/component/presence.md). |
 | `Anim Probe/` | ✅ **It answered item 77 on 2026-08-08, and the answer was "it never tracks at all"** — in Programmer Mode the Launchpad ignores incoming MIDI clock and flashes at ≈118 BPM regardless (item 257). Kept because it is the only thing in the project that exercises the animation channels, and a firmware update could change that. **Where does the Launchpad stop tracking the clock?** Item 77. Knob 1 sweeps an emitted MIDI clock from 5 to 1000 BPM on an exponential map, and four pads answer by eye: 43 and 47 are blinked **by the patch** at one and two beats, 44 and 48 are flashed and pulsed **by the device** at the same two rates. ⛔ **A ruler pad beside each animated one is the whole method** — the eye is bad at estimating a rate and excellent at seeing two things lap each other, so nothing has to be judged in absolute terms or remembered. ⛔ **The OLED's `act` line is the probe checking itself**: it counts the clock bytes actually emitted, and if `act` stops following `req` then the limit just found is Pd's, not the Launchpad's. ⛔ 120 BPM is the one tempo it cannot measure — 📄 the documented fallback *is* 120, so there a tracking device and a reverted one look identical. Aux marks the current pair into `/sdcard/anim-probe.log` and sends a Start, which is the other half of item 77. It takes Programmer Mode and hands it back on `quitting` like `m_launchpad` does, so leaving it from the menu is safe (item 252); **knob 4 releases the surface mid-session** so the Launchpad's own Settings menu — which Programmer Mode locks out — stays reachable without dropping the probe. |
 | `State Probe/` | Phase 8's on-device state probe. |
 | `Flourish Probe/` | ⚠️ **For the SP-404, which left the rig on 2026-11-04**: it plays Pd's port 3, now the Streichfett's, but wires only to `SP-404MKII`, so without the 404 it sends nowhere. **Can a 404 pad stutter slower and slower while its pitch falls?** Two ways, both retriggering on the 404 (Brendan, 2026-11-04): Pd fires pad A11 on a widening gap in milliseconds, at its own pitch or a semitone lower each hit on chromatic mode's channel 16; or it loads DJFX Looper on BUS 1, fires A11 once and lowers the looper's SPEED by CC. Nothing is set on the 404 by hand. Every run is recorded from the Organelle's input to `/tmp/flourish-<job>.wav`, so it can be copied back and checked from the Mac. The keys and knobs are in its `main.pd`, the rules and the CC map in `flourish.lua`. |
@@ -267,7 +267,7 @@ ALSA (names that stay put, numbers that move, `amidi` against Pd) on
 `~/Sites/!reference/critter-guitari-organelle-1.md`. Pd message-discipline rules (`[list trim]`,
 `route`'s selector rules, `sendtyped` arity, `quitting`) are in
 [../ref/conventions.md](../ref/conventions.md), and the OSC ones in
-[../ref/module/display.md](../ref/module/display.md).
+[../ref/component/display.md](../ref/component/display.md).
 
 - **Every patch here sends its init SysEx behind `[loadbang] → [del 2000]` or longer**, because
   `loadbang` fires before ALSA connections exist.

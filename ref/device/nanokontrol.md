@@ -13,12 +13,12 @@ on the Launchpad or the OLED.
 `m_nano.pd` takes its Pd channel block as a creation argument and decodes every control onto
 `param`. It posts no row of its own: what the OLED shows for a control is `u_map`'s — the
 destination's row when the page maps it, and nothing when nothing does (Brendan, 2026-11-04). See
-[map.md](../module/map.md), item 317.
+[map.md](../component/map.md), item 317.
 
 **The faders, knobs and buttons are the same on every page: whatever this section has taken into play**
 (Brendan, 2026-11-06). The table gives the first eight groups to `u_perform`, and a moved control draws its
 destination's row. It can't show anything, so the Launchpad's columns and the phone do; a control waits to be turned
-through its value after a section changes ([patches.md](../module/patches.md)). **The ninth group is unused**, for now.
+through its value after a section changes ([patches.md](../component/patches.md)). **The ninth group is unused**, for now.
 
 ## Design
 
@@ -41,12 +41,12 @@ toggle — and names them by physical position, because what a control *means* i
 `m_` layer.
 
 ✅ `xport-2` is **PLAY** and drives `start`; `xport-5` is **STOP** and drives `stop`, on every
-page. `xport-4` is **LOOP**, which taps the tempo ([tempo.md](../module/tempo.md)), and `xport-6` **REC**, which arms a
-control to take into play ([patches.md](../module/patches.md)).
+page. `xport-4` is **LOOP**, which taps the tempo ([tempo.md](../component/tempo.md)), and `xport-6` **REC**, which arms a
+control to take into play ([patches.md](../component/patches.md)).
 
 `xport-1` is **REW** and `xport-3` **FF**, the Launchpad top row's arrows on every page (Brendan, 2026-12-04): a
 section back, and one on, each queued for the end of the pattern's loop, FF on a song's last section the
-setlist's next song, REW on its first nothing ([songs.md](../module/songs.md), *The top row*). Which name each
+setlist's next song, REW on its first nothing ([songs.md](../component/songs.md), *The top row*). Which name each
 publishes is `nano-assert`'s.
 
 Because CC 41–46 give `div 10` = 4, `m_nano` folds the row in as a **fifth control kind** and reads
@@ -62,7 +62,7 @@ whole patch shares. ⚠️ **The argument is decimal and the byte is hex**: `42`
 Any CC landing in this file's own channel block counts as liveness as well, so a nano being *played*
 stays present even if one reply is dropped. The inquiry leaves on **port 2**, derived as
 `(17-1)/16+1` from the channel block this file already takes as its one argument rather than passed
-in separately. See [presence.md](../module/presence.md).
+in separately. See [presence.md](../component/presence.md).
 
 ### The CC numbers collide with other devices' controllers
 
@@ -97,7 +97,7 @@ Trigger off the **value** outlet, which fires last — a Pd fact, in `~/Sites/!r
 nothing, or `warn m_nano cc-N-unmapped` for a CC with no kind, as plain Lua that runs on the Mac
 without Pd. The Pd keeps `[ctlin]`, the two-channel gate, the liveness tap and the device inquiry,
 so presence works without the Lua. The same split as the sequencer's and the map's
-([sequencer.md](../module/sequencer.md), *The rules in Lua, the timing in Pd*).
+([sequencer.md](../component/sequencer.md), *The rules in Lua, the timing in Pd*).
 
 | | Evidence |
 |---|---|
@@ -109,7 +109,7 @@ so presence works without the Lua. The same split as the sequencer's and the map
 | **Cost per CC:** about 0.07–0.09 ms on the Organelle against the Pd decode's 0.014 — 9000 CCs in 0.64–0.84 s against 0.13 s, in a test Pd niced beside the live one; another device's CC, which the gate refuses before the Lua, costs what it did (2026-11-03) | verified |
 
 **A moving fader is a stream, so this cost is per message.** Every CC the nano sends also passes
-through the map's Lua, about 0.33 ms ([map.md](../module/map.md), *Where each part lives*), so the
+through the map's Lua, about 0.33 ms ([map.md](../component/map.md), *Where each part lives*), so the
 decode adds about a fifth to a fader's cost: a fast sweep of a few hundred CCs a second takes a few
 percent more of the CPU while the hand moves. Pressure, the densest stream on the rig, stays in Pd
 ([launchpad.md](launchpad.md)).

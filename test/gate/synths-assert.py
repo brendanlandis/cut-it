@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The synths' analyzer -- ref/module/synths.md. Reads a capture on stdin.
+"""The synths' analyzer -- ref/component/synths.md. Reads a capture on stdin.
 
     python3 test/gate/synths-assert.py [-v] --state <dir> < capture.txt
 

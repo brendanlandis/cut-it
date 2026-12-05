@@ -1,4 +1,4 @@
-<!-- schema: module -->
+<!-- schema: component -->
 # Device presence and the bounded re-wire
 
 **Files:** `Cut It/u_present.pd`, `Cut It/c_presence.pd`, `Cut It/c_devid.pd` · **Gate:** `test/gate/presence-assert.sh` · **Checklist:** `test/checklists/launchpad.md`, `test/checklists/nanokontrol.md`, `test/checklists/midi.md`, `test/checklists/synths.md`
@@ -58,7 +58,7 @@ selector uniform: once per device per session, no new polling, no rate concern.
 
 **The alternative was reading the `err` bus.** `warn <src> device-lost` fires only for a device that
 was seen and then lost — item 276, verified — so the screen could have inferred the same bit with no
-change here at all. **It was rejected because it couples a display to another module's message
+change here at all. **It was rejected because it couples a display to another component's message
 TEXT**: reword the warning and the screen silently stops telling missing from never-seen, with
 nothing failing anywhere. `presence-assert.sh` asserts the count is **exactly one** per source, and
 that a source which has answered nothing has published none.

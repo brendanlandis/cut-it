@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The boot sequence's analyzer -- ref/module/boot.md. Reads a capture on stdin.
+"""The boot sequence's analyzer -- ref/component/boot.md. Reads a capture on stdin.
 
 It asserts orders and counts, never the stage timings, which are guesses with
 evidence (item 266): the sequence, the MIDI gating sent twice, and the restore
@@ -15,7 +15,7 @@ import lib_assert as A                                         # noqa: E402
 # The number of windows init-assert-drive-gen.py's SEQ opens.
 MARKS = 5
 
-# ref/module/boot.md, "The stage sequence", as the screen sees it: the one
+# ref/component/boot.md, "The stage sequence", as the screen sees it: the one
 # thing every stage touches.
 STAGES = ["modal booting", "modal wiring", "modal launchpad", "modal-off"]
 
@@ -23,7 +23,7 @@ STAGES = ["modal booting", "modal wiring", "modal launchpad", "modal-off"]
 # first: the trigger's right outlet fires first.
 SEEDED = [["restore", "init-mprobe", "7"], ["restore", "init-probe", "42"]]
 # What the playing section holds at a fresh load, each part's put since load: the keys u_song's
-# load restores, sorted (ref/module/songs.md).
+# load restores, sorted (ref/component/songs.md).
 SECTION_PARTS = sorted(["drums", "melody"] + ["drums-%d" % e for e in range(2, 5)]
                        + ["melody-%d" % e for e in range(2, 9)]
                        + ["synth", "tempo", "velocity"])
@@ -56,7 +56,7 @@ def run_asserts(cap):
 
     # ---- mother's MIDI mapping is shut off twice --------------------------
     # mother's binary pushes its own midiInGate 1 about half a second in,
-    # overwriting the loadbang send (ref/module/boot.md).
+    # overwriting the loadbang send (ref/component/boot.md).
     print("\n--- mother's own MIDI mapping, shut off twice ---")
     gate_in = [v for k in ("PRE",) + tuple(order) for v in kind(k, "MIDIINGATE")]
     A.check("⛔ midiInGate 0 is sent TWICE", gate_in == [["0"], ["0"]],
@@ -77,7 +77,7 @@ def run_asserts(cap):
 
     # ---- the five load-time scripts --------------------------------------
     # The invocation, not the effect: what they do needs the device, and
-    # ref/module/boot.md says so.
+    # ref/component/boot.md says so.
     print("\n--- the five shell scripts, once each, at load ---")
     shell = [ln.split()[2] for ln in lines if ln.startswith("SHELL: sh ")]
     want = ["codec-gain.sh", "logroll.sh", "phone-ip.sh", "state-dir.sh",
@@ -118,7 +118,7 @@ def run_asserts(cap):
     restores = [v for k in ("PRE",) + tuple(order) for v in kind(k, "STATE")
                 if v[:1] == ["restore"]]
     # The same bang loads the song store after u_state, through u_root's trigger, and its
-    # first section starts: every part it holds, in the keys' order (ref/module/songs.md).
+    # first section starts: every part it holds, in the keys' order (ref/component/songs.md).
     seeded = [v for v in restores if v[1:2] in ([s[1]] for s in SEEDED)]
     A.check("⛔ the restore replays every saved line, manual first",
             seeded == SEEDED,

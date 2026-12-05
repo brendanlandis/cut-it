@@ -67,7 +67,7 @@ final class Cut {
     /// The synth the nanoKEY plays, c_synth's choice.
     var synth = "fm"
     /// The kit the sequencer patch on show plays, each of the four its own, and every kit on the Organelle, c_kit's
-    /// (ref/module/sequencer.md, Kits).
+    /// (ref/component/sequencer.md, Kits).
     var kit = ""
     var kits: [String] = []
     /// The line check: the step on show, each step's verdict by its number, and how many verdicts the Organelle has

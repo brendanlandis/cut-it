@@ -1,5 +1,5 @@
 #!/bin/sh
-# Device presence and the bounded re-wire -- ref/module/presence.md. No eyes, no
+# Device presence and the bounded re-wire -- ref/component/presence.md. No eyes, no
 # hardware.
 #
 #   ./test/gate/presence-assert.sh          run it, exit non-zero on any failure

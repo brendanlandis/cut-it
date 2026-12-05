@@ -6,7 +6,7 @@ The gate taps oscOut and asserts on the gPrintln text.
 Every window is at least 700 ms: g_oled repaints on a [metro 100], and a window
 of a few frames can miss the repaint and report a blank screen.
 
-The windows straddle the TTLs on ref/module/display.md: param 1200 ms, warn
+The windows straddle the TTLs on ref/component/display.md: param 1200 ms, warn
 2000 ms, fail 4000 ms. The fail is checked twice, once where a warn would be
 gone and once after its own TTL.
 """

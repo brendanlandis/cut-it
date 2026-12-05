@@ -4,7 +4,7 @@ The grid, the grid arbiter's layers and their timeouts, the patches' lamps, the 
 
 Steps 22 to 24 are the three hot-swap cases, as on the [nanoKONTROL](nanokontrol.md). Every step sets up its own preconditions, a page among them. The rows are the playing section's patches: with nothing saved, the seed's, row 1 the drums, row 2 harmony, row 3 melody.
 
-28 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md). Why each thing behaves as it does: [launchpad](../../ref/device/launchpad.md), [display](../../ref/module/display.md), [presence](../../ref/module/presence.md).
+28 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md). Why each thing behaves as it does: [launchpad](../../ref/device/launchpad.md), [display](../../ref/component/display.md), [presence](../../ref/component/presence.md).
 
 - [ ] **1. Resting grid**
   - **Need:** No left or right button bright: press a bright one, and it goes back to the performance page.
@@ -79,7 +79,7 @@ Steps 22 to 24 are the three hot-swap cases, as on the [nanoKONTROL](nanokontrol
 - [ ] **17. The playhead at 240 BPM**
   - **Send:** `tempo 240`
   - **Pass if:** The green pad moves twice as fast and keeps an even step. A visible swing is the failure.
-  - **Note:** No swing to excuse: the frame clock runs at 50 Hz ([display](../../ref/module/display.md)). The rate is `tempo-assert`'s.
+  - **Note:** No swing to excuse: the frame clock runs at 50 Hz ([display](../../ref/component/display.md)). The rate is `tempo-assert`'s.
 
 - [ ] **18. Back to 120 and stopped**
   - **Send:** `tempo 120; stop bang`

@@ -1,5 +1,5 @@
 #!/bin/sh
-# The patches and the controls in play's headless gate -- ref/module/patches.md. No eyes, no hardware.
+# The patches and the controls in play's headless gate -- ref/component/patches.md. No eyes, no hardware.
 #
 #   ./test/gate/patches-assert.sh          run it, exit non-zero on any failure
 #   ./test/gate/patches-assert.sh -v       and show the detail behind every check

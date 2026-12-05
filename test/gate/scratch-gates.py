@@ -594,7 +594,7 @@ def _drums(last, hits, own=None, sig=(4, 4), drunk=0, sectionless=False):
 
 
 # The song the first run's state directory holds, saved and as the draft: intro, verse and
-# chorus, each every part a section has (ref/module/songs.md), and programs, c_synth's part
+# chorus, each every part a section has (ref/component/songs.md), and programs, c_synth's part
 # retired on 2026-11-28, which every song saved before holds and the load leaves out. Verse plays
 # two loops of eight steps and hands over; chorus's loop is 32 steps, long enough to watch a
 # queued section blink.
@@ -711,10 +711,10 @@ def song(g):
 
 
 def nolua(g):
-    """Every module's Lua broken in a copy, so each module's u_nolua has to fire (C-12).
+    """Every component's Lua broken in a copy, so each component's u_nolua has to fire (C-12).
 
     A rule file that errors stops its face's class loading, as pdlua missing would: the box
-    never makes, init reaches nothing, and no proof comes back. The faces name the modules."""
+    never makes, init reaches nothing, and no proof comes back. The faces name the components."""
     S.require("Cut It/u_nolua.pd")
     s = g.copy()
     s.state_dir()

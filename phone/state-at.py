@@ -49,7 +49,7 @@ def camel(name):
 
 
 def fields():
-    """{(module, table): [(name, atoms, [a group's members])]}, from the Lua itself."""
+    """{(component, table): [(name, atoms, [a group's members])]}, from the Lua itself."""
     wanted = " ".join("%s:%s" % (mod, name) for _, _, mod, name in STATES)
     try:
         run = subprocess.run([LUA_BIN, "-e", LUA], cwd=ROOT, capture_output=True, text=True,

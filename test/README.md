@@ -18,7 +18,7 @@ down here; git has the old lists.
 bugs. These prove a change did not break what was working; hands on the hardware are still the last
 word.
 
-## One gate per module
+## One gate per component
 
 Twenty-six gates, and each answers for exactly one page: under `ref/`, or for `u_inject`, the
 checklists' guide. That is the whole organizing principle: **a page that names a gate should be able
@@ -28,21 +28,21 @@ were false.
 | Gate | Answers for |
 |---|---|
 | `midi-emitters-assert.sh` | **no page** — see below |
-| `init-assert.sh` | `module/boot` |
-| `audio-assert.sh` | `module/audio` |
-| `err-assert.sh` | `module/error` |
-| `nolua-assert.sh` | `conventions` — C-12's `no-lua` alarm, `u_nolua`, in every module with rules in Lua |
-| `display-assert.sh` | `module/display` — the grid and its painter, every page |
-| `oled-assert.sh` | `module/display` — the OLED |
-| `led-assert.sh` | `module/display` and `device/organelle` — the aux LED |
-| `tempo-assert.sh` | `module/tempo` — `u_tempo`, tap tempo and the phone's tempo |
-| `clock-assert.sh` | `module/tempo` — `c_clock` |
-| `map-assert.sh` | `module/map` |
-| `recover-assert.sh` | `module/map` and `module/boot` — panic's second tier |
-| `state-assert.sh` | `module/state` |
-| `song-assert.sh` | `module/songs` — the songs, the setlists, the keys and the next arrow, the sections, the top row, the phone's save and revert, the files |
-| `patches-assert.sh` | `module/patches` — a section's patches, the page, and the controls in play |
-| `presence-assert.sh` | `module/presence` |
+| `init-assert.sh` | `component/boot` |
+| `audio-assert.sh` | `component/audio` |
+| `err-assert.sh` | `component/error` |
+| `nolua-assert.sh` | `conventions` — C-12's `no-lua` alarm, `u_nolua`, in every component with rules in Lua |
+| `display-assert.sh` | `component/display` — the grid and its painter, every page |
+| `oled-assert.sh` | `component/display` — the OLED |
+| `led-assert.sh` | `component/display` and `device/organelle` — the aux LED |
+| `tempo-assert.sh` | `component/tempo` — `u_tempo`, tap tempo and the phone's tempo |
+| `clock-assert.sh` | `component/tempo` — `c_clock` |
+| `map-assert.sh` | `component/map` |
+| `recover-assert.sh` | `component/map` and `component/boot` — panic's second tier |
+| `state-assert.sh` | `component/state` |
+| `song-assert.sh` | `component/songs` — the songs, the setlists, the keys and the next arrow, the sections, the top row, the phone's save and revert, the files |
+| `patches-assert.sh` | `component/patches` — a section's patches, the page, and the controls in play |
+| `presence-assert.sh` | `component/presence` |
 | `launchpad-assert.sh` | `device/launchpad` |
 | `nano-assert.sh` | `device/nanokontrol` |
 | `organelle-assert.sh` | `device/organelle` |
@@ -50,11 +50,11 @@ were false.
 | `app-assert.sh` | `device/phone` — the app's commands, read against the patch's |
 | `inject-assert.sh` | `test/checklists/README.md`, *Send lines* — `u_inject` |
 | `fm1-assert.sh` | `device/fm1` |
-| `debug-assert.sh` | `module/debug` — the SECOND deployable |
-| `sequencer-assert.sh` | `module/sequencer` |
-| `kit-assert.sh` | `module/sequencer` — the kit and its effects, the reverb's three types among them, as a signal |
-| `sync-assert.py` | `module/data` — `tools/sync.py`, the Mac's side, offline |
-| `synths-assert.sh` | `module/synths`, and `device/streichfett` and `device/nanokey`, its two layers |
+| `debug-assert.sh` | `component/debug` — the SECOND deployable |
+| `sequencer-assert.sh` | `component/sequencer` |
+| `kit-assert.sh` | `component/sequencer` — the kit and its effects, the reverb's three types among them, as a signal |
+| `sync-assert.py` | `component/data` — `tools/sync.py`, the Mac's side, offline |
+| `synths-assert.sh` | `component/synths`, and `device/streichfett` and `device/nanokey`, its two layers |
 
 ⚠️ **`presence-assert.sh` tallies TWO Pd runs as one**, which is the only entry here
 that does. The first run is the schedule at the shipped tick; the second scales `u_present`'s settle
@@ -64,13 +64,13 @@ captures**, because two would print two `N checks` lines and this number is what
 went missing.
 
  ⚠️ Four pages name more than one gate, and that is the rule working rather than
-bending: `module/display` covers three surfaces with three different owners, `module/tempo` covers the
+bending: `component/display` covers three surfaces with three different owners, `component/tempo` covers the
 master reference and the clock cut from it, `device/organelle` covers a front panel and an LED, and
 `device/phone` covers `u_net` and the app's Swift, which deploy by different routes.
 **A gate whose subject is two abstractions is what the split was for**; a page whose subject is two
 surfaces gets two gates for the same reason.
 
-**No page declares `Gate: none` any more.** `module/audio`, `device/nanokontrol` and
+**No page declares `Gate: none` any more.** `component/audio`, `device/nanokontrol` and
 `device/organelle` were the last three, and each has its own gate now. ⛔ **`audio-assert.sh` and
 `kit-assert.sh` are the two that read a SIGNAL back** — the first records `u_root`'s output to a
 soundfile and asserts the input passes through on the right, each contact once and unattenuated,
@@ -129,12 +129,12 @@ so a driver's OSC reaches `u_net` through `lib_scratch`'s `net_direct`, the same
 reads as a serial run's did. `CUTIT_JOBS=1 ./test/run.sh`
 runs them one at a time. **On Crane, a four-core Intel Mac, run `CUTIT_JOBS=4`**: all thirty at
 once there left 15 gates with nothing captured from their Pd, and four at a time passed every one
-(2026-11-14). Each module gate's `main-dev.pd` copy gets its own inbound UDP port
+(2026-11-14). Each component gate's `main-dev.pd` copy gets its own inbound UDP port
 (`CUTIT_INPORT`), and each gate's Pd runs with an empty `HOME` so it skips the Mac's Pd preferences —
 see `test/runner/gates.py`.
 
 Layout and graph structure, the documentation, all three entry points loading in silence, the MIDI
-inventory, and one gate per module — the boot sequence, the audio path, the error bus, the display
+inventory, and one gate per component — the boot sequence, the audio path, the error bus, the display
 arbiter, the OLED, the aux LED, the tempo reference, the clock, the map, panic's second tier, the
 data store, the songs, the patches, the Launchpad, the nanoKONTROL, the Organelle's own panel, the phone, the
 FM-1 and the debug patch. **Mac
@@ -428,10 +428,10 @@ every heartbeat, with **no `/cutit/mode`, `/cutit/sections` or `/cutit/songs` ev
 the layout went (2026-11-19). It reads every `cut.press`, `cut.send` and `cut.control` in
 `phone/CutIt/` and checks each word in a command's place against what takes it: `u_net`'s route of
 commands (exactly: a command the app never sends is a route nothing uses) and the Lua table behind
-each outlet, as each module's face looks it up, `c_synth`'s `R.SYNTHS` and `R.VELOCITY` among them;
+each outlet, as each component's face looks it up, `c_synth`'s `R.SYNTHS` and `R.VELOCITY` among them;
 and a control moved through `u_perform`, `perform ctl <row> <dest> <arg> <value>`, against `u_map`'s
 destinations and the destination's own table. **The patch's side is loaded, not grepped**: the
-gate runs the modules' Lua under Lua 5.4 and lists their tables, so the keys `c_steps` makes in a
+gate runs the components' Lua under Lua 5.4 and lists their tables, so the keys `c_steps` makes in a
 loop (`vol-1` to `vol-16`, `drive-1`...) are there as Pd sees them.
 
 ⛔ **An expression where a command's word goes fails until the gate can read it.** A literal, an

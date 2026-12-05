@@ -46,13 +46,13 @@ with nothing in the patch to say so.
 So the `fm` instrument's parameters are its program, its effects and a DX7 voice of the library, sent
 whole (below, *`byte` is a whole voice*); nothing of a voice's own parameters. Each effect's
 amount carries that effect's own on-off, on above 0 and off at 0, and stops at the FM-1's top for
-it: 100, the cutoff's 107, the Q's 10, a type's 2 ([patches.md](../module/patches.md), *Instruments and
+it: 100, the cutoff's 107, the Q's 10, a type's 2 ([patches.md](../component/patches.md), *Instruments and
 presets*).
 
 `u_sound` says an instrument's parameters in `cut-it-instruments.txt`'s order, the program first: a
 program change brings that voice's own effect settings with it (Reference), so what's set after it
 is what stands, and a program or a DX7 voice moved on its own says what's been set again behind it
-([patches.md](../module/patches.md), *Instruments and presets*).
+([patches.md](../component/patches.md), *Instruments and presets*).
 
 ### Presence: `none`, and that is a fact rather than a gap
 
@@ -65,11 +65,11 @@ find, and the alternative to recording that is a silence that reads as an oversi
 while *some* source is lost — so through that path a replugged FM-1 comes back **only if a
 detectable device is missing at the same time**. Unplug it on its own and nothing is lost, nothing
 forks. **The re-wire heartbeat is what covers the FM-1**: it watches the ALSA client list and does
-not care whether anything was lost — see [presence.md](../module/presence.md).
+not care whether anything was lost — see [presence.md](../component/presence.md).
 
 ⚠️ **Nothing in the patch can confirm the FM-1 came back.** The heartbeat can say it re-wired —
 `info u_present rewire-try` reaches the log — but whether the FM-1 is *sounding* is still only your
-ears, which is why its checklist steps are judged by ear. See [presence.md](../module/presence.md).
+ears, which is why its checklist steps are judged by ear. See [presence.md](../component/presence.md).
 
 ### No MIDI clock reaches this device
 
@@ -105,7 +105,7 @@ switch it on. There is no warning, because nothing is wrong from the instrument'
 **Fix:** `u_present` forks **`wire-watch.sh`** on a heartbeat — every 8 ticks, so ~16 s. It hashes
 the ALSA clients and their connections and runs `wire.sh` only when they change, so a device
 appearing is wired whether or not anything was ever lost, and so is one switched off and on between
-two heartbeats ([presence.md](../module/presence.md)). ✅ **So the checklist steps pull the FM-1 ALONE** — pulling a
+two heartbeats ([presence.md](../component/presence.md)). ✅ **So the checklist steps pull the FM-1 ALONE** — pulling a
 detectable device alongside it goes through the loss path and proves nothing about the heartbeat.
 
 | | Behavior | Evidence | Item |
@@ -160,7 +160,7 @@ to inlet 1 it sets the controller instead, and panic's sustain off silently does
 ### `byte` is a whole voice, into the one voice kept for it
 
 `byte <b>` sends one raw byte out the FM-1's own port. `u_sound` sends a DX7 voice that way, a byte
-at a time: one of the library's ([patches.md](../module/patches.md), *The DX7 library*) or one of the
+at a time: one of the library's ([patches.md](../component/patches.md), *The DX7 library*) or one of the
 diagnostics page's two test voices.
 
 ⛔ **A voice sent this way is written into the FM-1 for good**, over the voice it is on, and is
@@ -184,7 +184,7 @@ A setting moved on the phone goes as the DX7's parameter change, `F0 43 10`, its
 bytes, its value, `F7`, into the voice the FM-1 is on, which it doesn't keep until SAVE is held
 (Reference). So the voice in 128 stays the library's, and a patch's settings are said again on top
 of it each time it is sent; more than 8 at once, and the voice goes whole with them in it
-([patches.md](../module/patches.md), *The DX7 library*).
+([patches.md](../component/patches.md), *The DX7 library*).
 
 ⛔ **A program's voice is taken from the FM-1's factory banks, not from the unit**, which sends
 nothing back. A setting moved on a program starts from the factory's voice of that number, so on a

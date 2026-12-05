@@ -22,7 +22,7 @@ OUT = os.path.join(ROOT, "phone", "CutIt", "Lists.swift")
 # The Lua the gates run, test/gate/lib_scratch.py's: LUA= points a run at another.
 LUA_BIN = os.environ.get("LUA") or shutil.which("lua5.4") or shutil.which("lua") or "lua"
 
-# Each constant: its Swift name, its kind, the Lua module and the expression there that holds it, what
+# Each constant: its Swift name, its kind, the component whose Lua holds it and the expression there that holds it, what
 # the app's doc comment says of it, and for a list of choices, the lowest and highest place the Lua
 # takes, an expression too.
 #   choices  a list of words, or of { name, ... } entries, sent as a place: Choices(first:names:), the

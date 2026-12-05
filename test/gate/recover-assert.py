@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Panic's second tier, analyzed -- ref/module/map.md and ref/module/boot.md.
+"""Panic's second tier, analyzed -- ref/component/map.md and ref/component/boot.md.
 
 Three halves, the first with no Pd:
 
@@ -196,7 +196,7 @@ def run_b(cap, crumb_path):
     temps = lambda k: [v for lb, v in W(k) if lb == "TEMPO"]
 
     print("\n--- the attempt is reported, late enough to be seen ---")
-    # Deferred to 4500 (ref/module/map.md). Also the run's liveness witness: it
+    # Deferred to 4500 (ref/component/map.md). Also the run's liveness witness: it
     # appears only if the breadcrumb was read.
     A.check("⛔ the breadcrumb is reported on err",
             "warn u_map recovered" in errs("AFTER-PROBE"),
@@ -216,7 +216,7 @@ def run_b(cap, crumb_path):
             "tempo in KNOB: %s. Held, this window is empty" % temps("KNOB"))
 
     print("\n--- and the breadcrumb is cleared, so it reports once and never again ---")
-    # Cleared by overwriting with a sentinel, never deleted (ref/module/map.md).
+    # Cleared by overwriting with a sentinel, never deleted (ref/component/map.md).
     try:
         left = open(crumb_path).read().strip()
     except OSError as e:

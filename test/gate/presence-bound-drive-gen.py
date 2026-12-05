@@ -18,7 +18,7 @@ The schedule, u_present's own arithmetic at a tenth of the clock:
     7200 ms   counter 33 -- moses stops it dead and `fail u_present rewire-gaveup`
               reaches err, once
 
-The 4000 ms settle exists to land past u_init's last stage (ref/module/boot.md);
+The 4000 ms settle exists to land past u_init's last stage (ref/component/boot.md);
 at 400 it doesn't, so u_init's fork falls between recovery forks 1 and 2, and
 EARLY counts six.
 

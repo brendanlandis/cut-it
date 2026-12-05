@@ -390,7 +390,7 @@ def main():
     A.check("before c_synth says anything, the repeats carry no choice and no switch",
             early and all(g == [] for g in early), early[:3])
 
-    # -- the songs page's PLAY and STOP (ref/module/songs.md) -------------------
+    # -- the songs page's PLAY and STOP (ref/component/songs.md) -------------------
     one("cmdplay", "/probe/start", [], "⛔ transport start is a bang on the start bus")
     one("cmdstop", "/probe/stop", [], "⛔ transport stop is a bang on the stop bus")
     starts = [(w, a) for w in WINDOWS for a in ("/probe/start", "/probe/stop") for _ in args(w, a)]
@@ -398,7 +398,7 @@ def main():
             starts == [("cmdplay", "/probe/start"), ("cmdstop", "/probe/stop")], starts)
     none_of("cmdplay", CMD, "and reaches nothing else, unacknowledged: the drums' state says it")
 
-    # -- the sections (ref/module/songs.md) ------------------------------------
+    # -- the sections (ref/component/songs.md) ------------------------------------
     for win, cmd, rest in (("cmdsecsel", "select", [2.0]),
                            ("cmdsecnew", "copy", []), ("cmdsecup", "up", []),
                            ("cmdsecdown", "down", []), ("cmdseclen", "length", [8.0]),
@@ -414,7 +414,7 @@ def main():
         none_of(win, ["/probe/drums", "/probe/synth", "/probe/tempo", "/probe/presence"],
                 "and reaches nothing else")
 
-    # -- the songs and setlists (ref/module/songs.md) --------------------------
+    # -- the songs and setlists (ref/component/songs.md) --------------------------
     cmds = [["songs", "select", 2.0], ["songs", "load"], ["songs", "new"],
             ["songs", "name", "hollow bell"], ["songs", "add"], ["songs", "delete"],
             ["songs", "entry", 3.0], ["songs", "up"], ["songs", "down"],

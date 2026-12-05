@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The kit's analyzer -- ref/module/sequencer.md, The kit. Reads the capture on
+"""The kit's analyzer -- ref/component/sequencer.md, The kit. Reads the capture on
 stdin and the recording.
 
     kit-assert.py OUT.wav [-v] < capture
@@ -73,7 +73,7 @@ ENGINES = ("e_plate", "e_gigaverb", "e_freeverb")
 # first sample over REFLECTION, in samples: gigaverb at once, the plate after its shortest path,
 # the right half's first tap, 266 of the paper's samples at 29761 Hz, 394 here, and freeverb after
 # its shortest comb, 1116 (25.3 ms). The voice's throw reaches e_verb a block late, 64 samples, as
-# measured (ref/module/sequencer.md, The effects), and up to two blocks are allowed, so a change in
+# measured (ref/component/sequencer.md, The effects), and up to two blocks are allowed, so a change in
 # the order Pd runs c_kit in moves none of them into another's range.
 LEVEL_DB = 1.5
 RING_DB = 1.5

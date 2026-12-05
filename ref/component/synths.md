@@ -1,4 +1,4 @@
-<!-- schema: module -->
+<!-- schema: component -->
 # The synths
 
 **Files:** `Cut It/c_synth.pd`, `Cut It/c_synth.lua`, `Cut It/c_synth-lua.pd_lua`, `Cut It/c_melody.pd`, `Cut It/c_melody.lua`, `Cut It/c_melody-lua.pd_lua`, `Cut It/c_mono.pd` · **Gate:** `test/gate/synths-assert.sh`, `test/gate/display-assert.sh`, `test/gate/phone-assert.sh` · **Checklist:** `test/checklists/synths.md`, `test/checklists/linecheck.md`
@@ -179,7 +179,7 @@ strings.
 nowhere, in silence.
 
 **Fix:** `c_synth.pd`'s `[u_nolua c_synth]` sends `init` at load and says `fail c_synth no-lua`
-when no bang comes back, as every Lua module's does (C-12); a throwing rule says `fail c_synth lua-<selector>`. The gates' side of it is the
+when no bang comes back, as every Lua component's does (C-12); a throwing rule says `fail c_synth lua-<selector>`. The gates' side of it is the
 sequencer's trap, *A Lua that never loads is invisible to the gate's Pd half*
 ([sequencer.md](sequencer.md)).
 

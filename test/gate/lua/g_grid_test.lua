@@ -6,7 +6,7 @@
 --
 -- What reaches the Launchpad -- the frame clock, the layers, the SysEx, the rest of the page --
 -- is display-assert.py's and sequencer-assert.py's, on a running copy of the instrument.
--- ref/module/display.md.
+-- ref/component/display.md.
 
 local T = dofile("test/gate/lua/lib_test.lua")
 local DIR = "Cut It/"
@@ -33,7 +33,7 @@ local function rgb(color)
   return { RGB[k + 1], RGB[k + 2], RGB[k + 3] }
 end
 
--- The colors ref/module/display.md gives the drum page, read through the table.
+-- The colors ref/component/display.md gives the drum page, read through the table.
 local LEVEL = { { 127, 127, 127 }, { 127, 109, 109 }, { 127, 91, 91 }, { 127, 73, 73 },
                 { 127, 54, 54 }, { 127, 36, 36 }, { 127, 18, 18 }, { 127, 0, 0 } }
 local QUARTER = { { 32, 32, 32 }, { 32, 27, 27 }, { 32, 23, 23 }, { 32, 18, 18 },

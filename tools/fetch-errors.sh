@@ -7,7 +7,7 @@
 #   HOST=music@192.168.1.15 ./tools/...   target by IP if mDNS is flaky
 #
 # Both files, because .cur reaches .log only when the patch is next loaded, and
-# a power cycle does not reload it (ref/module/error.md).
+# a power cycle does not reload it (ref/component/error.md).
 
 set -eu
 

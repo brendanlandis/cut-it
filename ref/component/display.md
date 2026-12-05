@@ -1,4 +1,4 @@
-<!-- schema: module -->
+<!-- schema: component -->
 # The display arbiter
 
 **Files:** `Cut It/g_oled.pd`, `Cut It/g_grid.pd`, `Cut It/g_grid.lua`, `Cut It/g_grid-lua.pd_lua`, `Cut It/g_led.pd` · **Gate:** `test/gate/display-assert.sh`, `test/gate/oled-assert.sh`, `test/gate/led-assert.sh` · **Checklist:** `test/checklists/display.md`, `test/checklists/nanokontrol.md`, `test/checklists/launchpad.md`
@@ -20,7 +20,7 @@ and `g_grid` deviates in exactly one interesting way: its `home` is a **composit
 
 **The phone is not one of them** (Brendan, 2026-11-04). It was the fourth, a mirror of this bus,
 until Brendan split the two: the OLED for alerts and warnings, levels and the name of a control as
-it moves, the phone for the Launchpad's current page, from each module's state on cords
+it moves, the phone for the Launchpad's current page, from each component's state on cords
 ([phone.md](../device/phone.md)). `u_net` reads nothing on `disp`.
 
 ## Facts
@@ -579,7 +579,7 @@ A consumer that owns no selector on `disp` and forwards the rest costs `g_oled`'
 that was the phone until 2026-11-04, and it is the cheaper shape when the thing being added is a
 readout. **The phone became a device with commands of its own** — the Launchpad's page, the tempo,
 the sequencer's settings — and a mirror of the OLED's rows is the wrong vocabulary for that, so it
-reads each module's state on cords instead ([phone.md](../device/phone.md)).
+reads each component's state on cords instead ([phone.md](../device/phone.md)).
 
 ### Six diag rows, at the pitch item 258 read
 

@@ -1,4 +1,4 @@
-<!-- schema: module -->
+<!-- schema: component -->
 # The data and its sync
 
 **Files:** `tools/sync.py`, `tools/kits.py` · **Gate:** `test/gate/sync-assert.py` · **Checklist:** `test/checklists/data.md`

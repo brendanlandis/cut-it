@@ -4,12 +4,12 @@
 **Files:** `Cut It/m_streich.pd` · **Gate:** `test/gate/synths-assert.sh`, `test/gate/presence-assert.sh` · **Checklist:** `test/checklists/synths.md`
 
 The rig's string synthesizer, and one of the two synths the nanoKEY plays: `strings`, beside the
-FM-1's `fm` ([synths.md](../module/synths.md)). What the Streichfett is, its MIDI channel, its
+FM-1's `fm` ([synths.md](../component/synths.md)). What the Streichfett is, its MIDI channel, its
 identity reply and its global dump are in Reference: `~/Sites/!reference/waldorf-streichfett.md`.
 This page is how Cut It drives it.
 
 It reaches the Organelle over USB, on Pd's port 3: **Midi-In 3, channels 33–48, and Midi-Out 3**,
-the SP-404's slot until the 404 left the rig ([boot.md](../module/boot.md), *The ALSA wiring*). Its
+the SP-404's slot until the 404 left the rig ([boot.md](../component/boot.md), *The ALSA wiring*). Its
 own channel 1 is Pd channel 33, `u_root`'s fourth argument.
 
 **The one decision this page turns on: it is told what to play, like the FM-1, and polled for
@@ -48,14 +48,14 @@ a wrong count of creation arguments loads in silence ([architecture.md](../archi
 | `c_devid` argument | **62**, Waldorf's manufacturer byte `3E`, which nothing else in the rig sends | unknown |
 | Stagger | **120 ms** after the tick, clear of the Launchpad's 0 and the nano's 60 | unknown |
 | The inquiry's port | **3**, worked out from the channel block as `m_nano` does: `(33 - 1) / 16 + 1` | unknown |
-| On the diag roster | `m_streich here`, `gone` or `never`, the fifth row of six ([display.md](../module/display.md)) | unknown |
+| On the diag roster | `m_streich here`, `gone` or `never`, the fifth row of six ([display.md](../component/display.md)) | unknown |
 
 ⛔ **The argument is decimal and the reply is hex**, as for the nano: `[c_devid 3E]` would never
 match, and an undetected device looks exactly like an absent one.
 
 **`c_presence`'s second outlet is unconnected**: nothing here goes stale while the Streichfett is
 away. A loss is `warn m_streich device-lost` and `u_present`'s shared re-wire, as for any active
-layer ([presence.md](../module/presence.md)).
+layer ([presence.md](../component/presence.md)).
 
 ### Nothing it sends is read
 

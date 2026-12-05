@@ -27,7 +27,7 @@ python3 test/gate/docs-check.py -v
 |-------|-------|--------|
 | `ref/device/` | How Cut It **uses** one physical thing each, and nothing else. **Fixed set** — the hardware decides it. What the thing *is* is in Reference, below | `device` |
 | Reference | **What is true of an outside device, app, plugin or service, whoever uses it** — specs, MIDI, behavior, measurements, traps. One page per thing, `used_by: [cut-it]`, on Regular Notebook, through `robot` (the `projects` skill). Not in this repo, and only its page names are gated. A new device fact goes here, never on a `ref/device/` page | frontmatter + free |
-| `ref/module/` | One instrument concern each. **This is what v0.4 grows** | `module` |
+| `ref/component/` | One instrument concern each. **This is what v0.4 grows** | `module` |
 | `ref/` | Cross-cutting: `conventions`, `architecture`, `README` | `rules` / `freeform` |
 | Cut It's cards | Everything open. **`ref/` states what IS; the board states what's OPEN.** Regular Notebook's board: a card per project, active or done, loosies in Cut It's inbox. A page cites one as `cut-it/<slug>` or `cut-it/inbox`, and the gate resolves it there | — |
 | `plan-*.md` | The old home of what's open. `plan-v04.md` is the last one and is being moved onto the board by hand; do not add to it | — |
@@ -38,11 +38,11 @@ exactly what exists.
 ## The page schemas
 
 Line 1 declares the schema. `##` is the fixed skeleton and must appear exactly, in this order;
-`###` inside a section is free. The directory decides which: `ref/module/` pages are `module`,
+`###` inside a section is free. The directory decides which: `ref/component/` pages are `module`,
 `ref/device/` pages are `device`.
 
 ```markdown
-<!-- schema: module -->
+<!-- schema: component -->
 # Tempo
 **Files:** `Cut It/u_tempo.pd` · **Gate:** `test/gate/tempo-assert.sh` · **Checklist:** `test/checklists/tempo.md`
 
@@ -79,7 +79,7 @@ A paragraph: which Reference page is the device, and the one decision this page 
 A device fact found while working on Cut It goes on the Reference page, never here, even when only
 Cut It cares about it today.
 
-⚠️ **On a module page `Design` is last because most of it is forward-referencing** — "the reject outlet is the normal
+⚠️ **On a component page `Design` is last because most of it is forward-referencing** — "the reject outlet is the normal
 path in `u_store`" means nothing before `Facts` says what `u_store` matches. **But the ONE decision
 that makes the page legible goes in `What it is`, at the top**, and is then stated properly in
 `Design`. Every page does this already: `tempo` opens *"`u_tempo` is the master REFERENCE, and it is

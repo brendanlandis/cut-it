@@ -14,7 +14,7 @@ controllers, and the panel is read like any other device: mother's reserved name
 out. Three abstractions divide it: `m_organelle` reads the panel onto `param`, `g_oled`
 owns the screen and is the only file allowed to send `oscOut` or `screenLine*`, and `g_led` owns the
 aux LED. The display *arbiter* they share with `g_grid` is instrument architecture, not device fact —
-see [display.md](../module/display.md). The reserved names mother uses are enumerated in
+see [display.md](../component/display.md). The reserved names mother uses are enumerated in
 [conventions.md](../conventions.md) under *The global name allowlist*.
 
 ## Design
@@ -64,7 +64,7 @@ table and nothing else, since a commit from a Launchpad pad would have no screen
 `g_oled` rebuilds screen 3 ten times a second from stored state, and sends `gShowInfoBar 3 1` on
 **every** redraw rather than once from `u_init`, because mother repaints after a patch load
 (Reference). Rows 0 to 7 are the bar's: mother draws it over whatever is there, so every layer
-`g_oled` draws starts at row 8 ([display.md](../module/display.md)).
+`g_oled` draws starts at row 8 ([display.md](../component/display.md)).
 
 `gShowInfoBar` toggles mother's VU meters (Reference). **Cut It shows them** (Brendan, 2026-11-04:
 "It should show the output the way the organelle usually shows it by default, on a single line,
@@ -99,20 +99,20 @@ control does.** Same layer and the same silence about meaning as `m_nano`.
 | ⛔ **The knobs reach `param` and NOT `disp`.** A knob's raw 0-to-1 position is not a readable parameter row — `og-knob-1 0.245` where a BPM belongs. `u_map` reports the value instead, because it is the only file that knows what a control MEANS | verified | 242 |
 | **`aux` is a press.** Its release publishes nothing | unknown | 305 |
 | **The pedal jack publishes `og-pedal 127` going down and `og-pedal 0` coming up**, from mother's `fs`, for an on/off pedal. Nothing in the table uses it yet, so it's silent; a `<page\|all> og-pedal <dest> <arg>` row gives it a job. An expression pedal would be `exp`, which nothing reads | verified | — |
-| **The four knobs are the same on every page** (Brendan, 2026-11-06): tempo, last step, track last step and rush ([map.md](../module/map.md)) | unknown | — |
+| **The four knobs are the same on every page** (Brendan, 2026-11-06): tempo, last step, track last step and rush ([map.md](../component/map.md)) | unknown | — |
 
 ### Aux is free
 
 **No row of the table uses `og-aux`, so its press does nothing** (Brendan, 2026-11-28: "let's free it up"). It
 opened the songs and sections page from 2026-11-06, and lit the aux LED white while it was open; the phone's songs
-button does that now, without the LED ([patches.md](../module/patches.md)). It is no shift: a key under it is the same
+button does that now, without the LED ([patches.md](../component/patches.md)). It is no shift: a key under it is the same
 key. The transport is the
 nano's PLAY and STOP, [nanokontrol.md](nanokontrol.md); the diagnostics and test mode are one place, the Launchpad's
 Setup, [launchpad.md](launchpad.md); and recover is CC 90 there.
 
 ⚠️ **So the panel alone can't ask what died, stop the rig or force a reload**, if the nano and the Launchpad are gone
 (Brendan, 2026-11-06). The debug patch, chosen from Organelle's own menu, does the asking
-([debug.md](../module/debug.md)).
+([debug.md](../component/debug.md)).
 
 ### The keyboard — 25 controls, one per key
 
@@ -125,7 +125,7 @@ velocity is the value.
 | 25 keys, publishing `og-key-60` … `og-key-84` | verified | 293 |
 | The value is that key's **velocity** | verified | 293 |
 | ⛔ **A release publishes too, as velocity 0.** A note-off is a real event a destination must act on | verified | 293 |
-| They load songs, key N the Nth song of the setlist chosen, and only a press counts (Brendan, 2026-11-05, [songs.md](../module/songs.md)) | unknown | — |
+| They load songs, key N the Nth song of the setlist chosen, and only a press counts (Brendan, 2026-11-05, [songs.md](../component/songs.md)) | unknown | — |
 | ⛔ **The keys reach `param` and NOT `disp`** — `g_oled` holds five parameter rows, so a two-handed chord would evict the screen twice per note | verified | 293 |
 | …and `u_map` does not report them raw either, which is a deliberate exception to item 242 | verified | 293 |
 
@@ -138,7 +138,7 @@ layer that owns the device is the file allowed to read them.
 **`m_organelle.lua` names each key, and `m_organelle.pd` does everything else.** The Lua answers a key
 with `og-key-NN` and its velocity, as plain Lua that runs on the Mac without Pd; the Pd keeps mother's names, the
 knobs and their `[change -1]`, aux, and presence. It is the same split as the sequencer's and the map's: the rules
-in Lua, and I/O in Pd ([sequencer.md](../module/sequencer.md), *The rules in Lua, the timing in Pd*).
+in Lua, and I/O in Pd ([sequencer.md](../component/sequencer.md), *The rules in Lua, the timing in Pd*).
 
 | | Evidence |
 |---|---|
@@ -162,18 +162,18 @@ encoder costs the instrument its own way out** — item 314, in Reference — wh
 mother's OMNI CC 21–26 collide with the nano's top button row (CC 21–29 by this project's by-tens
 scheme), and the mother *binary* overwrites a value sent at `loadbang` about half a second in
 (Reference). **Fix:** `u_init` sends `midiInGate 0` at load **and** again at 2 s. The sequence is on
-[boot.md](../module/boot.md).
+[boot.md](../component/boot.md).
 
 ### Saving, as Cut It meets it
 
 After any Save every knob is desynced from its saved value until it is touched, and nothing on the
 instrument can detect it (Reference, *Saving*). **Knob 1 is master tempo**, so the first touch would
 lurch the tempo: that is what `u_map`'s parameter pickup exists for — see
-[map.md](../module/map.md).
+[map.md](../component/map.md).
 
 ⚠️ **Cut It does not deliver its data this way.** `u_state` writes straight to `/sdcard` with an
 absolute path, so nothing it does has to finish inside mother's sleep. The only part that reaches the
-patch is that `saveState` triggers a `manual` commit — see [state.md](../module/state.md). The 250 ms
+patch is that `saveState` triggers a `manual` commit — see [state.md](../component/state.md). The 250 ms
 still binds anything that writes into `/tmp/state/` and relies on the copy, which today is only
 `knobs.txt`.
 
@@ -189,7 +189,7 @@ mother sends anything. It holds no last-heard clock and **can never be declared 
 (Reference, item 237), so a clock here would run out a few seconds into *every* boot and put a
 `device-lost` warning on the screen for hardware that is bolted to the instrument. What a passive
 layer can offer is *last heard*; it cannot tell unplugged from untouched, and the operator supplies
-that. See [presence.md](../module/presence.md).
+that. See [presence.md](../component/presence.md).
 
 ## Open
 

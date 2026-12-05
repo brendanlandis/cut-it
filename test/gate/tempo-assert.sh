@@ -1,5 +1,5 @@
 #!/bin/sh
-# The tempo reference's headless gate -- ref/module/tempo.md. No eyes, no
+# The tempo reference's headless gate -- ref/component/tempo.md. No eyes, no
 # hardware.
 #
 #     ./test/gate/tempo-assert.sh            # run it

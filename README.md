@@ -11,7 +11,7 @@ tremolo, reverb and freeze), the drum mode, the sampler and compose-time capture
 from a control by a row of the map that v0.3 built.
 
 **v0.3.x, the last of the groundwork (August 7–12, 2026).** A one-command test runner, a gate for
-every module, a cleanup of `tools/` and the device, hot-swapping devices, a panic that can
+every component, a cleanup of `tools/` and the device, hot-swapping devices, a panic that can
 reload the whole patch, and diagnostics on the OLED and the phone for debugging without a laptop.
 Before it, the documentation was cut from ten root files to the `ref/` pages and a gate that
 checks them.

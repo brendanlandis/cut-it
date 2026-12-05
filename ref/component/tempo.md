@@ -1,4 +1,4 @@
-<!-- schema: module -->
+<!-- schema: component -->
 # Tempo and clocks
 
 **Files:** `Cut It/u_tempo.pd`, `Cut It/u_tempo.lua`, `Cut It/u_tempo-lua.pd_lua`, `Cut It/cut-it-arrangement-page.txt`, `Cut It/c_clock.pd` · **Gate:** `test/gate/tempo-assert.sh`, `test/gate/clock-assert.sh`, `test/gate/display-assert.sh` · **Checklist:** `test/checklists/tempo.md`, `test/checklists/phone.md`
@@ -307,7 +307,7 @@ Anything may write `tempo`; only `u_tempo` owns what happens next. What it write
 fallback 120, a tap's BPM and the phone's, each once, and each heard back as any writer's is.
 
 **Cut It runs multiple simultaneous tempi**, and this is the page that says what that commits every
-other module to. Sequencers and samplers may deviate from master — a different BPM, or ms-based
+other component to. Sequencers and samplers may deviate from master — a different BPM, or ms-based
 timing instead of beat-based — and different parts of a drum sequence may run different time
 signatures. **The `clock` bus in C-2's allowlist must not be read as implying one tempo and one
 beat.**

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""c_clock's analyser -- ref/module/tempo.md. Reads a capture on stdin.
+"""c_clock's analyser -- ref/component/tempo.md. Reads a capture on stdin.
 
 It has its own parser because lib_assert.parse reads buses and c_clock writes to
 none: its outlets reach the capture through [print]s in a harness. The marks are

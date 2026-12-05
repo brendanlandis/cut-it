@@ -1,4 +1,4 @@
-<!-- schema: module -->
+<!-- schema: component -->
 # The audio chain
 
 **Files:** `Cut It/u_root.pd`, `Cut It/codec-gain.sh` · **Gate:** `test/gate/audio-assert.sh` · **Checklist:** `test/checklists/linecheck.md`

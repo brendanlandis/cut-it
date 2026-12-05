@@ -43,7 +43,7 @@ def main():
             "the first thing it ran was: %s" % (shell[:1] or "nothing at all"))
 
     # Exact, because a fork hung off the draw chain runs 3.3 times a second and
-    # "did it fork" passes that (ref/module/debug.md). The driver selects each
+    # "did it fork" passes that (ref/component/debug.md). The driver selects each
     # screen once, and wire.sh runs at boot and from k17.
     A.check("wire.sh runs twice -- once at boot, once from k17",
             forks["wire.sh"] == 2, "%d forks" % forks["wire.sh"])

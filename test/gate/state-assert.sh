@@ -1,5 +1,5 @@
 #!/bin/sh
-# The data store's headless gate -- ref/module/state.md. No eyes, no hardware,
+# The data store's headless gate -- ref/component/state.md. No eyes, no hardware,
 # no socket, ~12 s.
 #
 #   ./test/gate/state-assert.sh          run it, exit non-zero on any failure

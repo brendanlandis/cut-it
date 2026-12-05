@@ -6,7 +6,7 @@
 --   lua test/gate/lua/c_synth_test.lua [-v]
 --
 -- What reaches the two synths' channels, the pads, the phone and the state file are
--- synths-assert.py's, on a running copy of the instrument. ref/module/synths.md.
+-- synths-assert.py's, on a running copy of the instrument. ref/component/synths.md.
 
 local T = dofile("test/gate/lua/lib_test.lua")
 local DIR = "Cut It/"

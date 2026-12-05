@@ -1,7 +1,7 @@
 <!-- schema: freeform -->
-# Architecture — how the modules compose
+# Architecture — how the components compose
 
-**What each module is lives on its own page. This is the shape they connect in**, and the handful of
+**What each component is lives on its own page. This is the shape they connect in**, and the handful of
 decisions that are about the *joins* rather than about any one part.
 
 The single rule everything below follows from: **a device publishes what its surface did; exactly one
@@ -22,9 +22,9 @@ written on a behavior.
 | Preset | One module's settings kept by name: a behavior preset (how it plays) or an instrument preset (how it sounds). A **saved patch** is the two together, kept to start a row from |
 | Sampler | The instrument that plays a kit: sixteen pads, a sample each, through their own distortion, delay and reverb (`c_kit`). Called "kit" until 2026-12-05 |
 | Kit | Sixteen samples, one a pad: a folder in cut-it-data, made from a Desktop folder named `kit - <name>`. The sampler plays one, chosen on the patch's instrument tab |
-| Instance | An instance of a module plays for only one patch at a time; more than one patch can use a module through different instances of it, as two patches of sequencer (notes) on sine do. How many instances a module has is its own limit, in [patches.md](module/patches.md) |
+| Instance | An instance of a module plays for only one patch at a time; more than one patch can use a module through different instances of it, as two patches of sequencer (notes) on sine do. How many instances a module has is its own limit, in [patches.md](component/patches.md) |
 | Voice | An FM voice, the DX7's, and a synth's polyphony: sine, saw and square each have five. Never a patch, which was called a voice until 2026-11-29, nor a sampler pad's player |
-| Component | Any Pd part of the patch, `u_tempo`, `u_song`, `g_grid`, each with its page in `module/`. A behavior's or an instrument's code is a component too |
+| Component | Any Pd part of the patch, `u_tempo`, `u_song`, `g_grid`, each with its page in `component/`. A behavior's or an instrument's code is a component too |
 | Recorder | v0.4's instrument, planned: it records live sound from the Organelle's keys, then loops and chops it |
 
 The code keeps one word of its own: an **engine** is one copy of a behavior's component, built in
@@ -89,44 +89,44 @@ sequencer (samples). The phone and the manual don't say it.
 
 - ⛔ **`c_clock` is instantiated, not global.** `u_root` holds `c_clock 1 8` driving what blinks on the grid,
   `c_steps` holds its own `c_clock 1 4`, and **nothing downstream may assume the global `clock`
-  is its clock** — Cut It runs poly-tempo. See [tempo.md](module/tempo.md).
+  is its clock** — Cut It runs poly-tempo. See [tempo.md](component/tempo.md).
 - **`c_steps`, the drums page's machine, hangs off `u_map` by a cord** — its second outlet, carrying
   what a drum-page press means — and its own two outlets reach `c_kit`, which plays the drums,
   and `g_grid` with the page. There are four, one a sequencer patch, each beside its own `c_kit`: the
   first is the section's clock, and the others step on its place by a cord from it. Its rules are Lua, in
-  `c_steps.lua`, behind one pdlua object; its clock and cords are Pd. See [sequencer.md](module/sequencer.md).
+  `c_steps.lua`, behind one pdlua object; its clock and cords are Pd. See [sequencer.md](component/sequencer.md).
 - **`c_synth` holds the synth choice on every page**, and the nanoKEY's keys reach it by a cord
   from `m_nanokey`, not on `param`: a key means the chosen synth's note whichever page is up. It
   sends each key to `m_fm1` or `m_streich`, a release to the synth its press went to, and the
   choice and its velocity switch to `u_net`, by cords. `u_patches` chooses, with the patch on show's instrument.
-  See [synths.md](module/synths.md).
+  See [synths.md](component/synths.md).
 - **`u_patches` holds the playing section's patches and writes the page on the `mode` bus**, told by `u_map` and `u_net`, and `u_perform`
   is what the nanoKONTROL means this section, its moves going back into `u_map`'s route on `map-route`; each hands its
-  state to `g_grid` and `u_net` by cords. See [patches.md](module/patches.md).
+  state to `g_grid` and `u_net` by cords. See [patches.md](component/patches.md).
 - **`c_melody` generates chords and a melody**, eight times over, one per engine, on `c_steps`' clock, by cords from `c_steps`, `u_map`
   and `u_net`, and plays them on `m_fm1`, `m_streich` or its own Pd voices, whose signal goes up to
-  `u_root`. See [synths.md](module/synths.md), *The generator*.
-- **The phone reads nothing on `disp`** (Brendan, 2026-11-04): `u_net` takes each module's state on
+  `u_root`. See [synths.md](component/synths.md), *The generator*.
+- **The phone reads nothing on `disp`** (Brendan, 2026-11-04): `u_net` takes each component's state on
   a cord — `c_steps`', `c_synth`'s, `c_melody`'s, `u_tempo`'s BPM and `u_song`'s sections — and hands the phone's
   commands back out by cords to `c_steps`, `c_synth`, `c_melody`, `u_tempo`, `u_song`, `u_patches` and `u_perform`. The tap
   button reaches `u_tempo` from `u_map` by a cord too. See [phone.md](device/phone.md) and
-  [tempo.md](module/tempo.md).
+  [tempo.md](component/tempo.md).
 - **`u_inject` takes the checklists' Send lines** and puts them on eight buses, so a rig check can
   fake what no control sends: from the device itself, on `127.0.0.1` alone, where `tools/send.sh`
   carries them over SSH. Nothing from the phone reaches it (Brendan, 2026-11-04). `u_map`'s
   `test-mode` reaches `u_net` by a cord, and puts the phone's line check up. See [test/checklists/README.md](../test/checklists/README.md), *Send lines*.
 - **`u_state` owns two `u_store` instances**, one per persistence policy. See
-  [state.md](module/state.md).
+  [state.md](component/state.md).
 - **`u_song` keeps the song on the same `state` bus, with a policy of its own**: each part puts
   itself with `put section`, into the section playing, and a section starting restores every part
   it holds. It knows no key's meaning, as `u_state` knows none; the top row and the keys reach
   it from `u_map`, the phone's sections and songs pages from `u_net`, and the bar from `c_steps`, by cords, and
-  its lamps leave for `g_grid` and its state for `u_net` by cords. See [songs.md](module/songs.md).
+  its lamps leave for `g_grid` and its state for `u_net` by cords. See [songs.md](component/songs.md).
 - ⛔ **`c_presence` and `c_devid` are instantiated INSIDE the `m_` layers**, one pair per pollable
   device, and `u_present` holds no per-device state at all — only a count of how many sources are
   lost. Deciding *"my device is gone"* has to know about that device; doing something about it has
   to happen once for the whole rig, because re-running `wire.sh` re-enumerates everything. See
-  [presence.md](module/presence.md).
+  [presence.md](component/presence.md).
 
 **The layout of `u_root`'s canvas is this diagram.** Left is the `m_` layer, device by device; middle
 is the buses and the map; right is the display owners. **Where a file has cords, the cords decide
@@ -175,7 +175,7 @@ its block instead, `(block-1)/16+1`.
 ⛔ **Argument 3 is a genuine platform difference, and it is not an oversight.** There is no
 `/sdcard` on a Mac. The device path survives `tools/deploy.sh`, `--clean` and a power cycle, which
 the patch folder does not — **the instrument's data is deliberately outside the code**. See
-[state.md](module/state.md).
+[state.md](component/state.md).
 
 ⛔ **Argument 6 differs for a different reason: contention, not platform.** Only one process on a
 machine can hold a UDP port, and `main-dev.pd` is open in Pd while `./test/run.sh` loads it again —
@@ -227,7 +227,7 @@ on `disp` alone, so no display file has had to learn that `param` exists.
 `m_fm1` and `m_streich` are **told what to play**, as `m_404` was until the SP-404 left the rig
 (Brendan, 2026-11-04). No bus carries a sounding note — `param` is device-to-map and `disp` is
 display, and a note is neither. `m_streich` is told by `c_synth`, which chooses between the two
-for the nanoKEY's keys ([synths.md](module/synths.md)); `u_map`'s cord to `c_synth` carries the
+for the nanoKEY's keys ([synths.md](component/synths.md)); `u_map`'s cord to `c_synth` carries the
 choice, not a note.
 
 **`u_map` grows one outlet per output DEVICE**, wired in `u_root`, carrying a **selector-prefixed**
@@ -254,9 +254,9 @@ decides it, by level alone: every warning and every failure is drawn, on every p
 reports with `[s err]` and none of them knows which page the instrument is on. It never draws — C-5
 gives `g_oled` the screen, so this forwards onto `disp`.
 
-**Everything about it is on [module/error.md](module/error.md)** — the levels, why no page hides a
+**Everything about it is on [component/error.md](component/error.md)** — the levels, why no page hides a
 warning, and the durable log. The message format is rule C-12; the four display surfaces and how an
-alert is arbitrated are on [display.md](module/display.md).
+alert is arbitrated are on [display.md](component/display.md).
 
 ## Load-bearing decisions
 
@@ -264,10 +264,10 @@ The four that shape everything else.
 
 | Decision | Consequence |
 |---|---|
-| **Grain timing must be audio-domain** | Pd's message clock is quantized to a 64-sample block (~1.45 ms), ~20% of a 256th note at 120 BPM. `phasor~` and `vline~`, never `metro`/`line~` at grain rate (C-11). Built that way from the first line — see [tempo.md](module/tempo.md) |
+| **Grain timing must be audio-domain** | Pd's message clock is quantized to a 64-sample block (~1.45 ms), ~20% of a 256th note at 120 BPM. `phasor~` and `vline~`, never `metro`/`line~` at grain rate (C-11). Built that way from the first line — see [tempo.md](component/tempo.md) |
 | **Pd sequences everything** | Timing rides in note events, not MIDI clock. No external device runs its own sequencer during a performance |
-| **Two independent input channels** | `inL` = the tip, `inR` = the ring of the one input jack: the mic on the tip since 2026-11-04 — see [audio.md](module/audio.md) |
-| **Pages, not a compose and perform split** | `u_patches` chooses a page, from a patch's two buttons, PLAY, aux or Setup, and `u_map` looks every control up per page, so one surface serves a different role on each ([patches.md](module/patches.md), [map.md](module/map.md)) |
+| **Two independent input channels** | `inL` = the tip, `inR` = the ring of the one input jack: the mic on the tip since 2026-11-04 — see [audio.md](component/audio.md) |
+| **Pages, not a compose and perform split** | `u_patches` chooses a page, from a patch's two buttons, PLAY, aux or Setup, and `u_map` looks every control up per page, so one surface serves a different role on each ([patches.md](component/patches.md), [map.md](component/map.md)) |
 
 ### Why the infrastructure was built before any DSP
 
@@ -309,7 +309,7 @@ filter logic exists, which is why `mode` and a page-dependent `u_map` exist befo
 | `u_` | One instrument-wide utility | Buses, and owns one of them |
 | `g_` | One display surface, and its sole owner | Consumes `disp` |
 | `c_` | **Instantiable** — there is more than one | Its creation arguments |
-| `e_` | An effect stage: the drums' distortion, delay and reverb, inside `c_kit` (2026-11-05), and v0.4's filter stages | Signal in, signal out: the drums' by cords and by `c_kit`'s private `throw~` and `catch~` ([sequencer.md](module/sequencer.md), *The effects*) |
+| `e_` | An effect stage: the drums' distortion, delay and reverb, inside `c_kit` (2026-11-05), and v0.4's filter stages | Signal in, signal out: the drums' by cords and by `c_kit`'s private `throw~` and `catch~` ([sequencer.md](component/sequencer.md), *The effects*) |
 
 ⛔ **A `c_` prefix means instances, and a `$0-` on everything inside it (C-1).** Six exist:
 `c_clock`, `c_presence` and `c_devid` inside the `m_` layers, `c_mapped` inside `u_map`, one per

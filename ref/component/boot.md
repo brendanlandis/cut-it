@@ -1,4 +1,4 @@
-<!-- schema: module -->
+<!-- schema: component -->
 # Boot and wiring
 
 **Files:** `Cut It/u_init.pd`, `Cut It/wire.sh`, `Cut It/recover.sh`, `Cut It/main.pd`, `Cut It/main-dev.pd`, `Cut It/u_root.pd`, `Cut It/u_mother-stub.pd` · **Gate:** `test/gate/init-assert.sh`, `test/gate/recover-assert.sh` · **Checklist:** `test/checklists/display.md`, `test/checklists/recover.md`

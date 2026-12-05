@@ -8,7 +8,7 @@ rules that keep a Pd project legible past a few hundred objects.
 *(judgment call)* with the reasoning, so it can be overruled deliberately rather than drifted
 away from.
 
-Companion to [architecture.md](architecture.md) (how the modules compose), [rig.md](rig.md) (the
+Companion to [architecture.md](architecture.md) (how the components compose), [rig.md](rig.md) (the
 boxes and cables) and the pages under [device/](device/) (the wire format). Hard constraints — Pd version, plugdata, vanilla-only — are in [AGENTS.md](AGENTS.md).
 What Pd itself does, which most of these rules work around, is on its Reference page,
 `~/Sites/!reference/pure-data.md`: a rule here says why in a line and points there.
@@ -49,7 +49,7 @@ by typing its name in an object box.
 | Component | Abstraction — a `.pd` file |
 | Props | Creation arguments — `$1`, `$2` **in object boxes** |
 | Public interface | `[inlet]` / `[outlet]`, `[inlet~]` / `[outlet~]` |
-| Module-private scope | **`$0`** |
+| Component-private scope | **`$0`** |
 | Rendering N of something | `[clone]` |
 | Event bus | `[send]` / `[receive]` |
 | Component's own view | Graph-on-Parent |
@@ -99,7 +99,7 @@ rules as plain Lua, and `c_steps-lua.pd_lua` is the pdlua class that carries the
 are `u_map.lua` and `u_map-lua.pd_lua`, and a device layer's decoding sits beside it the same way
 (`m_nano.lua`, `m_nano-lua.pd_lua`). ⛔ Never
 `<abstraction>.pd_lua`: pdlua's loader is asked before Pd looks for an abstraction, so it would
-replace the `.pd` everywhere it is used ([sequencer.md](module/sequencer.md)). What every such
+replace the `.pd` everywhere it is used ([sequencer.md](component/sequencer.md)). What every such
 class shares, answering under `pcall`, the `init` bang and the `dispatch` shortcut, is
 `lua-face.lua`: it sits beside no abstraction, so it is named for what it is. It also holds what
 several faces need: a list sent only when it differs from the last one sent, the clocks that hold
@@ -205,9 +205,9 @@ Two consequences bind whoever writes an `m_` layer, and both are deliberate:
   nothing visible**: nothing fails and no test notices.
 
   Everything else about the map — the row format, the destinations, the divisor, the boot races —
-  is on [map.md](module/map.md).
+  is on [map.md](component/map.md).
 
-**`mode` is written by `u_patches` alone** ([patches.md](module/patches.md)), from the Launchpad's columns, aux and Setup,
+**`mode` is written by `u_patches` alone** ([patches.md](component/patches.md)), from the Launchpad's columns, aux and Setup,
 and `g_grid` lights the page's lamps — the only device Pd can light, so the state is visible rather than remembered. It
 carries **one atom, the page**, as its selector, so a reader's `route` matches it and its branches feed
 message boxes, which fire on anything. There is no compose and perform split (Brendan, 2026-11-04):
@@ -229,7 +229,7 @@ written long after `u_state` persist itself with no change to `u_state`. `auto` 
 invisibly — the failure is a short file rather than an error.
 
 The message table, the two stores, the file format and the rest of the traps are on
-[state.md](module/state.md).
+[state.md](component/state.md).
 
 ### `presence` — the device-presence bus
 
@@ -238,7 +238,7 @@ An `m_` layer registers itself once at load with `expect <src> <kind>`; `u_prese
 `tick`; a `c_presence` inside the `m_` answers with `lost <src>` or `back <src>` on the transition
 only. A **passive** layer — one that cannot be polled — publishes `seen <src>` instead. **The sixth
 is `re-wire`**, a person asking, and it is the only selector no device's file writes: the phone's
-button until 2026-11-04, a Send line now — see [presence.md](module/presence.md).
+button until 2026-11-04, a Send line now — see [presence.md](component/presence.md).
 
 **Self-registration is what makes it extensible**: an `m_` written long after `u_present` is covered
 with no change to `u_present`, exactly as a `state` contributor is.
@@ -248,7 +248,7 @@ is the `m_` boundary, and it adds nothing new to the world because `err`'s `sour
 carries the same names across the same boundary.
 
 The kinds, the manufacturer bytes, the bounded re-wire and its arithmetic are on
-[presence.md](module/presence.md).
+[presence.md](component/presence.md).
 
 **Owned by `mother.pd`** — not ours to rename, and reserved: every name it sends or receives,
 enumerated from the file itself on the Organelle's Reference page
@@ -286,7 +286,7 @@ selector-prefixed message. The reasoning and the two rejected alternatives are o
 ⛔ **`clock` being on the allowlist does not mean there is one tempo.** Cut It runs multiple
 simultaneous tempi, and **nothing downstream may assume the global `clock` is its clock** — a part
 that needs a beat instantiates its own `c_clock`. What that commits you to when writing one is on
-[tempo.md](module/tempo.md) under *`u_tempo` is a reference, `c_clock` is a clock*.
+[tempo.md](component/tempo.md) under *`u_tempo` is a reference, `c_clock` is a clock*.
 
 ---
 
@@ -376,7 +376,7 @@ mother's limiter, and nothing reports it. **And mother turns DSP on**, so a patc
 and mother's whole audio path, are on the Organelle's Reference page
 (`~/Sites/!reference/critter-guitari-organelle-1.md`, under *Audio*).
 
-The I/O contract, the measured level scale and the rest are on [audio.md](module/audio.md).
+The I/O contract, the measured level scale and the rest are on [audio.md](component/audio.md).
 
 ---
 
@@ -397,7 +397,7 @@ because everything unrecognized is a parameter by definition. Today that is one,
 `u_net` stopped reading `disp` when the phone stopped copying the OLED (2026-11-04).
 
 The message format, the reserved names, the layer model and every trap around them are on
-[display.md](module/display.md).
+[display.md](component/display.md).
 
 ### Four traps around `route`, every one silent
 
@@ -451,7 +451,7 @@ message reaches one instance or all of them, are Pd's: Reference, *`[clone]` is 
 - **Runtime state lives in objects** — `[f ]`, `[i ]`, arrays, `[text]`. There is nowhere else for it
   to live.
 - **`u_state` is the only file that decides when any of it is written.** The `state` bus, the two
-  policies, the file format and every trap in them are on [state.md](module/state.md).
+  policies, the file format and every trap in them are on [state.md](component/state.md).
 - ⛔ **Nothing writes into the patch folder.** The instrument's data lives in `/sdcard/cut-it-state/`,
   outside it, so a deploy cannot touch it. A **relative** `[text write]` mutates the deployed patch
   immediately — see `~/Sites/!reference/critter-guitari-organelle-1.md` under *Saving*.
@@ -478,12 +478,12 @@ carries the level as its selector; anything built with `[list prepend]` needs `[
 source: pdlua prints a script's errors on the console the device lacks, so the Pd face catches every
 rule's error and sends `fail <source> lua-<selector>` — `lua-<bus>` where an inlet's selectors are
 data, as `u_map`'s `lua-param` — and the abstraction says `no-lua` when its Lua never loaded
-([sequencer.md](module/sequencer.md)). That alarm is one abstraction, `[u_nolua <abstraction>]`
-in each module with rules in Lua, never a copy of its boxes (C-13): it sends the face `init` at load
-and says `fail <source> no-lua` unless the face's proof bang answers. ⛔ The module's own
-`[loadbang]` bangs it: one inside `u_nolua` would fire before the module's other loadbangs, as an
+([sequencer.md](component/sequencer.md)). That alarm is one abstraction, `[u_nolua <abstraction>]`
+in each component with rules in Lua, never a copy of its boxes (C-13): it sends the face `init` at load
+and says `fail <source> no-lua` unless the face's proof bang answers. ⛔ The component's own
+`[loadbang]` bangs it: one inside `u_nolua` would fire before the component's other loadbangs, as an
 abstraction's do, and `init` would come before what it reads. `nolua-assert.sh` breaks every
-module's Lua in a scratch copy and expects every alarm, by name.
+component's Lua in a scratch copy and expects every alarm, by name.
 
 **Three levels, and they differ only in what the SCREEN does.** Every one of them is logged:
 `u_err`'s logfile tap hangs off the trigger *above* the level route, so the bus is unfiltered
@@ -503,7 +503,7 @@ in the log; nine alerts on a 21-character display mid-set does not.
 swallowed — a typo must not silently disable a report.
 
 `u_err` decides by level alone, on every page, never draws, and leaves the bus itself unfiltered —
-the design and its reasoning are on [error.md](module/error.md).
+the design and its reasoning are on [error.md](component/error.md).
 
 ---
 

@@ -1,4 +1,4 @@
-<!-- schema: module -->
+<!-- schema: component -->
 # The patches and the controls in play
 
 **Files:** `Cut It/e_line.pd`, `Cut It/e_echo.pd`, `Cut It/c_keys.pd`, `Cut It/u_sound.pd`, `Cut It/u_sound.lua`, `Cut It/u_sound-lua.pd_lua`, `Cut It/cut-it-instruments.txt`, `Cut It/cut-it-factory.txt`, `Cut It/u_patches.pd`, `Cut It/u_patches.lua`, `Cut It/u_patches-lua.pd_lua`, `Cut It/u_perform.pd`, `Cut It/u_perform.lua`, `Cut It/u_perform-lua.pd_lua`, `Cut It/cut-it-controls.txt` · **Gate:** `test/gate/patches-assert.sh`, `test/gate/display-assert.sh` · **Checklist:** `test/checklists/launchpad.md`, `test/checklists/nanokontrol.md`

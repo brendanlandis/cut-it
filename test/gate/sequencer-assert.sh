@@ -1,5 +1,5 @@
 #!/bin/sh
-# The sequencer's headless gate -- ref/module/sequencer.md. No eyes, no
+# The sequencer's headless gate -- ref/component/sequencer.md. No eyes, no
 # hardware.
 #
 #   ./test/gate/sequencer-assert.sh          run it, exit non-zero on any failure

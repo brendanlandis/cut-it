@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The sequencer's analyser -- ref/module/sequencer.md. Reads a capture on stdin.
+"""The sequencer's analyser -- ref/component/sequencer.md. Reads a capture on stdin.
 
     sequencer-assert.py --seed SEED --state DIR [-v]  < capture
 
@@ -95,7 +95,7 @@ NUM, DRUNK, SWING, LAST = FXLESS - 5, FXLESS - 3, FXLESS - 2, FXLESS - 1   # NUM
 RAND, VOL, PITCH = CELLS + 16, CELLS + 32, CELLS + 48    # where each track's are, track 1 first
 LEVEL_VELS = [round(127 * n / 8 + 1e-9) for n in range(1, 9)]   # 16 32 48 64 79 95 111 127
 # The seed's 7/8: rows of 7 steps on the page, a blue step every 7, each row's first. The windows
-# that change the time signature have their own (c_steps.lua's R.row, ref/module/display.md).
+# that change the time signature have their own (c_steps.lua's R.row, ref/component/display.md).
 EVERY, ROW = 7, 7
 SIGS = {"NINE": (9, 8), "THREE": (3, 6), "ROW-PRESS": (3, 6), "ROW-DARK": (3, 6)}
 
@@ -683,7 +683,7 @@ def main():
     A.check("STOP stops it again", not ons("DRAG"), "note-ons: %s" % ons("DRAG"))
 
     print("\n--- a drag ---")
-    # c_steps holds a change's put back up to 100 ms (ref/module/sequencer.md); every other
+    # c_steps holds a change's put back up to 100 ms (ref/component/sequencer.md); every other
     # window is followed by sync, as u_song sends before it acts, but DRAG is not.
     got = [l[DRUNK] for l in puts("DRAG")]
     A.check("⛔ a drag, three drunkenness values over OSC 20 ms apart, is put once, the last, "

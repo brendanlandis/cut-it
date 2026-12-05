@@ -29,7 +29,7 @@ EXPECT = 32
 # The gates all run side by side and print whole in table order, so the log
 # reads as a serial run's and has one RESULT: line. None waits for another: no
 # gate writes inside the repo, so none can read another's half-written file.
-# The MIDI inventory prints before the module gates because every one of them
+# The MIDI inventory prints before the component gates because every one of them
 # rewrites the same MIDI boxes, so a drifted count explains them all at once.
 GATES = [
     # --- 1. structure ------------------------------------------------------
@@ -48,12 +48,12 @@ GATES = [
     # --- 3. the MIDI inventory ---------------------------------------------
     ("the MIDI inventory", "./test/gate/midi-emitters-assert.sh"),
 
-    # --- 4. one gate per module --------------------------------------------
+    # --- 4. one gate per component -----------------------------------------
     ("the boot sequence", "./test/gate/init-assert.sh"),
     ("device presence and the bounded re-wire", "./test/gate/presence-assert.sh"),
     ("the audio path, as a SIGNAL", "./test/gate/audio-assert.sh"),
     ("the error bus", "./test/gate/err-assert.sh"),
-    ("every Lua module's no-lua alarm", "./test/gate/nolua-assert.sh"),
+    ("every Lua component's no-lua alarm", "./test/gate/nolua-assert.sh"),
     ("the display arbiter", "./test/gate/display-assert.sh"),
     ("the OLED's four layers", "./test/gate/oled-assert.sh"),
     ("the aux LED", "./test/gate/led-assert.sh"),

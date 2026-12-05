@@ -7,7 +7,7 @@
 --
 -- What the patch does with these answers -- the parts restored, the lamps on the Launchpad, the
 -- phone's page, the files across a reload -- is song-assert.py's, on a running copy of the
--- instrument. ref/module/songs.md.
+-- instrument. ref/component/songs.md.
 
 local T = dofile("test/gate/lua/lib_test.lua")
 local DIR = "Cut It/"

@@ -36,7 +36,7 @@ def frame(data):
 TAP = frame(ANNOUNCE)
 
 SEQ = [
-    # u_init enters Programmer Mode behind a delay of seconds (ref/module/boot.md);
+    # u_init enters Programmer Mode behind a delay of seconds (ref/component/boot.md);
     # a panic before that would have nothing to undo.
     (2500, "SETTLED", [], GAP),
     (3000, "PANIC", ["\\; panic bang"], GAP),

@@ -2,7 +2,7 @@
 
 Most of the data store is deliberately invisible: state is files, and `state-assert` proves the logic headlessly. What is left is only what hardware can show — the front-panel Save, a real power cycle and the page's lamp. Five steps rather than a padded twenty, because a checklist proves the cases it contains and nothing else.
 
-5 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md). Why each thing behaves as it does: [state](../../ref/module/state.md).
+5 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md). Why each thing behaves as it does: [state](../../ref/component/state.md).
 
 - [ ] **1. Restored page at boot**
   - **Do:** Look at the Launchpad's two columns. Press nothing.

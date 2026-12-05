@@ -16,7 +16,7 @@ The Organelle 1, which Cut It ran on until November 2026, was reset to its facto
 ## Lua and ELSE
 
 **Why:** the sequencer's rules run in Lua inside Pd, through the pdlua external
-([ref/module/sequencer.md](../ref/module/sequencer.md)), and ELSE's objects may replace hand-built
+([ref/component/sequencer.md](../ref/component/sequencer.md)), and ELSE's objects may replace hand-built
 parts. The Organelle ships neither, and current builds of both need Pd 0.56 or later, so both are
 built on the device against Cut It's 0.57, by `s2/build.sh` ([s2/README.md](s2/README.md), *Setting
 one up*). They live in `/sdcard/PdExtraLibs`, which `mother`'s own launch line puts on Pd's path

@@ -1,10 +1,10 @@
 # Debug patch checklist
 
-[The debug patch](../../ref/module/debug.md), and the only checklist whose every step is eyes: its output is the OLED and it writes nothing to disk. `debug-assert` proves the screen rows, the channel-block decode and the probe headlessly; what is left is what only hardware can show, above all step 3, that the patch wired itself.
+[The debug patch](../../ref/component/debug.md), and the only checklist whose every step is eyes: its output is the OLED and it writes nothing to disk. `debug-assert` proves the screen rows, the channel-block decode and the probe headlessly; what is left is what only hardware can show, above all step 3, that the patch wired itself.
 
 Every step runs with Cut It stopped — selecting any patch restarts Pd — so this is not one to slot into the middle of a rig session. Step 9 puts the instrument back.
 
-9 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md). Why each thing behaves as it does: [debug](../../ref/module/debug.md).
+9 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md). Why each thing behaves as it does: [debug](../../ref/component/debug.md).
 
 - [ ] **1. It is in the menu — under debug and not under the instrument**
   - **Need:** The debug patch deployed: `./tools/deploy.sh --debug` puts it there.
@@ -31,7 +31,7 @@ Every step runs with Cut It stopped — selecting any patch restarts Pd — so t
 - [ ] **5. The error log screen shows what the instrument left behind**
   - **Do:** Press the fourth key from the bottom to select the error log screen.
   - **Pass if:** The screen reads 3-ERR-LOG and the four rows under it hold the last four lines of the instrument s own log with dots where the spaces were. Four dashes mean the log was empty or missing — which is a real answer and not a failure if the instrument has not raised anything.
-  - **Note:** The log is `u_err`'s: loading this patch rolls the session that went wrong into `cut-it-err.log` ([error](../../ref/module/error.md)).
+  - **Note:** The log is `u_err`'s: loading this patch rolls the session that went wrong into `cut-it-err.log` ([error](../../ref/component/error.md)).
 
 - [ ] **6. The network screen shows the address you type into the phone**
   - **Do:** Press the fifth key from the bottom. Read the ip row and check it against what the phone is pointed at.

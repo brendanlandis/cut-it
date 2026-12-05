@@ -15,7 +15,7 @@ across a real power cut.
   (step 3 says how to play it), and on the songs page its tempo, with the plus or minus beside tempo.
 
 14 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md). Why
-each thing behaves as it does: [songs](../../ref/module/songs.md).
+each thing behaves as it does: [songs](../../ref/component/songs.md).
 
 - [ ] **1. The top row at rest**
   - **Need:** Cut It loaded, the transport stopped, a song of two or three sections.

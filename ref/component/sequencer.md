@@ -1,4 +1,4 @@
-<!-- schema: module -->
+<!-- schema: component -->
 # The sequencer
 
 **Files:** `Cut It/c_steps.pd`, `Cut It/c_steps.lua`, `Cut It/c_steps-lua.pd_lua`, `Cut It/c_kit.pd`, `Cut It/c_voice.pd`, `Cut It/e_drive.pd`, `Cut It/e_delay.pd`, `Cut It/e_delays.pd`, `Cut It/e_verb.pd`, `Cut It/e_plate.pd`, `Cut It/e_gigaverb.pd`, `Cut It/e_freeverb.pd`, `Cut It/e_tail.pd`, `Cut It/e_tape.pd`, `Cut It/e_rec.pd`, `Cut It/e_rush.pd`, `tools/kits.py` · **Gate:** `test/gate/sequencer-assert.sh`, `test/gate/kit-assert.sh` · **Checklist:** `test/checklists/sequencer.md`
@@ -192,8 +192,8 @@ can't report itself, so `c_steps.pd`'s `[u_nolua c_steps]` sends `init` at load 
 ⛔ `fail c_steps no-lua` is sent at load, before `sequencer-assert`'s driver and its `err` tap
 exist, so its "nothing on err" check can't see it; the run fails on silence instead.
 
-**Fix:** `nolua-assert.sh` is the check for it: it breaks every module's Lua in a scratch copy and
-opens its driver first, so its `err` tap is there for each module's `no-lua`, by name. On a healthy
+**Fix:** `nolua-assert.sh` is the check for it: it breaks every component's Lua in a scratch copy and
+opens its driver first, so its `err` tap is there for each component's `no-lua`, by name. On a healthy
 patch the syntax gate catches a face that fails to create (`couldn't create`).
 
 ### A block taken off a delay's time comes off every repeat

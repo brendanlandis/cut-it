@@ -1,4 +1,4 @@
-<!-- schema: module -->
+<!-- schema: component -->
 # The map
 
 **Files:** `Cut It/u_map.pd`, `Cut It/u_map.lua`, `Cut It/u_map-lua.pd_lua`, `Cut It/c_mapped.pd`, `Cut It/cut-it-map.txt`, `Cut It/cut-it-arrangement-page.txt` · **Gate:** `test/gate/map-assert.sh`, `test/gate/recover-assert.sh` · **Checklist:** `test/checklists/midi.md`, `test/checklists/recover.md`

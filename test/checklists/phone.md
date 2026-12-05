@@ -4,7 +4,7 @@ Every **Pass if** here describes the phone, not the Organelle, unless it says ot
 
 The rate limit and what `u_net` takes are `phone-assert`'s: what is left is the link, and the pages under a finger. Steps 1 to 11 are the pages and the link; steps 12 to 14 are Setup and test mode; steps 15 and 16 a sequencer patch's two tabs; step 17 the phone blocking the app. Send their lines from the Mac with `tools/send.sh`.
 
-17 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md). Why each thing behaves as it does: [phone](../../ref/device/phone.md), [tempo](../../ref/module/tempo.md).
+17 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md). Why each thing behaves as it does: [phone](../../ref/device/phone.md), [tempo](../../ref/component/tempo.md).
 
 - [ ] **1. The link is up, on the performance page**
   - **Need:** The Cut It app open on the phone, on the same network. A red no link bar along the top here means nothing below can be judged.
@@ -30,7 +30,7 @@ The rate limit and what `u_net` takes are `phone-assert`'s: what is left is the 
 - [ ] **5. The tempo, set on the phone**
   - **Do:** tap songs on the phone, the songs page. Tap the plus beside tempo five times, then the minus eight times.
   - **Pass if:** The tempo moves one BPM a tap, up five and down past where it started, and the OLED shows nothing of it.
-  - **Note:** Knob 1 is held at the phone's tempo afterwards, as knob 2 is at the phone's last step: its next turn reads bpm and the phone's tempo with its own in brackets, and moves nothing until turned through it ([tempo](../../ref/module/tempo.md)).
+  - **Note:** Knob 1 is held at the phone's tempo afterwards, as knob 2 is at the phone's last step: its next turn reads bpm and the phone's tempo with its own in brackets, and moves nothing until turned through it ([tempo](../../ref/component/tempo.md)).
 
 - [ ] **6. The global last step, and knob 2**
   - **Need:** The songs page, as step 5 left it, the drums playing, from the sequencer checklist's steps or `start bang`.

@@ -23,13 +23,13 @@ Under the left one, songs opens and closes the songs page by sending `patches au
 the Organelle's aux did too until 2026-11-28); under the right one, on the songs page, undo and redo, two arrows that
 send `sections undo` and `sections redo`, dim with nothing to take back or do again (Brendan, 2026-11-29). `sound` on a row with no patch is where one is added: the phone asks for a behavior and an
 instrument, patched with a cord drawn from one column to the other or tapped (Brendan, 2026-11-29), and sends
-`patches add` (Brendan, 2026-11-25; [patches.md](../module/patches.md)). The phone was a mirror of `disp` until 2026-11-04, with a remote screen of
+`patches add` (Brendan, 2026-11-25; [patches.md](../component/patches.md)). The phone was a mirror of `disp` until 2026-11-04, with a remote screen of
 diagnostic buttons, and both went
-with the split: that reverses the decision on [display.md](../module/display.md) that the phone
+with the split: that reverses the decision on [display.md](../component/display.md) that the phone
 stays a mirror, which was right for a readout and is not for a control surface.
 
 `u_net.pd` is the only file that talks to it, and it reads nothing on `disp`. Outbound it carries
-a heartbeat and each module's state — the sequencer's, the synth choice, the velocity switch, the
+a heartbeat and each component's state — the sequencer's, the synth choice, the velocity switch, the
 tempo, the song's lists, the generator's and its notes, the patches and the page, the controls in
 play and the sounds — each sent when it changes and again on every heartbeat, and the chord
 loop's place on each step (*The wire format*, below); and it rebuilds its
@@ -116,8 +116,8 @@ leaves.
 
 | Address | Carries | Evidence |
 |---|---|---|
-| `/cutit/drums` | `c_steps`' `R.phone`: playing, the global last step, the selected track, pending (0, 1 sync, 2 snap), the sixteen last steps, then 1 for each track with its own, then the time signature's two numbers, the drunkenness and the swing, then the sixteen volumes, pitches and randomnesses, then the selected track's effects, drive, tone, mix, note, feel, feedback, level, send and character, and the reverb's size and damping, then each track's mute and each track's solo, then the reverb's type, 0 to 2, then each track's random pitch, 1 or 0: 148 numbers, then the name of the kit it plays, then each pad's name, `-` for one with none, then the tracks with their distortion, delay and reverb on, a number each with a bit a track, then the selected track's mode, 1 to 3, and its staccato length: 170 atoms in all ([sequencer.md](../module/sequencer.md), *Kits* and *Modes*). Sent by the `c_steps` whose patch's page is on show, of the four, when it changes and whole when it comes on show, through `u_root`'s cords into `u_net`'s second inlet ([sequencer.md](../module/sequencer.md), *Four engines, the first the clock*). | unknown |
-| `/cutit/kits` | The first `c_kit`'s kits: the one it plays, then every kit on the Organelle, in order, each one string, which a sequencer patch's instrument tab lists; the kit a patch plays is the last of `/cutit/drums`. Sent by that `c_kit` after each kit it is told and each `rescan`, through `u_root`'s cord into `u_net`'s third inlet ([sequencer.md](../module/sequencer.md), *Kits*) | verified |
+| `/cutit/drums` | `c_steps`' `R.phone`: playing, the global last step, the selected track, pending (0, 1 sync, 2 snap), the sixteen last steps, then 1 for each track with its own, then the time signature's two numbers, the drunkenness and the swing, then the sixteen volumes, pitches and randomnesses, then the selected track's effects, drive, tone, mix, note, feel, feedback, level, send and character, and the reverb's size and damping, then each track's mute and each track's solo, then the reverb's type, 0 to 2, then each track's random pitch, 1 or 0: 148 numbers, then the name of the kit it plays, then each pad's name, `-` for one with none, then the tracks with their distortion, delay and reverb on, a number each with a bit a track, then the selected track's mode, 1 to 3, and its staccato length: 170 atoms in all ([sequencer.md](../component/sequencer.md), *Kits* and *Modes*). Sent by the `c_steps` whose patch's page is on show, of the four, when it changes and whole when it comes on show, through `u_root`'s cords into `u_net`'s second inlet ([sequencer.md](../component/sequencer.md), *Four engines, the first the clock*). | unknown |
+| `/cutit/kits` | The first `c_kit`'s kits: the one it plays, then every kit on the Organelle, in order, each one string, which a sequencer patch's instrument tab lists; the kit a patch plays is the last of `/cutit/drums`. Sent by that `c_kit` after each kit it is told and each `rescan`, through `u_root`'s cord into `u_net`'s third inlet ([sequencer.md](../component/sequencer.md), *Kits*) | verified |
 | `/cutit/melody` | `c_melody.lua`'s `R.phone`: the chords' controls, the slot sounding, whether each part is on, the key and mode, the grid's length and the pattern's last step, each of the eight slots' name, spelling, numeral and start, the two voices, then the melody's controls, modal or functional and bass only. | unknown |
 
 ⚠️ **The command travels as ARGUMENTS of `/cutit`, not as address components.** `[oscparse]`
@@ -137,16 +137,16 @@ button.
 |---------|------|----------|------|
 | `result` | A step's verdict, `<checklist>-<n>-<pass or fail>`, logged as `info phone <verdict>`, in test mode or not; answered `ack result`. The app's line check sends it, as a press, from Pass and Fail (*Test mode*, below) | unknown | — |
 | `drums` | A drum or arrangement screen control, passed on whole: whatever follows `drums` goes out `u_net`'s first outlet to `c_steps`, which refuses one it does not know as `fail c_steps bad-selector`, so a new control needs nothing in `u_net` (Brendan, 2026-11-04). Not answered: the state shows them | verified | — |
-| `synth` | The synth choice, passed on whole: whatever follows `synth` goes out `u_net`'s second outlet to `c_synth`, which refuses a synth it does not know as `fail c_synth bad-synth`, so a new synth needs nothing in `u_net`. Not answered: the choice comes back as `/cutit/synth` ([synths.md](../module/synths.md)) | unknown | — |
-| `tempo` | The arrangement screen's tempo, `tempo <bpm>`, passed on whole out `u_net`'s third outlet to `u_tempo`, which puts it on the tempo bus, whole and within 5–1000 BPM, and refuses anything but a number as `fail u_tempo bad-tempo` ([tempo.md](../module/tempo.md)). Not answered: the tempo coming back says it | unknown | — |
+| `synth` | The synth choice, passed on whole: whatever follows `synth` goes out `u_net`'s second outlet to `c_synth`, which refuses a synth it does not know as `fail c_synth bad-synth`, so a new synth needs nothing in `u_net`. Not answered: the choice comes back as `/cutit/synth` ([synths.md](../component/synths.md)) | unknown | — |
+| `tempo` | The arrangement screen's tempo, `tempo <bpm>`, passed on whole out `u_net`'s third outlet to `u_tempo`, which puts it on the tempo bus, whole and within 5–1000 BPM, and refuses anything but a number as `fail u_tempo bad-tempo` ([tempo.md](../component/tempo.md)). Not answered: the tempo coming back says it | unknown | — |
 | `velocity` | The keyboard tab's velocity switch, passed on whole out `u_net`'s second outlet to `c_synth`, which refuses anything but the two below as `fail c_synth bad-velocity`. Not answered: the switch comes back as `/cutit/velocity` | unknown | — |
-| `sections` | The app's sections, passed on whole out `u_net`'s fourth outlet to `u_song`, which refuses one it does not know as `fail u_song bad-selector` ([songs.md](../module/songs.md)). Not answered: the lists show them | unknown | — |
+| `sections` | The app's sections, passed on whole out `u_net`'s fourth outlet to `u_song`, which refuses one it does not know as `fail u_song bad-selector` ([songs.md](../component/songs.md)). Not answered: the lists show them | unknown | — |
 | `songs` | The app's songs and setlists, passed on out the same fourth outlet with `songs` kept in front, so `u_song` tells them from the sections', and refuses one it does not know as `fail u_song bad-selector`. Not answered: the lists show them | unknown | — |
-| `melody` | The harmony, rhythm and melody tabs, passed on whole out `u_net`'s fifth outlet to `c_melody`, which refuses one it does not know as `fail c_melody bad-selector`: `set <control> <value>`, `audition <slot> <1 or 0>`, `move <slot> <start>`, `chord-pin <slot>` from a chord's box held 700 ms, and `roll-chords`, `roll-melody`, `roll-rhythm`, `on-h`, `on-m`, `style` and `bass`, each with a 1 ([synths.md](../module/synths.md), *The generator*). Not answered: the state shows them. And the piano roll's, `roll-add`, `roll-del`, `roll-edit`, `roll-clear`, `roll-undo`, `roll-redo`, `last-n` and `roll-hear`, each but the last answered with `/cutit/notes` at once ([synths.md](../module/synths.md), *The notes line*) | unknown | — |
-| `patches` | The app's rails and patch screen, passed on out `u_net`'s sixth outlet to `u_patches` ([patches.md](../module/patches.md)) | unknown | — |
-| `perform` | The app's performance page, passed on out `u_net`'s seventh outlet to `u_perform` ([patches.md](../module/patches.md)) | unknown | — |
-| `sound` | The app's patch screen, its instrument and patch tabs, passed on out `u_net`'s eighth outlet to `u_sound` ([patches.md](../module/patches.md)) | unknown | — |
-| `transport` | The songs page's PLAY and STOP (Brendan, 2026-12-04): `transport start` and `transport stop`, each a bang on the `start` or `stop` bus, through a `[route start stop]` of its own, as the nano's PLAY and STOP are; anything else after `transport` reaches nothing. Not answered: the drums' state says whether they're playing ([songs.md](../module/songs.md)) | verified | — |
+| `melody` | The harmony, rhythm and melody tabs, passed on whole out `u_net`'s fifth outlet to `c_melody`, which refuses one it does not know as `fail c_melody bad-selector`: `set <control> <value>`, `audition <slot> <1 or 0>`, `move <slot> <start>`, `chord-pin <slot>` from a chord's box held 700 ms, and `roll-chords`, `roll-melody`, `roll-rhythm`, `on-h`, `on-m`, `style` and `bass`, each with a 1 ([synths.md](../component/synths.md), *The generator*). Not answered: the state shows them. And the piano roll's, `roll-add`, `roll-del`, `roll-edit`, `roll-clear`, `roll-undo`, `roll-redo`, `last-n` and `roll-hear`, each but the last answered with `/cutit/notes` at once ([synths.md](../component/synths.md), *The notes line*) | unknown | — |
+| `patches` | The app's rails and patch screen, passed on out `u_net`'s sixth outlet to `u_patches` ([patches.md](../component/patches.md)) | unknown | — |
+| `perform` | The app's performance page, passed on out `u_net`'s seventh outlet to `u_perform` ([patches.md](../component/patches.md)) | unknown | — |
+| `sound` | The app's patch screen, its instrument and patch tabs, passed on out `u_net`'s eighth outlet to `u_sound` ([patches.md](../component/patches.md)) | unknown | — |
+| `transport` | The songs page's PLAY and STOP (Brendan, 2026-12-04): `transport start` and `transport stop`, each a bang on the `start` or `stop` bus, through a `[route start stop]` of its own, as the nano's PLAY and STOP are; anything else after `transport` reaches nothing. Not answered: the drums' state says whether they're playing ([songs.md](../component/songs.md)) | verified | — |
 
 What the app sends of these, every word in a command's place, `app-assert` reads from its Swift and
 checks against `u_net`'s routes and the tables behind them, so a misspelling fails in the gates
@@ -154,7 +154,7 @@ rather than on the rig as `bad-selector` ([test/README.md](../../test/README.md)
 
 `re-wire`, `clear-alert` and `test-note` went with the remote screen (Brendan, 2026-11-04), and
 `phone-assert` sends each and requires it to reach nothing: no answer, no bus, no outlet. The
-re-wire is still on the `presence` bus, from a Send line ([presence.md](../module/presence.md)).
+re-wire is still on the `presence` bus, from a Send line ([presence.md](../component/presence.md)).
 
 What `drums` carries, each one `c_steps`' own (`R.presses` in `c_steps.lua`). The app doesn't
 send `den`: the bottom number changes nothing, so the app has no control for it (Brendan,
@@ -162,13 +162,13 @@ send `den`: the bottom number changes nothing, so the app has no control for it 
 
 | Drum action | Does | Evidence | Item |
 |-------------|------|----------|------|
-| `sync` | "sync first steps": every track back to its step 1 together when the global loop next comes round to its own, each keeping its own last step ([sequencer.md](../module/sequencer.md)) | verified | — |
+| `sync` | "sync first steps": every track back to its step 1 together when the global loop next comes round to its own, each keeping its own last step ([sequencer.md](../component/sequencer.md)) | verified | — |
 | `snap` | "snap to global": the same, and at that step every track takes the global last step | verified | — |
 | `select` | A pad on the sequencer tab, `select <n>`: selects track *n* without playing it | verified | — |
 | `pad` | A pad on the drums tab, `pad <n> 127`, as the finger lands: plays track *n* and selects it, as the Launchpad's pad does | verified | — |
 | `num` | The time signature's top number, `num <-1 or 1>`: one down or up, 1 to 32 | verified | — |
-| `den` | Its bottom number, `den <-1 or 1>`: one down or up through 1 2 4 8 16, kept for the record and changing nothing else ([sequencer.md](../module/sequencer.md)) | verified | — |
-| `drunk` | Drunkenness, `drunk <0-100>`: how often a step strays and how far, at the top every step, by up to two steps ([sequencer.md](../module/sequencer.md)) | verified | — |
+| `den` | Its bottom number, `den <-1 or 1>`: one down or up through 1 2 4 8 16, kept for the record and changing nothing else ([sequencer.md](../component/sequencer.md)) | verified | — |
+| `drunk` | Drunkenness, `drunk <0-100>`: how often a step strays and how far, at the top every step, by up to two steps ([sequencer.md](../component/sequencer.md)) | verified | — |
 | `vol` | The drums tab's volume bar, `vol <track> <dB>`: the selected track's volume as it stands, −30 to +6 | verified | — |
 | `pitch` | The same for pitch, `pitch <track> <semitones>`, −12 to +12 | verified | — |
 | `set-track-last` | The sequencer tab's last bar, `set-track-last <track> <1-32>`: the selected track's own last step, as knob 3 sets it | verified | — |
@@ -179,17 +179,17 @@ send `den`: the bottom number changes nothing, so the app has no control for it 
 | `feedback` | Its delay's feedback, `feedback <track> <0-100>`, and `delay`, its level, the same way | verified | — |
 | `send` | Its send to the reverb, `send <track> <0-100>` | verified | — |
 | `size` | The reverb's size, `size <0-100>`, the kit's, no track; and `damping`, the same way | verified | — |
-| `verb-type` | The reverb's type, `verb-type <0-2>`, the kit's, no track: 0 the plate, 1 gigaverb, 2 freeverb, from its buttons (Brendan, 2026-11-05) ([sequencer.md](../module/sequencer.md)) | verified | — |
-| `mute` | A track's mute, `mute <track> <0 or 1>`, from the M under its pad on the sequencer tab: muted, its hits stop and its tails ring out ([sequencer.md](../module/sequencer.md)) (Brendan, 2026-11-05) | verified | — |
+| `verb-type` | The reverb's type, `verb-type <0-2>`, the kit's, no track: 0 the plate, 1 gigaverb, 2 freeverb, from its buttons (Brendan, 2026-11-05) ([sequencer.md](../component/sequencer.md)) | verified | — |
+| `mute` | A track's mute, `mute <track> <0 or 1>`, from the M under its pad on the sequencer tab: muted, its hits stop and its tails ring out ([sequencer.md](../component/sequencer.md)) (Brendan, 2026-11-05) | verified | — |
 | `solo` | Its solo, `solo <track> <0 or 1>`, from the S: with any track soloed only the soloed play, the mutes ignored | verified | — |
-| `rnd-pitch` | The selected track's random pitch, `rnd-pitch <track> <0 or 1>`, from **rnd pitch** under the sequencer tab's bar, lit while it's on and asking for the opposite of what it shows: a hit its randomness rolls takes a pitch of its own (Brendan, 2026-11-05) ([sequencer.md](../module/sequencer.md)) | verified | — |
+| `rnd-pitch` | The selected track's random pitch, `rnd-pitch <track> <0 or 1>`, from **rnd pitch** under the sequencer tab's bar, lit while it's on and asking for the opposite of what it shows: a hit its randomness rolls takes a pitch of its own (Brendan, 2026-11-05) ([sequencer.md](../component/sequencer.md)) | verified | — |
 | `set-swing` | The swing, `set-swing <50-75>`, as it stands. The swing is the phone's alone since knob 4 became rush (Brendan, 2026-11-05); `swing <0-1>`, a knob position that passes a latch, stays for a map row that wants it | unknown | — |
-| `set-last` | The global last step, `set-last <1-32>`, the same way beside knob 2's `last`, clipped to the time signature's reach ([sequencer.md](../module/sequencer.md)) | unknown | — |
-| `kit` | The kit the drums play, `kit <name>`, from a sequencer patch's instrument tab: the song's, saved, and every pad changes over at its next hit (Brendan, 2026-11-29) ([sequencer.md](../module/sequencer.md), *Kits*) | verified | — |
+| `set-last` | The global last step, `set-last <1-32>`, the same way beside knob 2's `last`, clipped to the time signature's reach ([sequencer.md](../component/sequencer.md)) | unknown | — |
+| `kit` | The kit the drums play, `kit <name>`, from a sequencer patch's instrument tab: the song's, saved, and every pad changes over at its next hit (Brendan, 2026-11-29) ([sequencer.md](../component/sequencer.md), *Kits*) | verified | — |
 | `rescan` | Look at the kits again, sent by `tools/sync.py` once it has sent them, not by the app: the list and the kit playing read again | verified | — |
 
 What `sections` carries, each one `u_song`'s own (`R.phone_cmds` in `u_song.lua`); what each does
-is in [songs.md](../module/songs.md). A name is one OSC string, spaces and all.
+is in [songs.md](../component/songs.md). A name is one OSC string, spaces and all.
 
 | Action | Is | Evidence | Item |
 |--------|----|----------|------|
@@ -203,8 +203,8 @@ is in [songs.md](../module/songs.md). A name is one OSC string, spaces and all.
 | `length <0-64>` | How many times it plays from its first step to its last, 0 a loop: the app's **cycles** | unknown | — |
 | `delete` | Delete it | unknown | — |
 | `name <name>` | Its new name | unknown | — |
-| `tweaks <section> <row> <0 or 1>` | Whether that row's patch keeps its knobs as that section starts, 1, or resets them, 0, 0 for every section or row ([songs.md](../module/songs.md)): the app's **reset knob positions** grid, a cell lit for 0, and its **all** | unknown | — |
-| `undo` | The arrow under the right column: the songs page's last edit taken back ([songs.md](../module/songs.md), *Undo and redo*) | unknown | — |
+| `tweaks <section> <row> <0 or 1>` | Whether that row's patch keeps its knobs as that section starts, 1, or resets them, 0, 0 for every section or row ([songs.md](../component/songs.md)): the app's **reset knob positions** grid, a cell lit for 0, and its **all** | unknown | — |
+| `undo` | The arrow under the right column: the songs page's last edit taken back ([songs.md](../component/songs.md), *Undo and redo*) | unknown | — |
 | `redo` | Its partner: the edit undone last done again | unknown | — |
 | `mark` | A settings bar held, all but cycles: what its owner puts until `mark-end` is one edit | unknown | — |
 | `mark-end` | The bar let go | unknown | — |
@@ -265,7 +265,7 @@ and sends is its own code, `phone/CutIt/Pages.swift` and the views beside it.
 ### Each tab is headed by its preset
 
 **A patch screen's three tabs are each a kind of preset** (Brendan, 2026-11-29): behavior, patch and instrument
-([patches.md](../module/patches.md), *Instruments and presets*). Each tab's header is its preset's name, a field that
+([patches.md](../component/patches.md), *Instruments and presets*). Each tab's header is its preset's name, a field that
 renames it, with the library's presets in a dropdown at its end, subs indented under their main, and save, save as new
 and a trash can on the right, which send `sound bhvr-…`, `sound save`/`saveas`/`patch-delete` and `sound inst-…`. Save
 as new asks "under <main>" or "on its own" when there is a main to go under, and the patch tab's trash whether to remove
@@ -279,7 +279,7 @@ the FM-1's first and the instrument presets saved second, and a family's voices 
 FM-1's by their number, tapped to play (`sound voice <bank> <voice>`); **operators**, the algorithm drawn, carriers lit,
 and each operator's level, ratio, detune and envelope, an operator tapped for all of its settings, its envelope
 dragged by its points; **lfo & pitch**; and **effects**, the FM-1's six, a block each, its name the on-off. A setting
-moved is `perform ctl <row> instrument <setting> <value>` ([patches.md](../module/patches.md), *The DX7 library*). The
+moved is `perform ctl <row> instrument <setting> <value>` ([patches.md](../component/patches.md), *The DX7 library*). The
 header's field names the voice, its bank's short name beside it, `*` once the patch has settings of its own, and its
 end opens the voices tab. The app asks for a bank's names once, `sound names <bank>`, again every 2 s until they come.
 
@@ -293,7 +293,7 @@ distortion, delay and reverb, apart from the volume and pitch over them, with no
 with each pad's M and S under it, and shows the last step's bar or randomness's, one at a time, and while one is held every pad shows its own value of it under its name.
 On either tab, a pad held a moment and dragged onto another swaps with it, the other sliding into its place as it
 passes: `songs kit-move <kit> <a> <b>`, and everything of the two follows its sound, its files and every song and
-preset ([songs.md](../module/songs.md), *Pads swapped*). The names swap at once; the rest comes back in the state.
+preset ([songs.md](../component/songs.md), *Pads swapped*). The names swap at once; the rest comes back in the state.
 
 ⛔ **An effect's value shows on the right alone.** `/cutit/drums` carries every track's volume, pitch, last step and
 randomness, but only the selected track's effects: sixteen of each would take the list past what one UDP packet over
@@ -318,7 +318,7 @@ by a heartbeat before the new one left, put the old roll back for a moment, and 
 
 **Fix:** the app takes no roll from `/cutit/notes` while one of its roll presses is unanswered (`rollPress` in
 `phone/CutIt/Cut.swift`), and `c_melody` sends the notes at once after each, changed or not, so the first to arrive after
-the answer has the edit in it ([synths.md](../module/synths.md), *The notes line*).
+the answer has the edit in it ([synths.md](../component/synths.md), *The notes line*).
 
 ### A bar in a scroll view fights it for the drag
 
@@ -422,7 +422,7 @@ control as it moves; the phone for the Launchpad's current page. Until then `u_n
 `disp` and forwarded every parameter row, the footer's status and the held alert, and the phone
 drew a remote screen of them with three diagnostic buttons. All of it went: `u_net` holds no `[r
 disp]`, and `phone-assert` puts a sweep, a row, an alert and a meter on `disp` and requires
-nothing of them on the wire. What the phone shows now is each module's state, handed to `u_net` on a
+nothing of them on the wire. What the phone shows now is each component's state, handed to `u_net` on a
 cord, which is what a control surface needs and a mirror never had.
 
 ### The tempo lives on the phone

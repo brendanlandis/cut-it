@@ -2,12 +2,12 @@
 
 The OLED's layers and the error bus, as a person sees them. `oled-assert` and `err-assert` prove the words, the order and the timeouts headlessly; this is whether the screen reads. Steps 2 to 13 put their picture on the buses with **Send** lines; 1 and 14 to 18 are hands on the rig.
 
-18 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md). Why each thing behaves as it does: [display](../../ref/module/display.md), [error](../../ref/module/error.md).
+18 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md). Why each thing behaves as it does: [display](../../ref/component/display.md), [error](../../ref/component/error.md).
 
 - [ ] **1. Resting display**
   - **Do:** Load Cut It from the Organelle's menu and wait for the boot's words to clear.
   - **Pass if:** The info bar across the top, the Organelle's own: four meters, all at 0 with nothing playing, and the battery, power and wifi beside them. Under it nothing at all: no bars, no readouts, no tempo, no version.
-  - **Note:** The OLED is for alerts and warnings, the output's levels and the name of a control as it moves, and the levels are the info bar's, as the Organelle shows them by default (Brendan, 2026-11-04): the tempo is the phone's, and a panic the LED's and the grid's ([display](../../ref/module/display.md)).
+  - **Note:** The OLED is for alerts and warnings, the output's levels and the name of a control as it moves, and the levels are the info bar's, as the Organelle shows them by default (Brendan, 2026-11-04): the tempo is the phone's, and a panic the LED's and the grid's ([display](../../ref/component/display.md)).
 
 - [ ] **2. Parameter with a unit**
   - **Send:** `disp chop-size 43 %`
@@ -71,23 +71,23 @@ The OLED's layers and the error bus, as a person sees them. `oled-assert` and `e
 - [ ] **16. The diag roster**
   - **Do:** Tap SETUP, the Launchpad's bottom left corner, then press the top row's first pad, which lights green. Look hardest at the longest line: m_launchpad unchecked is exactly as wide as a row gets, so that is where clipping would show first.
   - **Pass if:** Six small lines naming m_launchpad m_nano m_organelle m_fm1 m_streich and m_nanokey — each with here or gone or never or unchecked beside it — under the info bar. Every line is readable at arm reach, the first clear of the info bar and the sixth of the bottom edge, and none is cut off at the right edge. About eight seconds later the roster goes on its own.
-  - **Note:** `oled-assert` proves the roster's words, their order and where the rows are drawn; whether six 8px rows read at arm's length between the info bar and the bottom edge, and whether the 21-character `m_launchpad unchecked` line is clipped, is a person's call ([display](../../ref/module/display.md)). m_nanokey reads never until a key has been played since the load.
+  - **Note:** `oled-assert` proves the roster's words, their order and where the rows are drawn; whether six 8px rows read at arm's length between the info bar and the bottom edge, and whether the 21-character `m_launchpad unchecked` line is clipped, is a person's call ([display](../../ref/component/display.md)). m_nanokey reads never until a key has been played since the load.
 
 - [ ] **17. The info bar's meters**
   - **Need:** The SM58 in the Organelle's input, the drum samples deployed, the volume knob up, and the room quiet.
   - **Do:** Tap SETUP to close the diagnostics page, press the top left-column button for the drum page, and hit the bottom-left drum pad a few times. Then talk into the SM58. Then press nothing and keep quiet for a few seconds.
   - **Pass if:** With each hit one out meter jumps, out L, and the in meters stay at 0. Your voice moves in L and out L together. In R and out R stay at 0 throughout, and with everything quiet all four sit at 0.
-  - **Note:** The meters are mother's: in off the sound card, out off what Cut It sends, after the volume knob, so turned down the out pair read less (Brendan, 2026-11-04). The drums never reach the input, which is what tells out L apart. A segment lit when all is quiet is the mic's hiss, which should read 0: say so ([audio](../../ref/module/audio.md), *Open*).
+  - **Note:** The meters are mother's: in off the sound card, out off what Cut It sends, after the volume knob, so turned down the out pair read less (Brendan, 2026-11-04). The drums never reach the input, which is what tells out L apart. A segment lit when all is quiet is the mic's hiss, which should read 0: say so ([audio](../../ref/component/audio.md), *Open*).
 
 - [ ] **18. Only a mapped control names itself**
   - **Need:** The nanoKONTROL plugged in, with nothing in play in this section.
   - **Send:** `mode perform`
   - **Do:** Move fader 1, then fader 2. Then turn the Organelle's knob 2 a little.
   - **Pass if:** Knob 2 draws last-step and a step, with the knob's own in brackets while it is held. Neither fader draws anything. No row reads slider-1, slider-2 or og-knob anything.
-  - **Note:** A control names itself by its destination's name, and only when something binds it (Brendan, 2026-11-04): knob 2 is the drums' last step on every page, and the faders are whatever this section has in play ([patches](../../ref/module/patches.md)).
+  - **Note:** A control names itself by its destination's name, and only when something binds it (Brendan, 2026-11-04): knob 2 is the drums' last step on every page, and the faders are whatever this section has in play ([patches](../../ref/component/patches.md)).
 
 - [ ] **19. A knob wakes the Organelle's screen saver**
   - **Need:** Cut It loaded, and the Organelle's keys and encoder left alone for ten minutes, until its screen saver's circles cover the screen. The Launchpad, the phone and the nanoKONTROL can be played meanwhile: they don't hold it off.
   - **Do:** Turn the Organelle's knob 2 a little.
   - **Pass if:** The circles go at once and the screen reads last-step and a step, then clears to the levels.
-  - **Note:** The saver is the Organelle's own, and only its keys and encoder hold it off, so Cut It wakes it whenever it has something to show ([display](../../ref/module/display.md)).
+  - **Note:** The saver is the Organelle's own, and only its keys and encoder hold it off, so Cut It wakes it whenever it has something to show ([display](../../ref/component/display.md)).

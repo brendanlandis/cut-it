@@ -16,7 +16,7 @@ the phone's page under a finger, and the SD card across a real power cut.
 - A setlist of both: choose a setlist from the dropdown, then tap **+** under the list and each song in turn.
 
 14 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md).
-Why each thing behaves as it does: [songs](../../ref/module/songs.md).
+Why each thing behaves as it does: [songs](../../ref/component/songs.md).
 
 - [ ] **1. The songs page**
   - **Need:** The songs page, songs on the phone, the phone showing it, the setlist chosen from the dropdown atop its left column.
@@ -72,7 +72,7 @@ Why each thing behaves as it does: [songs](../../ref/module/songs.md).
   - **Need:** The songs page, all songs chosen from the dropdown, three songs or more, one not loaded selected.
   - **Do:** Tap **−** under the list, then **Cancel**. Then **−** and **delete**.
   - **Pass if:** **−** asks, naming the selected song over delete in red and Cancel. **Cancel** deletes nothing. **delete** deletes that song and no other: its row goes, the next one selected and still there, and it is gone from the setlist too, the keys after it moving down one.
-  - **Note:** `u_song` deletes at every `delete` it is sent, so the asking is the phone's ([songs](../../ref/module/songs.md), *Delete asks first*).
+  - **Note:** `u_song` deletes at every `delete` it is sent, so the asking is the phone's ([songs](../../ref/component/songs.md), *Delete asks first*).
 
 - [ ] **12. Setlists: a new one, and the arrows**
   - **Need:** The songs page, one setlist, chosen from the dropdown.

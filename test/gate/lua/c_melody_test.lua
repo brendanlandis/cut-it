@@ -4,7 +4,7 @@
 --
 --   lua test/gate/lua/c_melody_test.lua [-v]
 --
--- How a loop sounds is the ear's, at the rig. ref/module/synths.md, The generator.
+-- How a loop sounds is the ear's, at the rig. ref/component/synths.md, The generator.
 
 local T = dofile("test/gate/lua/lib_test.lua")
 local R = dofile("Cut It/c_melody.lua")

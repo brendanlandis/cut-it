@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The song store's analyzer -- ref/module/songs.md. Reads the first run's capture on stdin.
+"""The song store's analyzer -- ref/component/songs.md. Reads the first run's capture on stdin.
 
     song-assert.py [-v] --seed SONG --state DIR --after DIR --reload CAPTURE
                    --legacy DIR --legacy-seed LINE --songs CAPTURE --songs-state DIR

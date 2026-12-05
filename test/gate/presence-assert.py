@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The device-presence analyzer -- ref/module/presence.md.
+"""The device-presence analyzer -- ref/component/presence.md.
 
     presence-assert.py [-v] --bound BOUND-CAPTURE < MAIN-CAPTURE
 
@@ -55,7 +55,7 @@ REWIRE_ASKED = "info u_present rewire-asked"
 # g_oled's diag layer draws.
 ROSTER = 6
 # The layers that say their own kind in a message box, and the ones that hold a
-# c_presence, which says `active` for them and polls (ref/module/presence.md).
+# c_presence, which says `active` for them and polls (ref/component/presence.md).
 KINDS = {"m_organelle": "passive", "m_nanokey": "passive", "m_fm1": "none"}
 POLLED = ["m_launchpad", "m_nano", "m_streich"]
 ACTIVE = 3
@@ -350,7 +350,7 @@ def main_run(cap):
             "device nothing ever lost is still never wired -- item 285 open, with "
             "a green gate over it" % watch)
 
-    # --- each fork names itself on err (ref/module/presence.md) ------------
+    # --- each fork names itself on err (ref/component/presence.md) ------------
     last = raised_in(errs, REWIRE_LAST, *MARKS)
     A.check("⛔ the trailing fork names ITSELF on err, once",
             last == ["ALL-BACK"],

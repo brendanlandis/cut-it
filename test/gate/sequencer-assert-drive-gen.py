@@ -24,7 +24,7 @@ after; every edit comes after it, since a restore replaces the pattern.
 DSP goes on at 300 ms: the steps are cut from a phasor~.
 
 c_steps holds a change's put back for up to 100 ms, so a drag on the phone saves ten times a
-second rather than sixty (ref/module/sequencer.md), and u_song asks for it at once with sync on
+second rather than sixty (ref/component/sequencer.md), and u_song asks for it at once with sync on
 the state bus before anything that needs it. The driver does what u_song does: every message is
 followed 15 ms later by `state sync`, so each change's put lands in its own window, as each
 check expects. DRAG alone sends none: three drunkenness values over OSC, 20 ms apart, make one

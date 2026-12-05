@@ -4,7 +4,7 @@ Panic's second tier, and the only checklist that deliberately breaks the instrum
 
 Steps 1 and 2 are the short press, step 3 the hold, step 4 the breadcrumb consumed. Steps 5 and 6 make the reload fail on purpose, and step 7 puts the rig back. Step 5 leaves the rig with no patch at all.
 
-7 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md). Why each thing behaves as it does: [map](../../ref/module/map.md), [boot](../../ref/module/boot.md).
+7 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md). Why each thing behaves as it does: [map](../../ref/component/map.md), [boot](../../ref/component/boot.md).
 
 - [ ] **1. Short press — panic and nothing more**
   - **Need:** The Launchpad lit and in Programmer Mode. Something audible running — the drums, with a pattern stored, are easiest.

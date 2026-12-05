@@ -5,7 +5,7 @@
 --   lua test/gate/lua/c_steps_test.lua [-v]
 --
 -- What the patch does with these answers -- the notes on the clock, the page, the disk -- is
--- sequencer-assert.py's, on a running copy of the instrument. ref/module/sequencer.md.
+-- sequencer-assert.py's, on a running copy of the instrument. ref/component/sequencer.md.
 
 local T = dofile("test/gate/lua/lib_test.lua")
 local DIR = "Cut It/"
@@ -574,7 +574,7 @@ equal("a selected track with its own last step keeps it: the step saved, no page
 print("\n--- the bar, for the song store ---")
 -- Which ticks end a bar, from PLAY. A bar is the pattern's loop (Brendan, 2026-11-05): the song
 -- store starts a queued section when the global loop comes round to its step 1
--- (ref/module/songs.md).
+-- (ref/component/songs.md).
 local function bars(st, n)
   local ends = {}
   for i = 1, n do

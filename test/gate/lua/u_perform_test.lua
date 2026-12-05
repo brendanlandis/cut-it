@@ -5,7 +5,7 @@
 --   lua test/gate/lua/u_perform_test.lua [-v]
 --
 -- What a control does once it reaches the map's route is patches-assert.py's, on a running copy of
--- the instrument. ref/module/patches.md.
+-- the instrument. ref/component/patches.md.
 
 local T = dofile("test/gate/lua/lib_test.lua")
 local DIR = "Cut It/"

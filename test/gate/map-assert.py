@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The map's analyzer -- ref/module/map.md. Two halves, and the first needs no Pd.
+"""The map's analyzer -- ref/component/map.md. Two halves, and the first needs no Pd.
 
   1. The static lint reads Cut It/cut-it-map.txt and the literal route box in
      Cut It/u_map.pd and checks that every destination a row names is on that
@@ -33,18 +33,18 @@ DRUM_PAGE = "Cut It/cut-it-drum-page.txt"
 CSTEPS = "Cut It/c_steps.lua"
 UTEMPO = "Cut It/u_tempo.pd"
 ULUA = "Cut It/u_map.lua"
-# The rows every page shares (ref/module/map.md): <control> <dest> <arg>. The Organelle's knobs are the
+# The rows every page shares (ref/component/map.md): <control> <dest> <arg>. The Organelle's knobs are the
 # same on every page (Brendan, 2026-11-06).
 EVERY_PAGE = [("og-knob-1", "tempo", "0"), ("og-knob-2", "drums", "last"),
               ("og-knob-3", "drums", "track-last"), ("og-knob-4", "rush", "0"),
               ("xport-2", "start", "0"), ("xport-5", "stop", "0"), ("xport-4", "arrangement", "21"),
               ("xport-6", "perform", "arm"), ("lp-cc-90", "recover", "0"),
               ("lp-setup", "patches", "setup")] + [
-              # the top row, the two arrows then the six section buttons (ref/module/songs.md)
+              # the top row, the two arrows then the six section buttons (ref/component/songs.md)
               ("lp-cc-%d" % (90 + n), "section", "%d" % n) for n in range(1, 9)] + [
               # the Organelle's keys choose songs, key 1 the lowest (Brendan, 2026-11-05)
               ("og-key-%d" % (59 + k), "song", "%d" % k) for k in range(1, 26)] + [
-              # a row of the Launchpad is a patch (ref/module/patches.md)
+              # a row of the Launchpad is a patch (ref/component/patches.md)
               ("lp-cc-%d" % (90 - 10 * r), "patches", "left-%d" % r) for r in range(1, 9)] + [
               ("lp-cc-%d" % (99 - 10 * r), "patches", "right-%d" % r) for r in range(1, 9)] + [
               # the nanoKONTROL's eight groups are what this section assigned
@@ -272,7 +272,7 @@ def static_lint():
     A.note("[s disp] per m_ file: %s" % " ".join("%s:%d" % kv for kv in sorted(found.items())))
 
 
-# Other modules share disp in every window (g_led, u_init's modal-off, u_err's
+# Other components share disp in every window (g_led, u_init's modal-off, u_err's
 # alert), so "u_map drew nothing" is asked of u_map's rows alone. No row is an
 # unmapped control's since 2026-11-04, so a gk-* one counts.
 RESERVED = {"modal", "modal-off", "alert", "led", "grid", "diag"}
@@ -324,7 +324,7 @@ def run_asserts(cap):
             repr(W("BAD-DEST")))
 
     # ------------------------------------------ a mode the key-setter cannot use
-    # Items 294 and 297, ref/module/map.md: a stored `compose` with no mode name
+    # Items 294 and 297, ref/component/map.md: a stored `compose` with no mode name
     # once emptied the lookup key, and every mapped control drew its raw row.
     A.check("⛔ a mode that names no page is REFUSED, and says so",
             any(e[0] == "ERR" and "bad-mode" in " ".join(e[1]) for e in W("BAD-MODE")),
@@ -344,7 +344,7 @@ def run_asserts(cap):
 
     # ------------------------------------------------------- parameter pickup
     # Pickup holds a restored knob until it passes through its stored value
-    # (ref/module/map.md). Every negative has a liveness witness in its own
+    # (ref/component/map.md). Every negative has a liveness witness in its own
     # window: A.windows proves only that the MARK landed, not the actions after.
     print("\n=== C. parameter pickup ===")
     tempos = lambda k: [float(e[1][0]) for e in W(k) if e[0] == "TEMPO" and e[1]]

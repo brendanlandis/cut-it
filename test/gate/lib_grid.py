@@ -37,7 +37,7 @@ DIM, ALERT_RED = 1, 5
 
 MIDI_RE = re.compile(r"^MIDIOUT:\s+(-?\d+)\s+(-?\d+)\s*$")
 
-# The edges, on every page (ref/module/songs.md): the top row's eight, CC 91 to 98 -- the two
+# The edges, on every page (ref/component/songs.md): the top row's eight, CC 91 to 98 -- the two
 # arrows, then the six section buttons -- from u_song's top <8 lamps>. Read out of g_grid.pd's
 # RGB table (entries 21 and 22) and its palette: an arrow is palette 1, dim; a section dim green,
 # the one playing full green, the one queued full and dark by turns.

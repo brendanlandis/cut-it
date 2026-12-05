@@ -8,7 +8,7 @@ Hot-swap for the FM-1, which is `none`: nothing is wired back from it and it can
 
 - Knob 1 saved at 57 BPM: step 1 reads it back from `knobs.txt`.
 
-10 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md). Why each thing behaves as it does: [map](../../ref/module/map.md), [fm1](../../ref/device/fm1.md).
+10 steps. How to read one, and how to send a **Send** line: [the checklists' README](README.md). Why each thing behaves as it does: [map](../../ref/component/map.md), [fm1](../../ref/device/fm1.md).
 
 - [ ] **1. Restored tempo at boot**
   - **Pass if:** The phone's tempo reads 57 and not 120. The bright lamp, if any, is wherever you left it — note which one it is.

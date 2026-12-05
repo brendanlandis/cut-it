@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The data sync's rules, offline -- ref/module/data.md. No device, no ffmpeg, no launchd.
+"""The data sync's rules, offline -- ref/component/data.md. No device, no ffmpeg, no launchd.
 
     python3 test/gate/sync-assert.py        run it, exit non-zero on any failure
     python3 test/gate/sync-assert.py -v     and show the detail behind every check

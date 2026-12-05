@@ -2,7 +2,7 @@
 
 The sync's rules are proven offline by `sync-assert`; what is left is the real Desktop, the real Organelle and the real launchd job. Five steps.
 
-5 steps. How to read one: [the checklists' README](README.md). Why each thing behaves as it does: [data](../../ref/module/data.md).
+5 steps. How to read one: [the checklists' README](README.md). Why each thing behaves as it does: [data](../../ref/component/data.md).
 
 - [ ] **1. The job runs**
   - **Check:** `launchctl list | grep cut-it-sync` and `tail ~/Library/Logs/cut-it-sync.log`.

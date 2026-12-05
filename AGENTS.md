@@ -52,8 +52,8 @@ match the S2's installed OS 5.1 (Reference, `critter-guitari-organelle-s2`).
 
 ## Where everything is
 
-**[ref/](ref/README.md) is one page per module**, and the directory is the kind. A page holds how Cut It
-uses its module and what Cut It chose. ⛔ **What is true of an outside device or program — what it is,
+**[ref/](ref/README.md) is one page per device or component**, and the directory is the kind. A page holds how Cut It
+uses it and what Cut It chose. ⛔ **What is true of an outside device or program — what it is,
 what was measured, what will bite you — lives in Reference** (Regular Notebook's, one page per thing,
 printed by `robot fetch page <slug>`; `robot` is `~/Sites/app.regularnotebook.com/bin/robot`); a
 `ref/device/` page links to it and keeps only Cut It's side.
@@ -64,10 +64,10 @@ printed by `robot fetch page <slug>`; `robot` is `~/Sites/app.regularnotebook.co
 | **What is OPEN** — every unresolved question, recommendation and purchase | [plan-v04.md](plan-v04.md) — **the standing plan** |
 | How the Pd is written — rules `C-1`…`C-14`, cited by ID from patch comments | [ref/conventions.md](ref/conventions.md) |
 | How the loop is run — deploy, the SSH console, how a phase runs | [ref/workflow.md](ref/workflow.md) |
-| How the modules compose — the diagram, the buses, `u_err`, the `m_` boundary | [ref/architecture.md](ref/architecture.md) |
+| How the components compose — the diagram, the buses, `u_err`, the `m_` boundary | [ref/architecture.md](ref/architecture.md) |
 | What a device **is** — its MIDI, specs, behavior, measured quirks | **Reference**, not this repo — `novation-launchpad-pro-mk3` `korg-nanokontrol-mk1` `korg-nanokey` `critter-guitari-organelle-s2` `critter-guitari-organelle-1` `m-vave-fm-1` `waldorf-streichfett` `pure-data` (and `meeblip-cubit` `arturia-beatstep` `roland-sp-404mkii` `korg-volca-fm` `behringer-xenyx-q802usb`). List Cut It's with `robot pages --used-by cut-it` |
 | How Cut It **uses** one physical device | [ref/device/](ref/device/) — `fm1` `launchpad` `nanokey` `nanokontrol` `organelle` `phone` `streichfett` |
-| One instrument concern | [ref/module/](ref/module/) — `audio` `boot` `data` `debug` `display` `error` `map` `patches` `presence` `sequencer` `songs` `state` `synths` `tempo` |
+| One instrument concern | [ref/component/](ref/component/) — `audio` `boot` `data` `debug` `display` `error` `map` `patches` `presence` `sequencer` `songs` `state` `synths` `tempo` |
 | Boxes, cables, jacks, power | [ref/rig.md](ref/rig.md) |
 | How Cut It lives on the Organelle as a **computer** — its data, measuring, deploying (the Organelle itself: Reference) | [ref/device-os.md](ref/device-os.md) ✅ verified 2026-08-07 |
 | The wifi fault — Cut It's watchers and the stage procedure (the fault itself: Reference) | [ref/wifi.md](ref/wifi.md) ⚠️ background, not blocking |
@@ -97,7 +97,7 @@ never the other way round.
 keyboard that answer, from the front panel, the questions that otherwise need a laptop and a network.
 It deploys to `/sdcard/Patches/! debug/` with `./tools/deploy.sh --debug`, and ⚠️ **selecting it
 stops the instrument**, because loading any patch restarts Pd. See
-[ref/module/debug.md](ref/module/debug.md).
+[ref/component/debug.md](ref/component/debug.md).
 
 | Prefix | Is | Files |
 |---|---|---|
@@ -116,17 +116,17 @@ stops the instrument**, because loading any patch restarts Pd. See
 ⛔ **Its `wire.sh` is a byte-identical COPY of the instrument's** so it does not depend on the other
 folder still existing at a venue, and `test/gate/debug-assert.sh` runs `cmp` on the two.
 
-**What each one does is on its module page**, not here. `mac-stubs/` stands in for device-only
+**What each one does is on its component page**, not here. `mac-stubs/` stands in for device-only
 externals during the local syntax check and is never deployed.
 
 **The songs, the presets and the drum kits are not in this repo**, which is public: their master
 copy is cut-it-data, a private repo at `~/Sites/cut-it-data`, which `tools/sync.py` keeps in step
-with the Organelle and the Mac every minute ([ref/module/data.md](ref/module/data.md)). A folder on
+with the Organelle and the Mac every minute ([ref/component/data.md](ref/component/data.md)). A folder on
 the Desktop named `kit - <name>` becomes a kit.
 
 **Nor are the DX7 voice library's banks**, which are Yamaha's and M-VAVE's: `Cut It/dx7/` holds the 36 files
 `cut-it-dx7.txt` lists, and `tools/deploy.sh` copies them with the patch
-([ref/module/patches.md](ref/module/patches.md), *The DX7 library*).
+([ref/component/patches.md](ref/component/patches.md), *The DX7 library*).
 
 `device/` backs up config that lives only on hardware, and is not deployed.
 
@@ -140,7 +140,7 @@ under `ref/`. Nothing in either is deployed.
 |---|---|---|
 | `test/run.sh` | **the entry point** — every gate | — |
 | `test/runner/` | What `run.sh` is. The gate table | — |
-| `test/gate/` | Headless gates. One per module, named for it | a program, unattended |
+| `test/gate/` | Headless gates. One per component, named for it | a program, unattended |
 | `test/gate/lua/` | The Lua halves of gates: rules tested with lua.org's Lua 5.4, no Pd | a program, unattended |
 | `test/checklists/` | Hands-on acceptance runs, one Markdown checklist per area | a person, with the rig plugged in |
 | `test/stubs/` | `t_*` stand-ins a gate swaps in inside a scratch copy | — |
@@ -226,7 +226,7 @@ can actually tick, so the longest gate sets the floor. **A faster machine will n
 
 ⚠️ **The instrument's own data does NOT live in the patch folder.** `u_state` writes to
 `/sdcard/cut-it-state/`, outside it, precisely so `tools/deploy.sh`, `tools/deploy.sh --clean` and a power cycle
-cannot touch it. `tools/sync.py` keeps it in cut-it-data ([ref/module/data.md](ref/module/data.md)). See [ref/module/state.md](ref/module/state.md).
+cannot touch it. `tools/sync.py` keeps it in cut-it-data ([ref/component/data.md](ref/component/data.md)). See [ref/component/state.md](ref/component/state.md).
 
 ⛔ **`knobs.txt` is four saved knob positions, not knob labels**, and **the saved file beats the
 physical knob** — so after any Save the first touch of a knob jumps, up to the full range, and knob 1

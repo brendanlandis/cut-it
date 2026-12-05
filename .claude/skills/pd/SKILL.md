@@ -35,8 +35,8 @@ the path; on the Mac in `~/Library/Pd`, Pd's standard user folder, which every P
 each costs and what is missing on the device: the Organelle's Reference page, *Externals*.
 
 **pdlua 0.12.24, Lua 5.4.7.** Logic goes to Lua where it is clearly simpler than boxes and cords:
-the sequencer's rules and the map's lookup are the worked examples (`ref/module/sequencer.md`,
-`ref/module/map.md`), and the decoding in two device layers (`ref/device/nanokontrol.md`,
+the sequencer's rules and the map's lookup are the worked examples (`ref/component/sequencer.md`,
+`ref/component/map.md`), and the decoding in two device layers (`ref/device/nanokontrol.md`,
 `ref/device/organelle.md`). ⚠️ **Weigh the message rate:** a call into Lua
 costs about 0.1 ms on the Organelle, several times the few Pd boxes it replaces (its Reference
 page, *pdlua and ELSE in `/sdcard/PdExtraLibs`*), so a dense stream stays Pd, and so does what must
@@ -57,7 +57,7 @@ work when the Lua does not: the Launchpad's pressure and mode keys (`ref/device/
     an inlet's selectors are data, as `u_map`'s controls are: `lua-param`); `init` is answered with
     a bang, so the abstraction can say `no-lua` when the Lua never loaded (C-12).
   - **`dispatch` by inlet**, skipping pdlua's own, which builds and tries method names from each
-    selector first, a large share of a message's cost on the device (`ref/module/map.md`).
+    selector first, a large share of a message's cost on the device (`ref/component/map.md`).
   - A test that loads a broken copy of the rules from a temp prefix needs the face there too
     (`test/gate/lua/u_map_test.lua`, the last section).
 - **A face doesn't write these again; `lua-face.lua` has them**:
@@ -72,7 +72,7 @@ work when the Lua does not: the Launchpad's pressure and mode keys (`ref/device/
   - **A file beside the patch**: `F.read(self, name)`, `""` and an error on the console when it
     isn't there, which fails a deploy; `F.read(self, name, true)` for one that may be missing.
 - **Test the rules without Pd**: a `test/gate/lua/<name>_test.lua` on `test/gate/lua/lib_test.lua`
-  (its tally, and a stand-in for pdlua that loads the class), run by its module's gate through
+  (its tally, and a stand-in for pdlua that loads the class), run by its component's gate through
   `lib_scratch.lua()` with lua.org's Lua 5.4 (`~/.local/bin/lua`; `LUA` overrides).
 - **Reload without restarting Pd:** `; pdluax reload <name>-lua` re-runs the class file and the rules
   it reads; objects keep their state.
@@ -95,9 +95,9 @@ call each other that way, so the folder *holding* `else/` must be on the path, a
   and more: a sample in any other format works on the Mac and fails on the device. `sfload`
   loading an MP3 prints two FFmpeg warnings on stderr, which a load-time check takes as a failure.
 - ⚠️ **Too big for what's free:** `grain.live~`, `grain.sampler~` and `grain.synth~` take ~72 MB each,
-  of about 507 MB free on the S2 with Cut It's four kits loaded (`ref/module/sequencer.md`, *Four
+  of about 507 MB free on the S2 with Cut It's four kits loaded (`ref/component/sequencer.md`, *Four
   kits' memory*).
-- ⚠️ **CPU on one core:** an ELSE reverb costs ~11–14% (Cut It's four-comb reverb cost 1.7%; the three engines `e_verb` chooses between now, `giga.rev~` among them, are estimated at 3–4.5%, `ref/module/sequencer.md`); `freeze~` at its defaults doesn't fit.
+- ⚠️ **CPU on one core:** an ELSE reverb costs ~11–14% (Cut It's four-comb reverb cost 1.7%; the three engines `e_verb` chooses between now, `giga.rev~` among them, are estimated at 3–4.5%, `ref/component/sequencer.md`); `freeze~` at its defaults doesn't fit.
 - Every new ELSE object is a dependency the gates exercise only on the Mac's build; check it
   creates on the device too (`device/pd-libs/loadcheck.sh`).
 
@@ -193,7 +193,7 @@ on its first can-it-fail run. Reintroduce the bug, watch it go red, revert.
 | `ref/workflow.md` | How the loop is run — deploy, the by-hand SSH console, how a phase runs |
 | `ref/README.md` | How the documentation is organized, and the page schema |
 | `ref/device/<name>.md` | How Cut It uses one device; the device itself is on its Reference page |
-| `ref/module/<name>.md` | One instrument concern |
+| `ref/component/<name>.md` | One instrument concern |
 | `AGENTS.md` | Repo layout, working notes, the device itself |
 | Cut It's cards | **What is open** — on Regular Notebook's board. A comment cites a card as `cut-it/<slug>`, a loosie as `cut-it/inbox`; the docs gate resolves both there. `plan-v04.md` is the last plan document and is being moved there by hand |
 

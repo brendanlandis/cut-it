@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The data store's headless gate -- ref/module/state.md. No eyes, no hardware, no socket, ~12 s.
+"""The data store's headless gate -- ref/component/state.md. No eyes, no hardware, no socket, ~12 s.
 
     python3 test/gate/state-assert.py [-v] [--keep]     (run it as state-assert.sh)
 

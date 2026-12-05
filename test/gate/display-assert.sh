@@ -1,5 +1,5 @@
 #!/bin/sh
-# The display arbiter's headless gate -- ref/module/display.md. No eyes, no
+# The display arbiter's headless gate -- ref/component/display.md. No eyes, no
 # hardware.
 #
 #     ./test/gate/display-assert.sh            # run it

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The OLED's analyzer -- ref/module/display.md. Reads a capture on stdin.
+"""The OLED's analyzer -- ref/component/display.md. Reads a capture on stdin.
 
 It asserts on what the screen was told, not on how it looks: legibility and the
 meters are the display checklist's (test/checklists/display.md).

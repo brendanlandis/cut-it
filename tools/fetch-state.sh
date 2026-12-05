@@ -5,7 +5,7 @@
 #   HOST=music@192.168.1.15 ./tools/...  target by IP if mDNS is flaky
 #
 # The songs and presets are kept in cut-it-data by tools/sync.py
-# (ref/module/data.md); this prints what the card holds, the running values in
+# (ref/component/data.md); this prints what the card holds, the running values in
 # cut-it-auto.txt and the breadcrumb in cut-it-recover.txt among them. A
 # `recover` line there means a reload was attempted and never landed.
 set -eu

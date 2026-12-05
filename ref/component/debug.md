@@ -1,4 +1,4 @@
-<!-- schema: module -->
+<!-- schema: component -->
 # The debug patch
 
 **Files:** `Cut It Debug/main.pd`, `Cut It Debug/wire.sh`, `Cut It Debug/err-tail.sh`, `Cut It Debug/net-probe.sh` · **Gate:** `test/gate/debug-assert.sh` · **Checklist:** `test/checklists/debug.md`

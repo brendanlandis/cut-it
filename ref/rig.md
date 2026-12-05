@@ -7,9 +7,9 @@ Organelle is as a *computer* — SSH, paths, deploying, wifi — is in
 [device-os.md](device-os.md).
 
 The Organelle is the brains: it runs the patch, **plays the drums** (`c_kit`,
-[module/sequencer.md](module/sequencer.md)), hosts every controller over USB, sends the nanoKEY's
+[component/sequencer.md](component/sequencer.md)), hosts every controller over USB, sends the nanoKEY's
 keys to whichever synth is chosen, the FM-1 or the Streichfett
-([module/synths.md](module/synths.md)), and is **clock master** for the whole rig. **The mic goes straight into its one input jack**, on the tip, with no
+([component/synths.md](component/synths.md)), and is **clock master** for the whole rig. **The mic goes straight into its one input jack**, on the tip, with no
 preamp (2026-11-04). **The SP-404MK2 has left the rig** (Brendan, 2026-11-04) — see below.
 
 
@@ -41,7 +41,7 @@ preamp (2026-11-04). **The SP-404MK2 has left the rig** (Brendan, 2026-11-04) �
 
 **Organelle L/R go to the two MONO channels (1 and 2)**, not a stereo pair, so each gets its own
 3-band EQ and one-knob compressor. **The drums are alone on channel 1, and the mic is on channel 2
-with the Pd voices** (Brendan, 2026-11-14; [audio.md](module/audio.md)).
+with the Pd voices** (Brendan, 2026-11-14; [audio.md](component/audio.md)).
 
 ⛔ **They leave by the Organelle's ⅛" headphone jack, split to two TS plugs, not by its 1/4" outs.**
 Into the mixer's line input, the 1/4" L out sounded far thinner, with harsh transients when turned
@@ -51,7 +51,7 @@ Reference page. A single stereo plug into one mono channel would not do: that ch
 balanced TRS input would hear left minus right.
 
 ⚠️ **The mic needs the input's whole gain**, and Cut It sets it at every load: `Capture` 15 with the
-−6 dB attenuator off ([audio.md](module/audio.md), *The codec's gains*). **Until Cut It has loaded
+−6 dB attenuator off ([audio.md](component/audio.md), *The codec's gains*). **Until Cut It has loaded
 once after a power-on, the input has the factory's gain**, 10.5 dB lower, so a patch loaded first
 hears the mic that much quieter.
 
@@ -61,15 +61,15 @@ hears the mic that much quieter.
 `tools/audio-probe/`, is in Reference, item 11).
 
 The noise floor and the gate window that follows from it are on
-[module/audio.md](module/audio.md), item 11 — one place, because three pages used to write the
+[component/audio.md](component/audio.md), item 11 — one place, because three pages used to write the
 number out.
 
-⛔ **A patch never touches `adc~` or `dac~`** (C-4). See [audio.md](module/audio.md).
+⛔ **A patch never touches `adc~` or `dac~`** (C-4). See [audio.md](component/audio.md).
 
 ## Signal flow — MIDI
 
 ```
-  POWERED USB HUB ──USB──► ORGANELLE: Pd, wired by wire.sh (module/boot.md)
+  POWERED USB HUB ──USB──► ORGANELLE: Pd, wired by wire.sh (component/boot.md)
 
     Launchpad Pro MK3 ◄──► Pd port 1   Midi-In 1, ch 1–16   the pages, the grid
     nanoKONTROL ───────► Pd port 2   Midi-In 2, ch 17–32  faders, knobs, transport
@@ -86,7 +86,7 @@ number out.
 33 for the Streichfett, `u_root`'s fifth and fourth arguments ([architecture.md](architecture.md),
 *Creation arguments*). The FM-1's effects take their controllers on its channel 2, Pd channel 50
 ([device/fm1.md](device/fm1.md)). The nanoKEY has Midi-In 4 to itself: nothing is wired back from
-the FM-1. Which device is on which port is `wire.sh`'s, by name ([module/boot.md](module/boot.md),
+the FM-1. Which device is on which port is `wire.sh`'s, by name ([component/boot.md](component/boot.md),
 *The ALSA wiring*).
 
 ## Signal flow — power
@@ -174,12 +174,12 @@ FM-1 and the Streichfett are on USB), so the rig has no MIDI interface either.
 
 Brendan took it out on 2026-11-04. It had been the rig's drum machine and its audio front end; that
 day the drums moved into Pd, `c_kit` playing the sequencer's samples
-([module/sequencer.md](module/sequencer.md)), and the mic went straight into the Organelle, so nothing
+([component/sequencer.md](component/sequencer.md)), and the mic went straight into the Organelle, so nothing
 in Cut It needs it. Its layer, `m_404`, went with it, along with its map destination, the phone's
 test 404 button and its presence on the diag roster. What it is: `~/Sites/!reference/roland-sp-404mkii.md`.
 
 **Its MIDI slot, Pd's port 3 (channels 33–48), is the Waldorf Streichfett's** since the same day
-([module/boot.md](module/boot.md), *The ALSA wiring*).
+([component/boot.md](component/boot.md), *The ALSA wiring*).
 
 ### The BeatStep is retired
 

@@ -20,7 +20,7 @@ samples. A pass:
   rearranged has its samples renamed to the pads they moved to, known by their converted sound;
 - pushes what it committed.
 
-ref/module/data.md has the rest.
+ref/component/data.md has the rest.
 """
 import fcntl
 import hashlib

@@ -43,7 +43,7 @@ The 96 physical buttons and the 1–108 index span are the device's: see Referen
 A `c_presence` inside `m_launchpad` polls the device inquiry every two seconds and drops surface
 ownership after three missed replies, so `g_grid` stops painting. It costs one round trip per poll
 against the 96 ALSA writes a second the clock already makes. The recovery it triggers is not this
-file's — see [presence.md](../module/presence.md).
+file's — see [presence.md](../component/presence.md).
 
 ⛔ **AND THE REPLY MUST BE MATCHED, NOT MERELY COUNTED.** Treating *any* SysEx as proof of presence
 holds only while nothing else in the rig transmits any. All three detectable devices answer the same
@@ -81,7 +81,7 @@ cascades without limit. Three forks tied to one cable event cannot.
 
 | | Evidence | Item |
 |---|----------|------|
-| `wire.sh` costs **~247 ms** and is **idempotent** — see [presence.md](../module/presence.md) | verified | 292 |
+| `wire.sh` costs **~247 ms** and is **idempotent** — see [presence.md](../component/presence.md) | verified | 292 |
 | Ten forks fired back to back produced **no audio complaint** on Pd's console | verified | — |
 | The recovery gives up at about **70 s**, so a device nobody intends to plug back in cannot make Pd fork all night | verified | — |
 
@@ -132,7 +132,7 @@ switching subdivision for a whole or part of a bar, for all tracks or only some.
 everything** ([architecture.md](../architecture.md)): a pattern in the Launchpad's own memory would
 be a second sequencer the patch cannot see, store per section, or keep in step with its own clocks.
 Page 2 is the drum page, drawn in Programmer Mode by `g_grid` and played by `c_steps`
-([sequencer.md](../module/sequencer.md)); its layout is on [display.md](../module/display.md). Its
+([sequencer.md](../component/sequencer.md)); its layout is on [display.md](../component/display.md). Its
 right 4×4, from the top: the four repeat pads, 45 to 48; `pad-35`, the 500 BPM repeat, and `pad-38`,
 the saved tempo, under the first and last of them, 36 and 37 between them dark (Brendan, 2026-11-05);
 and the eight velocity buttons.
@@ -156,12 +156,12 @@ reload — deliberately, so `recover` is self-contained whatever reaches it.
 ⚠️ **For a device nothing can detect, this and the re-wire heartbeat are the only recoveries.**
 `m_fm1` registers `none`, so it can never be polled or declared lost, and the bounded recovery
 reaches it only if a detectable device fails beside it (item 275). See
-[presence.md](../module/presence.md) and [fm1.md](fm1.md).
+[presence.md](../component/presence.md) and [fm1.md](fm1.md).
 
 ⛔ **The map row names `recover` and never `panic`.** A control bound to `panic` in the table would
 let a finger on a fader silence the instrument mid-set, and `map-assert.py` refuses one; the tiers
-are the *handler's* business. The mechanism is on [map.md](../module/map.md), the reload on
-[boot.md](../module/boot.md).
+are the *handler's* business. The mechanism is on [map.md](../component/map.md), the reload on
+[boot.md](../component/boot.md).
 
 ⚠️ **The reload does not surrender the surface.** It touches no ownership, and `quitting` still fires
 on the way out because `/loadPatch` runs `killpatch.sh` first (item 252) — so the safe exit
@@ -173,7 +173,7 @@ still returns the device to Live Mode. Item 251 stays closed.
 CC 89 down to 19 on the right, for its setup. `g_grid` lights them in that patch's color, full where the page is, dim
 elsewhere and dark with no patch, so this is one surface rather than press-here-look-there. The lit one again goes back
 to the performance page. An unused row's right button lights by itself, full: the setup of a patch not made yet, which the
-phone makes ([patches.md](../module/patches.md)).
+phone makes ([patches.md](../component/patches.md)).
 
 ⛔ **A CC button here sends 127 then 0**, where a nanoKONTROL button sends only the press, so `u_patches` takes the press
 alone, or a press would choose the same page twice, and the lit button would undo itself.
@@ -183,7 +183,7 @@ performance page up by itself from the nanoKONTROL.
 
 ### A patch's pages, and the performance page
 
-**The grid is the page's** ([display.md](../module/display.md), [map.md](../module/map.md)): the drums page's 62 pads;
+**The grid is the page's** ([display.md](../component/display.md), [map.md](../component/map.md)): the drums page's 62 pads;
 the harmony page's chords and rhythm and five commands on the upper bottom row; the melody page's steps and notes and
 three commands. **On the performance page the first eight columns are the nanoKONTROL's first eight groups, and the
 sixteen bottom buttons its sixteen buttons** (Brendan, 2026-11-06): a tap in a column sets its fader, a press of a bottom
@@ -195,8 +195,8 @@ button does the same as its own.
 which scroll a section at a time with the one playing; a press while the transport runs starts its
 section when the pattern next comes round, and a press while it is stopped at once (Brendan,
 2026-11-02 and 2026-11-05). The map binds them on every page as `section`, to `u_song`
-([songs.md](../module/songs.md)); `g_grid` lights them from `u_song`'s state, the playing section
-solid, a queued one blinking ([display.md](../module/display.md)). Save and revert are the phone's,
+([songs.md](../component/songs.md)); `g_grid` lights them from `u_song`'s state, the playing section
+solid, a queued one blinking ([display.md](../component/display.md)). Save and revert are the phone's,
 in the sections' menu (Brendan, 2026-11-28), so the bottom rows' rightmost buttons are free but on
 the performance page, where they are the nanoKONTROL's.
 
@@ -204,18 +204,18 @@ the performance page, where they are the nanoKONTROL's.
 
 **CC 92, the top row's second, is forward a section, and on a song's last section it is blue and goes
 on to the setlist's next song** (Brendan, 2026-11-06): queued for the next bar while playing, blinking
-until it starts, and CC 91 takes it back ([songs.md](../module/songs.md)).
+until it starts, and CC 91 takes it back ([songs.md](../component/songs.md)).
 
 ⚠️ **A Launchpad can be unplugged, and that applies to everything on this surface**, `recover` on CC 90 included. A Launchpad
 that goes leaves the section playing as it is and the draft on the SD card, so nothing is lost but
 the next press; and choosing songs is the Organelle's keys' (Brendan, 2026-11-05,
-[songs.md](../module/songs.md)).
+[songs.md](../component/songs.md)).
 
 ### A tap on Setup opens the diagnostics
 
 **Setup, the bottom left corner, publishes `lp-setup`, and the map gives it to `u_patches`, which opens the diagnostics
 page and closes it again** (Brendan, 2026-11-06). That page's `pad-81` is the diagnostic layer and `pad-82` test mode,
-one place for both ([patches.md](../module/patches.md)). In Programmer Mode the
+one place for both ([patches.md](../component/patches.md)). In Programmer Mode the
 button sends nothing on port 0; a tap makes the device announce its layout on port 2, and a hold
 sends nothing at all (Reference, *The Setup button in Programmer Mode*). So `wire.sh` joins port 2
 to Midi-In 1, and `m_launchpad`'s `setup` subpatch matches that announcement as a whole frame,

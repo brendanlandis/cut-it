@@ -12,7 +12,7 @@ the Organelle's own **control surface** — panel, OLED, aux LED — is on
 ## Signal flow
 
 **On [rig.md](rig.md)** — MIDI, audio and power, plus the gear list and the cabling. The ALSA wiring
-and the channel blocks are on [module/boot.md](module/boot.md).
+and the channel blocks are on [component/boot.md](component/boot.md).
 
 ⛔ **Loading any patch drops Pd's ALSA connections** (Reference, item 228): `/loadPatch` replaces the Pd
 process outright, so re-wiring is not optional (item 252). ✅ **This is why `u_init` runs `wire.sh`** —
@@ -29,7 +29,7 @@ Cut It's own places on the device (the rest of the layout is in Reference):
 
 | | |
 |---|---|
-| User patches | `/sdcard/Patches/!/` — **It holds `Cut It` and nothing else.** Anything you might reach for *instead* of playing goes in `! debug` — see [module/debug.md](module/debug.md) |
+| User patches | `/sdcard/Patches/!/` — **It holds `Cut It` and nothing else.** Anything you might reach for *instead* of playing goes in `! debug` — see [component/debug.md](component/debug.md) |
 | **Instrument data** | **`/sdcard/cut-it-state/`** — what `u_state` writes. Not config, not deployed |
 | Error log | `/sdcard/cut-it-err.log` (rolled) and `.cur` (running session) |
 | Wifi credentials | `/sdcard/wifi.txt` — **never copy into the repo** |
@@ -46,7 +46,7 @@ touch any of it:
 
 | | Written by | Read back with |
 |---|---|---|
-| `/sdcard/cut-it-state/` | `u_state`, on a flush or a commit | `tools/sync.py`, into cut-it-data ([data.md](module/data.md)); `tools/fetch-state.sh` prints it |
+| `/sdcard/cut-it-state/` | `u_state`, on a flush or a commit | `tools/sync.py`, into cut-it-data ([data.md](component/data.md)); `tools/fetch-state.sh` prints it |
 | `/sdcard/cut-it-err.log` / `.cur` | `u_err`, on a 2 s dirty flag | `tools/fetch-errors.sh` |
 | `/sdcard/wifi.txt`, `/sdcard/ap.txt` | the System menu | — |
 
@@ -95,7 +95,7 @@ of one of its four.
 
 The datagram rate was the display alone and flat from Phase 3 to 6. **The Phase 5 CPU jump is the
 clock, and it is DSP cost, not MIDI cost** — toggling DSP off drops `pd` to under 5 % while the
-MIDI rate leaves it unchanged; see [module/tempo.md](module/tempo.md). Two extra `c_clock`
+MIDI rate leaves it unchanged; see [component/tempo.md](component/tempo.md). Two extra `c_clock`
 instances cost only 0.4 points. Items 21, 37 and 75.
 
 ⚠️ **Phase 8's row is LOWER than Phase 7's, and that is not evidence `u_state` is free.** The rig
@@ -140,7 +140,7 @@ contradiction** — which is the rule this table already states.
 sounding, and a row in the table above. And each one is:
 
 - **Off while unused**: a `switch~`, off while its mix, its level or every send is 0, and on after
-  that only until its tail has died ([module/sequencer.md](module/sequencer.md)).
+  that only until its tail has died ([component/sequencer.md](component/sequencer.md)).
 - **Shared where it can be**: one reverb on sends, not one a track.
 - **Self-contained**: audio in, audio out, its parameters on one receive. Pd's DSP runs on one core,
   and a second Pd on another (`pd~`) hears none of the named sends, so an effect built this way is

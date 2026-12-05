@@ -7,7 +7,7 @@
 --
 -- What the patch does with these answers -- the timer between taps, the tempo bus -- is
 -- tempo-assert.py's, on a running copy of the instrument.
--- ref/module/tempo.md.
+-- ref/component/tempo.md.
 
 local T = dofile("test/gate/lua/lib_test.lua")
 local DIR = "Cut It/"

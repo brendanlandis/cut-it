@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The audio path's analyzer -- ref/module/audio.md. Reads a soundfile, not stdin.
+"""The audio path's analyzer -- ref/component/audio.md. Reads a soundfile, not stdin.
 
     audio-assert.py OUT.wav [CAPTURE.txt] [-v]
 
@@ -146,7 +146,7 @@ def lint():
             "sum, as c_kit does, so the audio path stays wires on one canvas; a throw~ "
             "of its own sums into mother's catch~ out of sight of it" % throws)
     # The drums' effects reach each other by throw~ and catch~ inside c_kit, under its $0
-    # (ref/module/sequencer.md, The effects): voices to their delays and the reverb, the delays
+    # (ref/component/sequencer.md, The effects): voices to their delays and the reverb, the delays
     # and the reverb's three engines to c_kit's own catch~, which is c_kit's outlet~. Exactly
     # these, so a new throw~ is a decision and not a leak.
     kit = {"\\$2-verb": ["c_voice.pd"], "\\$2-d\\$1": ["c_voice.pd"],

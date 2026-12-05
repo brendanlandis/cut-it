@@ -1,7 +1,7 @@
 <!-- schema: freeform -->
-# `ref/` — one page per module
+# `ref/` — one page per device or component
 
-**A module is either a physical device or one instrument concern.** Its page here holds how Cut It
+**A page is either a physical device or one component, one instrument concern.** Its page here holds how Cut It
 uses it and what Cut It chose. ⛔ **What is true of an outside device or program — what it is, its
 specs and MIDI, what was measured, what will bite you — lives in Reference** (Regular Notebook's,
 one Markdown page per thing), and a `ref/device/` page links
@@ -20,16 +20,16 @@ say — a topic-major layout spreads one device over four files, one session at 
 | Kind | Where | Pages |
 |------|-------|-------|
 | **Devices** — how Cut It uses one physical thing each | `ref/device/` | `fm1` · `launchpad` · `nanokey` · `nanokontrol` · `organelle` · `phone` · `streichfett` |
-| **Modules** — one instrument concern each | `ref/module/` | `audio` · `boot` · `data` · `debug` · `display` · `error` · `map` · `patches` · `presence` · `sequencer` · `songs` · `state` · `synths` · `tempo` |
+| **Components** — one instrument concern each | `ref/component/` | `audio` · `boot` · `data` · `debug` · `display` · `error` · `map` · `patches` · `presence` · `sequencer` · `songs` · `state` · `synths` · `tempo` |
 | **Cross-cutting** | `ref/` | `architecture` · `conventions` · `workflow` · `device-os` · `wifi` · `rig` · `README` |
 | **Parking** | `ref/` | `_unfiled` — must be empty |
 
 **The directory is the kind**, so `ls` answers the question and `docs-check.py` asserts that
-`device/` holds only `schema: device` pages (Design and Open) and `module/` only `schema: module`. The table above is checked against what
+`device/` holds only `schema: device` pages (Design and Open) and `component/` only `schema: component`. The table above is checked against what
 actually exists, so it cannot go stale.
 
-⚠️ **v0.4 grows `module/`, not `device/`.** The device set is fixed by the hardware; the filter
-stages, drum mode, sampler and capture each become a module page.
+⚠️ **v0.4 grows `component/`, not `device/`.** The device set is fixed by the hardware; the filter
+stages, drum mode, sampler and capture each become a component page.
 
 
 ## Writing a page — use the `docs` skill
@@ -60,7 +60,7 @@ python3 test/gate/docs-check.py -v
 ## The standard for v0.4
 
 **Written down because it is what keeps the next hundred pages from costing what the last ones
-did.** v0.4 grows `ref/module/` — one page per filter stage, the drum mode, the sampler.
+did.** v0.4 grows `ref/component/` — one page per filter stage, the drum mode, the sampler.
 
 - ⛔ **An `e_` page is written AFTER the stage is hardware-verified, not before.** A pre-written
   page is how a completion marker silently becomes false.
@@ -72,7 +72,7 @@ did.** v0.4 grows `ref/module/` — one page per filter stage, the drum mode, th
   write-once instead of write-twice. ⛔ **Item numbers are frozen** (Brendan, 2026-11-02): the
   existing `item NNN` IDs still resolve, and a new fact takes none.
 
-⚠️ **This standard is for NEW material only.** The module pages describe code that is mostly
+⚠️ **This standard is for NEW material only.** The component pages describe code that is mostly
 re-derivable; the hardware facts that cannot be re-derived from the code are in Reference, which an
 agent handed this project cold must read (`used_by: [cut-it]`). **Item numbers are carried over there
 unchanged:** `item NNN` resolves by `grep` in `ref/` and in Cut It's Reference pages.

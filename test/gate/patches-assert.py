@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The patches' and the controls in play's analyzer -- ref/module/patches.md. Reads a capture on stdin.
+"""The patches' and the controls in play's analyzer -- ref/component/patches.md. Reads a capture on stdin.
 
     python3 test/gate/patches-assert.py [-v] --state <dir> < capture.txt
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The error bus's analyzer -- ref/module/error.md. Reads a capture on stdin.
+"""The error bus's analyzer -- ref/component/error.md. Reads a capture on stdin.
 
 ⛔ WHAT THIS IS FOR: every warn and every fail is drawn, on every page
 (Brendan, 2026-11-04). A filter on the screen fails in the direction of silence:
@@ -27,7 +27,7 @@ MARKS = 9
 # C-12: <level> <source> <text>, the text one symbol of at most 21 characters,
 # because gPrintln does not wrap.
 TEXT_LIMIT = 21
-# info is logged and never drawn (ref/module/error.md).
+# info is logged and never drawn (ref/component/error.md).
 LEVELS = ("info", "warn", "fail")
 ERR_MSG = re.compile(r"^#X msg \d+ \d+ (%s) (\S+) (\S+);$" % "|".join(LEVELS))
 
@@ -88,7 +88,7 @@ def lint_unfiltered(root):
 def lint_stamp(root):
     """The log's timestamp must reach [text] as a symbol, never as a float:
     a float is written with %g and loses precision from 16 min 40 s
-    (ref/module/error.md).
+    (ref/component/error.md).
 
     Static because the fault needs 999999 ms of uptime to show, and a shorter
     run reads clean whatever the wiring. The cord can be read instead: the

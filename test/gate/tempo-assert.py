@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The tempo reference's analyser -- ref/module/tempo.md. Reads a capture on stdin.
+"""The tempo reference's analyser -- ref/component/tempo.md. Reads a capture on stdin.
 
 It counts System Real-Time bytes (>= 248), which no SysEx byte can be, so the
 Launchpad's grid frames can share the capture. Not lib_grid.parse, which skips
@@ -26,7 +26,7 @@ def static_lint():
     """The two constants, read out of the patch.
 
     The wire cannot pin the bound: the pulse ceiling is 344 Hz
-    (ref/module/tempo.md), so 5000 BPM saturates at ~338, and a clamp widened to
+    (ref/component/tempo.md), so 5000 BPM saturates at ~338, and a clamp widened to
     650 BPM (260 Hz) sits inside a 12 % band on 240. Reading the literal makes the
     bound exact; the rate check proves the clamp is in the signal path.
     """
@@ -152,7 +152,7 @@ def main():
             "saw ports %s. Widening the clock and transport to more ports is a "
             "v0.4 sound question parked in plan-v04, NOT this" % stop_ports)
     # Continue resumes from a stored position, which nothing here has
-    # (ref/module/tempo.md).
+    # (ref/component/tempo.md).
     cont = [v for m in order for v in rt(W(m), byte=CONTINUE)]
     A.check("⛔ Continue (%d) is NEVER sent" % CONTINUE, not cont, repr(cont))
 

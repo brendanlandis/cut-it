@@ -5,7 +5,7 @@
 --   lua test/gate/lua/u_map_test.lua [-v]
 --
 -- What the destinations do with a looked-up control, and the timing of the boot window and the
--- knobs.txt read, are map-assert.py's, on a running copy of the instrument. ref/module/map.md.
+-- knobs.txt read, are map-assert.py's, on a running copy of the instrument. ref/component/map.md.
 
 local T = dofile("test/gate/lua/lib_test.lua")
 local DIR = "Cut It/"
@@ -56,7 +56,7 @@ equal("an empty table is 0 rows", { R.parse("") }, { {}, 0 })
 local fh = assert(io.open(DIR .. "cut-it-map.txt"))
 local shipped = R.new(fh:read("a"))
 fh:close()
--- The pages u_patches can put on the mode bus (ref/module/patches.md), which the rows are keyed on.
+-- The pages u_patches can put on the mode bus (ref/component/patches.md), which the rows are keyed on.
 local PAGE_NAMES = { "perform", "drums", "harmony", "melody", "keys", "sound", "songs", "diag" }
 local knobs, want_knobs = {}, {}
 for _, page in ipairs(PAGE_NAMES) do

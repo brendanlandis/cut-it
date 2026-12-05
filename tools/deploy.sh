@@ -104,7 +104,7 @@ else
         check_patch "$p/main.pd"
     done
     IFS=$_oifs
-    # Only the instrument has a main-dev.pd (ref/module/debug.md).
+    # Only the instrument has a main-dev.pd (ref/component/debug.md).
     check_patch "Cut It/main-dev.pd"
 fi
 

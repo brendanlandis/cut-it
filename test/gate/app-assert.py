@@ -50,7 +50,7 @@ CUT = "Cut.swift"
 UNET = os.path.join(ROOT, "Cut It", "u_net.pd")
 UMAP = os.path.join(ROOT, "Cut It", "u_map.pd")
 
-# The Lua tables each command's words are looked up in, as each module's face does
+# The Lua tables each command's words are looked up in, as each component's face does
 # (Cut It/*-lua.pd_lua's answer(sel, R.<table>[sel], ...)).
 LUA_DUMP = r"""
 local function dump(mod, name, t, list)
@@ -77,7 +77,7 @@ end
 
 
 def lua_tables():
-    """{(module, table): set of keys, or a list for an ordered one}, or None if Lua failed."""
+    """{(component, table): set of keys, or a list for an ordered one}, or None if Lua failed."""
     try:
         p = subprocess.run([S.LUA, "-e", LUA_DUMP], cwd=ROOT, stdout=subprocess.PIPE,
                            stderr=subprocess.STDOUT, timeout=30)

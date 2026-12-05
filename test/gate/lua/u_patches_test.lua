@@ -5,7 +5,7 @@
 --   lua test/gate/lua/u_patches_test.lua [-v]
 --
 -- What the map, the grid and the engines do with these answers is patches-assert.py's and
--- display-assert.py's, on a running copy of the instrument. ref/module/patches.md.
+-- display-assert.py's, on a running copy of the instrument. ref/component/patches.md.
 
 local T = dofile("test/gate/lua/lib_test.lua")
 local DIR = "Cut It/"

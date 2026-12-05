@@ -18,7 +18,8 @@ Ten claims:
        velocity's, the pitch as the read's rate, its length over the rate
     7. a track's effects: its distortion squares a sine off and darkens with its tone,
        and passes the dry sound untouched at mix 0; its delay echoes a note value later
-       at the tempo the bus carries, at its level, and rings out once its level goes to
+       at the tempo the bus carries, at its level, every repeat round its feedback a note
+       value after the one before, to the sample, and rings out once its level goes to
        0; and the reverb, each of its three types: a tail that dies away, as loud as the
        plate's, the engine told apart by when a click's reverb starts; one changed away
        from rings out and takes no more of the send; and a send of 0 gives no new hit
@@ -377,6 +378,34 @@ def main():
             "at the hit's level, the second at feedback 50's 0.475 of it",
             abs(e1 - TONE_RMS) / TONE_RMS < RMS_TOL and abs(e2 / e1 - 0.475) < 0.03,
             "echoes at rms %.5f and %.5f, a ratio of %.3f" % (e1, e2, e2 / e1 if e1 else 0))
+
+    # The grid (Brendan, 2026-12-04: the delay "doesn't snap exactly to the grid"). Where pad 9's
+    # click lands, in samples: its peak, then the centroid of the samples around it, exact for a
+    # click delread4~ has spread over four, since its interpolation is exact on a straight line.
+    def click_at(a, b):
+        i0, i1 = max(3, int(a * rate)), min(len(x) - 4, int(b * rate))
+        if i1 <= i0:
+            return None
+        k = max(range(i0, i1), key=lambda i: abs(x[i]))
+        w = range(k - 3, k + 4)
+        s = float(sum(x[i] for i in w))
+        return sum(i * x[i] for i in w) / s if abs(x[k]) / 32768.0 > 10 * SILENT and s else None
+
+    for name, _, bpm, steps, n in G.GRID:
+        t = G.hit_time(window(name), G.GRID_LEAD_MS)
+        note = steps * 15000.0 / bpm * rate / 1000.0     # the note value in samples, from the step
+        dry = click_at(t, t + G.CLICK_S + 0.005)
+        off = []
+        for k in range(1, n + 1):
+            at = (dry or 0) / float(rate) + k * note / rate
+            got = click_at(at - 0.4 * note / rate, at + 0.4 * note / rate) if dry else None
+            off.append(None if got is None else got - dry - k * note)
+        A.check("⛔ %s: pad 9's delay, %g steps at %d BPM, %.3f samples, feedback %d: each of its "
+                "%d repeats lands its note value after the one before, on the grid, to half a "
+                "sample" % (name, steps, bpm, note, G.GRID_FEEDBACK, n),
+                dry is not None and all(o is not None and abs(o) < 0.5 for o in off),
+                "dry click at %s; repeats off the grid by %s samples"
+                % (dry and "%.2f" % dry, ", ".join("-" if o is None else "%+.2f" % o for o in off)))
     # The reverb, each of its three types (Brendan, 2026-11-05): a tail that dies away, as loud
     # in each, and the engine's own first reflection after a click, which tells which one played.
     def after_end(name, a, b, off_ms=G.SET_MS):
@@ -532,8 +561,8 @@ def main():
         """The largest jump between two samples, as a share of full scale: a click is one."""
         return max((abs(float(xs[i + 1]) - xs[i]) for i in range(len(xs) - 1)), default=0) / 32768.0
 
-    # pad 7's tone at full level: the sample's own largest step between two samples, a little more
-    # where a delay's echoes overlap by the block it takes off its time
+    # pad 7's tone at full level: the sample's own largest step between two samples, which echoes
+    # that abut, each on its note value, never exceed
     TONE_STEP = 2 * math.pi * G.SAMPLES[7] / rate * G.AMP
     FREEZE_S = 192.0 / rate
     t0 = G.hit_time(window("HOLD-HIT"))

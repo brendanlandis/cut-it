@@ -40,15 +40,13 @@
 #X obj 1200 580 + 100;
 #X obj 1200 340 r \$1-step;
 #X obj 1200 380 t b f;
-#X text 700 680 The time is its steps times a step's length \, which c_kit works out from the tempo bus \, so the echoes follow the tempo \, gliding there over 50 ms. The buffer holds 4 s: a dotted half \, twelve steps \, at 45 BPM or faster. The feedback tops out at 0.95 \, which never runs away \, and the send is squared \, as the level is in c_voice. The level is what goes into the delay \, so echoes already made ring out when it goes down. c_voice's throw reaches the catch~ a block late \, 64 samples \, 1.45 ms at 44.1 kHz \, since c_kit runs the delays before the voices \, so the read is that much shorter and an echo lands on its note value., f 50;
+#X text 700 680 The time is its steps times a step's length \, which c_kit works out from the tempo bus \, so the echoes follow the tempo \, gliding there over 50 ms. The buffer holds 4 s: a dotted half \, twelve steps \, at 45 BPM or faster. The feedback tops out at 0.95 \, which never runs away \, and the send is squared \, as the level is in c_voice. The level is what goes into the delay \, so echoes already made ring out when it goes down. c_voice's throw reaches the catch~ a block late \, 64 samples \, 1.45 ms at 44.1 kHz \, since c_kit runs the delays before the voices \, so the read is that much shorter and the first echo lands on its note value. The feedback is made in the block it goes in \, so it waits that block in a line of its own \, which delread~ holds to 64 samples whichever of the pair runs first \, and every repeat after the first lands on its note value too. Without it each came 64 samples earlier than the one before (Brendan \, 2026-12-04: the delay didn't snap to the grid). clear empties both lines., f 50;
 #X text 20 1000 switch~: on while the level is above 0 \, and at 0 \, off once what goes into the delay has been below -80 dBFS for a delay's time and 100 ms: then every echo left in it has been heard \, and the buffer is cleared \, so a longer time later finds nothing old in it. A switch~ starts off. While it is off its voice throws it nothing but zeros \, since the level is 0 \, so the catch~ never fills up. It says each turn on \$1-delay-on as <pad> <1 or 0> \, so e_delays can switch all sixteen off together., f 60;
 #X connect 2 0 5 0;
-#X connect 9 0 5 1;
 #X connect 5 0 6 0;
 #X connect 5 0 13 0;
 #X connect 7 0 8 0;
 #X connect 8 0 10 0;
-#X connect 8 0 9 0;
 #X connect 8 0 11 0;
 #X connect 11 0 12 0;
 #X connect 13 0 14 0;
@@ -95,3 +93,9 @@
 #X connect 22 0 43 0;
 #X connect 28 0 43 0;
 #X connect 43 0 44 0;
+#X obj 460 520 delwrite~ \$0-fb 10;
+#X obj 100 380 delread~ \$0-fb 1.45125;
+#X connect 8 0 9 0;
+#X connect 9 0 45 0;
+#X connect 46 0 5 1;
+#X connect 23 0 45 0;

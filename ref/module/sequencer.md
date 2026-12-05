@@ -128,7 +128,7 @@ one command (2026-11-29); choosing another never stops the sound (*Kits*, below)
 | What it costs | About 0.65% of the Organelle's core for each voice while it sounds; `switch~` keeps a silent voice's DSP off (the Organelle's Reference page). With the effects in it, 0.74–0.78% while a voice sounds with none of its own on, and 0.6% more for the kit at rest (*The effects*, below) | verified |
 | A track's distortion | `e_drive`, inside its `c_voice`: the sound scaled to its sample's peak, which `c_voice` tells it once the sample is read, so a drive means the same on every pad, times a gain of g = 10^(drive/50) into `[clip~ lo hi] [-~ 0.25] [cos~] [*~ k] [clip~ lo2 hi2]`, a sine of it, the peak going in at an eighth of a cycle at drive 0 and g times that; then a makeup of 1/√g, but never below −8 dB, 0.4, times the peak again and the character's trim; `hip~ 15` against the DC a lopsided clip leaves; a one-pole low-pass at 300 Hz (tone 0) to 18 kHz (100), even in octaves; and mixed with the dry sound by `dist`, its mix: the voice sums the dry with mix × (driven − dry). At mix 100 a sine at drive 100 is a square at 0.36 of its peak, as loud as at drive 50; at mix 0 the dry passes untouched | verified |
 | Its characters | Brendan's (2026-11-05), the same chain's numbers, lo hi k lo2 hi2 and a trim: **soft**, −0.25 0.25 1 −1 1 and 0.9, a sine-shaped soft clip; **hard**, −0.25 0.25 3 −0.6 1 and 1, a hard knee, lopsided; **fold**, unclipped, 1 −1 1 and 1.1, the sine folding back past a quarter cycle; **crush**, −0.25 0.25 1.5 −1 1 and 0.8, its gain 0.175 × 10^(drive/100), a range of ten, its makeup down to −6 dB, then rounded to 6 bits, 32 steps either side of 0, and held at 22 kHz × 2^(−0.03 × drive), 22 kHz at drive 0 to 2.8 kHz at 100. Choosing one is numbers, and costs nothing: the crush's rounding and hold are a subpatch, `pd crush`, with a `switch~` of its own, on only for crush | verified |
-| A track's delay | `e_delay`, beside its `c_voice`: what the voice throws it at the delay's level, squared, `(level/100)²`, plus its own echoes at feedback × 0.95, into a 4 s buffer, read a note value later: the time in steps times a step's length, 15000 / BPM ms from the tempo bus, so it follows the tempo, gliding there over 50 ms. A half note at 240 BPM echoes 500 ms after its hit, to the sample. The level is what goes in, so echoes already made ring out when it goes down | verified |
+| A track's delay | `e_delay`, beside its `c_voice`: what the voice throws it at the delay's level, squared, `(level/100)²`, plus its own echoes at feedback × 0.95, a block after they were read, into a 4 s buffer, read a note value later: the time in steps times a step's length, 15000 / BPM ms from the tempo bus, so it follows the tempo, gliding there over 50 ms. A half note at 240 BPM echoes 500 ms after its hit, to the sample, and every repeat round the feedback lands a note value after the one before, on the grid: a 1/32 at 240 BPM and a 1/16 triplet at 133, neither a whole number of samples, to a hundredth of one. The level is what goes in, so echoes already made ring out when it goes down | verified |
 | Rush | `e_rush`, between all of the above and `c_kit`'s `outlet~`: `rush <span> <hz>`, `rush-rate <hz>` and `rush-off` from `c_steps` freeze the kit's whole output and loop what is being repeated of it (*Rush*, below) | unknown |
 | A held repeat's tails | `e_tape`, between `c_kit`'s `catch~` and its `outlet~`: everything on `$0-out`, the delays and the reverb, the voices' dry sound going round it. A 12.5 s delay line records it all the time, in an `e_rec` with a `switch~`, and a `pd play` with a `switch~` of its own reads it while a repeat is held. `tape <span> <units>` zeroes the sends, freezes the recording three blocks later, then plays *span* ms of it in *units* steps' time at the tempo in force. Off: the sends back, the live sound and the loop crossing back in 10 ms, the recording running on once the player is silent (*A held repeat's tails*, below) | verified |
 | The reverb | `e_verb`, one for the kit, since sixteen are more than the Organelle can afford, of three types the phone chooses between (Brendan, 2026-11-05): the **plate**, Dattorro's in vanilla boxes, `e_plate`, the one it starts on; **gigaverb**, ELSE's `giga.rev~`, `e_gigaverb`; and **freeverb**, Jezar's Freeverb in vanilla boxes, its eight combs and four allpasses, `e_freeverb`. Each takes what every voice and delay throws `e_verb` at its track's send, squared, behind the same controls: size is its decay, measured the same in each, 0.5 s at 0 to 10 s at 100, even in ratio, 2.2 s at 50; damping darkens each tail alike, none at 0; and their levels are matched, so a change of type does not jump. Mono: the plate's and gigaverb's two sides are summed. Its output is the reverb alone (*Three reverbs behind the same controls*, below) | verified |
@@ -195,6 +195,14 @@ exist, so its "nothing on err" check can't see it; the run fails on silence inst
 **Fix:** `nolua-assert.sh` is the check for it: it breaks every module's Lua in a scratch copy and
 opens its driver first, so its `err` tap is there for each module's `no-lua`, by name. On a healthy
 patch the syntax gate catches a face that fails to create (`couldn't create`).
+
+### A block taken off a delay's time comes off every repeat
+
+⛔ A delay that reads a block short, to meet an input that arrives a block late, reads its own
+feedback short too, since the feedback arrives on time: each repeat lands a block earlier than the
+one before, and the echoes drift off the grid.
+
+**Fix:** hold the feedback a block before it goes back in, as `e_delay` does (*The effects*, below).
 
 ## Design
 
@@ -497,7 +505,7 @@ so these shrink about four to five times there; none is measured there one by on
 | The kit at rest, every effect off | 1.7%, 0.6 more than before the effects |
 | A voice sounding, no effect on | 0.74–0.78%, 0.1 more than before |
 | A distortion, while its voice sounds | 0.33%, before its characters (below) |
-| A delay | 1.05% |
+| A delay | 1.05%, before its feedback's line of a block, which adds about 15% of that (*The effects*, below) |
 | The reverb before its types, four combs and two allpasses | 1.7% |
 | Its plate, gigaverb and freeverb | about 4.5%, 3.8% and 3.0%, estimates scaled from the Mac until measured here (*Three reverbs behind the same controls*, below) |
 | All sixteen with every effect on, every voice sounding | 39–42%, sixteen voices alone 13.5–14.2%, before the characters and the reverb's types |
@@ -542,8 +550,21 @@ while its level is above 0, the reverb while any send is. And Pd runs boxes with
 in the reverse of their order in the file, so `c_kit`'s delays, its reverb and its `catch~` come
 after the voices and run before them: the delays first, then the reverb, then the `catch~`, so
 each catches its throws in the block they were made, and only a voice's throw to its delay arrives
-a block late, 64 samples, which `e_delay` takes off the time. `kit-assert` holds an echo to the
-sample, and `audio-assert` holds exactly these throws, all private to `c_kit`.
+a block late, 64 samples, which `e_delay` takes off the time it reads at. `kit-assert` holds an
+echo to the sample, and `audio-assert` holds exactly these throws, all private to `c_kit`.
+
+**So the feedback waits a block before it goes back in** (*A block taken off a delay's time comes
+off every repeat*, above). Without it every repeat after the first landed 64 samples, 1.45 ms,
+earlier than the one before, 320 by a 1/32's sixth, and the delay "doesn't snap exactly to the
+grid" (Brendan, 2026-12-04). It waits in a line of its own, a `delwrite~` and a `delread~` at 64
+samples, exact at a block (`~/Sites/!reference/pure-data.md`, *Signal feedback needs a block
+boundary*), so every repeat is a note value after the one before, and `kit-assert` holds each to
+half a sample at two tempos whose steps are no whole number of samples. A second `delread4~` at the
+full time would do the same at 1.7 times a running delay's cost; the line adds about 15% (sixteen
+delays running under `-batch` on the Mac, 120 s of audio, least of seven, 2026-12-04). The hits
+themselves still land on the block after their step, as every event of the clock's does
+([tempo.md](tempo.md), *Outgoing jitter*), and each repeat lands where its hit did, a whole number of
+steps on.
 
 **The distortion is one chain of plain boxes, four characters by its numbers** (Brendan,
 2026-11-05: it "should make the samples sound bigger, harsher, more distorted"). The cubic soft
